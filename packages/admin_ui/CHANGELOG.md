@@ -2,6 +2,14 @@
 
 ## 0.2.0
 
+- `SavedViewsBar(canEdit:)` says which views are the person's to change.
+  The bar's actions reached every view alike: a null `onDelete` hid Delete
+  on all of them, so an app whose staff may delete the views they saved
+  and not the shop's shared ones could offer it on both or on neither. A
+  view `canEdit` answers false for offers no Rename and no Delete in its
+  menu, and no Save while it is the active one and has changes; Reset and
+  the "+" stay, and Duplicate, set as default and the moves are offered on
+  every view. Null, the default, every view is, as before.
 - `Shell.closeDrawer(context)` closes the compact shell's navigation
   drawer, from a widget inside it or from anywhere below the shell, and
   does nothing while none is open. A button or a menu of the app's own in
