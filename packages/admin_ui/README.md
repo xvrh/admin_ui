@@ -1853,6 +1853,13 @@ kept as a view of one's own. Duplicate, set as default and the moves are
 offered on every view. A callback left null withholds its action from
 all of them.
 
+`labelOf` names a view as the bar shows it, where the stored name is not
+the one to read: the views an app ships are stored once and read in every
+language. `labelOf: (view) => view.id == 'to-ship' ? strings.toShip :
+view.name` shows that one in the page's language and the rest as typed.
+Rename opens on the label and reports a name only when it was changed,
+and every callback is handed the view under its stored name.
+
 With no view marked default the list opens on every row, no view
 active. `onSelectAll: views.clearView` adds a first tab for it, "All"
 unless `allLabel` says otherwise, which returns to the query the

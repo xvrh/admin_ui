@@ -65,6 +65,14 @@ void main() {
     expect(shop.route, isA<Orders>());
     expect(_direction(s), TextDirection.rtl);
     expect(_tokens(s).palette, carbonTheme.dark!.branded(teal).palette);
+    // The shop's own views are stored under English names, and read in the
+    // page's language.
+    expect(
+      shop.db.savedViews[CollectionKeys.orders]!.map((view) => view.name),
+      contains('To ship'),
+    );
+    expect(_view(s.strings.orders.viewToShip), findsWidgets);
+    expect(_view('To ship'), findsNothing);
 
     final saved = shop.db.prefs[me.id]!;
     expect(saved.theme, 'Carbon');
@@ -223,6 +231,10 @@ void main() {
     expect(find.byKey(ShellKeys.notFound), findsOneWidget);
   });
 }
+
+/// The saved view shown as [name] in the bar.
+Finder _view(String name) =>
+    find.descendant(of: find.byType(SavedViewsBar), matching: find.text(name));
 
 /// The saved views bar's note that its views could not load.
 final _viewsError = find.descendant(

@@ -223,12 +223,10 @@ class _ProductListScreenState extends State<ProductListScreen> {
             listenable: _views,
             builder: (context, _) => SavedViewsBar(
               key: CatalogueKeys.savedViews,
-              // FRICTION(F-201): a shared view's name is stored text, so the
-              // seeded ones are renamed into the app's language here.
-              views: [
-                for (final v in _views.views)
-                  v.copyWith(name: strings.savedViewName(v.id, v.name)),
-              ],
+              views: _views.views,
+              // The seeded views are stored under one name, and read in
+              // the app's language.
+              labelOf: (view) => strings.savedViewName(view.id, view.name),
               activeId: _views.activeId,
               dirty: _views.dirty,
               onSelect: _selectView,

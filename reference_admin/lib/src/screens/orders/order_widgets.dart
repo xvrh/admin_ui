@@ -29,21 +29,18 @@ const orderStatusFlow = [
   OrderStatus.delivered,
 ];
 
-/// A saved view's name in the page's language. The shop's own shared views
-/// are stored under English names, and read in the page's language while
-/// they keep them; a view someone renamed, or a teammate's, keeps the name
-/// typed.
-// FRICTION(F-201): SavedViewsBar shows SavedView.name as stored, so the
-// shop's seeded views are renamed per language before the bar sees them.
-SavedView localizedView(BuildContext context, SavedView view) {
+/// A saved view's name in the page's language, for `SavedViewsBar.labelOf`.
+/// The shop's own shared views are stored under English names, and read in
+/// the page's language while they keep them; a view someone renamed, or a
+/// teammate's, keeps the name typed.
+String viewLabel(BuildContext context, SavedView view) {
   final strings = context.strings.orders;
-  final name = switch ((view.id, view.name)) {
+  return switch ((view.id, view.name)) {
     ('orders-all', 'All') => strings.viewAll,
     ('orders-to-ship', 'To ship') => strings.viewToShip,
     ('orders-refunds', 'Refund requests') => strings.viewRefundRequests,
-    _ => null,
+    _ => view.name,
   };
-  return name == null ? view : view.copyWith(name: name);
 }
 
 /// The menu entries that move [order] to another status: the current one
