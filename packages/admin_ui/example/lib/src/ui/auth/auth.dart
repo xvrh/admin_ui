@@ -168,7 +168,14 @@ class ChangePasswordDemo extends StatelessWidget {
 }
 
 /// The step of a sign-in that asks for a one-time code.
-enum _CodeStep { authenticator, submitting, refused, recovery, emailed }
+enum _CodeStep {
+  authenticator,
+  submitting,
+  refused,
+  recovery,
+  emailed,
+  pairing,
+}
 
 class OneTimeCodeDemo extends StatelessWidget {
   /// After a password, for an authenticator app: remember this browser, a
@@ -192,10 +199,16 @@ class OneTimeCodeDemo extends StatelessWidget {
   @Preview(name: 'One-time code / emailed', wrapper: adminUiPreview)
   const OneTimeCodeDemo.emailed({super.key}) : _step = _CodeStep.emailed;
 
+  /// A code another device shows, to pair it: eight letters and digits
+  /// without look-alikes, in two groups, as the device writes it.
+  @Preview(name: 'One-time code / pairing code', wrapper: adminUiPreview)
+  const OneTimeCodeDemo.pairing({super.key}) : _step = _CodeStep.pairing;
+
   final _CodeStep _step;
 
   @override
   Widget build(BuildContext context) {
+    if (_step == _CodeStep.pairing) return const _PairingCodeDemo();
     final emailed = _step == _CodeStep.emailed;
     final params = context.knobs;
     final submitting = params.bool('Submitting', _step == _CodeStep.submitting);
@@ -230,6 +243,39 @@ class OneTimeCodeDemo extends StatelessWidget {
         allowRecoveryCode: recovery,
         initialRecovery: recovery && _step == _CodeStep.recovery,
         onBack: back ? () => snack('Back to sign in') : null,
+      ),
+    );
+  }
+}
+
+class _PairingCodeDemo extends StatelessWidget {
+  const _PairingCodeDemo();
+
+  @override
+  Widget build(BuildContext context) {
+    final params = context.knobs;
+    final submitting = params.bool('Submitting', false);
+    final error = params.bool('Refused', false);
+    final groups = params.bool('In groups', true);
+
+    void snack(String m) =>
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+
+    return AuthScaffold(
+      logo: const _Brand(),
+      title: 'Pair a device',
+      subtitle: 'The device shows a code while it waits.',
+      child: OneTimeCodeForm(
+        onSubmit: (code, {required remember, required isRecoveryCode}) =>
+            snack('Code $code'),
+        submitting: submitting,
+        errorText: error ? 'No device is waiting with this code.' : null,
+        length: 8,
+        alphabet: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789',
+        groupSize: groups ? 4 : null,
+        codeLabel: 'Pairing code',
+        description: 'Type the eight characters the device shows.',
+        submitLabel: 'Continue',
       ),
     );
   }

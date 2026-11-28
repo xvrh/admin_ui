@@ -153,6 +153,13 @@ class ShellMessagesFr extends ShellMessages {
   );
 
   @override
+  String codeIncompleteCharacters(int length) => plural(
+    length,
+    one: 'Le code comporte ${number(length)} caractère.',
+    other: 'Le code comporte ${number(length)} caractères.',
+  );
+
+  @override
   String get recoveryCode => 'Code de récupération';
 
   @override

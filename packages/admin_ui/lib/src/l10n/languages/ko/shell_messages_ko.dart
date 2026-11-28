@@ -144,6 +144,10 @@ class ShellMessagesKo extends ShellMessages {
       plural(length, other: '코드는 ${number(length)}자리입니다.');
 
   @override
+  String codeIncompleteCharacters(int length) =>
+      plural(length, other: '코드는 ${number(length)}자입니다.');
+
+  @override
   String get recoveryCode => '복구 코드';
 
   @override

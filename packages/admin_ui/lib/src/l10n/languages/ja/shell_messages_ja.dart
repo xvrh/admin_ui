@@ -140,6 +140,10 @@ class ShellMessagesJa extends ShellMessages {
       plural(length, other: 'コードは ${number(length)} 桁です。');
 
   @override
+  String codeIncompleteCharacters(int length) =>
+      plural(length, other: 'コードは ${number(length)} 文字です。');
+
+  @override
   String get recoveryCode => 'リカバリーコード';
 
   @override

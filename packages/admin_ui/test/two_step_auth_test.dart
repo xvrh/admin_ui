@@ -91,6 +91,9 @@ OneTimeCodeForm _form(
   bool initialRemember = false,
   bool allowRecoveryCode = false,
   VoidCallback? onBack,
+  int length = 6,
+  String? alphabet,
+  int? groupSize,
 }) => OneTimeCodeForm(
   onSubmit: (code, {required remember, required isRecoveryCode}) => submitted
       .add((code: code, remember: remember, isRecoveryCode: isRecoveryCode)),
@@ -101,6 +104,9 @@ OneTimeCodeForm _form(
   initialRemember: initialRemember,
   allowRecoveryCode: allowRecoveryCode,
   onBack: onBack,
+  length: length,
+  alphabet: alphabet,
+  groupSize: groupSize,
   codeKey: _code,
   recoveryCodeKey: _recoveryCode,
   rememberKey: _remember,
@@ -137,6 +143,131 @@ void main() {
       final field = _editable(tester, _code);
       expect(field.autofillHints, [AutofillHints.oneTimeCode]);
       expect(field.keyboardType, TextInputType.number);
+    });
+
+    group('of letters and digits', () {
+      const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+      Widget pairing(List<_Submitted> submitted) =>
+          _form(submitted, length: 8, alphabet: alphabet, groupSize: 4);
+
+      /// The field's text, with a bar at the caret.
+      String shown(WidgetTester tester) {
+        final value = _editable(tester, _code).controller.value;
+        final caret = value.selection.extentOffset;
+        return '${value.text.substring(0, caret)}|'
+            '${value.text.substring(caret)}';
+      }
+
+      /// The platform's edit of [text], the caret at the bar.
+      Future<void> edit(WidgetTester tester, String text) async {
+        final caret = text.indexOf('|');
+        tester.testTextInput.updateEditingValue(
+          TextEditingValue(
+            text: text.replaceFirst('|', ''),
+            selection: TextSelection.collapsed(offset: caret),
+          ),
+        );
+        await tester.pump();
+      }
+
+      /// Puts the caret at the bar of the field's [text].
+      Future<void> caretAt(WidgetTester tester, String text) async {
+        _editable(tester, _code).controller.selection = TextSelection.collapsed(
+          offset: text.indexOf('|'),
+        );
+        await tester.pump();
+      }
+
+      testWidgets('takes the alphabet in upper case, in groups, and submits '
+          'it without dashes', (tester) async {
+        final submitted = <_Submitted>[];
+        await _pump(tester, pairing(submitted));
+
+        await tester.enterText(_input(_code), 'k7mx 3pqr');
+        expect(shown(tester), 'K7MX-3PQR|');
+        // Look-alikes outside the alphabet, a separator and a ninth go.
+        await tester.enterText(_input(_code), '');
+        await tester.enterText(_input(_code), 'ko0mx-1i3pqr;z9');
+        expect(shown(tester), 'KMX3-PQRZ|');
+
+        final field = _editable(tester, _code);
+        expect(field.keyboardType, TextInputType.visiblePassword);
+        expect(field.autofillHints, anyOf(isNull, isEmpty));
+
+        await tester.tap(find.byKey(_submit));
+        expect(submitted, [
+          (code: 'KMX3PQRZ', remember: false, isRecoveryCode: false),
+        ]);
+      });
+
+      testWidgets('a short code is counted in characters', (tester) async {
+        final submitted = <_Submitted>[];
+        await _pump(tester, pairing(submitted));
+
+        await tester.enterText(_input(_code), 'K7MX-3');
+        await tester.tap(find.byKey(_submit));
+        await tester.pump();
+        expect(find.text('The code has 8 characters.'), findsOneWidget);
+        expect(submitted, isEmpty);
+      });
+
+      testWidgets('the caret stays by its character, and deleting a dash '
+          'deletes the character beside it', (tester) async {
+        await _pump(tester, pairing([]));
+        // A character typed in the first group pushes the rest along.
+        await tester.enterText(_input(_code), 'K7MX3P');
+        await caretAt(tester, 'K7|MX-3P');
+        await edit(tester, 'K7A|MX-3P');
+        expect(shown(tester), 'K7A|M-X3P');
+
+        // Backspace after a dash deletes the character before it.
+        await tester.enterText(_input(_code), '');
+        await tester.enterText(_input(_code), 'K7MX3PQR');
+        await caretAt(tester, 'K7MX-|3PQR');
+        await edit(tester, 'K7MX|3PQR');
+        expect(shown(tester), 'K7M|3-PQR');
+
+        // Delete before a dash deletes the character after it.
+        await tester.enterText(_input(_code), '');
+        await tester.enterText(_input(_code), 'K7MX3PQR');
+        await caretAt(tester, 'K7MX|-3PQR');
+        await edit(tester, 'K7MX|3PQR');
+        expect(shown(tester), 'K7MX|-PQR');
+
+        // Backspace at the end of a group takes its last character.
+        await tester.enterText(_input(_code), '');
+        await tester.enterText(_input(_code), 'K7MX3');
+        await edit(tester, 'K7MX-|');
+        expect(shown(tester), 'K7MX|');
+      });
+
+      testWidgets('a whole code takes no more characters, and a paste is '
+          'cut to the length', (tester) async {
+        await _pump(tester, pairing([]));
+        await tester.enterText(_input(_code), 'K7MX3PQR');
+
+        await caretAt(tester, 'K7|MX-3PQR');
+        await edit(tester, 'K7Z|MX-3PQR');
+        expect(shown(tester), 'K7|MX-3PQR');
+
+        await tester.enterText(_input(_code), '');
+        await edit(tester, 'K7MX-3PQR-ZZZZ|');
+        expect(shown(tester), 'K7MX-3PQR|');
+      });
+
+      testWidgets('digits may come in groups too', (tester) async {
+        final submitted = <_Submitted>[];
+        await _pump(tester, _form(submitted, groupSize: 3));
+
+        await tester.enterText(_input(_code), '123 456');
+        expect(shown(tester), '123-456|');
+        expect(_editable(tester, _code).autofillHints, [
+          AutofillHints.oneTimeCode,
+        ]);
+        await tester.tap(find.byKey(_submit));
+        expect(submitted.single.code, '123456');
+      });
     });
 
     testWidgets('an empty or short submit says what is missing, until it '

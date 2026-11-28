@@ -279,6 +279,7 @@ Map<String, dynamic> genericCatalog() => {
     'One-time code / refused': const OneTimeCodeDemo.refused(),
     'One-time code / recovery code': const OneTimeCodeDemo.recovery(),
     'One-time code / emailed': const OneTimeCodeDemo.emailed(),
+    'One-time code / pairing code': const OneTimeCodeDemo.pairing(),
     'Authenticator setup': const AuthenticatorSetupDemo(),
     'Authenticator setup / refused': const AuthenticatorSetupDemo.refused(),
     'Authenticator setup / in a dialog': const AuthenticatorSetupDemo.dialog(),

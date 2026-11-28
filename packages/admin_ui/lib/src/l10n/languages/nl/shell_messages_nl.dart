@@ -153,6 +153,13 @@ class ShellMessagesNl extends ShellMessages {
   );
 
   @override
+  String codeIncompleteCharacters(int length) => plural(
+    length,
+    one: 'De code heeft ${number(length)} teken.',
+    other: 'De code heeft ${number(length)} tekens.',
+  );
+
+  @override
   String get recoveryCode => 'Herstelcode';
 
   @override

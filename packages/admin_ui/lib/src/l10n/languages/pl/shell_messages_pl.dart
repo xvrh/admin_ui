@@ -158,6 +158,15 @@ class ShellMessagesPl extends ShellMessages {
   );
 
   @override
+  String codeIncompleteCharacters(int length) => plural(
+    length,
+    one: 'Kod ma ${number(length)} znak.',
+    few: 'Kod ma ${number(length)} znaki.',
+    many: 'Kod ma ${number(length)} znaków.',
+    other: 'Kod ma ${number(length)} znaku.',
+  );
+
+  @override
   String get recoveryCode => 'Kod odzyskiwania';
 
   @override
