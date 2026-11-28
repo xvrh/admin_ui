@@ -2392,6 +2392,12 @@ the dialog, worded by `ErrorTextScope`, so the test asserts the words.
 Only an `Error` is reported to `FlutterError.onError`, which fails the
 test: it is a bug, not a failure the app expects.
 
+A hover card opens once a mouse has rested on its trigger for
+`HoverCard.defaultOpenDelay`, and closes `HoverCard.defaultCloseDelay`
+after it has left both: a test that moves a mouse onto a trigger pumps
+the first before it looks for the card. A `Tip` waits the theme's
+`context.overlayStyle.tooltipDelay`.
+
 ### Finding the kit's controls
 
 The kit's controls carry its own words, in the app's language, so a test that

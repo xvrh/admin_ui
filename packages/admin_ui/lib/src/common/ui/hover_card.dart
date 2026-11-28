@@ -28,6 +28,18 @@ import 'popover_menu.dart';
 /// let [child] lead to the full record, and offer the card's actions there
 /// too.
 class HoverCard extends StatefulWidget {
+  /// The [openDelay] of a card that is given none: 700 ms, long enough that
+  /// a pointer crossing a list of triggers opens nothing.
+  ///
+  /// A test that rests a mouse on a trigger waits this long for the card:
+  /// `await tester.pump(HoverCard.defaultOpenDelay)`. A [Tip]'s wait is the
+  /// theme's, `context.overlayStyle.tooltipDelay`.
+  static const defaultOpenDelay = Duration(milliseconds: 700);
+
+  /// The [closeDelay] of a card that is given none: 300 ms, the time a
+  /// pointer has to cross from [child] onto the card.
+  static const defaultCloseDelay = Duration(milliseconds: 300);
+
   /// The trigger: a mention, a reference chip, a link.
   final Widget child;
 
@@ -35,10 +47,12 @@ class HoverCard extends StatefulWidget {
   /// the card has scrolls.
   final WidgetBuilder content;
 
-  /// How long the pointer rests on [child] before the card opens.
+  /// How long the pointer rests on [child] before the card opens;
+  /// [defaultOpenDelay] unless given.
   final Duration openDelay;
 
-  /// How long the card stays after the pointer has left it and [child].
+  /// How long the card stays after the pointer has left it and [child];
+  /// [defaultCloseDelay] unless given.
   final Duration closeDelay;
 
   /// The side of [child] the card opens on; it flips where that side has
@@ -61,8 +75,8 @@ class HoverCard extends StatefulWidget {
     super.key,
     required this.child,
     required this.content,
-    this.openDelay = const Duration(milliseconds: 700),
-    this.closeDelay = const Duration(milliseconds: 300),
+    this.openDelay = defaultOpenDelay,
+    this.closeDelay = defaultCloseDelay,
     this.side = PopoverSide.bottom,
     this.align = PopoverAlign.center,
     this.showArrow = false,

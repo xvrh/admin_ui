@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:admin_ui/l10n.dart';
 import 'package:admin_ui/theme.dart' show AdminBreakpoint;
+import 'package:admin_ui/widgets.dart' show HoverCard;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
@@ -136,18 +137,21 @@ Future<void> navTo(
 /// away.
 final _hovering = Expando<TestGesture>('hovering');
 
+/// What a hover card's content is given to read what it shows, once the
+/// card has opened: the fake shop answers well inside it.
+const _hoverRead = Duration(milliseconds: 800);
+
 /// Moves a mouse over [target] and holds it there long enough for a hover
-/// card or tip to open and read what it shows. A named step: flutterware has
+/// card or tip to open and read what it shows: the kit's delay for a card,
+/// the longer of the two, then [_hoverRead]. A named step: flutterware has
 /// no hover verb (T-001). The mouse stays until [unhover], or the next
 /// [hover], removes it, so later steps do not depend on where it rests.
-// FRICTION(F-207): a HoverCard opens after a 700 ms delay no test can read;
-// the rest outlasts it and the card's own fetch.
 Future<void> hover(ScenarioTester s, Object target, {required String shot}) =>
     s.act(shot, () async {
       await _removeMouse(s);
       final mouse = _hovering[s] = await _addMouse(s);
       await mouse.moveTo(s.tester.getCenter(s.finderFor(target)));
-    }, settle: const Settle.elapse(Duration(milliseconds: 1500)));
+    }, settle: Settle.elapse(HoverCard.defaultOpenDelay + _hoverRead));
 
 /// Clicks [target] with a mouse, as a hand does: the pointer moves onto it,
 /// and frames go by between the press and the release. A tap presses and

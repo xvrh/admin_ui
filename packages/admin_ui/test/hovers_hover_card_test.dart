@@ -281,6 +281,89 @@ void main() {
     });
   });
 
+  group('the default delays', () {
+    const tick = Duration(milliseconds: 1);
+
+    test('are those of a card that is given none', () {
+      final card = HoverCard(
+        content: (context) => const SizedBox(),
+        child: const SizedBox(),
+      );
+      expect(card.openDelay, HoverCard.defaultOpenDelay);
+      expect(card.closeDelay, HoverCard.defaultCloseDelay);
+    });
+
+    test('are 700 ms to open and 300 ms to close', () {
+      expect(HoverCard.defaultOpenDelay, const Duration(milliseconds: 700));
+      expect(HoverCard.defaultCloseDelay, const Duration(milliseconds: 300));
+    });
+
+    testWidgets('a pointer resting defaultOpenDelay opens the card, and no '
+        'sooner', (tester) async {
+      await tester.pumpWidget(_host());
+      final mouse = await _mouse(tester);
+      await mouse.moveTo(tester.getCenter(_trigger));
+      await tester.pump(HoverCard.defaultOpenDelay - tick);
+      expect(_card, findsNothing);
+      await tester.pump(tick);
+      expect(_card, findsOneWidget);
+    });
+
+    testWidgets('a pointer gone defaultCloseDelay closes it, and no sooner', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host());
+      final mouse = await _mouse(tester);
+      await mouse.moveTo(tester.getCenter(_trigger));
+      await tester.pump(HoverCard.defaultOpenDelay);
+      await tester.pumpAndSettle();
+      await mouse.moveTo(Offset.zero);
+      await tester.pump(HoverCard.defaultCloseDelay - tick);
+      expect(_card, findsOneWidget);
+      await tester.pump(tick);
+      await tester.pumpAndSettle();
+      expect(_card, findsNothing);
+    });
+
+    testWidgets('a card given delays of its own keeps them', (tester) async {
+      const open = Duration(milliseconds: 100);
+      const close = Duration(milliseconds: 50);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildAppTheme(defaultTokens),
+          home: Scaffold(
+            body: Center(
+              child: HoverCard(
+                openDelay: open,
+                closeDelay: close,
+                content: (context) => const Text(_body),
+                child: const SizedBox(
+                  key: Key('trigger'),
+                  width: 80,
+                  height: 24,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final mouse = await _mouse(tester);
+      await mouse.moveTo(tester.getCenter(_trigger));
+      await tester.pump(open - tick);
+      expect(_card, findsNothing);
+      await tester.pump(tick);
+      expect(_card, findsOneWidget);
+
+      await tester.pumpAndSettle();
+      await mouse.moveTo(Offset.zero);
+      await tester.pump(close - tick);
+      expect(_card, findsOneWidget);
+      await tester.pump(tick);
+      await tester.pumpAndSettle();
+      expect(_card, findsNothing);
+    });
+  });
+
   testWidgets('the card is 320 wide by default, on the surface of a menu', (
     tester,
   ) async {

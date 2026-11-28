@@ -2,6 +2,11 @@
 
 ## 0.2.0
 
+- `HoverCard.defaultOpenDelay` and `HoverCard.defaultCloseDelay` name the
+  700 ms and 300 ms a card waits when it is given none, which were
+  literals in its constructor. A test that rests a mouse on a trigger
+  pumps the first before it looks for the card, where it had to copy the
+  number. A card opens and closes when it did.
 - `SavedViewsBar(labelOf:)` names a view as the bar shows it. A view's
   name is stored text, so the views an app ships read in one language on
   every page, and an app had to hand the bar renamed copies of them. The

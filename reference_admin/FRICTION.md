@@ -54,7 +54,7 @@ two together.
 | F-204 | `SavedViewsBar`'s actions reach every view alike | missing-api | S3 | fixed |
 | F-205 | The kit has mention helpers but no mention composer | missing-api | S2 | fixed |
 | F-206 | Anything but a `FormSubmitException` out of `onSubmit` is reported as a Flutter error | awkward-default | S3 | fixed |
-| F-207 | A hover card needs a longer rest than any test helper knows | test-support | S3 | open |
+| F-207 | A hover card needs a longer rest than any test helper knows | test-support | S3 | fixed |
 | F-208 | `KanbanBoard` pads itself inside the page's gutter, and its padding and gap are not exposed | awkward-default | S3 | fixed |
 | F-209 | `FilterBar` offers "Clear all" for conditions none of its pills shows | awkward-default | S3 | open |
 | F-210 | A `PopoverMenuSurface` sized to its content throws around a `Listbox` | bug | S3 | fixed |
@@ -640,12 +640,12 @@ Owned by WP-B.
 
 - **Kind:** test-support
 - **Severity:** S3
-- **Status:** open
-- **Kit:** `widgets.dart › HoverCard.openDelay` defaults to 700 ms (`lib/src/common/ui/hover_card.dart:62`), a literal no test can read.
-- **App:** `test/support/harness.dart` `hover` rests 1.5 s (it rested 600 ms, and photographed the row without its card).
+- **Status:** fixed (kit)
+- **Kit:** `widgets.dart › HoverCard.openDelay` defaulted to 700 ms (`lib/src/common/ui/hover_card.dart`), a literal no test could read.
+- **App:** `test/support/harness.dart` `hover` rests `HoverCard.defaultOpenDelay`, then 800 ms for the card to read what it shows. It rested a literal 1.5 s (and before that 600 ms, which photographed the row without its card).
 - **Evidence:** "Right-click and hover" › "Orders · customer card".
-- **Workaround:** the harness's hover rests `Settle.elapse(1500 ms)`, past the delay and the card's own read.
-- **Proposal:** `HoverCard.defaultOpenDelay` (and the tip's) as public constants, which the harness's `hover` waits out.
+- **Workaround:** was a rest of `Settle.elapse(1500 ms)`, past a delay copied from the kit's source and the card's own read.
+- **Proposal:** `HoverCard.defaultOpenDelay` (and the tip's) as public constants, which the harness's `hover` waits out. The kit has `HoverCard.defaultOpenDelay` and `defaultCloseDelay`; a tip's wait was readable already, as the theme's `overlayStyle.tooltipDelay`.
 
 ### F-208 · `KanbanBoard` pads itself inside the page's gutter, and its padding and gap are not exposed
 
