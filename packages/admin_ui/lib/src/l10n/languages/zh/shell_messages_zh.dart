@@ -141,6 +141,10 @@ class ShellMessagesZh extends ShellMessages {
       plural(length, other: '验证码为 ${number(length)} 位数字。');
 
   @override
+  String codeIncompleteCharacters(int length) =>
+      plural(length, other: '验证码为 ${number(length)} 个字符。');
+
+  @override
   String get recoveryCode => '恢复码';
 
   @override

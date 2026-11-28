@@ -22,7 +22,10 @@ typedef OneTimeCodeCallback = void Function(
 /// One field of [length] digits, digits only, which takes the platform's
 /// one-time code autofill and reads left to right in the theme's monospace
 /// font. Enter submits, as the button does, and with [autoSubmit] the last
-/// digit does too. Three switches make it fit each flow:
+/// digit does too. A code shown on another device, such as a pairing code,
+/// may be made of letters and digits: [alphabet] says which, and
+/// [groupSize] shows it in groups as the other device does (`K7MX-3PQR`).
+/// Three switches make it fit each flow:
 ///
 /// * [rememberLabel] null → no checkbox; given, a checkbox with that text
 ///   ("Remember this browser for 30 days"), off unless [initialRemember].
@@ -47,10 +50,29 @@ class OneTimeCodeForm extends StatefulWidget {
   /// The refusal of the code, under the field.
   final String? errorText;
 
-  /// The digits of a code.
+  /// The characters of a code: its digits, or the characters of [alphabet].
   final int length;
 
-  /// Submits once [length] digits are in, typed or pasted, without the
+  /// The characters a code is made of, when not digits alone: upper-case
+  /// letters and digits, `'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'` for a code
+  /// that leaves out the look-alikes 0, O, 1 and I. Null: digits.
+  ///
+  /// A letter typed or pasted in lower case is taken in upper case, when
+  /// only its upper case is in the alphabet, and anything else outside it is
+  /// dropped. The field then offers a keyboard of letters and digits that
+  /// suggests no words, and no one-time code autofill, which fills digits
+  /// sent by text message. Its "incomplete" message counts characters
+  /// rather than digits.
+  final String? alphabet;
+
+  /// Shows the code in groups of this many characters, a dash between them,
+  /// as it is typed: 4 shows an eight-character code as `K7MX-3PQR`. A dash
+  /// or a space typed or pasted is dropped, deleting a dash deletes the
+  /// character beside it, and [onSubmit] hears the code without dashes.
+  /// Null: one group.
+  final int? groupSize;
+
+  /// Submits once [length] characters are in, typed or pasted, without the
   /// button. Off by default: with a [rememberLabel], someone still to tick
   /// the box would be signed in before reaching it.
   final bool autoSubmit;
@@ -125,6 +147,8 @@ class OneTimeCodeForm extends StatefulWidget {
     this.submitting = false,
     this.errorText,
     this.length = 6,
+    this.alphabet,
+    this.groupSize,
     this.autoSubmit = false,
     this.description,
     this.recoveryDescription,
@@ -145,7 +169,12 @@ class OneTimeCodeForm extends StatefulWidget {
     this.submitKey,
     this.backKey,
     this.recoveryToggleKey,
-  }) : assert(length > 0, 'A code has at least one digit'),
+  }) : assert(length > 0, 'A code has at least one character'),
+       assert(alphabet != '', 'An alphabet has at least one character'),
+       assert(
+         groupSize == null || groupSize > 0,
+         'A group has at least one character',
+       ),
        assert(
          !initialRecovery || allowRecoveryCode,
          'initialRecovery needs allowRecoveryCode',
@@ -210,6 +239,8 @@ class _OneTimeCodeFormState extends State<OneTimeCodeForm> {
           CodeInput(
             key: _code,
             length: widget.length,
+            alphabet: widget.alphabet,
+            groupSize: widget.groupSize,
             autoSubmit: widget.autoSubmit,
             label: widget.codeLabel ?? shell.verificationCode,
             description: widget.description,

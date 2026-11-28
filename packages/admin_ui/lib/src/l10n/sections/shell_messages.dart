@@ -144,6 +144,10 @@ abstract class ShellMessages extends AdminMessages {
   /// A one-time code submitted with fewer than its [length] digits.
   String codeIncomplete(int length);
 
+  /// A one-time code of letters and digits submitted with fewer than its
+  /// [length] characters.
+  String codeIncompleteCharacters(int length);
+
   /// The field for a recovery code, which stands in for a one-time code
   /// once.
   String get recoveryCode;
@@ -331,6 +335,13 @@ class ShellMessagesEn extends ShellMessages {
     length,
     one: 'The code has ${number(length)} digit.',
     other: 'The code has ${number(length)} digits.',
+  );
+
+  @override
+  String codeIncompleteCharacters(int length) => plural(
+    length,
+    one: 'The code has ${number(length)} character.',
+    other: 'The code has ${number(length)} characters.',
   );
 
   @override

@@ -2,6 +2,20 @@
 
 ## 0.2.0
 
+- `OneTimeCodeForm` takes a code of letters and digits, such as the
+  pairing code another device shows: `alphabet` names the characters a
+  code is made of (`'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'` leaves out the
+  look-alikes 0, O, 1 and I), and null keeps digits. A letter typed in lower
+  case is taken in upper case and anything else outside the alphabet is
+  dropped. The field offers a keyboard of letters and digits that suggests
+  no words, without one-time code autofill, and a short code is told it has
+  so many characters (`ShellMessages.codeIncompleteCharacters`, in every
+  language) rather than digits. `groupSize` shows the code in groups with a
+  dash between them as it is typed (4: `K7MX-3PQR`), for a code of either
+  kind. A dash or a space typed or pasted is dropped, deleting a dash
+  deletes the character beside it, the caret stays by its character, and
+  `onSubmit` hears the code without dashes. A whole code takes no more
+  characters, as before. Nothing changes for a form that names neither.
 - `CollectionController` takes `autoLoad`. With false it reads nothing as
   it is made and shows as `loading`, so a `Collection` draws its rows as on
   their way: a list with saved views waits for them and is read once on

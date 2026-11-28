@@ -166,6 +166,17 @@ class ShellMessagesAr extends ShellMessages {
   );
 
   @override
+  String codeIncompleteCharacters(int length) => plural(
+    length,
+    zero: 'يتكون الرمز من ${number(length)} حرف.',
+    one: 'يتكون الرمز من حرف واحد.',
+    two: 'يتكون الرمز من حرفين.',
+    few: 'يتكون الرمز من ${number(length)} أحرف.',
+    many: 'يتكون الرمز من ${number(length)} حرفًا.',
+    other: 'يتكون الرمز من ${number(length)} حرف.',
+  );
+
+  @override
   String get recoveryCode => 'رمز الاسترداد';
 
   @override

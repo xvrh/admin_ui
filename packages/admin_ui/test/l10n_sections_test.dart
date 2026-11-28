@@ -43,6 +43,8 @@ final _shell = <String, String Function(ShellMessages)>{
   'verify': (m) => m.verify,
   'codeIncomplete(1)': (m) => m.codeIncomplete(1),
   'codeIncomplete(6)': (m) => m.codeIncomplete(6),
+  'codeIncompleteCharacters(1)': (m) => m.codeIncompleteCharacters(1),
+  'codeIncompleteCharacters(8)': (m) => m.codeIncompleteCharacters(8),
   'recoveryCode': (m) => m.recoveryCode,
   'useRecoveryCode': (m) => m.useRecoveryCode,
   'useAuthenticatorApp': (m) => m.useAuthenticatorApp,
@@ -130,6 +132,7 @@ void main() {
       expect(fields.customDescription('slug'), contains('slug'));
       expect(l.display.nothingMatches('hero'), contains('hero'));
       expect(l.shell.codeIncomplete(6), contains(l.shell.number(6)));
+      expect(l.shell.codeIncompleteCharacters(8), contains(l.shell.number(8)));
     }
   });
 

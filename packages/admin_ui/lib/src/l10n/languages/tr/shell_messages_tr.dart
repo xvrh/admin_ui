@@ -145,6 +145,10 @@ class ShellMessagesTr extends ShellMessages {
       plural(length, other: 'Kod ${number(length)} haneden oluşur.');
 
   @override
+  String codeIncompleteCharacters(int length) =>
+      plural(length, other: 'Kod ${number(length)} karakterden oluşur.');
+
+  @override
   String get recoveryCode => 'Kurtarma kodu';
 
   @override

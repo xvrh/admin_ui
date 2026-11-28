@@ -10,8 +10,8 @@ import '../../common/ui/input_field.dart';
 import '../../l10n/admin_ui_localizations.dart';
 
 /// The code field of [OneTimeCodeForm] and [AuthenticatorSetupView]: a
-/// one-time code of [length] digits, or a recovery code of any length when
-/// [length] is null.
+/// one-time code of [length] digits, or of [length] characters of
+/// [alphabet], or a recovery code of any length when [length] is null.
 ///
 /// It owns its text and checks only that it is whole: a submit with the
 /// field empty marks it required, one short of [length] digits says how
@@ -25,10 +25,18 @@ import '../../l10n/admin_ui_localizations.dart';
 /// field with the code selected, for the next one to replace it.
 @internal
 class CodeInput extends StatefulWidget {
-  /// The digits of a code; null for a recovery code, any text.
+  /// The characters of a code; null for a recovery code, any text.
   final int? length;
 
-  /// Submits once [length] digits are in, typed or pasted.
+  /// The characters a code is made of; null for digits. See
+  /// [OneTimeCodeForm.alphabet].
+  final String? alphabet;
+
+  /// Shows the code in groups of this many characters, a dash between
+  /// them. See [OneTimeCodeForm.groupSize].
+  final int? groupSize;
+
+  /// Submits once [length] characters are in, typed or pasted.
   final bool autoSubmit;
 
   final String label;
@@ -46,6 +54,8 @@ class CodeInput extends StatefulWidget {
   const CodeInput({
     super.key,
     required this.length,
+    this.alphabet,
+    this.groupSize,
     this.autoSubmit = false,
     required this.label,
     this.description,
@@ -113,9 +123,15 @@ class CodeInputState extends State<CodeInput> {
     super.dispose();
   }
 
+  /// The code the field holds, without the dashes between its groups.
+  String get _code => _ungrouped(_controller.text);
+
+  String _ungrouped(String text) =>
+      widget.groupSize == null ? text : text.replaceAll(_groupSeparator, '');
+
   void _onChanged() {
     if (_attempted || _refused != null) setState(() {});
-    final text = _controller.text;
+    final text = _code;
     if (text == _autoSubmitted) return;
     _autoSubmitted = null;
     final length = widget.length;
@@ -132,7 +148,7 @@ class CodeInputState extends State<CodeInput> {
   /// marks what is missing and focuses the field.
   void submit() {
     if (widget.submitting) return;
-    final code = _controller.text.trim();
+    final code = _code.trim();
     if (_missing(code) != null) {
       setState(() => _attempted = true);
       _focus.requestFocus();
@@ -147,7 +163,9 @@ class CodeInputState extends State<CodeInput> {
     final shell = context.adminL10n.shell;
     if (code.isEmpty) return shell.isRequired(widget.label);
     if (length != null && code.length < length) {
-      return shell.codeIncomplete(length);
+      return widget.alphabet == null
+          ? shell.codeIncomplete(length)
+          : shell.codeIncompleteCharacters(length);
     }
     return null;
   }
@@ -156,6 +174,7 @@ class CodeInputState extends State<CodeInput> {
   Widget build(BuildContext context) {
     final length = widget.length;
     final text = _controller.text;
+    final letters = widget.alphabet != null;
     return InputField(
       key: widget.fieldKey,
       label: widget.label,
@@ -163,23 +182,128 @@ class CodeInputState extends State<CodeInput> {
       controller: _controller,
       focusNode: _focus,
       errorText:
-          (_attempted ? _missing(text.trim()) : null) ??
+          (_attempted ? _missing(_ungrouped(text).trim()) : null) ??
           (text == _refused ? _shownError(widget) : null),
       enabled: !widget.submitting,
       autofocus: widget.autofocus,
       monospace: true,
       // Physical: a code reads left to right in every language.
       textDirection: TextDirection.ltr,
-      keyboardType: length == null ? TextInputType.text : TextInputType.number,
+      // A visible password's keyboard has letters and digits and offers no
+      // words, which would put a word in place of a code.
+      keyboardType: switch ((length, letters)) {
+        (null, _) => TextInputType.text,
+        (_, true) => TextInputType.visiblePassword,
+        _ => TextInputType.number,
+      },
       textInputAction: TextInputAction.done,
-      autofillHints: length == null ? null : const [AutofillHints.oneTimeCode],
+      autofillHints: length == null || letters
+          ? null
+          : const [AutofillHints.oneTimeCode],
       inputFormatters: length == null
           ? null
           : [
-              FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(length),
+              CodeFormatter(
+                alphabet: widget.alphabet ?? _digits,
+                length: length,
+                groupSize: widget.groupSize,
+              ),
             ],
       onSubmitted: (_) => submit(),
+    );
+  }
+}
+
+const _digits = '0123456789';
+
+const _groupSeparator = '-';
+
+/// Keeps a code's characters as they are typed or pasted: those of
+/// [alphabet], a lower-case letter in upper case when only its upper case
+/// is in it, [length] of them at most, in groups of [groupSize] with a dash
+/// between them when [groupSize] is given.
+///
+/// The caret stays after the same character of the code. A code already
+/// whole takes no more characters, as a [LengthLimitingTextInputFormatter]
+/// does; a longer paste into the field is cut to [length]. Deleting a dash
+/// deletes the character beside it, so that backspace and delete move
+/// through the end of a group rather than stopping at its dash.
+@internal
+class CodeFormatter extends TextInputFormatter {
+  final String alphabet;
+  final int length;
+  final int? groupSize;
+
+  CodeFormatter({required this.alphabet, required this.length, this.groupSize})
+    : assert(groupSize == null || groupSize > 0, 'A group has a character');
+
+  /// The characters of [text] that are the code's, and how many of them
+  /// come before [caret].
+  (String, int) _read(String text, int caret) {
+    final code = StringBuffer();
+    var before = 0;
+    var offset = 0;
+    for (final character in text.characters) {
+      final kept = alphabet.contains(character)
+          ? character
+          : character.toUpperCase();
+      if (kept.length == 1 && alphabet.contains(kept)) {
+        code.write(kept);
+        if (offset < caret) before++;
+      }
+      offset += character.length;
+    }
+    return (code.toString(), before);
+  }
+
+  static int _caret(TextEditingValue value) => value.selection.isValid
+      ? value.selection.extentOffset
+      : value.text.length;
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final caret = _caret(newValue);
+    var (code, before) = _read(newValue.text, caret);
+    final (oldCode, _) = _read(oldValue.text, 0);
+    if (code.length > length) {
+      if (oldCode.length == length && oldValue.selection.isCollapsed) {
+        return oldValue;
+      }
+      code = code.substring(0, length);
+      if (before > length) before = length;
+    }
+    final group = groupSize;
+    if (group != null &&
+        code == oldCode &&
+        newValue.text.length < oldValue.text.length) {
+      final forward =
+          oldValue.selection.isCollapsed && _caret(oldValue) == caret;
+      if (forward && before < code.length) {
+        code = code.substring(0, before) + code.substring(before + 1);
+      } else if (!forward && before > 0) {
+        code = code.substring(0, before - 1) + code.substring(before);
+        before--;
+      }
+    }
+    if (group == null) {
+      return TextEditingValue(
+        text: code,
+        selection: TextSelection.collapsed(offset: before),
+      );
+    }
+    final grouped = StringBuffer();
+    for (var i = 0; i < code.length; i++) {
+      if (i > 0 && i % group == 0) grouped.write(_groupSeparator);
+      grouped.write(code[i]);
+    }
+    return TextEditingValue(
+      text: grouped.toString(),
+      selection: TextSelection.collapsed(
+        offset: before == 0 ? 0 : before + (before - 1) ~/ group,
+      ),
     );
   }
 }
