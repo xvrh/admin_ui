@@ -150,6 +150,22 @@ class Shell extends StatefulWidget {
       context.getInheritedWidgetOfExactType<_ShellScope>()?.state._open() ??
       Future.value();
 
+  /// Closes the navigation drawer [context] is in, or the one the [Shell]
+  /// around [context] has open, as a [NavItem] closes it before its `onTap`:
+  /// for a widget of the app's own in the drawer, such as a button in the
+  /// sidebar's `header` that opens a page, or a menu there whose choice
+  /// changes what the page shows. One that leaves the page asks
+  /// [LeaveGuardScope.confirmLeave] first, as an item does. Does nothing
+  /// while no drawer is open, or outside a shell.
+  static void closeDrawer(BuildContext context) {
+    if (context.getInheritedWidgetOfExactType<NavigationDrawerScope>()
+        case final drawer?) {
+      drawer.close();
+    } else {
+      context.getInheritedWidgetOfExactType<_ShellScope>()?.state._close();
+    }
+  }
+
   /// Whether the [TopBar] of the [Shell] around [context] leaves its
   /// `leading` to the head of the sidebar beside the page: the bar spans the
   /// page alone ([TopBarSpan.page]), the shell is not compact, and it has a
@@ -267,6 +283,8 @@ class _ShellState extends State<Shell> {
       if (!mounted) _drawer.dispose();
     }
   }
+
+  void _close() => _anchor?.close();
 
   @override
   Widget build(BuildContext context) {

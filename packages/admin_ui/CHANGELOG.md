@@ -2,6 +2,12 @@
 
 ## 0.2.0
 
+- `Shell.closeDrawer(context)` closes the compact shell's navigation
+  drawer, from a widget inside it or from anywhere below the shell, and
+  does nothing while none is open. A button or a menu of the app's own in
+  the sidebar's `header` or `footer` that opens a page calls it, as a
+  `NavItem` closes the drawer before its `onTap`: until now such a page
+  opened under a drawer that stayed open.
 - `OneTimeCodeForm` takes a code of letters and digits, such as the
   pairing code another device shows: `alphabet` names the characters a
   code is made of (`'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'` leaves out the

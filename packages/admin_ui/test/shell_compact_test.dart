@@ -13,12 +13,14 @@ const _ar = Locale('ar');
 
 /// A frame: a top bar leading with a logo over a sidebar of two pages, in
 /// [tokens] and [locale], its sidebar [collapsed] into the rail, or no
-/// sidebar at all without [withSidebar].
+/// sidebar at all without [withSidebar]. The sidebar holds [header] above
+/// its items.
 Widget _app({
   AdminTokens? tokens,
   Locale? locale,
   bool collapsed = false,
   bool withSidebar = true,
+  Widget? header,
   Widget? drawer,
   Widget? drawerLeading,
   Widget topBarLeading = const Text('Acme'),
@@ -34,6 +36,7 @@ Widget _app({
       sidebar: withSidebar
           ? Sidebar(
               collapsed: collapsed,
+              header: header,
               entries: [
                 NavItem(
                   'Pages',
@@ -276,6 +279,74 @@ void main() {
       await tester.pumpAndSettle();
       expect(opened, ['Media']);
       expect(find.byType(Sidebar), findsNothing);
+    });
+
+    testWidgets('Shell.closeDrawer closes it from a button or a menu of the '
+        'app\'s own in the header, and from below the shell', (tester) async {
+      final opened = <String>[];
+      void open(BuildContext context, String page) {
+        Shell.closeDrawer(context);
+        opened.add(page);
+      }
+
+      await _pump(
+        tester,
+        _app(
+          opened: opened,
+          header: Builder(
+            builder: (context) => Column(
+              children: [
+                Button.primary(
+                  'New page',
+                  onPressed: () => open(context, 'New page'),
+                ),
+                Menu(
+                  entries: [
+                    MenuItem('Blog', onSelect: () => open(context, 'Blog')),
+                  ],
+                  builder: (context, menu) =>
+                      Button('Site', onPressed: menu.toggle),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      await _open(tester);
+      await tester.tap(find.text('New page'));
+      await tester.pumpAndSettle();
+      expect(opened, ['New page']);
+      expect(find.byType(Sidebar), findsNothing);
+
+      await _open(tester);
+      await tester.tap(find.text('Site'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Blog'));
+      await tester.pumpAndSettle();
+      expect(opened, ['New page', 'Blog']);
+      expect(find.byType(Sidebar), findsNothing);
+      expect(find.text('Blog'), findsNothing);
+
+      await _open(tester);
+      Shell.closeDrawer(tester.element(find.byKey(_page)));
+      await tester.pumpAndSettle();
+      expect(find.byType(Sidebar), findsNothing);
+    });
+
+    testWidgets('Shell.closeDrawer does nothing while no drawer is open', (
+      tester,
+    ) async {
+      await _pump(tester, _app(), size: const Size(1000, 700));
+      Shell.closeDrawer(tester.element(find.text('Pages')));
+      await tester.pumpAndSettle();
+      expect(find.text('Pages'), findsOneWidget);
+
+      await _pump(tester, _app());
+      Shell.closeDrawer(tester.element(find.byKey(_page)));
+      await tester.pumpAndSettle();
+      await _open(tester);
+      expect(find.byType(Sidebar), findsOneWidget, reason: 'it still opens');
     });
 
     testWidgets('holds the app\'s own drawer when given one', (tester) async {

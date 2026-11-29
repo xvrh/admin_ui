@@ -175,7 +175,7 @@ demo of the catalog, or both. *Known gaps* is what is missing.
 <!-- status:begin -->
 | Component | Roles it sets | Keyboard | Name, role and state | Contrast | Targets | Known gaps |
 |---|---|---|---|---|---|---|
-| `Button` |  | `auth`, `button`, `controls_anatomy` and 17 more | `alert`, `auth`, `button` and 20 more | `alert`, `buttons_anatomy`, `controls_anatomy` and 7 more | exhibits, demos |  |
+| `Button` |  | `auth`, `button`, `controls_anatomy` and 18 more | `alert`, `auth`, `button` and 21 more | `alert`, `buttons_anatomy`, `controls_anatomy` and 7 more | exhibits, demos |  |
 | `IconAction` |  | `core_icon_action`, `tappable`, `toolbar_kanban` | `core_icon_action`, `tappable`, `toolbar_kanban` | `buttons_anatomy`, `shell_anatomy`, `sweep_a11y_guidelines` | exhibits, demos |  |
 | `TextLink` |  | `controls_text_link` | `controls_text_link` | none | demos | As tall as its line of text, 16 to 18px: under 24px where it is not in a sentence. |
 | `Toggle` |  | `controls_anatomy`, `controls_followups`, `controls_keyboard` and 2 more | `controls_anatomy`, `controls_followups`, `controls_semantics` and 1 more | `controls_anatomy`, `controls_followups`, `controls_on_colors` and 3 more | exhibits, demos | With no label, its target is its track, 18 to 22px tall in every theme but Material and Carbon. |
@@ -189,7 +189,7 @@ demo of the catalog, or both. *Known gaps* is what is missing.
 | `Pagination` |  | `layout_keyboard` | `connected_pager`, `layout_keyboard` | `sweep_a11y_guidelines` | exhibits, demos |  |
 | `Breadcrumbs` | `navigation` | `controls_focus`, `display_rtl`, `frame_breadcrumbs` and 1 more | `display_l10n`, `frame_breadcrumbs`, `save_flow_chrome_page` | `controls_focus`, `sweep_a11y_guidelines` | exhibits, demos |  |
 | `Accordion` |  | `layout_keyboard`, `layout_motion` | `layout_keyboard` | `sweep_a11y_guidelines` | exhibits, demos |  |
-| `Menu` | `menu`, `menuItem`, `menuItemCheckbox`, `menuItemRadio` | `inputs_rtl`, `menus_checkbox`, `menus_header` and 4 more | `inputs_rtl`, `menus_checkbox`, `menus_header` and 4 more | `surfaces_overlay`, `sweep_a11y_guidelines` | exhibits, demos |  |
+| `Menu` | `menu`, `menuItem`, `menuItemCheckbox`, `menuItemRadio` | `inputs_rtl`, `menus_checkbox`, `menus_header` and 5 more | `inputs_rtl`, `menus_checkbox`, `menus_header` and 5 more | `surfaces_overlay`, `sweep_a11y_guidelines` | exhibits, demos |  |
 | `MenuButton` |  | `inputs_rtl`, `menu_button`, `menus_keyboard` | `inputs_rtl`, `menus_keyboard` | none | demos |  |
 | `Combobox` |  | `combobox_groups`, `combobox`, `controls_followups` and 1 more | `combobox_groups`, `controls_followups`, `listboxes_combobox` | `controls_followups` | demos | A text field that says whether it is open, with no `comboBox` role: the framework refuses it. Its options are buttons that say whether they are selected and where they stand, "2 of 5": the list box and option roles are newer than the oldest Flutter. A group's heading is a heading, with no role to hold its options as a group: the framework has none, and an option the arrow keys reach is announced without its group. |
 | `SearchField` |  | `search_field`, `text_inputs_auth_inputs` | `text_inputs_auth_inputs` | `sweep_a11y_guidelines`, `text_inputs_auth_inputs` | exhibits, demos |  |

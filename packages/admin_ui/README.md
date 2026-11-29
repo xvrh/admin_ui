@@ -322,7 +322,8 @@ part of them with the short getters of the `AdminTokensContext` extension:
 - **Compact**, under `medium` (600): the page takes the whole width. The
   navigation is in a drawer from the start edge, which the `TopBar` opens
   from the menu button it then leads with. `Shell.openDrawer(context)`
-  opens it from anywhere below the shell, and `Shell.isCompact(context)`
+  opens it from anywhere below the shell, `Shell.closeDrawer(context)`
+  closes it from there or from within it, and `Shell.isCompact(context)`
   says whether the frame is compact.
 - **Medium and expanded**: the `sidebar` stands beside the page. An app
   that wants the rail between the breakpoints passes
@@ -393,8 +394,13 @@ head as `Shell(drawerLeading:)`, built apart. It opens on the
 `ModalAnchor` of the `AdminScope` above the shell, and so sees the scopes
 the page does: an item asks the page's leave guards first, then closes the
 drawer and navigates, or opens a modal on that anchor, which shows once
-the drawer has gone. The scrim, Escape and back close it. A frame of the app's own opens the same
-drawer with `showNavigationDrawer(context, sidebar: …, leading: …)`.
+the drawer has gone. The scrim, Escape and back close it. A widget of
+the app's own in the sidebar's `header` or `footer` that opens a page, a
+button or a menu's choice, closes it as an item does, with
+`Shell.closeDrawer(context)` before it navigates; one that leaves the page
+asks `LeaveGuardScope.confirmLeave(context)` first. A frame of the app's
+own opens the same drawer with `showNavigationDrawer(context, sidebar: …,
+leading: …)`.
 
 The menu button is a `ShellMenuButton`. Pass one to key it, or a trigger
 of your own that calls `Shell.openDrawer`:
