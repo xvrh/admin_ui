@@ -227,11 +227,13 @@ class Sidebar extends StatefulWidget {
 
   /// Above the items (a workspace or logo), in the sidebar's palette: build
   /// a widget that reads the colours itself below the sidebar, in a
-  /// [Builder], or it keeps the page's.
+  /// [Builder], or it keeps the page's. In the compact [Shell]'s drawer, a
+  /// button or a menu's choice of the app's own here that opens a page
+  /// closes the drawer with [Shell.closeDrawer], as an item does.
   final Widget? header;
 
-  /// Pinned under the items (the user, as a [SidebarAccount]), in the
-  /// sidebar's palette, as [header].
+  /// Pinned under the items (the user, as a [SidebarAccount]): in the
+  /// sidebar's palette, and closing the drawer, as for [header].
   final Widget? footer;
   final bool collapsed;
 
@@ -1063,7 +1065,7 @@ class _NavTile extends StatelessWidget {
   Future<void> _open(BuildContext context) async {
     if (item.guarded && !await LeaveGuardScope.confirmLeave(context)) return;
     if (!context.mounted) return;
-    context.getInheritedWidgetOfExactType<NavigationDrawerScope>()?.close();
+    Shell.closeDrawer(context);
     context.getInheritedWidgetOfExactType<_SidebarScope>()?.onItemOpen();
     item.onTap?.call();
   }

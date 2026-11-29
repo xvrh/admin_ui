@@ -29,7 +29,8 @@ import 'top_bar.dart';
 /// as the top bar that holds a close button and [leading] (the logo the top
 /// bar starts with), each where the bar has its menu button and logo. It
 /// paints the device's insets in its own colour. Opening an item closes the
-/// drawer first, once the page lets it go. The scrim, Escape and back close
+/// drawer first, once the page lets it go, and a widget of the app's own in
+/// it closes it with [Shell.closeDrawer]. The scrim, Escape and back close
 /// it too. It slides in from the right in a right-to-left layout.
 ///
 /// Resolves when the drawer has closed.
