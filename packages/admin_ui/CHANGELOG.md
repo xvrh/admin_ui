@@ -2,6 +2,14 @@
 
 ## 0.2.0
 
+- A `Button` is a semantics node of its own, its tooltip in it. Its role
+  and its tap merged into the nearest node above it, which then read as one
+  button holding every text around it: a page header with a button in it
+  read as a single button the size of the page. `Button` takes `expanded`,
+  for a button that opens a menu, a popover or a picker, in place of a
+  `Semantics(expanded: …)` around it, which now describes the node above.
+  The control of a `LabeledField` or a `FieldShell` is a node of its own
+  too, named by its label: it had one only beside a button.
 - `SavedViewsBar(canEdit:)` says which views are the person's to change.
   The bar's actions reached every view alike: a null `onDelete` hid Delete
   on all of them, so an app whose staff may delete the views they saved

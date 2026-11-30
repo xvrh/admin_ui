@@ -309,7 +309,10 @@ class _FieldShellState extends State<FieldShell> {
     final reserve =
         widget.reserveErrorLine ??
         FieldFeedbackScope.reserveErrorLineOf(context);
+    // A node of its own, named by the label: otherwise the control merges
+    // into the node above, with every text around it.
     Widget body = Semantics(
+      container: true,
       label: widget.label,
       hint: error ?? description,
       isRequired: widget.required ? true : null,
