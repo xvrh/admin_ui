@@ -21,10 +21,10 @@ packages:
     dependency: transitive
     description:
       name: android_file_picker
-      sha256: b8462091dcdd075511a842272374be2232e917ee2a51ecdba4aca02bff529482
+      sha256: a4231d430c2d4f21a5024b69e7830309db79eac8ad20ddad03e7e721db42acb4
       url: "https://pub.dev"
     source: hosted
-    version: "2.2.1"
+    version: "2.2.2"
   archive:
     dependency: transitive
     description:
@@ -258,7 +258,7 @@ packages:
     description:
       path: "."
       ref: HEAD
-      resolved-ref: a1ed158233f53bb808a0f23be6ce8eb953b1f389
+      resolved-ref: "078ab748f9cb1adf1dbbc51b04ea6ae623968184"
       url: "https://github.com/flutterware/flutterware.git"
     source: git
     version: "0.7.0"
