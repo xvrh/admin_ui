@@ -465,6 +465,7 @@ not_needed:
     - PasswordField
     - ProgressBar
     - ProgressRing
+    - ProviderButton
     - QrCodeView
     - RecoveryCodesView
     - ReferenceField
