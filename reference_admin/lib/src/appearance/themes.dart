@@ -2,11 +2,8 @@ import 'package:admin_ui/theme.dart';
 import 'package:flutter/widgets.dart';
 
 /// The house theme, built as the kit's README shows a theme of your own:
-/// Iris with a garden green, softer corners and Inter, plus a chart series
-/// that leads with the green.
-// FRICTION(F-024): copyWith(primary: …) and branded() keep the base
-// theme's chart series, so the README's recipe draws every chart in Iris
-// indigo; the series is set by hand.
+/// Iris with a garden green, softer corners and Inter, and a chart series
+/// of its own on each palette, which leads with the green.
 final greenhouseTheme = AdminTheme.from(
   name: 'Greenhouse',
   palette: irisPalette.copyWith(

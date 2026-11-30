@@ -228,6 +228,50 @@ void main() {
     expect(dark.sizes, tokens.sizes);
   });
 
+  group('a theme of your own and its charts', () {
+    const blue = Color(0xFF2563EB);
+
+    test('a new primary and branded keep the series they start from', () {
+      // What the README says the sample's two `chart` lines are for.
+      expect(irisPalette.copyWith(primary: blue).chart, irisPalette.chart);
+      expect(irisDarkPalette.branded(blue).chart, irisDarkPalette.chart);
+      expect(irisPalette.chart.first, irisPalette.primary);
+    });
+
+    test('the sample draws its charts in its own series, its blue first', () {
+      final light = acmeTheme.tokens.palette;
+      final dark = acmeTheme.dark!.palette;
+      expect(light.chart.first, light.primary);
+      expect(light.chart, isNot(irisPalette.chart));
+      expect(dark.chart, isNot(irisDarkPalette.chart));
+      expect(dark.chart, isNot(light.chart));
+      // The first series is the one a single-series chart is drawn in.
+      expect(light.chart, isNot(contains(irisPalette.primary)));
+    });
+
+    test('the sample\'s series is what the README asks of one', () {
+      for (final palette in [
+        acmeTheme.tokens.palette,
+        acmeTheme.dark!.palette,
+      ]) {
+        final series = palette.chart;
+        expect(series.length, greaterThanOrEqualTo(8));
+        expect(series.toSet().length, series.length);
+        for (final color in series) {
+          for (final surface in [palette.surface, palette.background]) {
+            expect(
+              contrastRatio(color, surface),
+              greaterThanOrEqualTo(3),
+              reason: '$color on $surface (${palette.brightness.name})',
+            );
+          }
+          // So `readableOn` at 3:1 leaves it where it is.
+          expect(palette.readableOn(color, minContrast: 3), color);
+        }
+      }
+    });
+  });
+
   group('the Libraries table', () {
     test('has a row for every barrel, and only those', () {
       final barrels = {

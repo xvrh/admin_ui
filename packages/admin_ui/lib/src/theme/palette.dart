@@ -428,7 +428,8 @@ class AdminPalette {
 
   /// Categorical series colours, at least 8, each at least 3:1 on [surface]
   /// and [background]. Independent of the primary, so a brand swap keeps
-  /// charts stable.
+  /// charts stable: [copyWith] with a new primary and [branded] keep the
+  /// series, and a theme of your own sets one on each of its palettes.
   List<Color> get chart => _chart ?? _derived.chart;
 
   // ── lists & overlays ──
