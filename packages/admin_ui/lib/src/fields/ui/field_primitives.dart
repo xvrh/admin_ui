@@ -47,22 +47,19 @@ class AddRowButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget button = Button.ghost(
-      label,
-      icon: icon ?? context.icons.add,
-      size: ControlSize.small,
-      flush: true,
-      focusNode: focusNode,
-      onPressed: onPressed,
-    );
-    if (expanded != null) {
-      button = Semantics(expanded: expanded, child: button);
-    }
     return Align(
       alignment: AlignmentDirectional.centerStart,
       widthFactor: 1,
       heightFactor: 1,
-      child: button,
+      child: Button.ghost(
+        label,
+        icon: icon ?? context.icons.add,
+        size: ControlSize.small,
+        flush: true,
+        focusNode: focusNode,
+        expanded: expanded,
+        onPressed: onPressed,
+      ),
     );
   }
 }

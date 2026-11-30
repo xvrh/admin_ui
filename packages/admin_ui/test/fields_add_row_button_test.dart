@@ -32,6 +32,12 @@ ReferenceBody<String, String> _reference({
   tile: (context, id) => ReferenceTileCard(title: id),
 );
 
+/// The add button's own node, inside its alignment.
+final _addButton = find.descendant(
+  of: find.byType(AddRowButton),
+  matching: find.byType(Button),
+);
+
 void main() {
   testWidgets('key–value: Tab reaches the add button, Enter adds a row', (
     tester,
@@ -94,7 +100,7 @@ void main() {
     await tester.pumpWidget(_host(_reference()));
     expect(find.byType(AddRowButton), findsOneWidget);
     expect(
-      tester.getSemantics(find.byType(AddRowButton)),
+      tester.getSemantics(_addButton),
       matchesSemantics(
         label: 'Link…',
         isButton: true,
@@ -119,7 +125,7 @@ void main() {
     expect(search, isNotNull);
     expect(find.text('alpha'), findsOneWidget);
     expect(
-      tester.getSemantics(find.byType(AddRowButton)),
+      tester.getSemantics(_addButton),
       matchesSemantics(
         label: 'Link…',
         isButton: true,

@@ -211,7 +211,10 @@ class _LabeledFieldState extends State<LabeledField> {
           enabled: widget.enabled,
           readOnly: widget.readOnly,
           invalid: error != null,
+          // A node of its own, named by the label: otherwise the control
+          // merges into the node above, with every text around it.
           child: Semantics(
+            container: true,
             label: widget.label,
             hint: error ?? description,
             isRequired: widget.required ? true : null,
