@@ -60,7 +60,8 @@ const _stripHeight = 32.0;
 /// not the person's to change. [onCreate]
 /// and [onRenamed] take the name the bar asks for with [showSaveViewDialog]:
 /// a Screen that names views another way leaves them null and offers its own
-/// action.
+/// action. Each view is shown under its stored name, or under the one
+/// [labelOf] gives it: for the views an app ships, in the page's language.
 class SavedViewsBar extends StatelessWidget {
   final List<SavedView> views;
 
@@ -127,6 +128,31 @@ class SavedViewsBar extends StatelessWidget {
   /// everyone, leave its callback null.
   final bool Function(SavedView view)? canEdit;
 
+  /// The name [view] is shown under; its stored [SavedView.name] when null.
+  ///
+  /// A view's name is text someone typed, and is stored as typed. The views
+  /// an app ships are stored once and read in every language: name those
+  /// here, and answer [SavedView.name] for the rest.
+  ///
+  /// ```dart
+  /// labelOf: (view) => switch (view.id) {
+  ///   'to-ship' => strings.toShip,
+  ///   _ => view.name,
+  /// },
+  /// ```
+  ///
+  /// The bar shows and says the label wherever it names the view: its tab,
+  /// the menu of every view, its options' label, and the name Duplicate
+  /// proposes for the copy. Rename opens on it, and reports a name only when
+  /// it differs from it, so a name left as shown is not stored over the one
+  /// the other languages read theirs from. To let a shipped view take the
+  /// name someone gives it, answer the label only while [SavedView.name] is
+  /// the one it shipped under.
+  ///
+  /// Every callback is handed the view as it is in [views], under its stored
+  /// name.
+  final String Function(SavedView view)? labelOf;
+
   /// The raw error of the last failed store call (e.g.
   /// `SavedViewsController.lastError`), shown inline in words from
   /// [ErrorTextScope.describe]; null shows nothing.
@@ -157,6 +183,7 @@ class SavedViewsBar extends StatelessWidget {
     this.onSetDefault,
     this.onReorder,
     this.canEdit,
+    this.labelOf,
     this.error,
     this.onRetry,
     this.onDismissError,
@@ -169,6 +196,9 @@ class SavedViewsBar extends StatelessWidget {
       allLabel ?? context.adminL10n.collection.allViews;
 
   bool _editable(SavedView view) => canEdit?.call(view) ?? true;
+
+  /// The name [view] is shown under.
+  String _label(SavedView view) => labelOf?.call(view) ?? view.name;
 
   /// Whether Save has a view to save into: the active one, when it is the
   /// person's to change. An [activeId] that is none of [views] is taken for
@@ -195,14 +225,17 @@ class SavedViewsBar extends StatelessWidget {
   }
 
   Future<void> _rename(BuildContext context, SavedView view) async {
+    // The name as shown: with [labelOf] it may not be the stored one, and
+    // leaving it as it is renames nothing.
+    final shown = _label(view);
     final answer = await showSaveViewDialog(
       context,
-      initialName: view.name,
+      initialName: shown,
       initialScope: view.scope,
       askScope: false,
       rename: true,
     );
-    if (answer != null && answer.name != view.name) {
+    if (answer != null && answer.name != shown) {
       onRenamed?.call(view, answer.name);
     }
   }
@@ -252,7 +285,7 @@ class SavedViewsBar extends StatelessWidget {
         MenuItem(
           strings.duplicate,
           icon: context.icons.copy,
-          onSelect: () => onDuplicate!(v, strings.copyOf(v.name)),
+          onSelect: () => onDuplicate!(v, strings.copyOf(_label(v))),
         ),
       if (onSetDefault != null && !v.isDefault)
         MenuItem(
@@ -407,7 +440,9 @@ class SavedViewsBar extends StatelessWidget {
     final index = views.indexWhere((v) => v.id == activeId);
     final active = index < 0 ? null : views[index];
     final all = onSelectAll != null && activeId == null;
-    final name = active?.name ?? (all ? _allLabel(context) : null);
+    final name = active == null
+        ? (all ? _allLabel(context) : null)
+        : _label(active);
     final actions = index < 0
         ? const <MenuEntry>[]
         : _menuFor(context, index, moves: false);
@@ -458,7 +493,7 @@ class SavedViewsBar extends StatelessWidget {
         ),
       for (final v in views)
         MenuItem(
-          v.name,
+          _label(v),
           icon: _scopeIcon(context, v),
           description: v.isDefault ? strings.defaultView : null,
           checked: v.id == activeId,
@@ -477,12 +512,13 @@ class SavedViewsBar extends StatelessWidget {
   TabItem _tabFor(BuildContext context, int index, SavedView v) {
     final entries = _menuFor(context, index);
     final isActiveDirty = dirty && v.id == activeId;
+    final label = _label(v);
     return TabItem(
-      v.name,
+      label,
       icon: _scopeIcon(context, v),
       trailing: _badges(v.isDefault, isActiveDirty),
       menu: entries.isEmpty ? null : entries,
-      menuLabel: context.adminL10n.collection.viewOptions(v.name),
+      menuLabel: context.adminL10n.collection.viewOptions(label),
     );
   }
 

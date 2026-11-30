@@ -48,7 +48,7 @@ two together.
 | F-108 | `DonutChart`'s legend overflows a narrow card instead of wrapping or eliding | bug | S3 | fixed |
 | F-109 | `LineChart` thins its category labels greedily by width, so a month's axis is spaced unevenly | awkward-default | S3 | fixed |
 | F-110 | `StatCard` has no loading state | missing-api | S2 | fixed |
-| F-201 | A saved view's name is stored text, so `SavedViewsBar` cannot show the shop's own views in the page's language | i18n | S3 | open |
+| F-201 | A saved view's name is stored text, so `SavedViewsBar` cannot show the shop's own views in the page's language | i18n | S3 | fixed |
 | F-202 | A list with saved views is read twice on open | perf | S3 | fixed |
 | F-203 | `CollectionTable` has no row context menu | missing-api | S3 | fixed |
 | F-204 | `SavedViewsBar`'s actions reach every view alike | missing-api | S3 | fixed |
@@ -574,12 +574,12 @@ Owned by WP-B.
 
 - **Kind:** i18n
 - **Severity:** S3
-- **Status:** open
-- **Kit:** `collection.dart › SavedViewsBar` (`lib/src/collection/ui/saved_views_bar.dart:229`, `TabItem(v.name, …)`), `SavedView.name` (`lib/src/collection/saved_view.dart:103`).
-- **App:** `lib/src/screens/orders/order_widgets.dart` `localizedView` (~15 lines) and `lib/src/screens/products/product_list.dart` (`CatalogueStrings.savedViewName`, formerly F-308): each seeded shared view is renamed by id before the bar sees it.
+- **Status:** fixed (kit)
+- **Kit:** `collection.dart › SavedViewsBar` (`lib/src/collection/ui/saved_views_bar.dart`) showed `SavedView.name` (`lib/src/collection/saved_view.dart`) as stored: `TabItem(v.name, …)`.
+- **App:** `lib/src/screens/orders/orders_screen.dart` passes `labelOf: (view) => viewLabel(context, view)` (`order_widgets.dart`), and `lib/src/screens/products/product_list.dart` `labelOf: (view) => strings.savedViewName(view.id, view.name)` (formerly F-308). Each seeded shared view used to be copied under its name in the page's language before the bar saw it.
 - **Evidence:** "Working the order queue" › "Orders · to ship" and "Browsing the catalogue" › "Products · low stock" in fr and ar: before the workaround the tabs read "All · To ship · Refund requests" on a French page.
-- **Workaround:** the screen copies each seeded shared view with its name in the page's language (`view.copyWith(name: …)`), keyed by the view's id.
-- **Proposal:** `SavedViewsBar(labelOf: String Function(SavedView))`, or a `SavedView.labels` map by language for views a shop ships.
+- **Workaround:** was to copy each seeded shared view with its name in the page's language (`view.copyWith(name: …)`), keyed by the view's id, so the bar's callbacks were handed copies, not the controller's views.
+- **Proposal:** `SavedViewsBar(labelOf: String Function(SavedView))`, or a `SavedView.labels` map by language for views a shop ships. The kit has the first: the bar shows the label on the tab, in the menu of every view and in the name it proposes for a copy, Rename opens on it and stores a name only when it was changed, and the callbacks are handed the stored views.
 
 ### F-202 · A list with saved views is read twice on open
 

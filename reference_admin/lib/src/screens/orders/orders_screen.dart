@@ -518,7 +518,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
             }
             return SavedViewsBar(
               key: OrdersKeys.savedViews,
-              views: [for (final v in _views.views) localizedView(context, v)],
+              views: _views.views,
+              labelOf: (view) => viewLabel(context, view),
               activeId: _views.activeId,
               dirty: _views.dirty,
               onSelect: _views.select,
@@ -576,7 +577,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
     final strings = context.strings.orders;
     final ok = await showConfirmDialog(
       context,
-      title: strings.deleteViewTitle(localizedView(context, view).name),
+      title: strings.deleteViewTitle(viewLabel(context, view)),
       message: strings.deleteViewMessage,
       confirmLabel: strings.deleteView,
       danger: true,

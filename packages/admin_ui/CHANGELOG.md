@@ -2,6 +2,15 @@
 
 ## 0.2.0
 
+- `SavedViewsBar(labelOf:)` names a view as the bar shows it. A view's
+  name is stored text, so the views an app ships read in one language on
+  every page, and an app had to hand the bar renamed copies of them. The
+  bar shows and says the label wherever it names the view: its tab, the
+  menu of every view, its options' label and the name Duplicate proposes
+  for the copy. Rename opens on it, and reports a name only when it
+  differs from it. Every callback is handed the view as it is in `views`,
+  under its stored name. Null, the default, a view is shown under its
+  stored name, as before.
 - A `Button` is a semantics node of its own, its tooltip in it. Its role
   and its tap merged into the nearest node above it, which then read as one
   button holding every text around it: a page header with a button in it
