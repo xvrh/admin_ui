@@ -89,7 +89,7 @@ two together.
 | F-409 | `showCropDialog` takes no size, so on a phone it is not full screen | missing-api | S3 | open |
 | F-501 | A `Choice` card cannot show a preview, and `Choice` cannot lay its cards out in a grid | missing-api | S3 | open |
 | F-502 | `SwatchRow` is the canvas toolbar's picker: 18px dots, no visible name, no keys, no group semantics | awkward-default | S3 | open |
-| F-503 | `SelectField` binds only a form cell, so an instant setting needs a `LocalScope` of its own | awkward-default | S3 | open |
+| F-503 | `SelectField` binds only a form cell, so an instant setting needs a `LocalScope` of its own | awkward-default | S3 | fixed |
 | F-504 | `ChangePasswordForm` shows a server's refusal only as an alert over the form | missing-api | S3 | fixed |
 | F-505 | A `Toggle` with no label stretches its track to a tight width | bug | S3 | fixed |
 | F-506 | `ChangePasswordForm` cannot be cleared after a successful change | missing-api | S3 | fixed |
@@ -1037,12 +1037,12 @@ Owned by WP-E.
 
 - **Kind:** awkward-default
 - **Severity:** S3
-- **Status:** open
-- **Kit:** `forms.dart › SelectField` (`lib/src/forms/value_fields.dart:1262`) takes a `Cell`; the bare `widgets.dart › Select` has no label chrome.
-- **App:** `lib/src/screens/settings/appearance/appearance_view.dart:232`, `appearance_pages.dart` (`LocalScope`, the cell, two listeners that keep it and the appearance controller in step, ~20 lines).
-- **Evidence:** "Appearance and language" › "Appearance · Arabic": the language is a setting that applies on pick, like the `Segmented` and `SwatchRow` beside it, which take `value`/`onChanged`; the select alone wants a cell.
-- **Workaround:** a `LocalScope().text('language')` cell, set from the controller and listened to; `Select` inside a `LabeledField` would do too, but the README steers settings pages to the presets.
-- **Proposal:** `SelectField.value(value:, onChanged:, …)` (and the same for the other presets), or a documented "instant setting" recipe with `LabeledField` + `Select`.
+- **Status:** fixed (kit)
+- **Kit:** `forms.dart › SelectField` (`lib/src/forms/value_fields.dart`) takes a `Cell`; the bare `widgets.dart › Select` takes a `value` and an `onChanged`, and `widgets.dart › LabeledField` gives it the label and the description. The README steered settings pages to the presets.
+- **App:** `lib/src/screens/settings/appearance/appearance_view.dart` (`_languageCard`): a `Select` in a `LabeledField`, handed the controller's language and its setter. `appearance_pages.dart` keeps no cell and one listener.
+- **Evidence:** "Appearance and language" › "Appearance · Arabic": the language is a setting that applies on pick, like the `Segmented` and `SwatchRow` beside it, which take `value`/`onChanged`; the select alone wanted a cell.
+- **Workaround:** none left: a `LocalScope().text('language')` cell, set from the controller and listened to (~20 lines), is gone.
+- **Proposal:** `SelectField.value(value:, onChanged:, …)` (and the same for the other presets), or a documented "instant setting" recipe with `LabeledField` + `Select`. The README's Forms section has the recipe, "A setting that applies at once", and `SelectField`'s doc points to it. No preset takes a value: each is its bare control bound to a cell, and a second constructor on every one would be that control under another name.
 
 ### F-504 · `ChangePasswordForm` shows a server's refusal only as an alert over the form
 

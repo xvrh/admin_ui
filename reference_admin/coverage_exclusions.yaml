@@ -263,6 +263,7 @@ building_blocks:
     - ListboxController
     - ListboxOption
     - LocaleDiff
+    - LocalScope
     - MatchCell
     - matchMentionCandidates
     - MediaGrid
@@ -293,7 +294,6 @@ building_blocks:
     - SaveFlow
     - SaveState
     - SearchField
-    - Select
     - SelectionFooter
     - showAssetEditor
     - showAssetPicker

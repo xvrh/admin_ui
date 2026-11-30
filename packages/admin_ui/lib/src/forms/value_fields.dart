@@ -1091,6 +1091,9 @@ class const OptionalDateField(
 
 /// A single-choice field — a value constrained to [options] (e.g. an enum's
 /// string codes), picked through a [Select].
+///
+/// It edits a [Cell]. A value that is no cell's, a setting that applies as it
+/// is picked, takes a [Select] in a `LabeledField`.
 class const SelectField<T>(
   final Cell<T> cell, {
   super.key,
