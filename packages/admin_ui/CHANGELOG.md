@@ -2,6 +2,19 @@
 
 ## 0.2.0
 
+- `ProviderButton.google` signs in with Google, for
+  `SignInForm(providerButtons:)`: Google's four-colour "G" before "Continue
+  with Google". An app could only hand the form a `Button`, whose glyph is
+  an icon of one colour, so it showed a stand-in where Google's branding
+  asks for its own mark. The kit draws the mark from the paths of Google's
+  button assets, with no image to ship or fetch, in Google's colours in
+  every theme, at half the control height, and before the label even where
+  a theme sets glyphs at the end. The button is the theme's secondary one,
+  so the mark sits on the surface, light or dark, as on Google's light and
+  dark buttons. Disabled, the mark fades rather than turning grey, and
+  `loading` puts the spinner in its place while the provider's page opens.
+  The label is `ShellMessages.continueWith`, new in every language, unless
+  `label` gives another of Google's wordings ("Sign in with Google").
 - `HoverCard.defaultOpenDelay` and `HoverCard.defaultCloseDelay` name the
   700 ms and 300 ms a card waits when it is given none, which were
   literals in its constructor. A test that rests a mouse on a trigger

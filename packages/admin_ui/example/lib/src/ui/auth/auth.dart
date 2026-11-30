@@ -25,15 +25,6 @@ class _Brand extends StatelessWidget {
   }
 }
 
-/// A mock SSO button — in a real app this is supplied by the host (e.g. the
-/// Google-web button the library can't construct).
-Widget _googleButton(VoidCallback onTap) => Button(
-  'Continue with Google',
-  icon: Icons.g_mobiledata_rounded,
-  expand: true,
-  onPressed: onTap,
-);
-
 class SignInDemo extends StatelessWidget {
   @Preview(name: 'Sign in', wrapper: adminUiPreview)
   const SignInDemo({super.key}) : refused = false;
@@ -54,6 +45,7 @@ class SignInDemo extends StatelessWidget {
     final email = params.bool('Email refused', false);
     final password = params.bool('Password refused', refused);
     final google = params.bool('Google SSO', true);
+    final redirecting = params.bool('Opening Google', false);
     final ssoOnly = params.bool('SSO only', false);
     final forgot = params.bool('Forgot link', true);
     final alignStart = params.bool('Header aligned to start', false);
@@ -78,13 +70,64 @@ class SignInDemo extends StatelessWidget {
         emailErrorText: email ? 'This account is locked.' : null,
         passwordErrorText: password ? 'Wrong password.' : null,
         onForgotPassword: forgot ? () => snack('Forgot password') : null,
-        providerButtons: google
-            ? [_googleButton(() => snack('Google'))]
-            : const [],
+        providerButtons: [
+          if (google)
+            ProviderButton.google(
+              onPressed: () => snack('Google'),
+              loading: redirecting,
+            ),
+        ],
       ),
     );
   }
 }
+
+class ProviderButtonDemo extends StatelessWidget {
+  @Preview(name: 'Provider button', wrapper: adminUiPreview)
+  const ProviderButtonDemo({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const DemoPage(
+      maxWidth: 420,
+      children: [
+        DemoVariant(
+          'Google — the kit\'s label, in the app\'s language',
+          ProviderButton.google(onPressed: _noop, expand: true),
+        ),
+        DemoVariant(
+          'Another of Google\'s wordings',
+          ProviderButton.google(
+            label: 'Sign in with Google',
+            onPressed: _noop,
+            expand: true,
+          ),
+        ),
+        DemoVariant(
+          'Opening Google — the spinner in the mark\'s place',
+          ProviderButton.google(onPressed: _noop, loading: true, expand: true),
+        ),
+        DemoVariant(
+          'Disabled — the mark fades and keeps its colours',
+          ProviderButton.google(onPressed: null, expand: true),
+        ),
+        DemoSection('Sizes — the mark is half the control height'),
+        Wrap(
+          spacing: AdminSpacing.md,
+          runSpacing: AdminSpacing.md,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            ProviderButton.google(size: ControlSize.small, onPressed: _noop),
+            ProviderButton.google(onPressed: _noop),
+            ProviderButton.google(size: ControlSize.large, onPressed: _noop),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+void _noop() {}
 
 class SetPasswordDemo extends StatelessWidget {
   @Preview(name: 'Set password', wrapper: adminUiPreview)

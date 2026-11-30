@@ -90,6 +90,9 @@ class ShellMessagesJa extends ShellMessages {
   String get or => 'または';
 
   @override
+  String continueWith(String provider) => '$provider で続ける';
+
+  @override
   String isRequired(String label) => '$label を入力してください';
 
   @override

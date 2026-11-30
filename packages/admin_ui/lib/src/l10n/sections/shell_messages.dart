@@ -95,6 +95,10 @@ abstract class ShellMessages extends AdminMessages {
   /// The separator between signing in with a password and with a provider.
   String get or;
 
+  /// A button that signs in through an identity provider, named by its
+  /// brand: "Continue with Google".
+  String continueWith(String provider);
+
   /// An auth field left empty on submit, named by its [label].
   String isRequired(String label);
 
@@ -280,6 +284,9 @@ class ShellMessagesEn extends ShellMessages {
 
   @override
   String get or => 'or';
+
+  @override
+  String continueWith(String provider) => 'Continue with $provider';
 
   @override
   String isRequired(String label) => '$label is required';

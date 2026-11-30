@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/button_style.dart';
@@ -142,6 +143,9 @@ class Button extends StatefulWidget {
   /// open, announced as expanded or collapsed. Null for any other button.
   final bool? expanded;
 
+  /// Set by [Button.marked]: a mark in the glyph's place.
+  final Widget? _mark;
+
   const Button(
     this.label, {
     super.key,
@@ -164,7 +168,8 @@ class Button extends StatefulWidget {
     this.expanded,
   }) : flush = false,
        _iconOnly = false,
-       _join = null;
+       _join = null,
+       _mark = null;
 
   const Button.primary(
     this.label, {
@@ -188,7 +193,8 @@ class Button extends StatefulWidget {
   }) : variant = ButtonVariant.primary,
        flush = false,
        _iconOnly = false,
-       _join = null;
+       _join = null,
+       _mark = null;
 
   const Button.ghost(
     this.label, {
@@ -212,7 +218,8 @@ class Button extends StatefulWidget {
     this.expanded,
   }) : variant = ButtonVariant.ghost,
        _iconOnly = false,
-       _join = null;
+       _join = null,
+       _mark = null;
 
   /// The destructive primary action: a [ButtonVariant.primary] button with
   /// [danger] set.
@@ -238,7 +245,8 @@ class Button extends StatefulWidget {
        danger = true,
        flush = false,
        _iconOnly = false,
-       _join = null;
+       _join = null,
+       _mark = null;
 
   /// [ButtonVariant.link]: an action that reads as a link, laid out as a
   /// ghost button.
@@ -264,7 +272,8 @@ class Button extends StatefulWidget {
     this.expanded,
   }) : variant = ButtonVariant.link,
        _iconOnly = false,
-       _join = null;
+       _join = null,
+       _mark = null;
 
   /// [ButtonVariant.soft]: the tonal button.
   const Button.soft(
@@ -289,7 +298,8 @@ class Button extends StatefulWidget {
   }) : variant = ButtonVariant.soft,
        flush = false,
        _iconOnly = false,
-       _join = null;
+       _join = null,
+       _mark = null;
 
   /// An icon-only button: [icon] centred in a square of the control height,
   /// named by [semanticLabel] and tooltipped by [tooltip], or by
@@ -317,6 +327,40 @@ class Button extends StatefulWidget {
        expand = false,
        flush = false,
        _iconOnly = true,
+       _join = null,
+       _mark = null;
+
+  /// A [ButtonVariant.secondary] button with `mark`, a brand's own drawing,
+  /// in the glyph's place: before the label in every theme, even one that
+  /// sets glyphs at the end, and never recoloured, so it keeps its colours
+  /// whatever the label's. It sizes itself. Disabled, it fades to the
+  /// disabled content's opacity; while [loading] the spinner stands where
+  /// it was, so the button keeps its width. For the kit's own buttons that
+  /// carry a mark (`ProviderButton`).
+  @internal
+  const Button.marked(
+    this.label, {
+    super.key,
+    required this._mark,
+    this.onPressed,
+    this.size = ControlSize.medium,
+    this.loading = false,
+    this.expand = false,
+    this.focusNode,
+    this.autofocus = false,
+  }) : variant = ButtonVariant.secondary,
+       danger = false,
+       icon = null,
+       trailingIcon = null,
+       iconColor = null,
+       flush = false,
+       style = null,
+       tooltip = null,
+       disabledHint = null,
+       semanticLabel = null,
+       statesController = null,
+       expanded = null,
+       _iconOnly = false,
        _join = null;
 
   /// One side of a [SplitButton]: icon-only when it has a [semanticLabel].
@@ -341,7 +385,8 @@ class Button extends StatefulWidget {
        tooltip = null,
        _iconOnly = semanticLabel != null,
        statesController = null,
-       autofocus = false;
+       autofocus = false,
+       _mark = null;
 
   @override
   State<Button> createState() => _ButtonState();
@@ -417,9 +462,10 @@ class _ButtonState extends State<Button> {
     final join = widget._join;
     final radius = _Join.radius(join, s.radius);
     final leadingIcon =
-        widget.icon != null &&
-        !widget._iconOnly &&
-        style.iconPlacement == ButtonIconPlacement.leading;
+        widget._mark != null ||
+        (widget.icon != null &&
+            !widget._iconOnly &&
+            style.iconPlacement == ButtonIconPlacement.leading);
     final start = s.insets.startFor(leadingIcon: leadingIcon);
     // Taller by as much as the label grows at a large text size; a split
     // button's caret grows with its action.
@@ -524,6 +570,34 @@ class _ButtonState extends State<Button> {
       ? Spinner(size: s.icon, color: fg)
       : Icon(widget.icon, size: s.icon, color: _iconFg(fg));
 
+  /// [mark] where the glyph goes: hidden under the spinner while loading,
+  /// so the width holds, and faded while disabled unless the whole button
+  /// is.
+  Widget _markGlyph(
+    Widget mark,
+    _SizeSpec s,
+    Color fg,
+    AdminButtonStyle style,
+  ) {
+    if (widget.loading) {
+      return Stack(
+        alignment: Alignment.center,
+        children: [
+          Opacity(opacity: 0, child: mark),
+          Spinner(size: s.icon, color: fg),
+        ],
+      );
+    }
+    if (widget.onPressed != null ||
+        style.disabled == ButtonDisabledStyle.faded) {
+      return mark;
+    }
+    return Opacity(
+      opacity: context.colors.stateLayer.disabledContent,
+      child: mark,
+    );
+  }
+
   Widget _iconBox(_SizeSpec s, Color fg, double height) => SizedBox(
     width: s.height,
     height: widget._join == null ? s.height : height,
@@ -550,11 +624,15 @@ class _ButtonState extends State<Button> {
     required double height,
     required bool underline,
   }) {
-    final icon = widget.icon == null ? null : _glyph(s, fg);
+    final mark = widget._mark;
+    final icon = mark != null
+        ? _markGlyph(mark, s, fg, style)
+        : (widget.icon == null ? null : _glyph(s, fg));
     final trailing = widget.trailingIcon == null
         ? null
         : Icon(widget.trailingIcon, size: s.icon, color: fg);
-    final endPlaced = style.iconPlacement == ButtonIconPlacement.end;
+    final endPlaced =
+        mark == null && style.iconPlacement == ButtonIconPlacement.end;
     final ending = endPlaced && !_textual ? icon ?? trailing : null;
     // A ghost or link in an end-placing theme sets its glyph after the label.
     final after = endPlaced && _textual ? icon : null;
@@ -619,7 +697,7 @@ class _ButtonState extends State<Button> {
       padding: EdgeInsetsDirectional.only(start: start, end: end),
       child: content,
     );
-    if (widget.loading && widget.icon == null) {
+    if (widget.loading && icon == null) {
       // Hidden but still laid out and read, so the width holds and the
       // label is still announced; the spinner centred on the whole button,
       // however unequal its padding.

@@ -96,6 +96,9 @@ class ShellMessagesDe extends ShellMessages {
   String get or => 'oder';
 
   @override
+  String continueWith(String provider) => 'Weiter mit $provider';
+
+  @override
   String isRequired(String label) => '$label ist ein Pflichtfeld';
 
   @override

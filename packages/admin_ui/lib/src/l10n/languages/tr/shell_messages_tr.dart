@@ -93,6 +93,10 @@ class ShellMessagesTr extends ShellMessages {
   @override
   String get or => 'veya';
 
+  /// "ile" stands apart, so [provider] takes no ending.
+  @override
+  String continueWith(String provider) => '$provider ile devam et';
+
   /// "alanı" carries the ending, so [label] stays as it is.
   @override
   String isRequired(String label) => '$label alanı zorunludur';

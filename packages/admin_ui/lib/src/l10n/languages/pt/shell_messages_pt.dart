@@ -96,6 +96,10 @@ class ShellMessagesPt extends ShellMessages {
   @override
   String get or => 'ou';
 
+  /// No article, which would have to agree with [provider].
+  @override
+  String continueWith(String provider) => 'Continuar com $provider';
+
   /// Names the field, so that nothing has to agree with the label.
   @override
   String isRequired(String label) => 'O campo “$label” é obrigatório';
