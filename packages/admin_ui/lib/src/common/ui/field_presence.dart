@@ -262,6 +262,10 @@ class const _Badges({required final List<PresencePeer> peers})
 /// Overlapping colored initials (name on hover); any beyond [maxAvatars] fold
 /// into a "+N" chip that lists the rest. Updates as peers join / leave / rename,
 /// and renders nothing when you're alone.
+///
+/// It is the [PresenceAvatars] of [channel]'s [presentPeers], [avatarSize]
+/// across, and follows the channel itself: a page hands it the channel and
+/// keeps no subscription of its own.
 class const DocumentPresenceRoster({
   super.key,
   required final PresenceChannel channel,
@@ -315,14 +319,20 @@ class _DocumentPresenceRosterState extends State<DocumentPresenceRoster> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      PresenceAvatars(peers: _peers, maxAvatars: widget.maxAvatars);
+  Widget build(BuildContext context) => PresenceAvatars(
+    peers: _peers,
+    avatarSize: widget.avatarSize,
+    maxAvatars: widget.maxAvatars,
+  );
 }
 
 /// An overlapping face pile of [peers] — colored initials, full name on hover,
 /// with any beyond [maxAvatars] folded into a "+N" chip that lists the rest.
 /// The one avatar-stack used everywhere presence shows up (document roster,
 /// global header, list-row badges). Renders nothing for an empty list.
+///
+/// It draws the [peers] it is handed. A pile that follows a [PresenceChannel]
+/// as people join and leave is a [DocumentPresenceRoster].
 class const PresenceAvatars({
   super.key,
   required final List<PresencePeer> peers,

@@ -69,7 +69,7 @@ two together.
 | F-302 | `TableTextEditor.number` cannot refuse a draft | missing-api | S3 | fixed |
 | F-303 | The kit draws a `VersionDiff` but builds none from two records | missing-api | S2 | fixed |
 | F-304 | `ReferenceField` edits a list only; a single reference is a list of one | missing-api | S3 | fixed |
-| F-305 | `PresenceAvatars` takes a fixed list of peers; following a channel is the page's job | awkward-default | S3 | open |
+| F-305 | `PresenceAvatars` takes a fixed list of peers; following a channel is the page's job | awkward-default | S3 | fixed |
 | F-306 | `PageScaffold` has no slot for a tab strip | missing-api | S3 | fixed |
 | F-307 | Asset dialogs open on `AdminScope`'s anchor, above a page's `AssetSourceScope`, `LangScope` and keyboard inset | doc-gap | S2 | fixed |
 | F-309 | A `FieldValidator` is handed the kit's strings only; an `AsyncFieldValidator` none | awkward-default | S3 | open |
@@ -809,12 +809,12 @@ Owned by WP-C. Every entry was met building `/products`, `/products/new` and `/p
 
 - **Kind:** awkward-default
 - **Severity:** S3
-- **Status:** open (verified)
-- **Kit:** `widgets.dart › PresenceAvatars` (`lib/src/common/ui/field_presence.dart:339`) takes `peers`; `presentPeers(channel)` and `PresenceChannel.onChange` are separate, while `FieldShell` follows a `FieldPresenceScope` by itself.
-- **App:** `lib/src/screens/products/product_editor.dart:631` (`_PresencePile`, ~30 lines).
+- **Status:** fixed (kit)
+- **Kit:** `widgets.dart › PresenceAvatars` (`lib/src/common/ui/field_presence.dart`) takes `peers`; `DocumentPresenceRoster(channel:)`, beside it, is that pile following a channel. Neither the README nor `PresenceAvatars`' doc named the roster, and it ignored its `avatarSize`.
+- **App:** `lib/src/screens/products/product_editor.dart`: a `DocumentPresenceRoster` in the page's actions.
 - **Evidence:** "Photos and variants" › "Product · someone else is here".
-- **Workaround:** a small stateful wrapper that subscribes and rebuilds.
-- **Proposal:** `PresenceAvatars.of(PresenceChannel channel)` or `PresenceAvatars.scope()` reading the ambient `FieldPresenceScope`, as the field ring does.
+- **Workaround:** none left: `_PresencePile`, a stateful wrapper that subscribed and rebuilt (~30 lines), is gone.
+- **Proposal:** `PresenceAvatars.of(PresenceChannel channel)` or `PresenceAvatars.scope()` reading the ambient `FieldPresenceScope`, as the field ring does. The kit had the first under another name: the README's "Who else is here" and `PresenceAvatars`' doc now lead to `DocumentPresenceRoster`, which draws its avatars at the size it is given and is tested. No second name was added for it.
 
 ### F-306 · `PageScaffold` has no slot for a tab strip
 

@@ -19,7 +19,6 @@ editor_vocabulary:
     - CommentSelectionAnchor
     - CommentsButton
     - CommentsScope
-    - DocumentPresenceRoster
     - InheritModeDropdown
     - InheritedBody
     - InsertPicker
@@ -283,7 +282,9 @@ building_blocks:
     - Popover
     - PopoverController
     - PopoverMenuSurface
+    - PresenceAvatars
     - PresencePeer
+    - presentPeers
     - QuickDiffSurface
     - ReferenceBody
     - ReferenceTile

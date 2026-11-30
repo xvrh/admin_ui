@@ -286,11 +286,18 @@ void main() {
 
     await s.scrollTo(CatalogueKeys.description);
     expect(_in(CatalogueKeys.description, 'Samir'), findsNothing);
+    // The header's roster follows the channel: nobody, then the peer.
+    final present = find.descendant(
+      of: find.byKey(CatalogueKeys.presence),
+      matching: find.byType(Tooltip),
+    );
+    expect(find.byKey(CatalogueKeys.presence), findsOneWidget);
+    expect(present, findsNothing);
     await s.act(
       'Product · someone else is here',
       () => shop.api.simulate.peerJoins(_fern),
     );
-    expect(find.byKey(CatalogueKeys.presence), findsOneWidget);
+    expect(present, findsOneWidget);
     expect(_in(CatalogueKeys.description, 'Samir'), findsOneWidget);
 
     await s.tap(_in(CatalogueKeys.saveBar, strings.save));

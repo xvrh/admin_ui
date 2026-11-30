@@ -1927,6 +1927,24 @@ the page rebuilds. `LabeledField(enabled:, readOnly:, errorText:)` reach it
 as a preset's do. A `Toggle`, a `Segmented` or a control of the app's own
 takes the same place.
 
+### Who else is here
+
+A form several people have open shows them once it is given a
+`PresenceChannel`: every client's state by client id, and a way to hear of
+a change, adapted from whatever carries them (a CRDT's awareness, a
+websocket room). A state holds `user: {name, color}`, the colour an ARGB
+int, and the `field` its client is in.
+
+- `FieldPresenceScope(channel:)` above the fields: each field rings itself
+  in the colour of a peer who is in it, under their name, and publishes its
+  own id when it takes the focus.
+- `DocumentPresenceRoster(channel:)` in the page's header: the initials of
+  everyone else present, named on hover, those past `maxAvatars` folded
+  into a "+N". It follows the channel itself, and takes no room while
+  nobody else is here.
+- `PresenceAvatars(peers:)` is the same pile over a list the page holds,
+  for a row of a table or a card.
+
 ## Saved views
 
 A `SavedViewsController` keeps a collection's named filter, sort and

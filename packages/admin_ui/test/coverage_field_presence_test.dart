@@ -633,4 +633,224 @@ void main() {
       );
     });
   }
+
+  group('PresenceAvatars', () {
+    const peers = [
+      PresencePeer(2, 'Alice Martin', _alice),
+      PresencePeer(3, 'Bob', _bob),
+      PresencePeer(4, 'Cleo Diaz', _alice),
+    ];
+
+    Widget pile(
+      List<PresencePeer> peers, {
+      double avatarSize = 26,
+      int maxAvatars = 4,
+    }) => _host(
+      defaultTokens,
+      Align(
+        alignment: AlignmentDirectional.topStart,
+        child: PresenceAvatars(
+          peers: peers,
+          avatarSize: avatarSize,
+          maxAvatars: maxAvatars,
+        ),
+      ),
+    );
+
+    testWidgets('takes no room for nobody', (tester) async {
+      await tester.pumpWidget(pile(const []));
+      expect(tester.getSize(find.byType(PresenceAvatars)), Size.zero);
+      expect(find.byType(Tooltip), findsNothing);
+    });
+
+    testWidgets('draws each peer\'s initials in their colour, named on hover', (
+      tester,
+    ) async {
+      await tester.pumpWidget(pile(peers));
+
+      expect(_initials(tester), ['AM', 'B', 'CD']);
+      expect(_names(tester), ['Alice Martin', 'Bob', 'Cleo Diaz']);
+      expect(_discColor(tester, 'AM'), _alice);
+      expect(_discColor(tester, 'B'), _bob);
+    });
+
+    testWidgets('folds the peers past maxAvatars into a "+N" that names them', (
+      tester,
+    ) async {
+      await tester.pumpWidget(pile(peers, maxAvatars: 1));
+
+      expect(_initials(tester), ['AM', '+2']);
+      expect(_names(tester), ['Alice Martin', 'Bob, Cleo Diaz']);
+    });
+
+    testWidgets('is avatarSize tall, each disc 32% under the one before', (
+      tester,
+    ) async {
+      await tester.pumpWidget(pile(peers));
+      expect(tester.getSize(find.byType(PresenceAvatars)).height, 26);
+      expect(
+        tester.getSize(find.byType(PresenceAvatars)).width,
+        moreOrLessEquals(2 * 26 * 0.68 + 26),
+      );
+
+      await tester.pumpWidget(pile(peers, avatarSize: 40, maxAvatars: 2));
+      expect(tester.getSize(find.byType(PresenceAvatars)).height, 40);
+      // Two discs and the "+1".
+      expect(
+        tester.getSize(find.byType(PresenceAvatars)).width,
+        moreOrLessEquals(2 * 40 * 0.68 + 40),
+      );
+      expect(tester.getSize(_disc('AM')), const Size.square(40));
+    });
+  });
+
+  group('DocumentPresenceRoster', () {
+    Widget roster(
+      _Channel channel, {
+      double avatarSize = 26,
+      int maxAvatars = 4,
+    }) => _host(
+      defaultTokens,
+      Align(
+        alignment: AlignmentDirectional.topStart,
+        child: DocumentPresenceRoster(
+          channel: channel,
+          avatarSize: avatarSize,
+          maxAvatars: maxAvatars,
+        ),
+      ),
+    );
+
+    testWidgets('takes no room while nobody else is here', (tester) async {
+      final channel = _Channel()..setLocalField('title');
+      await tester.pumpWidget(roster(channel));
+
+      expect(tester.getSize(find.byType(DocumentPresenceRoster)), Size.zero);
+      expect(find.byType(Tooltip), findsNothing);
+    });
+
+    testWidgets('shows the others present, not oneself, by client id', (
+      tester,
+    ) async {
+      final channel = _Channel(clientId: 5)
+        ..setLocalField('title')
+        ..put(9, _on('title', name: 'Alice Martin', color: _alice.toARGB32()))
+        ..put(2, {
+          'user': {'name': 'Bob'},
+        });
+      await tester.pumpWidget(roster(channel));
+
+      expect(_names(tester), ['Bob', 'Alice Martin']);
+      expect(_discColor(tester, 'AM'), _alice);
+      expect(_discColor(tester, 'B'), presenceColorFor(2));
+    });
+
+    testWidgets('follows the channel: a peer joins, is renamed, leaves', (
+      tester,
+    ) async {
+      final channel = _Channel();
+      await tester.pumpWidget(roster(channel));
+      expect(_names(tester), isEmpty);
+
+      channel.put(2, _on('title', name: 'Alice'));
+      await tester.pump();
+      expect(_names(tester), ['Alice']);
+
+      channel.put(3, _on('slug', name: 'Bob'));
+      await tester.pump();
+      expect(_names(tester), ['Alice', 'Bob']);
+
+      channel.put(2, _on('title', name: 'Alice Martin'));
+      await tester.pump();
+      expect(_names(tester), ['Alice Martin', 'Bob']);
+      expect(_initials(tester), ['AM', 'B']);
+
+      channel.leave(2);
+      await tester.pump();
+      expect(_names(tester), ['Bob']);
+
+      channel.leave(3);
+      await tester.pump();
+      expect(tester.getSize(find.byType(DocumentPresenceRoster)), Size.zero);
+    });
+
+    testWidgets('rebuilds only when the people present change', (tester) async {
+      final channel = _Channel()..put(2, _on('title', name: 'Alice'));
+      await tester.pumpWidget(roster(channel));
+      bool dirty() => tester.element(find.byType(DocumentPresenceRoster)).dirty;
+
+      // A peer moves to another field, and the local user to one.
+      channel
+        ..put(2, _on('slug', name: 'Alice'))
+        ..setLocalField('title');
+      expect(dirty(), isFalse);
+
+      channel.put(3, _on('slug', name: 'Bob'));
+      expect(dirty(), isTrue);
+      await tester.pump();
+      expect(_names(tester), ['Alice', 'Bob']);
+    });
+
+    testWidgets('its avatarSize and maxAvatars are the pile\'s', (
+      tester,
+    ) async {
+      final channel = _Channel()
+        ..put(2, _on('title', name: 'Alice Martin'))
+        ..put(3, _on('title', name: 'Bob'))
+        ..put(4, _on('title', name: 'Cleo Diaz'));
+
+      await tester.pumpWidget(roster(channel));
+      expect(tester.getSize(_disc('AM')), const Size.square(26));
+      expect(_initials(tester), ['AM', 'B', 'CD']);
+
+      await tester.pumpWidget(roster(channel, avatarSize: 40, maxAvatars: 2));
+      expect(tester.getSize(_disc('AM')), const Size.square(40));
+      expect(tester.getSize(find.byType(DocumentPresenceRoster)).height, 40);
+      expect(_initials(tester), ['AM', 'B', '+1']);
+      expect(_names(tester), ['Alice Martin', 'Bob', 'Cleo Diaz']);
+    });
+
+    testWidgets('follows a new channel, and unsubscribes from the old one', (
+      tester,
+    ) async {
+      final first = _Channel()..put(2, _on('title', name: 'Alice'));
+      await tester.pumpWidget(roster(first));
+      expect(_names(tester), ['Alice']);
+      expect(first.listeners, 1);
+
+      final second = _Channel()..put(3, _on('title', name: 'Bob'));
+      await tester.pumpWidget(roster(second));
+      expect(_names(tester), ['Bob']);
+      expect((first.listeners, second.listeners), (0, 1));
+
+      // The old channel no longer reaches it.
+      first.put(4, _on('title', name: 'Cleo'));
+      await tester.pump();
+      expect(_names(tester), ['Bob']);
+
+      await tester.pumpWidget(const SizedBox());
+      expect(second.listeners, 0);
+    });
+  });
 }
+
+/// The disc holding [text]: a peer's initials, or the "+N".
+Finder _disc(String text) =>
+    find.ancestor(of: find.text(text), matching: find.byType(Container)).first;
+
+Color _discColor(WidgetTester tester, String text) =>
+    (tester.widget<Container>(_disc(text)).decoration! as BoxDecoration).color!;
+
+/// What each disc of the pile says on hover, from the start.
+List<String?> _names(WidgetTester tester) => [
+  for (final tip in tester.widgetList<Tooltip>(find.byType(Tooltip)))
+    tip.message,
+];
+
+/// What each disc of the pile shows, from the start.
+List<String> _initials(WidgetTester tester) => [
+  for (final text in tester.widgetList<Text>(
+    find.descendant(of: find.byType(Tooltip), matching: find.byType(Text)),
+  ))
+    text.data!,
+];

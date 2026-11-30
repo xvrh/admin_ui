@@ -245,7 +245,10 @@ class _ProductEditorScreenState extends State<ProductEditorScreen> {
         product.updatedBy,
       ),
       breadcrumb: Breadcrumbs([...crumbs, Crumb(title)]),
-      actions: [_PresencePile(key: CatalogueKeys.presence, channel: _presence)],
+      // Who else has this product open, following the channel.
+      actions: [
+        DocumentPresenceRoster(key: CatalogueKeys.presence, channel: _presence),
+      ],
       maxWidth: pageMaxWidth,
       tabs: Tabs(
         key: CatalogueKeys.tabs,
@@ -606,37 +609,6 @@ class const _DetailsView({
       ],
     );
   }
-}
-
-/// Who else has this product open, following the channel.
-// FRICTION(F-305): PresenceAvatars takes a fixed list of peers; following
-// the channel is the page's job.
-class const _PresencePile({super.key, required final PresenceChannel channel})
-    extends StatefulWidget {
-  @override
-  State<_PresencePile> createState() => _PresencePileState();
-}
-
-class _PresencePileState extends State<_PresencePile> {
-  late void Function() _unsubscribe;
-
-  @override
-  void initState() {
-    super.initState();
-    _unsubscribe = widget.channel.onChange(() {
-      if (mounted) setState(() {});
-    });
-  }
-
-  @override
-  void dispose() {
-    _unsubscribe();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) =>
-      PresenceAvatars(peers: presentPeers(widget.channel));
 }
 
 /// The editor's shape while the product loads.

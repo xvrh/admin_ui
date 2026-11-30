@@ -2,6 +2,13 @@
 
 ## 0.2.0
 
+- `DocumentPresenceRoster(avatarSize:)` sizes its avatars. The roster drew
+  them 26 across whatever it was given: the size was never handed to the
+  `PresenceAvatars` it builds. A roster given no size is drawn as before.
+  The README's Forms section has "Who else is here", on the channel, the
+  scope and the roster, and `PresenceAvatars`' doc points to the roster for
+  a pile that follows a channel: a page that built one from `presentPeers`
+  and `onChange` was writing the roster again.
 - The README's Forms section has "A setting that applies at once": a
   setting with no Save, such as a language that changes the page as it is
   picked, is a bare control (`Select`, or `BooleanBody` and the rest of
