@@ -58,6 +58,14 @@ bool _allowed(String path, String line) {
     return RegExp(r'^const _(ink|ground) = Color\(0xFF(000000|FFFFFF)\);$')
         .hasMatch(line.trim());
   }
+  // A provider's mark is drawn in the provider's colours in every theme: its
+  // branding forbids recolouring it.
+  if (path.endsWith('auth/ui/provider_button.dart')) {
+    return RegExp(
+      r'^const _google(Blue|Green|Yellow|Red) = '
+      r'Color\(0xFF(4285F4|34A853|FBBC04|E94235)\);$',
+    ).hasMatch(line.trim());
+  }
   // A hex value the user typed, made opaque: data, not a theme colour.
   if (path.endsWith('fields/ui/color_body.dart')) {
     return line.trim() == 'return Color(0xFF000000 | v);';

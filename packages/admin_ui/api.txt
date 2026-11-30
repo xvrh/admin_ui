@@ -65,6 +65,7 @@ auth.dart OneTimeCodeCallback
 auth.dart OneTimeCodeForm
 auth.dart PasswordStrength
 auth.dart PasswordStrengthMeter
+auth.dart ProviderButton
 auth.dart RecoveryCodesView
 auth.dart SetPasswordForm
 auth.dart SignInCallback

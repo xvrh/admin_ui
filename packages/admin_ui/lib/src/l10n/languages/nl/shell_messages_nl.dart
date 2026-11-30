@@ -97,6 +97,9 @@ class ShellMessagesNl extends ShellMessages {
   String get or => 'of';
 
   @override
+  String continueWith(String provider) => 'Doorgaan met $provider';
+
+  @override
   String isRequired(String label) => '$label is verplicht';
 
   @override

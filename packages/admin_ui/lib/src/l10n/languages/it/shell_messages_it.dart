@@ -95,6 +95,9 @@ class ShellMessagesIt extends ShellMessages {
   @override
   String get or => 'oppure';
 
+  @override
+  String continueWith(String provider) => 'Continua con $provider';
+
   /// "Il campo" carries the agreement [label] cannot.
   @override
   String isRequired(String label) => 'Il campo «$label» è obbligatorio';

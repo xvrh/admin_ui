@@ -100,6 +100,9 @@ class ShellMessagesAr extends ShellMessages {
   String get or => 'أو';
 
   @override
+  String continueWith(String provider) => 'المتابعة باستخدام $provider';
+
+  @override
   String isRequired(String label) => 'حقل ”$label“ مطلوب';
 
   @override

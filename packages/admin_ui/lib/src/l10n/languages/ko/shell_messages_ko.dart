@@ -91,6 +91,11 @@ class ShellMessagesKo extends ShellMessages {
   @override
   String get or => '또는';
 
+  /// 계정 carries the particle, which would otherwise depend on how
+  /// [provider] ends.
+  @override
+  String continueWith(String provider) => '$provider 계정으로 계속하기';
+
   /// 항목 carries the particle, which would otherwise depend on how
   /// [label] ends.
   @override

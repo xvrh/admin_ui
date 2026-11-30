@@ -17,6 +17,7 @@ export 'src/auth/ui/one_time_code_form.dart'
     show OneTimeCodeCallback, OneTimeCodeForm;
 export 'src/auth/ui/password_strength.dart'
     show PasswordStrength, PasswordStrengthMeter, passwordStrength;
+export 'src/auth/ui/provider_button.dart' show ProviderButton;
 export 'src/auth/ui/recovery_codes_view.dart' show RecoveryCodesView;
 export 'src/auth/ui/set_password_form.dart' show SetPasswordForm;
 export 'src/auth/ui/sign_in_form.dart' show SignInCallback, SignInForm;

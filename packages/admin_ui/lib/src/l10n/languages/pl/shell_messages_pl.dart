@@ -97,6 +97,9 @@ class ShellMessagesPl extends ShellMessages {
   String get or => 'lub';
 
   @override
+  String continueWith(String provider) => 'Kontynuuj z $provider';
+
+  @override
   String isRequired(String label) => 'Pole „$label” jest wymagane';
 
   @override

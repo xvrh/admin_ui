@@ -1,3 +1,6 @@
+/// @docImport 'provider_button.dart';
+library;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/ui/alert.dart';
@@ -22,9 +25,9 @@ typedef SignInCallback = void Function(String email, String password);
 /// auth contexts via three switches:
 ///
 /// * [onSignIn] null → the email/password block is hidden (SSO-only).
-/// * [providerButtons] — SSO buttons supplied by the host (e.g. a Google-web
-///   button the library can't construct); a divider appears only when both the
-///   credential block and providers are present.
+/// * [providerButtons] — buttons that sign in through an identity provider:
+///   a [ProviderButton] (Google's), or one the host builds; a divider appears
+///   only when both the credential block and providers are present.
 /// * [onForgotPassword] null → no "forgot password?" link.
 ///
 /// A server's refusal goes where it belongs: [emailErrorText] under the
@@ -53,7 +56,8 @@ class SignInForm extends StatefulWidget {
 
   final VoidCallback? onForgotPassword;
 
-  /// Externally-built SSO buttons, rendered below the credential block.
+  /// Buttons that sign in through an identity provider, below the
+  /// credential block: a [ProviderButton], or one the host builds.
   final List<Widget> providerButtons;
 
   final String initialEmail;

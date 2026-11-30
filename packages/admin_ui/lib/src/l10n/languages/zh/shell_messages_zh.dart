@@ -89,6 +89,9 @@ class ShellMessagesZh extends ShellMessages {
   @override
   String get or => '或';
 
+  @override
+  String continueWith(String provider) => '通过 $provider 继续';
+
   /// [label] is a Chinese field label, which takes no space.
   @override
   String isRequired(String label) => '请输入$label';

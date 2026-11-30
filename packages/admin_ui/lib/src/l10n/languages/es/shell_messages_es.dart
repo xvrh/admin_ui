@@ -96,6 +96,9 @@ class ShellMessagesEs extends ShellMessages {
   @override
   String get or => 'o';
 
+  @override
+  String continueWith(String provider) => 'Continuar con $provider';
+
   /// Names the field, so the adjective need not agree with [label].
   @override
   String isRequired(String label) => 'El campo «$label» es obligatorio';
