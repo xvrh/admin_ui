@@ -334,6 +334,38 @@ void main() {
     );
   });
 
+  testWidgets('a Button is a node of its own, apart from the text beside it', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        // A page or a card: a node above that its text merges into.
+        Semantics(
+          container: true,
+          child: const Column(
+            children: [
+              Text('Results'),
+              Button('Export', onPressed: _noop),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(
+      tester.getSemantics(find.text('Export')),
+      isSemantics(
+        label: 'Export',
+        isButton: true,
+        isEnabled: true,
+        hasTapAction: true,
+      ),
+    );
+    expect(
+      tester.getSemantics(find.text('Results')),
+      isSemantics(label: 'Results', isButton: false, hasTapAction: false),
+    );
+  });
+
   testWidgets('a loading Button keeps its name and announces Loading', (
     tester,
   ) async {

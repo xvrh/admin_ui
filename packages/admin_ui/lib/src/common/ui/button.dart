@@ -138,8 +138,9 @@ class Button extends StatefulWidget {
   /// the group.
   final _Join? _join;
 
-  /// The disclosed menu's state, announced on a [SplitButton]'s caret.
-  final bool? _expanded;
+  /// For a button that opens a menu, a popover or a picker: whether it is
+  /// open, announced as expanded or collapsed. Null for any other button.
+  final bool? expanded;
 
   const Button(
     this.label, {
@@ -160,10 +161,10 @@ class Button extends StatefulWidget {
     this.statesController,
     this.focusNode,
     this.autofocus = false,
+    this.expanded,
   }) : flush = false,
        _iconOnly = false,
-       _join = null,
-       _expanded = null;
+       _join = null;
 
   const Button.primary(
     this.label, {
@@ -183,11 +184,11 @@ class Button extends StatefulWidget {
     this.statesController,
     this.focusNode,
     this.autofocus = false,
+    this.expanded,
   }) : variant = ButtonVariant.primary,
        flush = false,
        _iconOnly = false,
-       _join = null,
-       _expanded = null;
+       _join = null;
 
   const Button.ghost(
     this.label, {
@@ -208,10 +209,10 @@ class Button extends StatefulWidget {
     this.statesController,
     this.focusNode,
     this.autofocus = false,
+    this.expanded,
   }) : variant = ButtonVariant.ghost,
        _iconOnly = false,
-       _join = null,
-       _expanded = null;
+       _join = null;
 
   /// The destructive primary action: a [ButtonVariant.primary] button with
   /// [danger] set.
@@ -232,12 +233,12 @@ class Button extends StatefulWidget {
     this.statesController,
     this.focusNode,
     this.autofocus = false,
+    this.expanded,
   }) : variant = ButtonVariant.primary,
        danger = true,
        flush = false,
        _iconOnly = false,
-       _join = null,
-       _expanded = null;
+       _join = null;
 
   /// [ButtonVariant.link]: an action that reads as a link, laid out as a
   /// ghost button.
@@ -260,10 +261,10 @@ class Button extends StatefulWidget {
     this.statesController,
     this.focusNode,
     this.autofocus = false,
+    this.expanded,
   }) : variant = ButtonVariant.link,
        _iconOnly = false,
-       _join = null,
-       _expanded = null;
+       _join = null;
 
   /// [ButtonVariant.soft]: the tonal button.
   const Button.soft(
@@ -284,11 +285,11 @@ class Button extends StatefulWidget {
     this.statesController,
     this.focusNode,
     this.autofocus = false,
+    this.expanded,
   }) : variant = ButtonVariant.soft,
        flush = false,
        _iconOnly = false,
-       _join = null,
-       _expanded = null;
+       _join = null;
 
   /// An icon-only button: [icon] centred in a square of the control height,
   /// named by [semanticLabel] and tooltipped by [tooltip], or by
@@ -310,13 +311,13 @@ class Button extends StatefulWidget {
     this.statesController,
     this.focusNode,
     this.autofocus = false,
+    this.expanded,
   }) : label = semanticLabel,
        trailingIcon = null,
        expand = false,
        flush = false,
        _iconOnly = true,
-       _join = null,
-       _expanded = null;
+       _join = null;
 
   /// One side of a [SplitButton]: icon-only when it has a [semanticLabel].
   const Button._segment(
@@ -332,7 +333,7 @@ class Button extends StatefulWidget {
     this.disabledHint,
     this.focusNode,
     this.semanticLabel,
-    this._expanded,
+    this.expanded,
   }) : trailingIcon = null,
        iconColor = null,
        expand = false,
@@ -432,7 +433,7 @@ class _ButtonState extends State<Button> {
       button: true,
       enabled: _interactable,
       label: widget._iconOnly ? widget.semanticLabel : null,
-      expanded: widget._expanded,
+      expanded: widget.expanded,
       child: ValueListenableBuilder<Set<WidgetState>>(
         valueListenable: _states,
         builder: (context, states, _) {
@@ -509,7 +510,10 @@ class _ButtonState extends State<Button> {
         child: button,
       );
     }
-    return button;
+    // A node of its own, its tooltip in it: otherwise the button's flags and
+    // its tap merge into the node above, which then reads as one button with
+    // every text around it.
+    return Semantics(container: true, child: button);
   }
 
   /// The glyph's colour: [iconColor] while enabled, else the label's.
