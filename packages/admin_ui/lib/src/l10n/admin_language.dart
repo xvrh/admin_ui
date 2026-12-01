@@ -271,9 +271,26 @@ class AdminLanguages {
   @internal
   void load() {
     _loaded = this;
+    _keepBuiltInEnUs();
     _loadDateData(en.dateSymbols, en.datePatterns);
     for (final language in languages) {
       _loadDateData(language.dateSymbols, language.datePatterns);
+    }
+  }
+
+  /// Until date data is loaded, intl writes en_US from data built into it.
+  /// Loading any replaces that data with the locales loaded, so a
+  /// `DateFormat` made before then, in its default en_US, would throw.
+  static void _keepBuiltInEnUs() {
+    try {
+      // Throws only while nothing is loaded.
+      DateFormat.localeExists('en');
+    } on Exception {
+      initializeDateFormattingCustom(
+        locale: 'en_US',
+        symbols: en_USSymbols,
+        patterns: en_USPatterns,
+      );
     }
   }
 

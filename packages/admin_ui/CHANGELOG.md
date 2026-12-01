@@ -2,6 +2,66 @@
 
 ## 0.2.0
 
+- A picker makes a value of typed text that names no option: a record
+  added by its name, a person invited by an email address. `Combobox`,
+  `SelectField`, `MultiSelectField`, `ReferenceField` and
+  `SingleReferenceField` (and their bodies) take `onCreate`, `canCreate`
+  and `createLabel`. A picker could only pick among its options, so an app
+  that creates from what is typed built a picker of its own.
+  - While such text is typed into the field, the filter box or the search,
+    and `canCreate` accepts it, the list ends in "Create “text”"
+    (`createLabel`), after the matches, or alone and highlighted, so Enter
+    creates it. A select's or a multi-select's filter box shows for it.
+  - Picking it calls `onCreate` with the text, trimmed. The row turns to a
+    spinner and no row takes a pick until the value comes; then it is
+    picked as a click would pick it, and the list closes (a multi-select's
+    stays open, its filter cleared). A dialog `onCreate` opens takes the
+    focus and closes the list; its answer still lands.
+  - Null adds nothing. A throw turns the row into "Couldn’t create “text”"
+    and Retry, highlighted, reopening the list on the text if it closed.
+  - A combobox and a select offer it when no option is labelled the text,
+    letter case aside. A reference picker, whose records are drawn by
+    `tile`, offers it once its search has answered the text; with no
+    record found, Enter in the search box creates it.
+  - "Couldn’t create" is new in every language; "Create “text”" is the
+    multi-select's free-form row's, which now shares its row with the
+    others and does not move. `MultiSelectBody(canCreate:)` applies to
+    `creatable` too.
+  Every picker with no `onCreate` is as before.
+- `AdminTagStyle`, the theme's `AdminTokens.tag` and `AdminTheme.from(tag:)`,
+  set a `Tag`'s label: `labelSize` (null is the caption's) and
+  `labelWeight`. A tag's text was the caption at semibold in every theme,
+  where a theme already sets its fields', buttons' and tabs' anatomy, so a
+  design whose status pills are smaller and bolder could not have them.
+  The defaults are today's, in every shipped theme: no tag moves.
+  `context.tagStyle` reads it.
+- `NavItem(leading:)` leads a sidebar item with a widget in its icon's
+  place: a record's `Avatar`, its initials, an app's own drawing. An item
+  took only an `IconData`, so a sidebar could not show a workspace's avatar
+  or an icon that is no font glyph. The widget keeps its own width, at
+  least the icon's, so a small one lines its label up with the icons', and
+  is no taller than the row. An `Icon` or text in it with no colour of its
+  own takes the row's, current, hovered or inert, and the row is named by
+  its label alone. `NavItem.icon` is now nullable: an item takes an icon or
+  a leading widget, one of the two.
+- `CollectionTable(shrinkWrap:)`, `CollectionCards(shrinkWrap:)` and
+  `Collection(shrinkWrap:)` size the list to its rows, up to the height it
+  is given, for a page that scrolls. Each scrolled itself and filled its
+  height, so in a page that scrolls, which gives none, an app wrapped it in
+  a `SizedBox` of a height it computed from the rows. Shrink-wrapped, the
+  table keeps its header over its rows, an empty or failed one is its header
+  over that body, and a first load shows three skeleton rows; given less
+  room than its rows, it scrolls them under the header. The arrow keys and
+  Page Up and Page Down scroll the page to the focused row, a page's screen
+  at a time. A `Collection`'s pager follows the last row. False, the
+  default, fills the height as before.
+- A `DateFormat` an app made before its `AdminLanguages` loaded still
+  formats once they have. Until any date data is loaded, intl writes its
+  default locale, en_US, from data built into it, and loading the kit's
+  languages replaced that data with theirs alone: such a format, an app's
+  top-level one for instance, then threw a null check. The kit registers
+  intl's built-in en_US as it loads its first, and writes no date
+  differently: intl's en and en_US data differ in their name alone.
 - `ProviderButton.google` signs in with Google, for
   `SignInForm(providerButtons:)`: Google's four-colour "G" before "Continue
   with Google". An app could only hand the form a `Button`, whose glyph is

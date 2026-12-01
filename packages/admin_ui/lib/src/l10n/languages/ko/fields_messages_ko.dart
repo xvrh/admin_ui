@@ -17,6 +17,9 @@ class FieldsMessagesKo extends FieldsMessages {
   String createOption(String value) => '${quoted(value)} 만들기';
 
   @override
+  String couldNotCreateOption(String value) => '${quoted(value)}을(를) 만들 수 없음';
+
+  @override
   String get onLabel => '켜짐';
 
   @override

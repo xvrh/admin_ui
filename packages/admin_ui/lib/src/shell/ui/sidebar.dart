@@ -37,9 +37,24 @@ sealed class NavEntry {
 /// A navigation row. It is the current one when its [value] is the
 /// [Sidebar.selected] one, or when [selected] says so; a null [onTap]
 /// renders it inert. [badge] shows a trailing count.
+///
+/// It is led by its [icon], or by a [leading] widget in its place.
 class NavItem extends NavEntry {
   final String label;
-  final IconData icon;
+
+  /// The glyph before the label, and the rail's whole row. Null with a
+  /// [leading] widget.
+  final IconData? icon;
+
+  /// What leads the row in [icon]'s place: a record's initials, an
+  /// [Avatar], an app's own drawing. It keeps its own width, at least the
+  /// icon's so that a smaller one lines its label up with the icons', and
+  /// is no taller than the row. An [Icon] or text in it that sets no colour
+  /// of its own takes the row's, current, hovered or inert, and an icon the
+  /// row's glyph size. Its own semantics are left out: the row is named by
+  /// [label].
+  final Widget? leading;
+
   final String? badge;
 
   /// Marks the row current whatever [Sidebar.selected] is.
@@ -67,14 +82,18 @@ class NavItem extends NavEntry {
   const NavItem(
     this.label, {
     this.key,
-    required this.icon,
+    this.icon,
+    this.leading,
     this.badge,
     this.selected = false,
     this.value,
     this.onTap,
     this.guarded = true,
     this.statesController,
-  });
+  }) : assert(
+         (icon == null) != (leading == null),
+         'A NavItem takes an icon or a leading widget: one of the two.',
+       );
 
   /// Whether the row is current in a sidebar whose selection is [current].
   bool _isSelected(Object? current) =>
@@ -1076,6 +1095,7 @@ class _NavTile extends StatelessWidget {
       tileKey: item.key,
       label: item.label,
       icon: item.icon,
+      leading: item.leading,
       // One name whether the label shows or the rail is collapsed, and for
       // an inert item too.
       semanticLabel: item.badge == null
@@ -1171,7 +1191,10 @@ class _NavRow extends StatelessWidget {
   /// The key of the row's tap target.
   final Key? tileKey;
   final String label;
-  final IconData icon;
+  final IconData? icon;
+
+  /// Drawn in [icon]'s place; see [NavItem.leading].
+  final Widget? leading;
   final String semanticLabel;
   final String? badge;
   final bool selected;
@@ -1192,6 +1215,7 @@ class _NavRow extends StatelessWidget {
     required this.tileKey,
     required this.label,
     required this.icon,
+    this.leading,
     required this.semanticLabel,
     required this.badge,
     required this.selected,
@@ -1245,7 +1269,26 @@ class _NavRow extends StatelessWidget {
               ? MainAxisAlignment.center
               : MainAxisAlignment.start,
           children: [
-            Icon(icon, size: glyph, color: fg),
+            if (leading case final leading?)
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  minWidth: glyph,
+                  maxWidth: height,
+                  maxHeight: height,
+                ),
+                child: Center(
+                  widthFactor: 1,
+                  child: IconTheme.merge(
+                    data: IconThemeData(size: glyph, color: fg),
+                    child: DefaultTextStyle.merge(
+                      style: TextStyle(color: fg),
+                      child: leading,
+                    ),
+                  ),
+                ),
+              )
+            else
+              Icon(icon, size: glyph, color: fg),
             if (!collapsed) ...[
               const Gap(AdminSpacing.md),
               Expanded(

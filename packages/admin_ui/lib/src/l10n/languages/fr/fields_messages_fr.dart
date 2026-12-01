@@ -18,6 +18,10 @@ class FieldsMessagesFr extends FieldsMessages {
   String createOption(String value) => 'Créer ${quoted(value)}';
 
   @override
+  String couldNotCreateOption(String value) =>
+      'Impossible de créer ${quoted(value)}';
+
+  @override
   String get onLabel => 'Activé';
 
   @override

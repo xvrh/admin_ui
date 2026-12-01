@@ -68,6 +68,7 @@ export 'src/theme/tabs_style.dart'
         TabsRestInk,
         TabsRule,
         TabsSelectedInk;
+export 'src/theme/tag_style.dart' show AdminTagStyle;
 export 'src/theme/theme.dart'
     show
         FieldBorder,

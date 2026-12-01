@@ -18,6 +18,10 @@ class FieldsMessagesNl extends FieldsMessages {
   String createOption(String value) => '${quoted(value)} aanmaken';
 
   @override
+  String couldNotCreateOption(String value) =>
+      'Kan ${quoted(value)} niet aanmaken';
+
+  @override
   String get onLabel => 'Aan';
 
   @override

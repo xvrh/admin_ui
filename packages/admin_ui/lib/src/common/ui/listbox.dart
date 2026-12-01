@@ -5,6 +5,7 @@ library;
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show internal;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -19,6 +20,7 @@ import 'field_chrome.dart';
 import 'input_decoration.dart';
 import 'popover.dart';
 import 'popover_menu.dart';
+import 'spinner.dart';
 import 'tappable.dart';
 
 /// The keyboard model of a listbox — a combobox's dropdown, a select's option
@@ -774,6 +776,112 @@ class ListboxOption extends StatelessWidget {
           child: content,
         ),
       ),
+    );
+  }
+}
+
+/// The option of a picker that makes a value of the [text] typed:
+/// "Create “text”" ([label] in its place), the text in bold, in the primary
+/// ink. While [busy] a spinner leads it and it takes no pick; with [failed]
+/// it says "Couldn’t create “text”" over "Retry", in the danger ink, and
+/// picking it tries again.
+@internal
+class ListboxCreateOption extends StatelessWidget {
+  final ListboxController controller;
+  final int index;
+  final String text;
+  final String? label;
+  final bool busy;
+  final bool failed;
+  final VoidCallback onTap;
+
+  const ListboxCreateOption({
+    super.key,
+    required this.controller,
+    required this.index,
+    required this.text,
+    this.label,
+    this.busy = false,
+    this.failed = false,
+    required this.onTap,
+  });
+
+  /// The row's name for assistive technology and type-ahead.
+  static String labelOf(
+    BuildContext context,
+    String text, {
+    String? label,
+    bool failed = false,
+  }) {
+    final messages = context.adminL10n.fields;
+    return failed
+        ? messages.couldNotCreateOption(text)
+        : label ?? messages.createOption(text);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    if (failed) {
+      return Semantics(
+        liveRegion: true,
+        child: ListboxOption(
+          controller: controller,
+          index: index,
+          label: labelOf(context, text, failed: true),
+          description: context.adminL10n.retry,
+          leading: Icon(
+            context.icons.error,
+            size: context.sizes.fieldIcon,
+            color: colors.dangerText,
+          ),
+          onTap: onTap,
+        ),
+      );
+    }
+    final label = labelOf(context, text, label: this.label);
+    return ListboxOption(
+      controller: controller,
+      index: index,
+      label: label,
+      enabled: !busy,
+      leading: busy
+          ? Spinner(size: context.sizes.fieldIcon, announce: false)
+          : Icon(
+              context.icons.add,
+              size: context.sizes.fieldIcon,
+              color: colors.primaryText,
+            ),
+      title: title(context, label, text),
+      onTap: onTap,
+    );
+  }
+
+  /// [label] in the primary ink, the quoted [text] in it in bold.
+  static Widget title(BuildContext context, String label, String text) {
+    final colors = context.colors;
+    // The message places the quoted value; it is found again to embolden it.
+    final quoted = context.adminL10n.fields.quoted(text);
+    final at = label.indexOf(quoted);
+    return Text.rich(
+      TextSpan(
+        children: at < 0
+            ? [TextSpan(text: label)]
+            : [
+                TextSpan(text: label.substring(0, at)),
+                TextSpan(
+                  text: quoted,
+                  style: context.type.weighted(
+                    context.type.fieldText.copyWith(color: colors.primaryText),
+                    FontWeight.w600,
+                  ),
+                ),
+                TextSpan(text: label.substring(at + quoted.length)),
+              ],
+      ),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: context.type.fieldText.copyWith(color: colors.primaryText),
     );
   }
 }

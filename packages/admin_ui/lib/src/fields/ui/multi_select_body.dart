@@ -7,6 +7,7 @@ import '../../common/ui/field_chrome.dart';
 import '../../common/ui/input_decoration.dart';
 import '../../common/ui/listbox.dart';
 import '../../common/ui/popover.dart';
+import '../../common/ui/spinner.dart';
 import '../../l10n/admin_ui_localizations.dart';
 import '../../theme/spacing.dart';
 import '../../theme/tokens.dart';
@@ -65,6 +66,31 @@ class MultiSelectBody extends StatelessWidget {
   /// aren't in [options], turning the field into free-form tags.
   final bool creatable;
 
+  /// Makes an option of text typed into the [MultiSelectAppearance.tokens]
+  /// filter that no option is labelled, and returns it, or null to add
+  /// nothing: [creatable] keeps the text itself as a value, this makes a
+  /// record of it. The filter box shows.
+  ///
+  /// While such text is typed, and [canCreate] accepts it, the checklist
+  /// ends in an option that creates it, [createLabel]: after the matches,
+  /// or alone and highlighted when nothing matches, so Enter creates it.
+  /// Picking it calls this with the text, trimmed; meanwhile the row turns to
+  /// a spinner, no row takes a pick, and the box shows a spinner of its own,
+  /// for a dialog this opens closes the checklist. The option returned is
+  /// then added and the filter clears, its token labelled until [options]
+  /// holds it. Null leaves the checklist as it was. A throw turns the row
+  /// into the failure, highlighted, reopening the checklist on the text if
+  /// it closed: picking it tries again.
+  final Future<SelectOption?> Function(String text)? onCreate;
+
+  /// Whether the text typed, trimmed, can be created, by [creatable] or by
+  /// [onCreate]: an email address, say. Null accepts any.
+  final bool Function(String text)? canCreate;
+
+  /// The creating option's label for [text]; "Create “text”" in the app's
+  /// language when null.
+  final String Function(String text)? createLabel;
+
   const MultiSelectBody({
     super.key,
     required this.options,
@@ -75,7 +101,14 @@ class MultiSelectBody extends StatelessWidget {
     this.searchable,
     this.maxItems,
     this.creatable = false,
-  });
+    this.onCreate,
+    this.canCreate,
+    this.createLabel,
+  }) : assert(
+         !creatable || onCreate == null,
+         'creatable keeps typed text as a value, onCreate makes one of it: '
+         'one of the two.',
+       );
 
   static const _searchThreshold = 12;
 
@@ -105,6 +138,9 @@ class MultiSelectBody extends StatelessWidget {
           maxItems: maxItems,
           creatable: creatable,
           onChanged: onChanged,
+          onCreate: onCreate,
+          canCreate: canCreate,
+          createLabel: createLabel,
         );
       case MultiSelectAppearance.checklist:
         return _Checklist(
@@ -173,6 +209,9 @@ class _Tokens extends StatefulWidget {
   final int? maxItems;
   final bool creatable;
   final ValueChanged<Set<String>>? onChanged;
+  final Future<SelectOption?> Function(String text)? onCreate;
+  final bool Function(String text)? canCreate;
+  final String Function(String text)? createLabel;
 
   const _Tokens({
     required this.options,
@@ -182,6 +221,9 @@ class _Tokens extends StatefulWidget {
     required this.maxItems,
     required this.creatable,
     required this.onChanged,
+    required this.onCreate,
+    required this.canCreate,
+    required this.createLabel,
   });
 
   @override
@@ -191,8 +233,20 @@ class _Tokens extends StatefulWidget {
 class _TokensState extends State<_Tokens> {
   final _listbox = ListboxController();
   final _filterController = TextEditingController();
+  PopoverController? _popover;
   String _query = '';
   bool _open = false;
+
+  /// The text [_Tokens.onCreate] is making an option of.
+  String? _creating;
+
+  /// The text [_Tokens.onCreate] last failed on, until the checklist closes
+  /// or the user types.
+  String? _createFailed;
+
+  /// The options [_Tokens.onCreate] made, by value, for their tokens' labels
+  /// until the options hold them.
+  final _created = <String, SelectOption>{};
 
   bool get _atCap =>
       widget.maxItems != null && widget.value.length >= widget.maxItems!;
@@ -216,34 +270,57 @@ class _TokensState extends State<_Tokens> {
     for (var o in widget.options) {
       if (o.value == code) return o;
     }
-    return SelectOption(value: code, label: code);
+    return _created[code] ?? SelectOption(value: code, label: code);
   }
 
   List<SelectOption> get _items => _filter(widget.options, _query);
 
-  bool get _canCreate {
-    if (!widget.creatable || _query.trim().isEmpty) return false;
-    var q = _query.trim().toLowerCase();
-    var known =
+  /// The filter's text, trimmed, when it can be created: no option and no
+  /// value is labelled so, letter case aside.
+  String? get _offered {
+    if (!widget.creatable && widget.onCreate == null) return null;
+    final text = _query.trim();
+    if (text.isEmpty) return null;
+    final q = text.toLowerCase();
+    final known =
         widget.options.any((o) => o.label.toLowerCase() == q) ||
         widget.value.any((v) => _optionFor(v).label.toLowerCase() == q);
-    return !known;
+    if (known || !(widget.canCreate?.call(text) ?? true)) return null;
+    return text;
   }
 
-  /// The create row, when there is one, comes first.
-  int get _offset => _canCreate ? 1 : 0;
+  /// A free-form tag's row comes first, as the value typed; the row that
+  /// makes a record comes after the matches.
+  int get _offset => widget.creatable && _offered != null ? 1 : 0;
+
+  /// The text the creating row stands for: the one being made, else the
+  /// one offered.
+  String? get _createText => _creating ?? _offered;
+
+  /// Where the row that creates stands, or null.
+  int? get _createIndex {
+    if (_createText == null) return null;
+    return widget.creatable ? 0 : _items.length;
+  }
 
   bool _inert(SelectOption o) => _atCap && !widget.value.contains(o.value);
 
   void _onOpenChanged(bool open) {
     _open = open;
-    if (!open) return;
-    _filterController.clear();
-    setState(() => _query = '');
+    if (!open) {
+      _createFailed = null;
+      return;
+    }
+    // A creation opens on its text: one still being made, or one that
+    // failed while the checklist was closed.
+    final text = _creating ?? _createFailed ?? '';
+    _filterController.text = text;
+    setState(() => _query = text);
     _sync(reset: true);
   }
 
   void _onFilter(String query) {
+    _createFailed = null;
     setState(() => _query = query);
     _sync(reset: true);
   }
@@ -253,22 +330,40 @@ class _TokensState extends State<_Tokens> {
   void _sync({required bool reset}) {
     final items = _items;
     final offset = _offset;
+    final text = _createText;
+    final createAt = _createIndex;
+    final count = items.length + (text == null ? 0 : 1);
     final checked = items.indexWhere((o) => widget.value.contains(o.value));
     final selected = checked < 0 ? null : checked + offset;
-    String labelOf(int i) =>
-        i < offset ? _query.trim() : items[i - offset].label;
-    bool enabledOf(int i) => i < offset || !_inert(items[i - offset]);
+    String labelOf(int i) {
+      if (i == createAt) {
+        return widget.creatable
+            ? text!
+            : ListboxCreateOption.labelOf(
+                context,
+                text!,
+                label: widget.createLabel?.call(text),
+                failed: text == _createFailed,
+              );
+      }
+      return items[i - offset].label;
+    }
+
+    // While an option is made none takes a pick.
+    bool enabledOf(int i) =>
+        _creating == null && (i == createAt || !_inert(items[i - offset]));
     if (reset) {
+      final failed = text != null && text == _createFailed;
       _listbox.reset(
-        items.length + offset,
+        count,
         selected: selected,
-        highlight: _query.isEmpty ? null : 0,
+        highlight: failed ? createAt : (_query.isEmpty ? null : 0),
         labelOf: labelOf,
         enabledOf: enabledOf,
       );
     } else {
       _listbox.update(
-        items.length + offset,
+        count,
         selected: selected,
         labelOf: labelOf,
         enabledOf: enabledOf,
@@ -297,12 +392,47 @@ class _TokensState extends State<_Tokens> {
     _sync(reset: true);
   }
 
+  /// Makes an option of [text], the checklist staying open on its row
+  /// until the option comes.
+  Future<void> _createWith(String text) async {
+    final create = widget.onCreate;
+    if (create == null || _creating != null || _atCap) return;
+    setState(() {
+      _creating = text;
+      _createFailed = null;
+    });
+    if (_open) _sync(reset: false);
+    final SelectOption? option;
+    try {
+      option = await create(text);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _creating = null;
+        _createFailed = text;
+      });
+      _open ? _sync(reset: true) : _popover?.open();
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _creating = null);
+    if (option == null) {
+      if (_open) _sync(reset: false);
+      return;
+    }
+    _created[option.value] = option;
+    if (!_atCap) _emit({...widget.value, option.value});
+    // As a typed tag is added: the filter clears for the next.
+    _filterController.clear();
+    setState(() => _query = '');
+    if (_open) _sync(reset: true);
+  }
+
   void _activate(int index) {
-    final offset = _offset;
-    if (index < offset) {
-      _create();
+    if (index == _createIndex) {
+      widget.creatable ? _create() : _createWith(_offered!);
     } else {
-      _toggle(_items[index - offset].value);
+      _toggle(_items[index - _offset].value);
     }
   }
 
@@ -320,11 +450,16 @@ class _TokensState extends State<_Tokens> {
   }
 
   Widget _trigger(BuildContext context, PopoverController controller) {
+    _popover = controller;
     var selected = [for (var v in widget.value) _optionFor(v)];
+    final creating = _creating != null;
     return FieldTrigger(
       controller: controller,
       readOnly: widget.onChanged == null,
-      chevron: true,
+      chevron: !creating,
+      trailing: creating
+          ? Spinner(size: context.sizes.fieldIcon, announce: false)
+          : null,
       // Built under the trigger's own state, so the tokens follow it.
       child: Builder(
         builder: (context) {
@@ -374,7 +509,10 @@ class _TokensState extends State<_Tokens> {
   Widget _menu(BuildContext context, PopoverController controller) {
     final items = _items;
     final offset = _offset;
-    final showSearch = widget.searchable || widget.creatable;
+    final createText = _createText;
+    final createAt = _createIndex;
+    final creates = widget.creatable || widget.onCreate != null;
+    final showSearch = widget.searchable || creates;
     final l10n = context.adminL10n;
     final String? footer;
     if (_atCap) {
@@ -387,7 +525,7 @@ class _TokensState extends State<_Tokens> {
     return ListboxMenu(
       controller: _listbox,
       anchorWidth: controller.anchorWidth,
-      itemCount: items.length + offset,
+      itemCount: items.length + (createText == null ? 0 : 1),
       closeOnSelect: false,
       onSelect: _activate,
       optionsWidth: (context) => widget.options.fold<double>(
@@ -409,64 +547,32 @@ class _TokensState extends State<_Tokens> {
       ),
       onFilterChanged: showSearch ? _onFilter : null,
       filterController: _filterController,
-      filterHint: widget.creatable
-          ? l10n.fields.filterOrAdd
-          : l10n.filterPlaceholder,
+      filterHint: creates ? l10n.fields.filterOrAdd : l10n.filterPlaceholder,
       footer: footer,
       footerIcon: _atCap ? context.icons.info : null,
       itemBuilder: (context, i) {
-        if (i < offset) return _createRow(context);
+        if (i == createAt) return _createRow(context, createText!, i);
         return _row(context, items[i - offset], i);
       },
     );
   }
 
-  Widget _createRow(BuildContext context) {
-    final colors = context.colors;
-    final messages = context.adminL10n.fields;
-    final label = messages.createOption(_query.trim());
-    // The message places the quoted value; it is found again to embolden it.
-    final quoted = messages.quoted(_query.trim());
-    final at = label.indexOf(quoted);
-    return ListboxOption(
-      controller: _listbox,
-      index: 0,
-      label: label,
-      leading: Icon(
-        context.icons.add,
-        size: context.sizes.fieldIcon,
-        color: colors.primaryText,
-      ),
-      title: Text.rich(
-        TextSpan(
-          children: at < 0
-              ? [TextSpan(text: label)]
-              : [
-                  TextSpan(text: label.substring(0, at)),
-                  TextSpan(
-                    text: quoted,
-                    style: context.type.weighted(
-                      context.type.fieldText.copyWith(
-                        color: colors.primaryText,
-                      ),
-                      FontWeight.w600,
-                    ),
-                  ),
-                  TextSpan(text: label.substring(at + quoted.length)),
-                ],
-        ),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: context.type.fieldText.copyWith(color: colors.primaryText),
-      ),
-      onTap: _create,
-    );
-  }
+  Widget _createRow(BuildContext context, String text, int index) =>
+      ListboxCreateOption(
+        controller: _listbox,
+        index: index,
+        text: text,
+        label: widget.createLabel?.call(text),
+        busy: text == _creating,
+        failed: text == _createFailed,
+        onTap: widget.creatable ? _create : () => _createWith(text),
+      );
 
   Widget _row(BuildContext context, SelectOption o, int index) {
     final colors = context.colors;
     final checked = widget.value.contains(o.value);
-    final inert = _inert(o);
+    // While an option is made none takes a pick.
+    final inert = _inert(o) || _creating != null;
     final hasGlyph = o.swatch != null || o.icon != null;
     final check = _drawnCheck(checked, enabled: !inert);
     return ListboxOption(

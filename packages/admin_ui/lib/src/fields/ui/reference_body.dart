@@ -7,6 +7,7 @@ import '../../common/ui/button.dart';
 import '../../common/ui/checkbox.dart';
 import '../../common/ui/field_chrome.dart';
 import '../../common/ui/input_decoration.dart';
+import '../../common/ui/listbox.dart' show ListboxCreateOption;
 import '../../common/ui/popover.dart';
 import '../../common/ui/popover_menu.dart';
 import '../../common/ui/skeleton.dart';
@@ -65,6 +66,8 @@ class _Entry<T> {
 /// button, which opens the picker with that row marked, and another pick
 /// takes its place. Escape, or the pick, hands focus back to the button.
 ///
+/// With [onCreate] the search text can become a record; see there.
+///
 /// A null [onChanged] renders it read-only: the rows with no add, replace,
 /// remove or reorder; with none, the field box shows "No reference" (see
 /// [FieldState]). [enabled] false, or a disabled [FieldStateScope], disables
@@ -99,6 +102,30 @@ class ReferenceBody<T, K extends Object> extends StatefulWidget {
 
   final bool enabled;
 
+  /// Makes a record of the text searched for, and returns it, or null to
+  /// add nothing: a client made from a name, a person invited by an email
+  /// address.
+  ///
+  /// Once the search has answered the text, and [canCreate] accepts it, the
+  /// picker's results end in an option that creates it, [createLabel]; with
+  /// no result it stands alone, and Enter in the search box creates it. The
+  /// picker draws records with [tile] and cannot tell one is named the
+  /// text: [canCreate] can refuse text the app knows. Picking it calls this
+  /// with the text, trimmed; meanwhile the option turns to a spinner. The
+  /// record returned is then linked as a pick would link it, and the picker
+  /// closes; [resolve] is not asked for it. Null leaves the picker as it
+  /// was. A throw turns the option into the failure, reopening the picker
+  /// on the text if it closed: picking it tries again.
+  final Future<T?> Function(String text)? onCreate;
+
+  /// Whether [onCreate] can make a record of [text], trimmed: an email
+  /// address, say. Null accepts any.
+  final bool Function(String text)? canCreate;
+
+  /// The creating option's label for [text]; "Create “text”" in the app's
+  /// language when null.
+  final String Function(String text)? createLabel;
+
   const ReferenceBody({
     super.key,
     required this.value,
@@ -112,6 +139,9 @@ class ReferenceBody<T, K extends Object> extends StatefulWidget {
     this.addLabel,
     this.searchHint,
     this.enabled = true,
+    this.onCreate,
+    this.canCreate,
+    this.createLabel,
   });
 
   @override
@@ -130,6 +160,16 @@ class _ReferenceBodyState<T, K extends Object>
   /// The Replace button of a single reference's row, which takes focus back
   /// from the picker it opened.
   final _replaceFocus = FocusNode(debugLabel: 'ReferenceBody replace');
+
+  /// The text [ReferenceBody.onCreate] is making a record of.
+  String? _creating;
+
+  /// The text [ReferenceBody.onCreate] last failed on, which the picker
+  /// reopens on.
+  String? _createFailed;
+
+  /// The picker [_creating] was asked from.
+  PopoverController? _createdFrom;
 
   bool get _single => widget.maxItems == 1;
   bool get _multiple => !_single;
@@ -280,6 +320,7 @@ class _ReferenceBodyState<T, K extends Object>
       ),
       content: (context, controller) => _picker(
         context,
+        controller,
         onPicked: () {
           controller.close();
           _replaceFocus.requestFocus();
@@ -361,13 +402,22 @@ class _ReferenceBodyState<T, K extends Object>
         searchFocus: _searchFocus,
       ),
       content: (context, controller) =>
-          _picker(context, onPicked: controller.close),
+          _picker(context, controller, onPicked: controller.close),
     );
   }
 
   /// The search picker over the ids chosen so far. A single reference's
   /// pick is its whole choice, and calls [onPicked].
-  Widget _picker(BuildContext context, {required VoidCallback onPicked}) {
+  Widget _picker(
+    BuildContext context,
+    PopoverController controller, {
+    required VoidCallback onPicked,
+  }) {
+    final failed = _createFailed;
+    if (failed != null) {
+      // The picker keeps it; a later one opens fresh.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _createFailed = null);
+    }
     return _ReferencePicker<T, K>(
       searchFocus: _searchFocus,
       search: widget.search,
@@ -382,7 +432,47 @@ class _ReferenceBodyState<T, K extends Object>
         if (_single) onPicked();
       },
       onDeselect: _remove,
+      onCreate: widget.onCreate == null || (_atCap && !_single)
+          ? null
+          : (text) => _create(text, controller, onPicked),
+      canCreate: widget.canCreate,
+      createLabel: widget.createLabel,
+      creating: _creating,
+      createFailed: failed,
     );
+  }
+
+  /// Makes a record of [text], the picker staying open on its row until the
+  /// record comes.
+  Future<void> _create(
+    String text,
+    PopoverController from,
+    VoidCallback onPicked,
+  ) async {
+    final create = widget.onCreate;
+    if (create == null || _creating != null) return;
+    setState(() {
+      _creating = text;
+      _createdFrom = from;
+    });
+    final T? item;
+    try {
+      item = await create(text);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _creating = null;
+        _createFailed = text;
+      });
+      // Closed meanwhile, the picker opens on the failure.
+      if (!from.isOpen) _createdFrom?.open();
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _creating = null);
+    if (item == null) return;
+    _pick(item);
+    if (from.isOpen) _single ? onPicked() : from.close();
   }
 }
 
@@ -747,6 +837,16 @@ class _ReferencePicker<T, K extends Object> extends StatefulWidget {
   final String hint;
   final ValueChanged<T> onSelect;
   final ValueChanged<K> onDeselect;
+  final ValueChanged<String>? onCreate;
+  final bool Function(String text)? canCreate;
+  final String Function(String text)? createLabel;
+
+  /// The text a record is being made of: its row waits.
+  final String? creating;
+
+  /// The text a creation failed on: the picker shows the failure, opening
+  /// on it.
+  final String? createFailed;
 
   const _ReferencePicker({
     required this.searchFocus,
@@ -759,6 +859,11 @@ class _ReferencePicker<T, K extends Object> extends StatefulWidget {
     required this.hint,
     required this.onSelect,
     required this.onDeselect,
+    required this.onCreate,
+    required this.canCreate,
+    required this.createLabel,
+    required this.creating,
+    required this.createFailed,
   });
 
   @override
@@ -779,10 +884,47 @@ class _ReferencePickerState<T, K extends Object>
   bool _loadingMore = false;
   bool _failed = false;
 
+  /// The query [_results] answer.
+  String? _answered;
+
+  /// The text a creation failed on, until the user types.
+  String? _createFailed;
+
   @override
   void initState() {
     super.initState();
+    if (widget.createFailed case final text?) {
+      _createFailed = text;
+      _query = text;
+      _controller.text = text;
+    }
     _run(reset: true);
+  }
+
+  @override
+  void didUpdateWidget(_ReferencePicker<T, K> old) {
+    super.didUpdateWidget(old);
+    final failed = widget.createFailed;
+    if (failed != null && failed != old.createFailed) _createFailed = failed;
+  }
+
+  /// The search text, trimmed, once the search has answered it, when
+  /// [_ReferencePicker.onCreate] can make a record of it.
+  String? get _offered {
+    if (widget.onCreate == null || _loading || _failed) return null;
+    final text = _query.trim();
+    if (text.isEmpty || _answered != _query) return null;
+    if (!(widget.canCreate?.call(text) ?? true)) return null;
+    return text;
+  }
+
+  /// The text the creating row stands for: the one being made, else the
+  /// one offered.
+  String? get _createText => widget.creating ?? _offered;
+
+  void _create() {
+    if (widget.creating != null) return;
+    if (_offered case final text?) widget.onCreate!(text);
   }
 
   @override
@@ -793,7 +935,10 @@ class _ReferencePickerState<T, K extends Object>
   }
 
   void _onQuery(String q) {
-    setState(() => _query = q);
+    setState(() {
+      _query = q;
+      _createFailed = null;
+    });
     _debounce?.cancel();
     _debounce = Timer(
       const Duration(milliseconds: 250),
@@ -803,6 +948,7 @@ class _ReferencePickerState<T, K extends Object>
 
   Future<void> _run({required bool reset}) async {
     var token = ++_req;
+    final query = _query;
     setState(() {
       _failed = false;
       if (reset) {
@@ -821,6 +967,7 @@ class _ReferencePickerState<T, K extends Object>
         _loadingMore = false;
         _results = reset ? page.items : [..._results, ...page.items];
         _cursor = page.nextCursor;
+        _answered = query;
       });
     } catch (_) {
       if (token != _req || !mounted) return;
@@ -865,7 +1012,11 @@ class _ReferencePickerState<T, K extends Object>
         children: [
           _searchBox(),
           Divider(height: 1, thickness: 1, color: context.colors.separator),
-          Flexible(child: _results.isEmpty ? _placeholder() : _list()),
+          Flexible(
+            child: _results.isEmpty
+                ? (_createText == null ? _placeholder() : _createRow())
+                : _list(),
+          ),
         ],
       ),
     );
@@ -884,6 +1035,10 @@ class _ReferencePickerState<T, K extends Object>
               focusNode: widget.searchFocus,
               autofocus: true,
               onChanged: _onQuery,
+              // With nothing found, Enter creates what was searched for.
+              onSubmitted: (_) {
+                if (_results.isEmpty) _create();
+              },
               style: fieldTextStyle(context),
               decoration: fieldInputDecoration(
                 context,
@@ -947,10 +1102,14 @@ class _ReferencePickerState<T, K extends Object>
     return ListView.builder(
       shrinkWrap: true,
       padding: const EdgeInsets.symmetric(vertical: AdminSpacing.xs),
-      itemCount: _results.length + (_cursor != null ? 1 : 0),
+      itemCount:
+          _results.length +
+          (_cursor != null ? 1 : 0) +
+          (_createText != null ? 1 : 0),
       itemBuilder: (context, i) {
-        if (i == _results.length) return _loadMore();
-        return _resultRow(_results[i]);
+        if (i < _results.length) return _resultRow(_results[i]);
+        if (i == _results.length && _cursor != null) return _loadMore();
+        return _createRow();
       },
     );
   }
@@ -1011,6 +1170,71 @@ class _ReferencePickerState<T, K extends Object>
       checked: widget.single ? null : selected,
       enabled: !inert,
       child: row,
+    );
+  }
+
+  /// The option that creates what was searched for: "Create “text”", or,
+  /// once that failed, "Couldn’t create “text”" over "Retry".
+  Widget _createRow() {
+    final text = _createText!;
+    final colors = context.colors;
+    final busy = text == widget.creating;
+    final failed = !busy && text == _createFailed;
+    final label = ListboxCreateOption.labelOf(
+      context,
+      text,
+      label: widget.createLabel?.call(text),
+      failed: failed,
+    );
+    final Widget content;
+    if (failed) {
+      content = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(label, style: context.type.fieldText),
+          Text(
+            context.adminL10n.retry,
+            style: context.type.bodySmall.copyWith(
+              color: colors.foregroundMuted,
+            ),
+          ),
+        ],
+      );
+    } else {
+      content = ListboxCreateOption.title(context, label, text);
+    }
+    return Semantics(
+      button: true,
+      enabled: !busy,
+      liveRegion: failed,
+      label: label,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: busy ? null : _create,
+        mouseCursor: WidgetStateMouseCursor.clickable,
+        hoverColor: colors.hoverOverlay,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AdminSpacing.lg,
+            vertical: AdminSpacing.md,
+          ),
+          child: Row(
+            children: [
+              if (busy)
+                Spinner(size: context.iconSizes.lg, announce: false)
+              else
+                Icon(
+                  failed ? context.icons.error : context.icons.add,
+                  size: context.iconSizes.lg,
+                  color: failed ? colors.dangerText : colors.primaryText,
+                ),
+              const Gap(AdminSpacing.md),
+              Expanded(child: SelectionContainer.disabled(child: content)),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

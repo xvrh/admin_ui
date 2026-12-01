@@ -17,6 +17,10 @@ class FieldsMessagesTr extends FieldsMessages {
   String createOption(String value) => '${quoted(value)} oluştur';
 
   @override
+  String couldNotCreateOption(String value) =>
+      '${quoted(value)} oluşturulamadı';
+
+  @override
   String get onLabel => 'Açık';
 
   @override

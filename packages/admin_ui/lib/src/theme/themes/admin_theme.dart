@@ -19,6 +19,7 @@ import '../slider_style.dart';
 import '../stroke.dart';
 import '../table_metrics.dart';
 import '../tabs_style.dart';
+import '../tag_style.dart';
 import '../tokens.dart';
 import '../typography.dart';
 
@@ -46,7 +47,7 @@ class AdminTheme {
   /// [defaultTableMetrics]), [motion] (left out, [defaultMotion]), [stroke]
   /// widths, [iconSizes], the kit's [icons] (left out, [AdminIcons]'
   /// defaults), the [field], [button], [overlay], [segmented], [selection],
-  /// [slider] and [tabs] anatomy, and the layout [breakpoints] (left out,
+  /// [slider], [tabs] and [tag] anatomy, and the layout [breakpoints] (left out,
   /// [AdminBreakpoints]' defaults).
   /// The light set takes [elevation], [shell] and [feedback], the dark set
   /// [darkElevation], [darkShell] and [darkFeedback]; left out, each mode
@@ -84,6 +85,7 @@ class AdminTheme {
     AdminTabsStyle? tabs,
     AdminFeedbackStyle? feedback,
     AdminFeedbackStyle? darkFeedback,
+    AdminTagStyle? tag,
     AdminBreakpoints? breakpoints,
   }) = _PaletteTheme;
 
@@ -148,6 +150,7 @@ class _PaletteTheme implements AdminTheme {
   final AdminTabsStyle? tabs;
   final AdminFeedbackStyle? feedback;
   final AdminFeedbackStyle? darkFeedback;
+  final AdminTagStyle? tag;
   final AdminBreakpoints? breakpoints;
 
   _PaletteTheme({
@@ -176,6 +179,7 @@ class _PaletteTheme implements AdminTheme {
     this.tabs,
     this.feedback,
     this.darkFeedback,
+    this.tag,
     this.breakpoints,
   }) : darkPalette = dark;
 
@@ -219,6 +223,7 @@ class _PaletteTheme implements AdminTheme {
     slider: slider,
     tabs: tabs,
     feedback: feedback,
+    tag: tag,
     breakpoints: breakpoints,
   );
 
@@ -254,6 +259,7 @@ class _PaletteTheme implements AdminTheme {
     tabs: tabs,
     feedback: feedback?.branded(seed),
     darkFeedback: darkFeedback?.branded(seed),
+    tag: tag,
     breakpoints: breakpoints,
   );
 

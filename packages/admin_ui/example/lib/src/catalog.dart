@@ -18,6 +18,7 @@ import 'ui/collection/saved_views_inspector.dart';
 import 'ui/collection/table/data_table.dart';
 import 'ui/collection/table/data_table_cells.dart';
 import 'ui/collection/table/data_table_header_menu.dart';
+import 'ui/collection/table/data_table_in_page.dart';
 import 'ui/collection/table/data_table_inline_edit.dart';
 import 'ui/collection/table/data_table_interaction.dart';
 import 'ui/collection/table/data_table_paged.dart';
@@ -26,6 +27,7 @@ import 'ui/collection/table/data_table_selection.dart';
 import 'ui/collection/table/data_table_states.dart';
 import 'ui/fields/basic/boolean_field_view.dart';
 import 'ui/fields/basic/color_field_view.dart';
+import 'ui/fields/basic/create_from_text.dart';
 import 'ui/fields/basic/date_field_view.dart';
 import 'ui/fields/basic/field_anatomy.dart';
 import 'ui/fields/basic/field_heights.dart';
@@ -131,6 +133,7 @@ import 'ui/screens/settings_form.dart';
 import 'ui/screens/shell.dart';
 import 'ui/screens/sidebar_account.dart';
 import 'ui/screens/sidebar_group.dart';
+import 'ui/screens/sidebar_leading.dart';
 
 /// The catalog's demo pages, one insertion-ordered group tree.
 ///
@@ -196,6 +199,7 @@ Map<String, dynamic> genericCatalog() => {
     'Combobox / open': const ComboboxOpenDemo(),
     'Combobox / grouped': const ComboboxGroupedDemo(),
     'Combobox / flips near the bottom': const ComboboxFlipDemo(),
+    'Combobox / creates from typed text': const ComboboxCreateDemo(),
     'Password field': const PasswordFieldDemo(),
     'Panel': const PanelDemo(),
     'Side sheet': const SideSheetDemo(),
@@ -239,6 +243,7 @@ Map<String, dynamic> genericCatalog() => {
       'Tags (free-form)': const TagsFieldDemo(),
       'Key → value (map)': const KeyValueFieldDemo(),
       'Reference': const ReferenceFieldDemo(),
+      'Creates from typed text': const CreateFromTextDemo(),
       'Number': const NumberFieldDemo(),
       'Date / time': const DateFieldDemo(),
       'Date / time · open': const DateFieldOpenDemo(),
@@ -294,6 +299,7 @@ Map<String, dynamic> genericCatalog() => {
       'Cell gallery': const DataTableCellsDemo(),
       'Selection + bulk': const DataTableSelectionDemo(),
       'Sorting + pagination': const DataTablePagedDemo(),
+      'In a page that scrolls': const DataTableInPageDemo(),
       'Resizable columns': const DataTableResizeDemo(),
       'Column header menu': const DataTableHeaderMenuDemo(),
       'Inline cell editing': const DataTableInlineEditDemo(),
@@ -336,6 +342,7 @@ Map<String, dynamic> genericCatalog() => {
     'Shell (no sidebar)': const ShellWithoutSidebarDemo(),
     'Sidebar account': const SidebarAccountDemo(),
     'Sidebar group': const SidebarGroupDemo(),
+    'Sidebar item leading': const SidebarLeadingDemo(),
     'Page scaffold': const PageScaffoldDemo(),
     'Page scaffold with tabs': const PageScaffoldDemo.tabs(),
     'Edit layouts (compare)': const EditLayoutsDemo(),

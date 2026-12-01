@@ -411,6 +411,8 @@ feedback.toastFill: surface
 feedback.toastBar: 4
 feedback.toastOutline: true
 feedback.toastPalette: null
+tag.labelSize: null
+tag.labelWeight: w600
 breakpoints.medium: 600
 breakpoints.expanded: 1200
 
@@ -904,6 +906,8 @@ feedback.toastPalette.stateLayer.dragged: 0.16
 feedback.toastPalette.stateLayer.tintHover: 0.08
 feedback.toastPalette.stateLayer.tintPressed: 0.1
 feedback.toastPalette.stateLayer.disabledContent: 0.38
+tag.labelSize: null
+tag.labelWeight: w600
 breakpoints.medium: 600
 breakpoints.expanded: 1200
 
@@ -1391,6 +1395,8 @@ feedback.toastFill: surface
 feedback.toastBar: 0
 feedback.toastOutline: true
 feedback.toastPalette: null
+tag.labelSize: null
+tag.labelWeight: w600
 breakpoints.medium: 600
 breakpoints.expanded: 1200
 
@@ -1924,6 +1930,8 @@ feedback.toastFill: surface
 feedback.toastBar: 0
 feedback.toastOutline: false
 feedback.toastPalette: null
+tag.labelSize: null
+tag.labelWeight: w600
 breakpoints.medium: 600
 breakpoints.expanded: 1200
 
@@ -2400,6 +2408,8 @@ feedback.toastFill: surface
 feedback.toastBar: 0
 feedback.toastOutline: false
 feedback.toastPalette: null
+tag.labelSize: null
+tag.labelWeight: w600
 breakpoints.medium: 600
 breakpoints.expanded: 1200
 
@@ -2923,6 +2933,8 @@ feedback.toastPalette.stateLayer.dragged: 0.1
 feedback.toastPalette.stateLayer.tintHover: 0.08
 feedback.toastPalette.stateLayer.tintPressed: 0.14
 feedback.toastPalette.stateLayer.disabledContent: 0.38
+tag.labelSize: null
+tag.labelWeight: w600
 breakpoints.medium: 600
 breakpoints.expanded: 1200
 

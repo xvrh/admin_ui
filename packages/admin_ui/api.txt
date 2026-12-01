@@ -494,6 +494,7 @@ theme.dart AdminStroke
 theme.dart AdminSyntaxColors
 theme.dart AdminTableMetrics
 theme.dart AdminTabsStyle
+theme.dart AdminTagStyle
 theme.dart AdminTheme
 theme.dart AdminThemeContext
 theme.dart AdminTokens
