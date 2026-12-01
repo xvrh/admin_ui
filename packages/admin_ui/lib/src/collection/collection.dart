@@ -173,6 +173,13 @@ class Collection<T> extends StatelessWidget {
   /// The key of the pager's next-page arrow, to find it by in a test.
   final Key? nextPageKey;
 
+  /// Whether the collection is as tall as its rows and its pager, up to the
+  /// height it is given, rather than filling that height: for a list in a
+  /// page that scrolls, which gives it none. The table keeps its header, and
+  /// the pager follows the last row. See [CollectionTable.shrinkWrap] and
+  /// [CollectionCards.shrinkWrap].
+  final bool shrinkWrap;
+
   const Collection({
     super.key,
     required this.controller,
@@ -206,6 +213,7 @@ class Collection<T> extends StatelessWidget {
     this.rowMenu,
     this.previousPageKey,
     this.nextPageKey,
+    this.shrinkWrap = false,
   }) : assert(
          (viewMode != CollectionViewMode.cards &&
                  compactViewMode != CollectionViewMode.cards) ||
@@ -254,69 +262,77 @@ class Collection<T> extends StatelessWidget {
                   ));
         final filtered = c.isFiltered;
         final onClearFilters = filtered ? c.clearSearchAndFilters : null;
-        return Column(
+        final view = switch (viewMode) {
+          CollectionViewMode.table => CollectionTable<T>(
+            rows: c.items,
+            columns: columns,
+            rowKey: c.rowKey,
+            sort: q.sortKey == null
+                ? null
+                : TableSort(q.sortKey!, ascending: q.ascending),
+            onSort: c.sortBy,
+            onClearSort: c.clearSort,
+            onRowTap: onRowTap,
+            canOpen: canOpen,
+            editTrigger: editTrigger,
+            selected: selectable ? c.selected : null,
+            onSelectionChanged: selectable ? c.setSelected : null,
+            onHideColumn: onHideColumn,
+            onPinColumn: onPinColumn,
+            onManageColumns: onManageColumns,
+            density: density,
+            rowHeight: rowHeight,
+            headerHeight: headerHeight,
+            striped: striped,
+            columnWidths: columnWidths,
+            onColumnResize: onColumnResize,
+            onColumnResizeEnd: onColumnResizeEnd,
+            rowMenu: rowMenu,
+            loading: c.loading,
+            empty: empty,
+            filtered: filtered,
+            onClearFilters: onClearFilters,
+            error: errorBody,
+            initialPosition: c.position,
+            onLeave: _keep,
+            ringOnReturn: ringOnReturn,
+            scrollToTopOn: asked,
+            shrinkWrap: shrinkWrap,
+          ),
+          CollectionViewMode.cards => CollectionCards<T>(
+            rows: c.items,
+            cardBuilder: cardBuilder!,
+            rowKey: c.rowKey,
+            onCardTap: onRowTap,
+            canOpen: canOpen,
+            selected: selectable ? c.selected : null,
+            onSelectionChanged: selectable ? c.setSelected : null,
+            loading: c.loading,
+            empty: empty,
+            filtered: filtered,
+            onClearFilters: onClearFilters,
+            error: errorBody,
+            minTileWidth: minTileWidth,
+            tileHeight: tileHeight,
+            spacing: tileSpacing,
+            padding: gridPadding,
+            initialPosition: c.position,
+            onLeave: _keep,
+            scrollToTopOn: asked,
+            shrinkWrap: shrinkWrap,
+          ),
+        };
+        // Shrink-wrapped and given a height, the rows scroll past it.
+        Widget column({required bool bounded}) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: shrinkWrap ? MainAxisSize.min : MainAxisSize.max,
           children: [
-            Expanded(
-              child: switch (viewMode) {
-                CollectionViewMode.table => CollectionTable<T>(
-                  rows: c.items,
-                  columns: columns,
-                  rowKey: c.rowKey,
-                  sort: q.sortKey == null
-                      ? null
-                      : TableSort(q.sortKey!, ascending: q.ascending),
-                  onSort: c.sortBy,
-                  onClearSort: c.clearSort,
-                  onRowTap: onRowTap,
-                  canOpen: canOpen,
-                  editTrigger: editTrigger,
-                  selected: selectable ? c.selected : null,
-                  onSelectionChanged: selectable ? c.setSelected : null,
-                  onHideColumn: onHideColumn,
-                  onPinColumn: onPinColumn,
-                  onManageColumns: onManageColumns,
-                  density: density,
-                  rowHeight: rowHeight,
-                  headerHeight: headerHeight,
-                  striped: striped,
-                  columnWidths: columnWidths,
-                  onColumnResize: onColumnResize,
-                  onColumnResizeEnd: onColumnResizeEnd,
-                  rowMenu: rowMenu,
-                  loading: c.loading,
-                  empty: empty,
-                  filtered: filtered,
-                  onClearFilters: onClearFilters,
-                  error: errorBody,
-                  initialPosition: c.position,
-                  onLeave: _keep,
-                  ringOnReturn: ringOnReturn,
-                  scrollToTopOn: asked,
-                ),
-                CollectionViewMode.cards => CollectionCards<T>(
-                  rows: c.items,
-                  cardBuilder: cardBuilder!,
-                  rowKey: c.rowKey,
-                  onCardTap: onRowTap,
-                  canOpen: canOpen,
-                  selected: selectable ? c.selected : null,
-                  onSelectionChanged: selectable ? c.setSelected : null,
-                  loading: c.loading,
-                  empty: empty,
-                  filtered: filtered,
-                  onClearFilters: onClearFilters,
-                  error: errorBody,
-                  minTileWidth: minTileWidth,
-                  tileHeight: tileHeight,
-                  spacing: tileSpacing,
-                  padding: gridPadding,
-                  initialPosition: c.position,
-                  onLeave: _keep,
-                  scrollToTopOn: asked,
-                ),
-              },
-            ),
+            if (!shrinkWrap)
+              Expanded(child: view)
+            else if (bounded)
+              Flexible(child: view)
+            else
+              view,
             if (c.total > 0 && error == null)
               Pager(
                 from: c.from,
@@ -336,6 +352,11 @@ class Collection<T> extends StatelessWidget {
                 nextKey: nextPageKey,
               ),
           ],
+        );
+        if (!shrinkWrap) return column(bounded: true);
+        return LayoutBuilder(
+          builder: (context, constraints) =>
+              column(bounded: constraints.hasBoundedHeight),
         );
       },
     );

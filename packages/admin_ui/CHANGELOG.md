@@ -2,6 +2,17 @@
 
 ## 0.2.0
 
+- `CollectionTable(shrinkWrap:)`, `CollectionCards(shrinkWrap:)` and
+  `Collection(shrinkWrap:)` size the list to its rows, up to the height it
+  is given, for a page that scrolls. Each scrolled itself and filled its
+  height, so in a page that scrolls, which gives none, an app wrapped it in
+  a `SizedBox` of a height it computed from the rows. Shrink-wrapped, the
+  table keeps its header over its rows, an empty or failed one is its header
+  over that body, and a first load shows three skeleton rows; given less
+  room than its rows, it scrolls them under the header. The arrow keys and
+  Page Up and Page Down scroll the page to the focused row, a page's screen
+  at a time. A `Collection`'s pager follows the last row. False, the
+  default, fills the height as before.
 - A `DateFormat` an app made before its `AdminLanguages` loaded still
   formats once they have. Until any date data is loaded, intl writes its
   default locale, en_US, from data built into it, and loading the kit's

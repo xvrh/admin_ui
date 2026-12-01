@@ -372,6 +372,17 @@ class CollectionTable<T> extends StatefulWidget {
   /// as a refresh does, which keeps the place.
   final Object? scrollToTopOn;
 
+  /// Whether the table is as tall as its header and rows, up to the height
+  /// it is given, rather than filling that height. A table in a page that
+  /// scrolls, which gives it no height, then takes its rows' and scrolls
+  /// with the page; given less, it scrolls its rows under the header.
+  ///
+  /// An empty or failed table is its header over the empty or error body,
+  /// at that body's height, and a first load shows three skeleton rows.
+  /// Every row is built, as the page shows them all: for a long list, give
+  /// the table a height of its own and leave this false.
+  final bool shrinkWrap;
+
   const CollectionTable({
     super.key,
     required this.rows,
@@ -405,6 +416,7 @@ class CollectionTable<T> extends StatefulWidget {
     this.onLeave,
     this.ringOnReturn = true,
     this.scrollToTopOn,
+    this.shrinkWrap = false,
   });
 
   @override
@@ -413,6 +425,10 @@ class CollectionTable<T> extends StatefulWidget {
 
 /// A grid position: row 0 is the header, rows 1… the data rows.
 typedef _Cell = ({int row, int col});
+
+/// The skeleton rows of a shrink-wrapped table's first load, which has no
+/// height to fill.
+const _shrinkWrapSkeletonRows = 3;
 
 /// The table's live pointer and focus state, read by the cells that paint
 /// it, so hover and the moving focus repaint two rows rather than the table.
@@ -912,16 +928,34 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
       offset = offset.clamp(position.minScrollExtent, position.maxScrollExtent);
       if (offset != position.pixels) _horizontal.jumpTo(offset);
     }
+    if (widget.shrinkWrap) _revealInPage(cell);
   }
 
-  /// The rows one screen of the body holds.
-  int get _pageRows => _rowHeight <= 0 || !_vertical.hasClients
-      ? 10
-      : math.max(
-          1,
-          ((_vertical.position.viewportDimension - _headerHeight) / _rowHeight)
-              .floor(),
-        );
+  /// Scrolls the page a shrink-wrapped table stands in to show [cell]'s row.
+  void _revealInPage(_Cell cell) {
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return;
+    final scrolled = _vertical.hasClients ? _vertical.position.pixels : 0.0;
+    final top = cell.row == 0
+        ? 0.0
+        : _headerHeight + (cell.row - 1) * _rowHeight - scrolled;
+    final height = cell.row == 0 ? _headerHeight : _rowHeight;
+    box.showOnScreen(rect: Rect.fromLTWH(0, top, box.size.width, height));
+  }
+
+  /// The rows one screen of the body holds: the page's screen for a
+  /// shrink-wrapped table its page scrolls.
+  int get _pageRows {
+    if (_rowHeight <= 0 || !_vertical.hasClients) return 10;
+    var screen = _vertical.position.viewportDimension;
+    if (widget.shrinkWrap && _vertical.position.maxScrollExtent == 0) {
+      final page = Scrollable.maybeOf(context)?.position;
+      if (page != null && page.axis == Axis.vertical) {
+        screen = math.min(screen, page.viewportDimension);
+      }
+    }
+    return math.max(1, ((screen - _headerHeight) / _rowHeight).floor());
+  }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
@@ -1305,12 +1339,15 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
     }
     final skeleton =
         widget.error == null && rows.isEmpty && widget.loading && showLoading;
-    final bodyRows = skeleton
-        ? ((constraints.maxHeight - _headerHeight) / _rowHeight).ceil().clamp(
+    final shrinkWrap = widget.shrinkWrap;
+    final bodyRows = !skeleton
+        ? _rowCount
+        : shrinkWrap
+        ? _shrinkWrapSkeletonRows
+        : ((constraints.maxHeight - _headerHeight) / _rowHeight).ceil().clamp(
             1,
             50,
-          )
-        : _rowCount;
+          );
     final contentHeight = math.min(
       constraints.maxHeight,
       _headerHeight + bodyRows * _rowHeight,
@@ -1335,6 +1372,13 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
 
     return Stack(
       children: [
+        // Shrink-wrapped, the stack is as tall as these: the header and the
+        // rows, or the header over the empty or error body.
+        if (shrinkWrap)
+          SizedBox(
+            width: double.infinity,
+            height: _headerHeight + bodyRows * _rowHeight,
+          ),
         Positioned.fill(
           child: NotificationListener<Notification>(
             onNotification: _onScrollNotification,
@@ -1356,7 +1400,12 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
               },
             ),
           ),
-        if (overlay != null)
+        if (overlay != null && shrinkWrap)
+          Padding(
+            padding: EdgeInsets.only(top: _headerHeight),
+            child: _BodyOverlay(shrinkWrap: true, child: overlay),
+          )
+        else if (overlay != null)
           Positioned(
             top: _headerHeight,
             left: 0,
@@ -2152,11 +2201,13 @@ class _SkeletonCell extends StatelessWidget {
 }
 
 /// An empty or error body under the header: centred in the body, and
-/// scrolling when the body is shorter than it.
+/// scrolling when the body is shorter than it. Shrink-wrapped, the body is
+/// as tall as it.
 class _BodyOverlay extends StatelessWidget {
   final Widget child;
+  final bool shrinkWrap;
 
-  const _BodyOverlay({required this.child});
+  const _BodyOverlay({required this.child, this.shrinkWrap = false});
 
   @override
   Widget build(BuildContext context) {
@@ -2164,7 +2215,7 @@ class _BodyOverlay extends StatelessWidget {
       builder: (context, box) => SingleChildScrollView(
         child: ConstrainedBox(
           constraints: BoxConstraints(
-            minHeight: box.maxHeight,
+            minHeight: shrinkWrap ? 0 : box.maxHeight,
             maxWidth: box.maxWidth,
           ),
           child: Center(child: child),

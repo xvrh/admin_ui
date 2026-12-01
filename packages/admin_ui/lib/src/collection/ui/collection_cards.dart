@@ -116,6 +116,11 @@ class CollectionCards<T> extends StatefulWidget {
   /// to the top. See [CollectionTable.scrollToTopOn].
   final Object? scrollToTopOn;
 
+  /// Whether the grid is as tall as its cards, up to the height it is
+  /// given, rather than filling that height: for cards in a page that
+  /// scrolls. See [CollectionTable.shrinkWrap].
+  final bool shrinkWrap;
+
   const CollectionCards({
     super.key,
     required this.rows,
@@ -137,6 +142,7 @@ class CollectionCards<T> extends StatefulWidget {
     this.initialPosition,
     this.onLeave,
     this.scrollToTopOn,
+    this.shrinkWrap = false,
   });
 
   /// The corner of the card around [context] that its selection check
@@ -272,12 +278,15 @@ class _CollectionCardsState<T> extends State<CollectionCards<T>> {
           if (widget.error != null || (!hasRows && !widget.loading)) {
             _start = null;
           }
+          final shrinkWrap = widget.shrinkWrap;
+          // Shrink-wrapped, a message is as tall as it, not the room.
+          final heightFactor = shrinkWrap ? 1.0 : null;
           final Widget body;
           if (widget.error != null) {
-            body = Center(child: widget.error!);
+            body = Center(heightFactor: heightFactor, child: widget.error!);
           } else if (!hasRows) {
             body = !widget.loading
-                ? Center(child: _empty())
+                ? Center(heightFactor: heightFactor, child: _empty())
                 : (show ? _skeleton() : const SizedBox.shrink());
           } else {
             body = _grid();
@@ -285,7 +294,10 @@ class _CollectionCardsState<T> extends State<CollectionCards<T>> {
           final dim = show && hasRows && widget.error == null;
           return Stack(
             children: [
-              Positioned.fill(child: body),
+              if (shrinkWrap)
+                SizedBox(width: double.infinity, child: body)
+              else
+                Positioned.fill(child: body),
               // Stale cards: dimmed, and out of reach until the load lands.
               if (dim)
                 Positioned.fill(
@@ -356,6 +368,7 @@ class _CollectionCardsState<T> extends State<CollectionCards<T>> {
         if (widget.tileHeight case final height?) {
           return GridView.builder(
             controller: _scroll,
+            shrinkWrap: widget.shrinkWrap,
             padding: widget.padding,
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: cols,
@@ -371,6 +384,7 @@ class _CollectionCardsState<T> extends State<CollectionCards<T>> {
         final rows = (count / cols).ceil();
         return ListView.builder(
           controller: _scroll,
+          shrinkWrap: widget.shrinkWrap,
           padding: widget.padding,
           itemCount: rows,
           itemBuilder: (context, r) {
