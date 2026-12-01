@@ -2,6 +2,13 @@
 
 ## 0.2.0
 
+- A `DateFormat` an app made before its `AdminLanguages` loaded still
+  formats once they have. Until any date data is loaded, intl writes its
+  default locale, en_US, from data built into it, and loading the kit's
+  languages replaced that data with theirs alone: such a format, an app's
+  top-level one for instance, then threw a null check. The kit registers
+  intl's built-in en_US as it loads its first, and writes no date
+  differently: intl's en and en_US data differ in their name alone.
 - `ProviderButton.google` signs in with Google, for
   `SignInForm(providerButtons:)`: Google's four-colour "G" before "Continue
   with Google". An app could only hand the form a `Button`, whose glyph is
