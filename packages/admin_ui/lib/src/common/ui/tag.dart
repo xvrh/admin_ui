@@ -23,8 +23,9 @@ enum TagVariant {
 
 /// A compact pill: a status badge, a count, or (with [onRemove]) a removable
 /// chip. Tone comes from [severity] or an explicit [color], defaulting to
-/// neutral grey. The corners are the theme's pill radius, and a label longer
-/// than the room it gets ends in an ellipsis.
+/// neutral grey. The corners are the theme's pill radius, the label is in the
+/// theme's `AdminTagStyle`, and a label longer than the room it gets ends in
+/// an ellipsis.
 class Tag extends StatelessWidget {
   final String label;
   final Color? color;
@@ -74,6 +75,7 @@ class Tag extends StatelessWidget {
     };
 
     final removable = onRemove != null;
+    final text = context.tagStyle.labelStyleOf(context.type);
     final radius = BorderRadius.circular(context.radii.radiusPill);
     // The outline is painted over the pill rather than inset around it, so
     // every variant is the same size. A removable chip is 24px tall so its ×
@@ -81,8 +83,7 @@ class Tag extends StatelessWidget {
     // its own shape.
     return Container(
       height: removable
-          ? IconActionSize.inline.box +
-                textGrowthOf(context, context.type.caption)
+          ? IconActionSize.inline.box + textGrowthOf(context, text)
           : null,
       padding: EdgeInsetsDirectional.fromSTEB(
         leading != null || icon != null || dot
@@ -123,9 +124,7 @@ class Tag extends StatelessWidget {
               maxLines: 1,
               softWrap: false,
               overflow: TextOverflow.ellipsis,
-              style: context.type
-                  .weighted(context.type.caption, FontWeight.w600)
-                  .copyWith(color: fg),
+              style: text.copyWith(color: fg),
             ),
           ),
           if (removable)

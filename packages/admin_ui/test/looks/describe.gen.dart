@@ -26,6 +26,7 @@ void describeAdminTokens(AdminTokens v, String path, Map<String, String> out) {
   describeAdminSliderStyle(v.slider, '${p}slider', out);
   describeAdminTabsStyle(v.tabs, '${p}tabs', out);
   describeAdminFeedbackStyle(v.feedback, '${p}feedback', out);
+  describeAdminTagStyle(v.tag, '${p}tag', out);
   describeAdminBreakpoints(v.breakpoints, '${p}breakpoints', out);
 }
 
@@ -653,6 +654,16 @@ void describeAdminFeedbackStyle(
   } else {
     out['${p}toastPalette'] = 'null';
   }
+}
+
+void describeAdminTagStyle(
+  AdminTagStyle v,
+  String path,
+  Map<String, String> out,
+) {
+  final p = path.isEmpty ? '' : '$path.';
+  describeValue(v.labelSize, '${p}labelSize', out);
+  describeValue(v.labelWeight, '${p}labelWeight', out);
 }
 
 void describeAdminBreakpoints(

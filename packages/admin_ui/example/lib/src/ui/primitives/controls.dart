@@ -404,7 +404,46 @@ class ControlsDemo extends StatelessWidget {
 
         const DemoSection('Narrow — 250px'),
         const _Narrow(),
+        const Gap(AdminSpacing.xl),
+
+        const DemoSection('Tag — set by the theme: 10 at bold'),
+        const _ThemedTags(),
       ],
+    );
+  }
+}
+
+/// Tags under a theme whose `AdminTagStyle` sets their label smaller and
+/// bolder than the kit's caption at semibold.
+class _ThemedTags extends StatelessWidget {
+  const _ThemedTags();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Theme(
+      data: theme.copyWith(
+        extensions: [
+          for (final extension in theme.extensions.values)
+            if (extension is! AdminTokens) extension,
+          context.adminTokens.copyWith(
+            tag: const AdminTagStyle(
+              labelSize: 10,
+              labelWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+      child: Wrap(
+        spacing: AdminSpacing.sm,
+        runSpacing: AdminSpacing.sm,
+        children: [
+          Tag('ACTIVE', color: context.colors.success, dot: true),
+          Tag('TRIAL', color: context.colors.warning, dot: true),
+          const Tag('INACTIVE', dot: true),
+          Tag('PARTNER', color: context.colors.primary),
+        ],
+      ),
     );
   }
 }

@@ -2,6 +2,13 @@
 
 ## 0.2.0
 
+- `AdminTagStyle`, the theme's `AdminTokens.tag` and `AdminTheme.from(tag:)`,
+  set a `Tag`'s label: `labelSize` (null is the caption's) and
+  `labelWeight`. A tag's text was the caption at semibold in every theme,
+  where a theme already sets its fields', buttons' and tabs' anatomy, so a
+  design whose status pills are smaller and bolder could not have them.
+  The defaults are today's, in every shipped theme: no tag moves.
+  `context.tagStyle` reads it.
 - `NavItem(leading:)` leads a sidebar item with a widget in its icon's
   place: a record's `Avatar`, its initials, an app's own drawing. An item
   took only an `IconData`, so a sidebar could not show a workspace's avatar
