@@ -2,18 +2,32 @@
 
 ## 0.2.0
 
-- `Combobox(onCreate:)` makes a value of typed text that no option is
-  labelled: a record added by its name, a person invited by an email
-  address. A combobox could only pick among its options, so an app that
-  creates from what is typed built a picker of its own. While such text is
-  typed, the list ends in "Add “text”" (`createLabel`), after the matches,
-  or alone and highlighted, so Enter adds it; `canCreate` says which text
-  can be added. Picking it calls `onCreate` with the text, trimmed: the
-  field holds it, read-only, with a spinner, and the list closes, so a
-  dialog `onCreate` opens takes the focus. The option it returns is
-  picked, null adds nothing, and a throw reopens the list on "Couldn’t
-  add “text”" and a retry. Both strings are new in every language. A
-  combobox with no `onCreate` is as before.
+- A picker makes a value of typed text that names no option: a record
+  added by its name, a person invited by an email address. `Combobox`,
+  `SelectField`, `MultiSelectField`, `ReferenceField` and
+  `SingleReferenceField` (and their bodies) take `onCreate`, `canCreate`
+  and `createLabel`. A picker could only pick among its options, so an app
+  that creates from what is typed built a picker of its own.
+  - While such text is typed into the field, the filter box or the search,
+    and `canCreate` accepts it, the list ends in "Create “text”"
+    (`createLabel`), after the matches, or alone and highlighted, so Enter
+    creates it. A select's or a multi-select's filter box shows for it.
+  - Picking it calls `onCreate` with the text, trimmed. The row turns to a
+    spinner and no row takes a pick until the value comes; then it is
+    picked as a click would pick it, and the list closes (a multi-select's
+    stays open, its filter cleared). A dialog `onCreate` opens takes the
+    focus and closes the list; its answer still lands.
+  - Null adds nothing. A throw turns the row into "Couldn’t create “text”"
+    and Retry, highlighted, reopening the list on the text if it closed.
+  - A combobox and a select offer it when no option is labelled the text,
+    letter case aside. A reference picker, whose records are drawn by
+    `tile`, offers it once its search has answered the text; with no
+    record found, Enter in the search box creates it.
+  - "Couldn’t create" is new in every language; "Create “text”" is the
+    multi-select's free-form row's, which now shares its row with the
+    others and does not move. `MultiSelectBody(canCreate:)` applies to
+    `creatable` too.
+  Every picker with no `onCreate` is as before.
 - `AdminTagStyle`, the theme's `AdminTokens.tag` and `AdminTheme.from(tag:)`,
   set a `Tag`'s label: `labelSize` (null is the caption's) and
   `labelWeight`. A tag's text was the caption at semibold in every theme,

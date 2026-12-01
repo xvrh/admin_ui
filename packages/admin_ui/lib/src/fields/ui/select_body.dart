@@ -7,6 +7,7 @@ import '../../common/ui/field_chrome.dart';
 import '../../common/ui/input_decoration.dart';
 import '../../common/ui/listbox.dart';
 import '../../common/ui/popover.dart';
+import '../../common/ui/spinner.dart';
 import '../../l10n/admin_ui_localizations.dart';
 import '../../theme/spacing.dart';
 import '../../theme/tokens.dart';
@@ -62,7 +63,8 @@ class SelectOption {
 ///
 /// The dropdown opens a listbox at least as wide as the trigger, with the
 /// selected option highlighted and scrolled into view; see [ListboxMenu] for
-/// its keys. A filter box tops it on long lists ([searchable]).
+/// its keys. A filter box tops it on long lists ([searchable]), and with
+/// [onCreate] what is typed there can become an option.
 class SelectBody extends StatelessWidget {
   final List<SelectOption> options;
   final String? value;
@@ -77,6 +79,31 @@ class SelectBody extends StatelessWidget {
   /// the list grows past [_searchThreshold]. Ignored by other appearances.
   final bool? searchable;
 
+  /// Makes an option of text typed into the dropdown's filter box that no
+  /// option is labelled, and returns it, or null to add nothing. The box
+  /// shows whatever [searchable] says.
+  ///
+  /// While such text is typed, and [canCreate] accepts it, the list ends in
+  /// an option that creates it, [createLabel]: after the matches, or alone
+  /// and highlighted when nothing matches, so Enter creates it. Picking it
+  /// calls this with the text, trimmed; meanwhile the row turns to a
+  /// spinner, no row takes a pick, and the box shows the text and a spinner
+  /// of its own, for a dialog this opens closes the list. The option
+  /// returned is then selected and the list closes, its label shown until
+  /// [options] holds it. Null leaves the list as it was. A throw turns the
+  /// row into the failure, highlighted, reopening the list on the text if
+  /// it closed: picking it tries again. Only [SelectAppearance.dropdown]
+  /// takes it.
+  final Future<SelectOption?> Function(String text)? onCreate;
+
+  /// Whether [onCreate] can make an option of [text], trimmed: an email
+  /// address, say. Null accepts any.
+  final bool Function(String text)? canCreate;
+
+  /// The creating option's label for [text]; "Create “text”" in the app's
+  /// language when null.
+  final String Function(String text)? createLabel;
+
   const SelectBody({
     super.key,
     required this.options,
@@ -85,6 +112,9 @@ class SelectBody extends StatelessWidget {
     this.appearance = SelectAppearance.dropdown,
     this.hint,
     this.searchable,
+    this.onCreate,
+    this.canCreate,
+    this.createLabel,
   });
 
   static const _searchThreshold = 12;
@@ -102,10 +132,16 @@ class SelectBody extends StatelessWidget {
       case SelectAppearance.dropdown:
         return _Dropdown(
           options: options,
+          value: value,
           selected: _selected,
           hint: hint ?? context.adminL10n.selectPlaceholder,
-          searchable: searchable ?? options.length > _searchThreshold,
+          searchable:
+              onCreate != null ||
+              (searchable ?? options.length > _searchThreshold),
           onChanged: onChanged,
+          onCreate: onCreate,
+          canCreate: canCreate,
+          createLabel: createLabel,
         );
       case SelectAppearance.segmented:
         return _Segmented(options: options, value: value, onChanged: onChanged);
@@ -149,17 +185,25 @@ List<SelectOption> _filter(List<SelectOption> options, String query) {
 
 class _Dropdown extends StatefulWidget {
   final List<SelectOption> options;
+  final String? value;
   final SelectOption? selected;
   final String hint;
   final bool searchable;
   final ValueChanged<String>? onChanged;
+  final Future<SelectOption?> Function(String text)? onCreate;
+  final bool Function(String text)? canCreate;
+  final String Function(String text)? createLabel;
 
   const _Dropdown({
     required this.options,
+    required this.value,
     required this.selected,
     required this.hint,
     required this.searchable,
     required this.onChanged,
+    required this.onCreate,
+    required this.canCreate,
+    required this.createLabel,
   });
 
   @override
@@ -168,10 +212,41 @@ class _Dropdown extends StatefulWidget {
 
 class _DropdownState extends State<_Dropdown> {
   final _listbox = ListboxController();
+  final _filterController = TextEditingController();
+  PopoverController? _popover;
   String _query = '';
   bool _open = false;
 
+  /// The text [_Dropdown.onCreate] is making an option of.
+  String? _creating;
+
+  /// The text [_Dropdown.onCreate] last failed on, until the list closes or
+  /// the user types.
+  String? _createFailed;
+
+  /// The option [_Dropdown.onCreate] made last, for its label until the
+  /// options hold it.
+  SelectOption? _created;
+
   List<SelectOption> get _items => _filter(widget.options, _query);
+
+  SelectOption? get _selected =>
+      widget.selected ??
+      (_created != null && _created!.value == widget.value ? _created : null);
+
+  /// The filter's text, trimmed, when [_Dropdown.onCreate] can make an
+  /// option of it: no option is labelled so, letter case aside.
+  String? get _offered {
+    if (widget.onCreate == null) return null;
+    final text = _query.trim();
+    if (text.isEmpty) return null;
+    final lower = text.toLowerCase();
+    if (widget.options.any((o) => o.label.toLowerCase() == lower)) {
+      return null;
+    }
+    if (!(widget.canCreate?.call(text) ?? true)) return null;
+    return text;
+  }
 
   @override
   void didUpdateWidget(_Dropdown oldWidget) {
@@ -182,41 +257,111 @@ class _DropdownState extends State<_Dropdown> {
   @override
   void dispose() {
     _listbox.dispose();
+    _filterController.dispose();
     super.dispose();
   }
 
   void _onOpenChanged(bool open) {
     _open = open;
-    if (!open) return;
-    setState(() => _query = '');
+    if (!open) {
+      _createFailed = null;
+      return;
+    }
+    // A creation opens on its text: one still being made, or one that
+    // failed while the list was closed.
+    final text = _creating ?? _createFailed ?? '';
+    _filterController.text = text;
+    setState(() => _query = text);
     _sync(reset: true);
   }
 
   void _onFilter(String query) {
+    _createFailed = null;
     setState(() => _query = query);
     _sync(reset: true);
   }
 
+  /// The text the creating row stands for: the one being made, else the
+  /// one offered.
+  String? get _createText => _creating ?? _offered;
+
   /// Hands the listbox the current options: with the highlight on the
-  /// selected one — or, once filtering, the first match — on [reset].
+  /// selected one — or, once filtering, the first match, or a failed
+  /// creation — on [reset]. While an option is made none takes a pick.
   void _sync({required bool reset}) {
     final items = _items;
-    final at = items.indexWhere((o) => o.value == widget.selected?.value);
+    final text = _createText;
+    final at = items.indexWhere((o) => o.value == _selected?.value);
     final selected = at < 0 ? null : at;
-    String labelOf(int i) => items[i].label;
+    String labelOf(int i) => i < items.length
+        ? items[i].label
+        : ListboxCreateOption.labelOf(
+            context,
+            text!,
+            label: widget.createLabel?.call(text),
+            failed: text == _createFailed,
+          );
+    bool enabledOf(int i) => _creating == null;
+    final count = items.length + (text == null ? 0 : 1);
     if (reset) {
+      final failed = text != null && text == _createFailed;
       _listbox.reset(
-        items.length,
+        count,
         selected: selected,
-        highlight: _query.isEmpty ? null : 0,
+        highlight: failed ? items.length : (_query.isEmpty ? null : 0),
         labelOf: labelOf,
+        enabledOf: enabledOf,
       );
     } else {
-      _listbox.update(items.length, selected: selected, labelOf: labelOf);
+      _listbox.update(
+        count,
+        selected: selected,
+        labelOf: labelOf,
+        enabledOf: enabledOf,
+      );
     }
   }
 
   void _choose(SelectOption option) => widget.onChanged?.call(option.value);
+
+  /// The open list's own context, to close it as a pick does.
+  BuildContext? _menuContext;
+
+  /// Makes an option of [text], the list staying open on its row until the
+  /// option comes.
+  Future<void> _create(String text) async {
+    final create = widget.onCreate;
+    if (create == null || _creating != null) return;
+    setState(() {
+      _creating = text;
+      _createFailed = null;
+    });
+    if (_open) _sync(reset: false);
+    final SelectOption? option;
+    try {
+      option = await create(text);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _creating = null;
+        _createFailed = text;
+      });
+      _open ? _sync(reset: true) : _popover?.open();
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _creating = null;
+      if (option != null) _created = option;
+    });
+    if (option == null) {
+      if (_open) _sync(reset: false);
+      return;
+    }
+    final menu = _menuContext;
+    if (_open && menu != null && menu.mounted) Popover.dismiss(menu);
+    widget.onChanged?.call(option.value);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -232,11 +377,16 @@ class _DropdownState extends State<_Dropdown> {
   }
 
   Widget _trigger(BuildContext context, PopoverController controller) {
-    final sel = widget.selected;
+    _popover = controller;
+    final sel = _selected;
+    final creating = _creating;
     return FieldTrigger(
       controller: controller,
       readOnly: widget.onChanged == null,
-      chevron: true,
+      chevron: creating == null,
+      trailing: creating == null
+          ? null
+          : Spinner(size: context.sizes.fieldIcon, announce: false),
       // Built under the trigger's own state, so the text dims with it.
       child: Builder(
         builder: (context) {
@@ -246,7 +396,9 @@ class _DropdownState extends State<_Dropdown> {
           final style = fieldTextStyle(context);
           return Row(
             children: [
-              if (sel != null && (sel.swatch != null || sel.icon != null)) ...[
+              if (creating == null &&
+                  sel != null &&
+                  (sel.swatch != null || sel.icon != null)) ...[
                 SizedBox.square(
                   dimension: sizes.fieldIcon,
                   child: Center(
@@ -262,10 +414,10 @@ class _DropdownState extends State<_Dropdown> {
               ],
               Expanded(
                 child: Text(
-                  sel?.label ?? widget.hint,
+                  creating ?? sel?.label ?? widget.hint,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: sel != null
+                  style: creating != null || sel != null
                       ? style
                       : style.copyWith(
                           color: enabled
@@ -282,13 +434,25 @@ class _DropdownState extends State<_Dropdown> {
   }
 
   Widget _menu(BuildContext context, PopoverController controller) {
+    _menuContext = context;
     final items = _items;
-    final selected = widget.selected?.value;
+    final createText = _createText;
+    final selected = _selected?.value;
     return ListboxMenu(
       controller: _listbox,
       anchorWidth: controller.anchorWidth,
-      itemCount: items.length,
-      onSelect: (i) => _choose(items[i]),
+      itemCount: items.length + (createText == null ? 0 : 1),
+      // A pick closes the list; the creating row keeps it open until the
+      // option comes.
+      closeOnSelect: false,
+      onSelect: (i) {
+        if (i < items.length) {
+          Popover.dismiss(context);
+          _choose(items[i]);
+        } else {
+          _create(createText!);
+        }
+      },
       optionsWidth: (context) => widget.options.fold<double>(
         0,
         (widest, o) => math.max(
@@ -304,10 +468,26 @@ class _DropdownState extends State<_Dropdown> {
         ),
       ),
       onFilterChanged: widget.searchable ? _onFilter : null,
+      filterController: _filterController,
+      filterHint: widget.onCreate == null
+          ? null
+          : context.adminL10n.fields.filterOrAdd,
       footer: widget.searchable && _query.isNotEmpty
           ? context.adminL10n.countOf(items.length, widget.options.length)
           : null,
       itemBuilder: (context, i) {
+        if (i == items.length) {
+          final text = createText!;
+          return ListboxCreateOption(
+            controller: _listbox,
+            index: i,
+            text: text,
+            label: widget.createLabel?.call(text),
+            busy: text == _creating,
+            failed: text == _createFailed,
+            onTap: () => _create(text),
+          );
+        }
         final o = items[i];
         return ListboxOption(
           key: o.key,
@@ -319,6 +499,7 @@ class _DropdownState extends State<_Dropdown> {
               ? Glyph(option: o, color: context.colors.foregroundSecondary)
               : null,
           selected: o.value == selected,
+          enabled: _creating == null,
           // Focus goes back to the trigger, not to whatever held it before
           // the menu opened.
           onTap: () {

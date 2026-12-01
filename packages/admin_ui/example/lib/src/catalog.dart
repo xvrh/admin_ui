@@ -27,6 +27,7 @@ import 'ui/collection/table/data_table_selection.dart';
 import 'ui/collection/table/data_table_states.dart';
 import 'ui/fields/basic/boolean_field_view.dart';
 import 'ui/fields/basic/color_field_view.dart';
+import 'ui/fields/basic/create_from_text.dart';
 import 'ui/fields/basic/date_field_view.dart';
 import 'ui/fields/basic/field_anatomy.dart';
 import 'ui/fields/basic/field_heights.dart';
@@ -242,6 +243,7 @@ Map<String, dynamic> genericCatalog() => {
       'Tags (free-form)': const TagsFieldDemo(),
       'Key → value (map)': const KeyValueFieldDemo(),
       'Reference': const ReferenceFieldDemo(),
+      'Creates from typed text': const CreateFromTextDemo(),
       'Number': const NumberFieldDemo(),
       'Date / time': const DateFieldDemo(),
       'Date / time · open': const DateFieldOpenDemo(),

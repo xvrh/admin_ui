@@ -1280,6 +1280,17 @@ class SelectField extends StatelessWidget {
   final String? errorText;
   final String? warning;
 
+  /// Makes an option of text typed into the list's filter box; see
+  /// [SelectBody.onCreate].
+  final Future<SelectOption?> Function(String text)? onCreate;
+
+  /// Whether [onCreate] can make an option of the text typed; see
+  /// [SelectBody.canCreate].
+  final bool Function(String text)? canCreate;
+
+  /// The creating option's label; see [SelectBody.createLabel].
+  final String Function(String text)? createLabel;
+
   const SelectField(
     this.cell, {
     super.key,
@@ -1292,6 +1303,9 @@ class SelectField extends StatelessWidget {
     this.readOnly = false,
     this.errorText,
     this.warning,
+    this.onCreate,
+    this.canCreate,
+    this.createLabel,
   });
 
   @override
@@ -1313,6 +1327,9 @@ class SelectField extends StatelessWidget {
         value: v,
         options: options,
         onChanged: readOnly ? null : lane.set,
+        onCreate: onCreate,
+        canCreate: canCreate,
+        createLabel: createLabel,
       ),
     ),
   );
@@ -1681,6 +1698,17 @@ class MultiSelectField extends StatelessWidget {
   final String? errorText;
   final String? warning;
 
+  /// Makes an option of text typed into the list's filter box; see
+  /// [MultiSelectBody.onCreate].
+  final Future<SelectOption?> Function(String text)? onCreate;
+
+  /// Whether [onCreate] can make an option of the text typed; see
+  /// [MultiSelectBody.canCreate].
+  final bool Function(String text)? canCreate;
+
+  /// The creating option's label; see [MultiSelectBody.createLabel].
+  final String Function(String text)? createLabel;
+
   const MultiSelectField(
     this.cell, {
     super.key,
@@ -1693,6 +1721,9 @@ class MultiSelectField extends StatelessWidget {
     this.readOnly = false,
     this.errorText,
     this.warning,
+    this.onCreate,
+    this.canCreate,
+    this.createLabel,
   });
 
   @override
@@ -1713,6 +1744,9 @@ class MultiSelectField extends StatelessWidget {
         options: options,
         value: values.toSet(),
         onChanged: readOnly ? null : (s) => lane.set(s.toList()),
+        onCreate: onCreate,
+        canCreate: canCreate,
+        createLabel: createLabel,
       ),
     ),
   );
@@ -1754,6 +1788,17 @@ class ReferenceField<T, K extends Object> extends StatelessWidget {
   final String? errorText;
   final String? warning;
 
+  /// Makes a record of the text searched for, and returns it; see
+  /// [ReferenceBody.onCreate].
+  final Future<T?> Function(String text)? onCreate;
+
+  /// Whether [onCreate] can make a record of the text searched for; see
+  /// [ReferenceBody.canCreate].
+  final bool Function(String text)? canCreate;
+
+  /// The creating option's label; see [ReferenceBody.createLabel].
+  final String Function(String text)? createLabel;
+
   const ReferenceField(
     this.cell, {
     super.key,
@@ -1773,6 +1818,9 @@ class ReferenceField<T, K extends Object> extends StatelessWidget {
     this.readOnly = false,
     this.errorText,
     this.warning,
+    this.onCreate,
+    this.canCreate,
+    this.createLabel,
   }) : assert(maxItems == null || maxItems > 0, 'maxItems links one at least');
 
   @override
@@ -1800,6 +1848,9 @@ class ReferenceField<T, K extends Object> extends StatelessWidget {
         maxItems: maxItems,
         addLabel: addLabel ?? context.adminL10n.linkPlaceholder,
         searchHint: searchHint ?? context.adminL10n.searchPlaceholder,
+        onCreate: onCreate,
+        canCreate: canCreate,
+        createLabel: createLabel,
       ),
     ),
   );
@@ -1841,6 +1892,17 @@ class SingleReferenceField<T, K extends Object> extends StatelessWidget {
   final String? errorText;
   final String? warning;
 
+  /// Makes a record of the text searched for, and returns it; see
+  /// [ReferenceBody.onCreate].
+  final Future<T?> Function(String text)? onCreate;
+
+  /// Whether [onCreate] can make a record of the text searched for; see
+  /// [ReferenceBody.canCreate].
+  final bool Function(String text)? canCreate;
+
+  /// The creating option's label; see [ReferenceBody.createLabel].
+  final String Function(String text)? createLabel;
+
   const SingleReferenceField(
     this.cell, {
     super.key,
@@ -1859,6 +1921,9 @@ class SingleReferenceField<T, K extends Object> extends StatelessWidget {
     this.readOnly = false,
     this.errorText,
     this.warning,
+    this.onCreate,
+    this.canCreate,
+    this.createLabel,
   });
 
   @override
@@ -1886,6 +1951,9 @@ class SingleReferenceField<T, K extends Object> extends StatelessWidget {
         maxItems: 1,
         addLabel: addLabel ?? context.adminL10n.linkPlaceholder,
         searchHint: searchHint ?? context.adminL10n.searchPlaceholder,
+        onCreate: onCreate,
+        canCreate: canCreate,
+        createLabel: createLabel,
       ),
     ),
   );

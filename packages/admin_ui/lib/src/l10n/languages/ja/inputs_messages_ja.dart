@@ -35,12 +35,6 @@ class InputsMessagesJa extends InputsMessages {
   @override
   String get couldNotLoadResults => '結果を読み込めませんでした';
 
-  @override
-  String createOption(String text) => '「$text」を追加';
-
-  @override
-  String couldNotCreateOption(String text) => '「$text」を追加できませんでした';
-
   /// Spoken as the position among all, which reads better than a slash.
   @override
   String optionOf(String label, int position, int count) =>

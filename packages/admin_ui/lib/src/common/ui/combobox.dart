@@ -138,21 +138,24 @@ class Combobox<T> extends StatefulWidget {
   /// its option, or null to add nothing.
   ///
   /// While the user has typed such text, and [canCreate] accepts it, the
-  /// list ends in an option that adds it, [createLabel]: after the matches,
-  /// or alone and highlighted when nothing matches, so Enter adds it.
-  /// Picking it calls this with the text, trimmed. Meanwhile the field holds
-  /// the text, read-only, with a spinner, and the list closes, so a dialog
-  /// this opens takes the focus. The option returned is then picked:
-  /// [onChanged] gets its value and the field shows its label, which it
-  /// keeps as it keeps a searched option's. Null puts the selected label
-  /// back. A throw reopens the list on "Couldn’t add" and a retry.
+  /// list ends in an option that creates it, [createLabel]: after the
+  /// matches, or alone and highlighted when nothing matches, so Enter
+  /// creates it. Picking it calls this with the text, trimmed. Meanwhile the
+  /// option turns to a spinner, no option takes a pick, and the field holds
+  /// the text, read-only, with a spinner of its own, for a dialog this
+  /// opens takes the focus and closes the list. The option returned is then
+  /// picked: [onChanged] gets its value and the field shows its label, which
+  /// it keeps as it keeps a searched option's. Null leaves the list as it
+  /// was, or puts the selected label back once it closed. A throw turns the
+  /// option into the failure, highlighted, reopening the list on the text
+  /// if it closed: picking it tries again.
   final Future<ComboboxOption<T>?> Function(String text)? onCreate;
 
   /// Whether [onCreate] can make a value of [text], trimmed: an email
   /// address, say. Null accepts any.
   final bool Function(String text)? canCreate;
 
-  /// The adding option's label for [text]; "Add “text”" in the app's
+  /// The creating option's label for [text]; "Create “text”" in the app's
   /// language when null.
   final String Function(String text)? createLabel;
 
@@ -362,7 +365,8 @@ class _ComboboxState<T> extends State<Combobox<T>> {
       _failed = false;
       _createFailed = null;
     });
-    if (_dirty) {
+    // While a value is made from it, the field keeps the text.
+    if (_dirty && _creating == null) {
       _dirty = false;
       _setText(_labelOf(widget.value));
     }
@@ -390,28 +394,34 @@ class _ComboboxState<T> extends State<Combobox<T>> {
       _offered = offered;
       _failed = false;
     });
-    if (_createFailed != null) {
-      _listbox.reset(0);
-      return;
-    }
     final selected = results.indexWhere((o) => o.value == widget.value);
+    // A failed add is highlighted, so Enter tries it again.
+    final failed = offered != null && offered == _createFailed;
     _listbox.reset(
       _itemCount,
       selected: selected < 0 ? null : selected,
-      highlight: _dirty ? 0 : null,
+      highlight: failed ? results.length : (_dirty ? 0 : null),
       labelOf: _itemLabel,
+      // While a value is made none takes a pick.
+      enabledOf: (_) => _creating == null,
     );
   }
 
-  /// The options listed, and the one that adds the typed text.
-  int get _itemCount => _results.length + (_offered == null ? 0 : 1);
+  /// The text the creating option stands for: the one being made, else the
+  /// one offered.
+  String? get _createText => _creating ?? _offered;
 
-  String _itemLabel(int index) =>
-      index < _results.length ? _results[index].label : _addLabel(_offered!);
+  /// The options listed, and the one that creates the typed text.
+  int get _itemCount => _results.length + (_createText == null ? 0 : 1);
 
-  String _addLabel(String text) =>
-      widget.createLabel?.call(text) ??
-      context.adminL10n.inputs.createOption(text);
+  String _itemLabel(int index) => index < _results.length
+      ? _results[index].label
+      : ListboxCreateOption.labelOf(
+          context,
+          _createText!,
+          label: widget.createLabel?.call(_createText!),
+          failed: _createText == _createFailed,
+        );
 
   /// The typed text, trimmed, when [Combobox.onCreate] can add it: no
   /// option in [results] is labelled so, letter case aside.
@@ -523,17 +533,17 @@ class _ComboboxState<T> extends State<Combobox<T>> {
     }
   }
 
+  /// Makes a value of [text], the list staying open on its option and the
+  /// field on the text until the value comes.
   Future<void> _create(String text) async {
     final create = widget.onCreate;
     if (create == null || _creating != null) return;
+    _pendingEnter = false;
     setState(() {
       _creating = text;
       _createFailed = null;
     });
-    // The list closes on the text, which stays until the value comes.
-    _dirty = false;
-    _pendingEnter = false;
-    _popover?.close();
+    if (_open) _show(_results);
     final ComboboxOption<T>? option;
     try {
       option = await create(text);
@@ -543,17 +553,23 @@ class _ComboboxState<T> extends State<Combobox<T>> {
         _creating = null;
         _createFailed = text;
       });
-      _dirty = true;
-      _focus.requestFocus();
-      _popover?.open();
+      if (_open) {
+        _show(_results);
+      } else {
+        // A dialog it opened closed the list: back to the field, on it.
+        _focus.requestFocus();
+        _popover?.open();
+      }
       return;
     }
     if (!mounted) return;
     setState(() => _creating = null);
-    if (option == null) {
-      _setText(_labelOf(widget.value));
+    if (option != null) return _pick(option);
+    if (_open) {
+      _show(_results);
     } else {
-      _pick(option);
+      _dirty = false;
+      _setText(_labelOf(widget.value));
     }
   }
 
@@ -603,8 +619,6 @@ class _ComboboxState<T> extends State<Combobox<T>> {
       if (event is KeyDownEvent) {
         if (_loading) {
           _pendingEnter = true;
-        } else if (_createFailed case final text?) {
-          _create(text);
         } else if (_failed) {
           _refresh();
         } else {
@@ -703,12 +717,7 @@ class _ComboboxState<T> extends State<Combobox<T>> {
         controller.anchorWidth ?? widget.width ?? ListboxMenu.minWidth;
     final l10n = context.adminL10n;
     final Widget body;
-    if (_createFailed case final text?) {
-      body = _ErrorRow(
-        text: l10n.inputs.couldNotCreateOption(text),
-        onRetry: () => _create(text),
-      );
-    } else if (_failed) {
+    if (_failed) {
       body = _ErrorRow(
         text: widget.errorText ?? l10n.inputs.couldNotLoadResults,
         onRetry: _refresh,
@@ -728,17 +737,14 @@ class _ComboboxState<T> extends State<Combobox<T>> {
         groupOf: (i) => i < _results.length ? _results[i].group : null,
         itemBuilder: (context, i) {
           if (i == _results.length) {
-            final text = _offered!;
-            return ListboxOption(
+            final text = _createText!;
+            return ListboxCreateOption(
               controller: _listbox,
               index: i,
-              label: _addLabel(text),
-              leading: Icon(
-                context.icons.add,
-                size: context.sizes.fieldIcon,
-                color: context.colors.foregroundMuted,
-              ),
-              selected: false,
+              text: text,
+              label: widget.createLabel?.call(text),
+              busy: text == _creating,
+              failed: text == _createFailed,
               onTap: () => _create(text),
             );
           }
@@ -757,6 +763,7 @@ class _ComboboxState<T> extends State<Combobox<T>> {
                     color: context.colors.foregroundMuted,
                   ),
             selected: o.value == widget.value,
+            enabled: _creating == null,
             onTap: () => _pick(o),
           );
         },

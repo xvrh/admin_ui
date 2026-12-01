@@ -47,12 +47,6 @@ abstract class InputsMessages extends AdminMessages {
   /// A combobox's search failed; shown beside a retry.
   String get couldNotLoadResults;
 
-  /// A combobox's last option, which makes a value of the [text] typed.
-  String createOption(String text);
-
-  /// A combobox failed to make a value of [text]; shown beside a retry.
-  String couldNotCreateOption(String text);
-
   /// A highlighted option as a screen reader hears it: its [label] and its
   /// [position] among [count] options, "France, 3 of 12".
   String optionOf(String label, int position, int count);
@@ -237,12 +231,6 @@ class InputsMessagesEn extends InputsMessages {
 
   @override
   String get couldNotLoadResults => 'Couldn’t load results';
-
-  @override
-  String createOption(String text) => 'Add “$text”';
-
-  @override
-  String couldNotCreateOption(String text) => 'Couldn’t add “$text”';
 
   @override
   String optionOf(String label, int position, int count) =>

@@ -18,6 +18,9 @@ class FieldsMessagesJa extends FieldsMessages {
   String createOption(String value) => '${quoted(value)}を作成';
 
   @override
+  String couldNotCreateOption(String value) => '${quoted(value)}を作成できませんでした';
+
+  @override
   String get onLabel => 'オン';
 
   @override

@@ -73,6 +73,8 @@ class _LiveState extends State<_Live> {
 
 Finder get _field => find.byType(TextField);
 
+Finder get _spinner => find.byType(Spinner);
+
 String _text(WidgetTester tester) =>
     tester.widget<TextField>(_field).controller!.text;
 
@@ -127,12 +129,14 @@ void main() {
       _host(_Live(onCreate: (_, _) async => null, picked: picked)),
     );
     await _type(tester, 'Acme');
-    expect(_rows(tester), ['Acme Labs', 'Add “Acme”']);
+    expect(_rows(tester), ['Acme Labs', 'Create “Acme”']);
     expect(_highlighted(tester, 'Acme Labs'), isTrue, reason: 'the match');
   });
 
   testWidgets('with no match it is the whole list, highlighted, and Enter '
-      'adds: the field waits, then picks what comes', (tester) async {
+      'creates: the option and the field wait, then pick what comes', (
+    tester,
+  ) async {
     final made = Completer<ComboboxOption<String>?>();
     await tester.pumpWidget(
       _host(
@@ -146,18 +150,21 @@ void main() {
       ),
     );
     await _type(tester, 'Umbrella');
-    expect(_rows(tester), ['Add “Umbrella”']);
-    expect(_highlighted(tester, 'Add “Umbrella”'), isTrue);
+    expect(_rows(tester), ['Create “Umbrella”']);
+    expect(_highlighted(tester, 'Create “Umbrella”'), isTrue);
 
     await _enter(tester);
     expect(asked, ['Umbrella']);
-    expect(find.byType(ListboxOption), findsNothing, reason: 'closed');
-    expect(_text(tester), 'Umbrella');
-    expect(tester.widget<TextField>(_field).readOnly, isTrue);
+    expect(_rows(tester), ['Create “Umbrella”'], reason: 'the list stays');
+    final row = tester.widget<ListboxOption>(find.byType(ListboxOption));
+    expect(row.enabled, isFalse, reason: 'no pick while it waits');
     expect(
-      find.descendant(of: _field, matching: find.byType(Spinner)),
+      find.descendant(of: find.byType(ListboxOption), matching: _spinner),
       findsOne,
     );
+    expect(_text(tester), 'Umbrella');
+    expect(tester.widget<TextField>(_field).readOnly, isTrue);
+    expect(find.descendant(of: _field, matching: _spinner), findsOne);
     await tester.enterText(_field, 'Other');
     await tester.pump();
     expect(_text(tester), 'Umbrella', reason: 'read-only while it waits');
@@ -167,10 +174,11 @@ void main() {
     expect(picked, ['umbrella']);
     expect(_text(tester), 'Umbrella Corp', reason: 'its label, kept');
     expect(tester.widget<TextField>(_field).readOnly, isFalse);
-    expect(find.byType(Spinner), findsNothing);
+    expect(find.byType(ListboxOption), findsNothing, reason: 'closed');
+    expect(_spinner, findsNothing);
   });
 
-  testWidgets('a click on the add option adds', (tester) async {
+  testWidgets('a click on the offer creates', (tester) async {
     await tester.pumpWidget(
       _host(
         _Live(
@@ -183,7 +191,7 @@ void main() {
       ),
     );
     await _type(tester, 'Acme');
-    await tester.tap(find.text('Add “Acme”'));
+    await tester.tap(find.text('Create “Acme”'));
     await tester.pumpAndSettle();
     expect(asked, ['Acme']);
     expect(picked, ['new']);
@@ -207,7 +215,7 @@ void main() {
     expect(_rows(tester), ['Globex']);
     await tester.enterText(_field, '  Umbrella  ');
     await tester.pump();
-    expect(_rows(tester), ['Add “Umbrella”']);
+    expect(_rows(tester), ['Create “Umbrella”']);
     await _enter(tester);
     expect(asked, ['Umbrella']);
   });
@@ -232,9 +240,8 @@ void main() {
     expect(_rows(tester), ['Invite sam@example.com']);
   });
 
-  testWidgets('null adds nothing, and the selected label comes back', (
-    tester,
-  ) async {
+  testWidgets('null adds nothing: the list is as it was, and closed, the '
+      'selected label comes back', (tester) async {
     await tester.pumpWidget(
       _host(
         _Live(
@@ -248,13 +255,16 @@ void main() {
     await _enter(tester);
     await tester.pumpAndSettle();
     expect(picked, isEmpty);
-    expect(_text(tester), 'Globex');
+    expect(_rows(tester), ['Create “Umbrella”']);
+    expect(_text(tester), 'Umbrella');
     expect(tester.widget<TextField>(_field).readOnly, isFalse);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(_text(tester), 'Globex');
   });
 
-  testWidgets('a throw reopens the list on the failure and a retry', (
-    tester,
-  ) async {
+  testWidgets('a throw turns the offer into the failure, highlighted; a '
+      'click or Enter tries again, and typing drops it', (tester) async {
     var fail = true;
     await tester.pumpWidget(
       _host(
@@ -271,7 +281,8 @@ void main() {
     await _type(tester, 'Umbrella');
     await _enter(tester);
     await tester.pumpAndSettle();
-    expect(find.text('Couldn’t add “Umbrella”'), findsOne);
+    expect(_rows(tester), ['Couldn’t create “Umbrella”']);
+    expect(_highlighted(tester, 'Couldn’t create “Umbrella”'), isTrue);
     expect(find.text('Retry'), findsOne);
     expect(_text(tester), 'Umbrella');
     expect(picked, isEmpty);
@@ -287,7 +298,7 @@ void main() {
     await _type(tester, 'Hooli');
     await _enter(tester);
     await tester.pumpAndSettle();
-    expect(find.text('Couldn’t add “Hooli”'), findsOne);
+    expect(find.text('Couldn’t create “Hooli”'), findsOne);
     fail = false;
     await _enter(tester);
     await tester.pumpAndSettle();
@@ -300,8 +311,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(_field, 'Piper');
     await tester.pump();
-    expect(find.text('Couldn’t add “Pied”'), findsNothing);
-    expect(_rows(tester), ['Add “Piper”']);
+    expect(find.text('Couldn’t create “Pied”'), findsNothing);
+    expect(_rows(tester), ['Create “Piper”']);
   });
 
   testWidgets('a dialog it opens takes the focus, and its answer is picked', (
@@ -363,7 +374,7 @@ void main() {
     await tester.pump();
     await tester.enterText(_field, 'Umbrella');
     await tester.pump();
-    expect(_rows(tester).where((r) => r.startsWith('Add')), isEmpty);
+    expect(_rows(tester).where((r) => r.startsWith('Create')), isEmpty);
     await _enter(tester);
     expect(asked, isEmpty, reason: 'waits for the results');
     searches.last.complete(const []);

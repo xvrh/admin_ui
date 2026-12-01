@@ -36,12 +36,6 @@ class InputsMessagesTr extends InputsMessages {
   String get couldNotLoadResults => 'Sonuçlar yüklenemedi';
 
   @override
-  String createOption(String text) => '“$text” ekle';
-
-  @override
-  String couldNotCreateOption(String text) => '“$text” eklenemedi';
-
-  @override
   String optionOf(String label, int position, int count) =>
       '$label, ${number(position)} / ${number(count)}';
 

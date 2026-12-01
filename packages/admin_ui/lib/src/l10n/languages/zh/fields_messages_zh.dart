@@ -17,6 +17,9 @@ class FieldsMessagesZh extends FieldsMessages {
   String createOption(String value) => '创建 ${quoted(value)}';
 
   @override
+  String couldNotCreateOption(String value) => '无法创建 ${quoted(value)}';
+
+  @override
   String get onLabel => '开';
 
   @override

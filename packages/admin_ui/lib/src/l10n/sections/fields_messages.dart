@@ -24,6 +24,10 @@ abstract class FieldsMessages extends AdminMessages {
   /// [quoted].
   String createOption(String value);
 
+  /// A picker failed to make a value of the [value] typed; picking the row
+  /// that says so tries again.
+  String couldNotCreateOption(String value);
+
   /// The state word of a switch that is on.
   String get onLabel;
 
@@ -348,6 +352,10 @@ class FieldsMessagesEn extends FieldsMessages {
 
   @override
   String createOption(String value) => 'Create ${quoted(value)}';
+
+  @override
+  String couldNotCreateOption(String value) =>
+      'Couldn’t create ${quoted(value)}';
 
   @override
   String get onLabel => 'On';

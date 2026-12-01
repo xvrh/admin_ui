@@ -17,6 +17,9 @@ class FieldsMessagesAr extends FieldsMessages {
   String createOption(String value) => 'إنشاء ${quoted(value)}';
 
   @override
+  String couldNotCreateOption(String value) => 'تعذّر إنشاء ${quoted(value)}';
+
+  @override
   String get onLabel => 'مفعّل';
 
   @override
