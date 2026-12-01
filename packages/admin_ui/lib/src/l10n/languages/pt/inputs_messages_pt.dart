@@ -36,6 +36,13 @@ class InputsMessagesPt extends InputsMessages {
   String get couldNotLoadResults => 'Não foi possível carregar os resultados';
 
   @override
+  String createOption(String text) => 'Adicionar “$text”';
+
+  @override
+  String couldNotCreateOption(String text) =>
+      'Não foi possível adicionar “$text”';
+
+  @override
   String optionOf(String label, int position, int count) =>
       '$label, ${number(position)} de ${number(count)}';
 

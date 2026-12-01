@@ -36,6 +36,12 @@ class InputsMessagesNl extends InputsMessages {
   String get couldNotLoadResults => 'Kan resultaten niet laden';
 
   @override
+  String createOption(String text) => '‘$text’ toevoegen';
+
+  @override
+  String couldNotCreateOption(String text) => 'Kan ‘$text’ niet toevoegen';
+
+  @override
   String optionOf(String label, int position, int count) =>
       '$label, ${number(position)} van ${number(count)}';
 

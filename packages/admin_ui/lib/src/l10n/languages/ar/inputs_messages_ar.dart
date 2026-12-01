@@ -36,6 +36,12 @@ class InputsMessagesAr extends InputsMessages {
   String get couldNotLoadResults => 'تعذّر تحميل النتائج';
 
   @override
+  String createOption(String text) => 'إضافة ”$text“';
+
+  @override
+  String couldNotCreateOption(String text) => 'تعذّرت إضافة ”$text“';
+
+  @override
   String optionOf(String label, int position, int count) =>
       '$label، ${number(position)} من ${number(count)}';
 

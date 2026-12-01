@@ -198,6 +198,7 @@ Map<String, dynamic> genericCatalog() => {
     'Combobox / open': const ComboboxOpenDemo(),
     'Combobox / grouped': const ComboboxGroupedDemo(),
     'Combobox / flips near the bottom': const ComboboxFlipDemo(),
+    'Combobox / creates from typed text': const ComboboxCreateDemo(),
     'Password field': const PasswordFieldDemo(),
     'Panel': const PanelDemo(),
     'Side sheet': const SideSheetDemo(),

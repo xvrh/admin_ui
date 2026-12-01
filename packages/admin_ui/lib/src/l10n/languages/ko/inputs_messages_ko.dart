@@ -36,6 +36,12 @@ class InputsMessagesKo extends InputsMessages {
   String get couldNotLoadResults => '결과를 불러올 수 없음';
 
   @override
+  String createOption(String text) => '“$text” 추가';
+
+  @override
+  String couldNotCreateOption(String text) => '“$text”을(를) 추가할 수 없음';
+
+  @override
   String optionOf(String label, int position, int count) =>
       '$label, ${number(count)}개 중 ${number(position)}번째';
 

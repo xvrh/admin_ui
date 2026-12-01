@@ -379,3 +379,120 @@ class ComboboxFlipDemo extends StatelessWidget {
     );
   }
 }
+
+const _clients = [
+  ComboboxOption('acme', 'Acme Labs'),
+  ComboboxOption('globex', 'Globex'),
+  ComboboxOption('initech', 'Initech'),
+];
+
+/// Typed text that names no option made a value: a client added by its
+/// name, a person invited by an email address, and the list's offer as it
+/// stands once "Acme" is typed.
+class ComboboxCreateDemo extends StatelessWidget {
+  @Preview(name: 'Combobox / creates from typed text', wrapper: adminUiPreview)
+  const ComboboxCreateDemo({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const DemoPage(
+      maxWidth: 420,
+      children: [
+        DemoSection('Adds a client by its name'),
+        _Creating(hint: 'Client'),
+        Gap(AdminSpacing.xl),
+
+        DemoSection('Invites a person by an email address'),
+        _Creating(hint: 'Manager', invite: true),
+        Gap(AdminSpacing.xl),
+
+        DemoSection('"Acme" typed: the match, then the offer'),
+        PinnedOpen(
+          makeRoom: true,
+          child: _Typed('Acme', child: _Creating(hint: 'Client')),
+        ),
+      ],
+    );
+  }
+}
+
+/// A combobox over [_clients] whose typed text makes a new one, after a
+/// short latency; with [invite], only an email address does.
+class _Creating extends StatefulWidget {
+  final String hint;
+  final bool invite;
+
+  const _Creating({required this.hint, this.invite = false});
+
+  @override
+  State<_Creating> createState() => _CreatingState();
+}
+
+class _CreatingState extends State<_Creating> {
+  final _options = [..._clients];
+  String? _value;
+
+  Future<ComboboxOption<String>> _create(String text) async {
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    final option = ComboboxOption('new-${_options.length}', text);
+    setState(() => _options.add(option));
+    return option;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Combobox<String>(
+      value: _value,
+      onChanged: (v) => setState(() => _value = v),
+      options: _options,
+      hint: widget.hint,
+      onCreate: _create,
+      canCreate: widget.invite
+          ? (text) => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(text)
+          : null,
+      createLabel: widget.invite ? (text) => 'Invite “$text”' : null,
+    );
+  }
+}
+
+/// Types [text] into the field below it once it is built, as a user would.
+class _Typed extends StatefulWidget {
+  final String text;
+  final Widget child;
+
+  const _Typed(this.text, {required this.child});
+
+  @override
+  State<_Typed> createState() => _TypedState();
+}
+
+class _TypedState extends State<_Typed> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      EditableTextState? field;
+      void visit(Element element) {
+        if (field != null) return;
+        if (element case StatefulElement(:final EditableTextState state)) {
+          field = state;
+          return;
+        }
+        element.visitChildElements(visit);
+      }
+
+      (context as Element).visitChildElements(visit);
+      field?.userUpdateTextEditingValue(
+        TextEditingValue(
+          text: widget.text,
+          selection: TextSelection.collapsed(offset: widget.text.length),
+        ),
+        SelectionChangedCause.keyboard,
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}

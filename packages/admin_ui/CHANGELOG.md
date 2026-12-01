@@ -2,6 +2,18 @@
 
 ## 0.2.0
 
+- `Combobox(onCreate:)` makes a value of typed text that no option is
+  labelled: a record added by its name, a person invited by an email
+  address. A combobox could only pick among its options, so an app that
+  creates from what is typed built a picker of its own. While such text is
+  typed, the list ends in "Add “text”" (`createLabel`), after the matches,
+  or alone and highlighted, so Enter adds it; `canCreate` says which text
+  can be added. Picking it calls `onCreate` with the text, trimmed: the
+  field holds it, read-only, with a spinner, and the list closes, so a
+  dialog `onCreate` opens takes the focus. The option it returns is
+  picked, null adds nothing, and a throw reopens the list on "Couldn’t
+  add “text”" and a retry. Both strings are new in every language. A
+  combobox with no `onCreate` is as before.
 - `AdminTagStyle`, the theme's `AdminTokens.tag` and `AdminTheme.from(tag:)`,
   set a `Tag`'s label: `labelSize` (null is the caption's) and
   `labelWeight`. A tag's text was the caption at semibold in every theme,

@@ -36,6 +36,12 @@ class InputsMessagesZh extends InputsMessages {
   String get couldNotLoadResults => '无法加载结果';
 
   @override
+  String createOption(String text) => '添加“$text”';
+
+  @override
+  String couldNotCreateOption(String text) => '无法添加“$text”';
+
+  @override
   String optionOf(String label, int position, int count) =>
       '$label，第 ${number(position)} 项，共 ${number(count)} 项';
 
