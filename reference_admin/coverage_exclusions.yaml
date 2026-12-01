@@ -59,6 +59,7 @@ theme_internals:
     - AdminSyntaxColors
     - AdminTableMetrics
     - AdminTabsStyle
+    - AdminTagStyle
     - AdminTypeRamp
     - AdminTypeStep
     - ButtonDisabledStyle
