@@ -463,7 +463,12 @@ class _ComboboxState<T> extends State<Combobox<T>> {
     if (_offered != null) {
       // The offer was the last text's: none until this one's results.
       setState(() => _offered = null);
-      _listbox.update(_results.length, labelOf: _itemLabel);
+      final selected = _results.indexWhere((o) => o.value == widget.value);
+      _listbox.update(
+        _results.length,
+        selected: selected < 0 ? null : selected,
+        labelOf: _itemLabel,
+      );
     }
     List<ComboboxOption<T>> results;
     try {
