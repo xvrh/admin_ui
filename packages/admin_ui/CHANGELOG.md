@@ -2,6 +2,15 @@
 
 ## 0.2.0
 
+- `NavItem(leading:)` leads a sidebar item with a widget in its icon's
+  place: a record's `Avatar`, its initials, an app's own drawing. An item
+  took only an `IconData`, so a sidebar could not show a workspace's avatar
+  or an icon that is no font glyph. The widget keeps its own width, at
+  least the icon's, so a small one lines its label up with the icons', and
+  is no taller than the row. An `Icon` or text in it with no colour of its
+  own takes the row's, current, hovered or inert, and the row is named by
+  its label alone. `NavItem.icon` is now nullable: an item takes an icon or
+  a leading widget, one of the two.
 - `CollectionTable(shrinkWrap:)`, `CollectionCards(shrinkWrap:)` and
   `Collection(shrinkWrap:)` size the list to its rows, up to the height it
   is given, for a page that scrolls. Each scrolled itself and filled its

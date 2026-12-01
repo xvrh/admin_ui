@@ -132,6 +132,7 @@ import 'ui/screens/settings_form.dart';
 import 'ui/screens/shell.dart';
 import 'ui/screens/sidebar_account.dart';
 import 'ui/screens/sidebar_group.dart';
+import 'ui/screens/sidebar_leading.dart';
 
 /// The catalog's demo pages, one insertion-ordered group tree.
 ///
@@ -338,6 +339,7 @@ Map<String, dynamic> genericCatalog() => {
     'Shell (no sidebar)': const ShellWithoutSidebarDemo(),
     'Sidebar account': const SidebarAccountDemo(),
     'Sidebar group': const SidebarGroupDemo(),
+    'Sidebar item leading': const SidebarLeadingDemo(),
     'Page scaffold': const PageScaffoldDemo(),
     'Page scaffold with tabs': const PageScaffoldDemo.tabs(),
     'Edit layouts (compare)': const EditLayoutsDemo(),
