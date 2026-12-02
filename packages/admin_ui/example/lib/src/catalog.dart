@@ -166,6 +166,7 @@ Map<String, dynamic> genericCatalog() => {
     'Tooltip': const TipDemo(),
     'Hover card': const HoverCardDemo(),
     'Popover': const PopoverDemo(),
+    'Popover / content that changes size': const PopoverResizeDemo(),
     'Tabs': const TabsDemo(),
     'Accordion': const AccordionDemo(),
     'Steps / wizard': const StepsDemo(),

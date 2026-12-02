@@ -99,6 +99,177 @@ class PopoverDemo extends StatelessWidget {
   }
 }
 
+/// A search low in the window, whose popover changes size while it is open:
+/// a spinner as it opens, then every match, then fewer as typing narrows
+/// them. It opens below the field, where the spinner fits, and stays there:
+/// the matches are capped to the room below and scroll, rather than jump
+/// above the field, where there is more room.
+class PopoverResizeDemo extends StatefulWidget {
+  @Preview(name: 'Popover / content that changes size', wrapper: adminUiPreview)
+  const PopoverResizeDemo({super.key});
+
+  @override
+  State<PopoverResizeDemo> createState() => _PopoverResizeDemoState();
+}
+
+class _PopoverResizeDemoState extends State<PopoverResizeDemo> {
+  final _query = TextEditingController();
+
+  static const _width = 320.0;
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: CustomScrollView(
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(40, 40, 40, 0),
+            sliver: SliverToBoxAdapter(
+              child: Text(
+                'The list shows a spinner as it opens, below the field, '
+                'where that fits. The matches that follow, and fewer as you '
+                'type, stay below: capped to the room there and scrolling, '
+                'not flipped above, where there is more room. Moving the '
+                'field, or opening the list again, chooses the side again.',
+                style: context.type.bodyMuted,
+              ),
+            ),
+          ),
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(40, 240, 40, 120),
+              child: Align(
+                alignment: AlignmentDirectional.bottomStart,
+                child: PinnedOpen(
+                  child: Popover(
+                    autofocus: false,
+                    anchor: (context, controller) => SearchField(
+                      width: _width,
+                      controller: _query,
+                      hint: 'Find a city',
+                      onChanged: (_) {
+                        if (!controller.isOpen) controller.open();
+                      },
+                    ),
+                    content: (context, controller) =>
+                        _Matches(query: _query, width: _width),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The cities that match [query], found as a search would: a spinner until
+/// the first answer, then the matches, capped to the popover's room.
+class _Matches extends StatefulWidget {
+  final TextEditingController query;
+  final double width;
+
+  const _Matches({required this.query, required this.width});
+
+  @override
+  State<_Matches> createState() => _MatchesState();
+}
+
+class _MatchesState extends State<_Matches> {
+  static const _cities = [
+    'Amsterdam',
+    'Athens',
+    'Barcelona',
+    'Berlin',
+    'Bordeaux',
+    'Brussels',
+    'Copenhagen',
+    'Dublin',
+    'Geneva',
+    'Hamburg',
+    'Lisbon',
+    'Madrid',
+    'Milan',
+    'Oslo',
+    'Prague',
+    'Vienna',
+  ];
+
+  late Future<List<String>> _found = _search();
+
+  @override
+  void initState() {
+    super.initState();
+    widget.query.addListener(_onQuery);
+  }
+
+  @override
+  void dispose() {
+    widget.query.removeListener(_onQuery);
+    super.dispose();
+  }
+
+  void _onQuery() => setState(() {
+    _found = _search();
+  });
+
+  Future<List<String>> _search() {
+    final text = widget.query.text.trim().toLowerCase();
+    return Future.value([
+      for (final city in _cities)
+        if (city.toLowerCase().contains(text)) city,
+    ]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopoverMenuSurface(
+      width: widget.width,
+      fitAvailableHeight: true,
+      child: FutureBuilder(
+        future: _found,
+        builder: (context, found) {
+          final cities = found.data;
+          if (cities == null) {
+            return const Padding(
+              padding: EdgeInsets.all(AdminSpacing.md),
+              child: Center(heightFactor: 1, child: Spinner(size: 16)),
+            );
+          }
+          if (cities.isEmpty) {
+            return Padding(
+              padding: const EdgeInsets.all(AdminSpacing.md),
+              child: Text('No city matches', style: context.type.bodyMuted),
+            );
+          }
+          return ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.symmetric(vertical: AdminSpacing.xs),
+            children: [
+              for (final city in cities)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AdminSpacing.md,
+                    vertical: AdminSpacing.sm,
+                  ),
+                  child: Text(city, style: context.type.body),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
 class _Trigger extends StatelessWidget {
   final String label;
   final PopoverSide side;
