@@ -109,6 +109,13 @@ class PopoverPlacement {
 /// tells the content where it ended up, and [showArrow] points it at the
 /// anchor.
 ///
+/// Once open, the popover keeps the side it opened on while only its
+/// content changes size, as a search list does while it loads, fills and
+/// filters: content that grows past the room there is capped to it and
+/// scrolls, and content that shrinks stays, rather than jump across the
+/// anchor at each change. It decides the side again when the anchor or the
+/// viewport moves, and when it opens again.
+///
 /// **Dismissal.** Escape closes the top-most open popover wherever focus is —
 /// in it, on its trigger, or elsewhere on the page after a pointer open — and
 /// returns focus to the trigger; a layer opened above the popover (a dialog)
@@ -189,12 +196,16 @@ class Popover extends StatefulWidget {
   /// The room the open popover around [context] has to grow into without
   /// covering its anchor, as Radix's `--radix-popper-available-width` and
   /// `-height`. Along the axis it opens on, it is the room between the
-  /// anchor and the viewport margin on the side it opens toward, or on the
-  /// far side when that has more (a popover capped to it flips there when
-  /// the near side is short). Across that axis, it is the viewport less its
-  /// margins. Null outside a popover.
-  static Size? availableSizeOf(BuildContext context) =>
-      context.getInheritedWidgetOfExactType<_PopoverScope>()?.availableSize;
+  /// anchor and the viewport margin on the side it is on. Until it has
+  /// chosen that side, as it opens or once its anchor or the viewport has
+  /// moved, it is the room on the side it opens toward, or on the far side
+  /// when that has more (a popover capped to it flips there when the near
+  /// side is short). Across that axis, it is the viewport less its margins.
+  /// A widget that reads it is built again when it changes. Null outside a
+  /// popover.
+  static Size? availableSizeOf(BuildContext context) => context
+      .dependOnInheritedWidgetOfExactType<_PopoverScope>()
+      ?.availableSize;
 
   /// The height of [availableSizeOf]: for a popover above or below its
   /// anchor, the most it can take without covering it.
@@ -285,6 +296,7 @@ class _PopoverState extends State<Popover> implements PopoverController {
   );
   final _contentNode = FocusNode(debugLabel: 'Popover', skipTraversal: true);
   late final _placement = _PlacementNotifier(_requested);
+  final _kept = _KeptSide();
   bool _isOpen = false;
 
   /// Whether the popover is playing its exit: closed to everything that
@@ -342,6 +354,7 @@ class _PopoverState extends State<Popover> implements PopoverController {
     _anchorNode.dispose();
     _contentNode.dispose();
     _placement.dispose();
+    _kept.dispose();
     super.dispose();
   }
 
@@ -353,6 +366,7 @@ class _PopoverState extends State<Popover> implements PopoverController {
     );
     _focusWasInside = false;
     _placement.value = _requested;
+    _kept.forget();
     _hide = null;
     _track();
     setState(() {
@@ -510,10 +524,17 @@ class _PopoverState extends State<Popover> implements PopoverController {
               : context.radii.radiusMenu + arrow.arrowWidth / 2,
           textDirection: Directionality.of(context),
           placement: _placement,
+          kept: _kept,
         );
-        return _PopoverScope(
-          state: this,
-          availableSize: layout.availableSize(info.overlaySize),
+        // The room changes once the layout has chosen a side: only the
+        // widgets that read it are built again.
+        return ListenableBuilder(
+          listenable: _kept,
+          builder: (context, child) => _PopoverScope(
+            state: this,
+            availableSize: layout.availableSize(info.overlaySize),
+            child: child!,
+          ),
           child: CustomSingleChildLayout(
             delegate: layout,
             child: _PopoverArrival(
@@ -970,8 +991,8 @@ class _PopoverScope extends InheritedWidget {
       old.state != state || old.availableSize != availableSize;
 }
 
-/// Lays the content out with [placePopover], and publishes where it went to
-/// [placement].
+/// Lays the content out with [placePopover], on the side [kept] holds for
+/// this layout if any, and publishes where it went to [placement].
 class _PopoverLayout extends SingleChildLayoutDelegate {
   final Rect anchor;
   final PopoverSide side;
@@ -982,6 +1003,7 @@ class _PopoverLayout extends SingleChildLayoutDelegate {
   final double arrowPadding;
   final TextDirection textDirection;
   final _PlacementNotifier placement;
+  final _KeptSide kept;
 
   _PopoverLayout({
     required this.anchor,
@@ -993,16 +1015,25 @@ class _PopoverLayout extends SingleChildLayoutDelegate {
     required this.arrowPadding,
     required this.textDirection,
     required this.placement,
+    required this.kept,
   });
 
-  Size availableSize(Size viewport) => _availableSize(
-    anchor: anchor,
-    viewport: viewport,
-    side: side,
-    gap: gap + arrowHeight,
-    textDirection: textDirection,
-    margin: _popoverMargin,
-  );
+  /// Everything the side is chosen from but the content's size.
+  Object _layoutIn(Size viewport) =>
+      (anchor, viewport, side, gap + arrowHeight, textDirection);
+
+  Size availableSize(Size viewport) {
+    final kept = this.kept.sideFor(_layoutIn(viewport));
+    return _availableSize(
+      anchor: anchor,
+      viewport: viewport,
+      side: kept ?? side,
+      flip: kept == null,
+      gap: gap + arrowHeight,
+      textDirection: textDirection,
+      margin: _popoverMargin,
+    );
+  }
 
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
@@ -1010,11 +1041,14 @@ class _PopoverLayout extends SingleChildLayoutDelegate {
 
   @override
   Offset getPositionForChild(Size size, Size childSize) {
+    final layout = _layoutIn(size);
+    final kept = this.kept.sideFor(layout);
     final placed = placePopover(
       anchor: anchor,
       child: childSize,
       viewport: size,
-      side: side,
+      side: kept ?? side,
+      flip: kept == null,
       align: align,
       gap: gap,
       alignOffset: alignOffset,
@@ -1022,6 +1056,7 @@ class _PopoverLayout extends SingleChildLayoutDelegate {
       arrowPadding: arrowPadding,
       textDirection: textDirection,
     );
+    this.kept.keep(layout, placed.placement.side);
     placement.value = placed.placement;
     return placed.offset;
   }
@@ -1036,34 +1071,19 @@ class _PopoverLayout extends SingleChildLayoutDelegate {
       old.arrowHeight != arrowHeight ||
       old.arrowPadding != arrowPadding ||
       old.textDirection != textDirection ||
-      old.placement != placement;
+      old.placement != placement ||
+      old.kept != kept;
 }
 
-/// [Popover.placementOf]'s listenable, which the popover's layout sets.
-///
-/// A widget cannot rebuild in the middle of a frame, so a change made while
-/// one is being built or laid out reaches the listeners once it is done.
-/// [PopoverArrowPainter] repaints on [repaint] instead, which hears of it at
-/// once, so the arrow moves in the frame that moved the popover.
-class _PlacementNotifier extends ChangeNotifier
-    implements ValueListenable<PopoverPlacement> {
-  _PlacementNotifier(this._value);
-
-  PopoverPlacement _value;
-
-  /// Bumped as soon as [value] changes, during layout too.
-  final repaint = ValueNotifier(0);
-
+/// Tells its listeners of a change once the frame it was made in is done:
+/// a widget cannot rebuild while one is being built or laid out.
+mixin _NotifiesAfterFrame on ChangeNotifier {
   bool _pending = false;
   bool _disposed = false;
 
-  @override
-  PopoverPlacement get value => _value;
+  String get _debugLabel;
 
-  set value(PopoverPlacement value) {
-    if (value == _value) return;
-    _value = value;
-    repaint.value++;
+  void _changed() {
     final scheduler = SchedulerBinding.instance;
     if (scheduler.schedulerPhase != SchedulerPhase.persistentCallbacks) {
       notifyListeners();
@@ -1074,14 +1094,80 @@ class _PlacementNotifier extends ChangeNotifier
     scheduler.addPostFrameCallback((_) {
       _pending = false;
       if (!_disposed) notifyListeners();
-    }, debugLabel: 'Popover.placementOf');
+    }, debugLabel: _debugLabel);
   }
 
   @override
   void dispose() {
     _disposed = true;
+    super.dispose();
+  }
+}
+
+/// [Popover.placementOf]'s listenable, which the popover's layout sets.
+///
+/// A change made while a frame is being built or laid out reaches the
+/// listeners once it is done. [PopoverArrowPainter] repaints on [repaint]
+/// instead, which hears of it at once, so the arrow moves in the frame that
+/// moved the popover.
+class _PlacementNotifier extends ChangeNotifier
+    with _NotifiesAfterFrame
+    implements ValueListenable<PopoverPlacement> {
+  _PlacementNotifier(this._value);
+
+  PopoverPlacement _value;
+
+  /// Bumped as soon as [value] changes, during layout too.
+  final repaint = ValueNotifier(0);
+
+  @override
+  String get _debugLabel => 'Popover.placementOf';
+
+  @override
+  PopoverPlacement get value => _value;
+
+  set value(PopoverPlacement value) {
+    if (value == _value) return;
+    _value = value;
+    repaint.value++;
+    _changed();
+  }
+
+  @override
+  void dispose() {
     repaint.dispose();
     super.dispose();
+  }
+}
+
+/// The side an open popover's layout chose, and the layout it chose it in:
+/// everything that places the popover but its content's size.
+///
+/// While that layout holds, the popover stays on that side whatever its
+/// content's size, so content that grows or shrinks does not flip it across
+/// the anchor; [Popover.availableSizeOf] is then the room on that side.
+/// Listeners hear of a new choice once the frame that made it is done.
+class _KeptSide extends ChangeNotifier with _NotifiesAfterFrame {
+  Object? _layout;
+  PopoverSide? _side;
+
+  @override
+  String get _debugLabel => 'Popover.keptSide';
+
+  /// The side chosen in [layout], or null where none has been yet.
+  PopoverSide? sideFor(Object layout) => layout == _layout ? _side : null;
+
+  void keep(Object layout, PopoverSide side) {
+    if (layout == _layout && side == _side) return;
+    _layout = layout;
+    _side = side;
+    _changed();
+  }
+
+  /// Lets the next layout choose again, as the popover opens.
+  void forget() {
+    _layout = null;
+    _side = null;
   }
 }
 
@@ -1099,7 +1185,8 @@ typedef PopoverPlacementResult = ({Offset offset, PopoverPlacement placement});
 /// The popover opens on [side] of the anchor, lined up by [align] and
 /// shifted by [alignOffset] (see [Popover.alignOffset]), [gap] plus
 /// [arrowHeight] off it. It keeps [side] when it fits there, and otherwise
-/// flips to the opposite side only when that has more room. It is then kept
+/// flips to the opposite side only when that has more room; with [flip]
+/// false, it keeps [side] whatever the room. It is then kept
 /// [margin] inside the viewport on both axes, but never parted from the
 /// anchor: at most flush with its far edge, so an anchor scrolled out of view
 /// takes the popover with it.
@@ -1114,6 +1201,7 @@ PopoverPlacementResult placePopover({
   required Size child,
   required Size viewport,
   required PopoverSide side,
+  bool flip = true,
   required PopoverAlign align,
   required double gap,
   double alignOffset = 0,
@@ -1130,7 +1218,8 @@ PopoverPlacementResult placePopover({
   var toward = _directionOf(side, textDirection);
   final vertical = axisDirectionToAxis(toward) == Axis.vertical;
   final preferred = room(toward);
-  if ((vertical ? child.height : child.width) > preferred &&
+  if (flip &&
+      (vertical ? child.height : child.width) > preferred &&
       room(flipAxisDirection(toward)) > preferred) {
     toward = flipAxisDirection(toward);
   }
@@ -1241,21 +1330,25 @@ double _room(
 /// [Popover.availableSizeOf]: along [side]'s axis, the larger of the two
 /// sides' room — the popover keeps [side] when it fits there and otherwise
 /// flips only toward more room, so this is the room of whichever side it
-/// ends up on whenever a cap to it binds — and across it, the viewport less
-/// its margins.
+/// ends up on whenever a cap to it binds — or, with [flip] false, [side]'s
+/// room alone; and across it, the viewport less its margins.
 Size _availableSize({
   required Rect anchor,
   required Size viewport,
   required PopoverSide side,
+  bool flip = true,
   required double gap,
   required TextDirection textDirection,
   required double margin,
 }) {
   final toward = _directionOf(side, textDirection);
-  final along = math.max(
-    _room(anchor, viewport, toward, gap, margin),
-    _room(anchor, viewport, flipAxisDirection(toward), gap, margin),
-  );
+  final room = _room(anchor, viewport, toward, gap, margin);
+  final along = flip
+      ? math.max(
+          room,
+          _room(anchor, viewport, flipAxisDirection(toward), gap, margin),
+        )
+      : room;
   return axisDirectionToAxis(toward) == Axis.vertical
       ? Size(math.max(0, viewport.width - 2 * margin), along)
       : Size(along, math.max(0, viewport.height - 2 * margin));

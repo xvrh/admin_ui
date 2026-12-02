@@ -652,6 +652,17 @@
   no focus and left out of semantics; opening it again in that time brings
   it back from where it had got to. Escape pressed on the trigger while it
   leaves is taken and does nothing.
+- An open `Popover` keeps the side it opened on while only its content
+  changes size, as a search list does while it loads, fills and filters,
+  and so does every menu, select, combobox and picker. It chose its side
+  again at each layout, from its content's size then, so a list opened
+  below a trigger low in the window jumped above it and back as it grew
+  and shrank. Content that grows past the room on its side is capped to it
+  and scrolls; content that shrinks stays. The side is chosen again when
+  the anchor or the window moves, and each time the popover opens.
+  `Popover.availableSizeOf` is the room on that side once the popover has
+  chosen it, the larger side's until then, and a widget that reads it is
+  built again when it changes: read it in `build`, not `initState`.
 - `AdminOverlayMotion` has three more members. `stretch` unfolds an overlay
   from a share of its height, its width kept. `duration` is a duration of
   its own where none of the theme's three is it, read through

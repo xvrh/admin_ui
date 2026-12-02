@@ -438,9 +438,11 @@ void main() {
   });
 
   group('Popover', () {
-    testWidgets('availableSizeOf: along the side, the larger room; across, '
-        'the viewport less its margins', (tester) async {
-      final sizes = <PopoverSide, Size?>{};
+    testWidgets('availableSizeOf: along the side, the larger room until it '
+        'has chosen a side, then the room there; across, the viewport less '
+        'its margins', (tester) async {
+      final opening = <PopoverSide, Size?>{};
+      final open = <PopoverSide, Size?>{};
       for (final side in PopoverSide.values) {
         await _pump(
           tester,
@@ -449,7 +451,9 @@ void main() {
             side: side,
             anchor: _anchorButton,
             content: (context, c) {
-              sizes[side] = Popover.availableSizeOf(context);
+              final size = Popover.availableSizeOf(context);
+              opening.putIfAbsent(side, () => size);
+              open[side] = size;
               return const SizedBox(width: 10, height: 10);
             },
           ),
@@ -462,10 +466,18 @@ void main() {
         reason: 'outside a popover',
       );
       // 296 below the anchor, 236 above; 286 before it, 386 after.
-      expect(sizes[PopoverSide.bottom], const Size(784, 296));
-      expect(sizes[PopoverSide.top], const Size(784, 296));
-      expect(sizes[PopoverSide.start], const Size(386, 584));
-      expect(sizes[PopoverSide.end], const Size(386, 584));
+      expect(opening, {
+        PopoverSide.bottom: const Size(784, 296),
+        PopoverSide.top: const Size(784, 296),
+        PopoverSide.start: const Size(386, 584),
+        PopoverSide.end: const Size(386, 584),
+      });
+      expect(open, {
+        PopoverSide.bottom: const Size(784, 296),
+        PopoverSide.top: const Size(784, 236),
+        PopoverSide.start: const Size(286, 584),
+        PopoverSide.end: const Size(386, 584),
+      });
     });
 
     testWidgets('beside its anchor, a fitted surface narrows to the room, '
