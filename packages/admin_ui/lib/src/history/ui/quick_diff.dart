@@ -24,7 +24,7 @@ class FieldQuickDiff extends StatelessWidget {
 
   /// Lane labels ("EN", "Shared") default to the locale code, and to the
   /// localized "Shared" for the lane that is not per language; override to
-  /// humanize.
+  /// humanize. An empty label shows none, as for a diff of one language.
   final String Function(String locale)? laneLabel;
 
   /// Rewinds the whole field to its published value. Null hides the action.
@@ -75,11 +75,11 @@ class FieldQuickDiff extends StatelessWidget {
   }
 
   Widget _laneSection(BuildContext context, LocaleDiff lane) {
+    final label = _lane(context, lane.locale);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _LaneChip(_lane(context, lane.locale)),
-        const Gap(AdminSpacing.xs),
+        if (label.isNotEmpty) ...[_LaneChip(label), const Gap(AdminSpacing.xs)],
         if (lane.blocks.isNotEmpty)
           _blocks(context, lane)
         else

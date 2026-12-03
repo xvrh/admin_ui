@@ -183,6 +183,20 @@ class FieldDiff {
     this.records = const [],
   });
 
+  /// This diff as it stands for one [language]: that language's lane and the
+  /// shared one.
+  FieldDiff only(String language) => FieldDiff(
+    label: label,
+    fieldKey: fieldKey,
+    kind: kind,
+    translatable: translatable,
+    records: records,
+    locales: [
+      for (final l in locales)
+        if (l.locale == '' || l.locale == language) l,
+    ],
+  );
+
   /// A plain-text field under [key], from its [before] (base) and [after]
   /// (compare) values: one lane, which the view word-diffs.
   factory FieldDiff.text(

@@ -35,6 +35,25 @@ class FieldChangeSummary {
 
   static const none = FieldChangeSummary(modified: false);
 
+  /// This summary as it stands for one [language]: that language's lane, its
+  /// blocks and what every language shares; another language's change is
+  /// not one here.
+  FieldChangeSummary only(String language) {
+    final lanes = this.lanes.contains(language) ? {language} : <String>{};
+    final blocks = {
+      for (final MapEntry(:key, :value) in this.blocks.entries)
+        if (key == '' || key == language) key: value,
+    };
+    return FieldChangeSummary(
+      modified:
+          shared || lanes.isNotEmpty || records.isNotEmpty || blocks.isNotEmpty,
+      lanes: lanes,
+      shared: shared,
+      records: records,
+      blocks: blocks,
+    );
+  }
+
   static const _setEq = SetEquality<String>();
   static const _deepEq = DeepCollectionEquality();
 

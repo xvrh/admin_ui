@@ -2,6 +2,19 @@
 
 ## 0.2.0
 
+- `ChangeScope(mark: ChangeMark.bar)` (and `ChangeScopeHost`) marks a field
+  that differs from its baseline with a thin bar beside it, as a block
+  editor marks a changed block, instead of "Edited" after its label. A click
+  on the bar opens the same quick diff, with Restore; hovering it says
+  Changed. Every field under such a scope keeps the bar's room on its start
+  side, so none moves as it changes. The default, `ChangeMark.word`, is as
+  before.
+- `ChangeScope(language:)` counts a change in that language, or in what
+  every language shares, and its quick diffs show those lanes alone: an
+  editor of one language no longer marks a field another language changed.
+  `FieldChangeSummary.only` and `FieldDiff.only` narrow a summary and a
+  diff the same way. Such a quick diff names no language, and
+  `FieldQuickDiff(laneLabel:)` answering an empty label shows none.
 - `InlineDiff.words` folds a short stretch both texts share between two
   changes into them: a space, or a word no longer than the changes on
   either side. A sentence rewritten read word by word, a struck word, an

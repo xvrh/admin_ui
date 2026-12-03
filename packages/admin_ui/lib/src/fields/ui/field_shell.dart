@@ -14,6 +14,7 @@ import '../../common/ui/labeled_field.dart';
 import '../../common/ui/popover.dart';
 import '../../common/ui/tabs.dart';
 import '../../common/ui/tappable.dart';
+import '../../common/ui/tip.dart';
 import '../../history/diff_model.dart' show DiffFieldKind;
 import '../../history/ui/quick_diff.dart';
 import '../../l10n/admin_ui_localizations.dart';
@@ -149,6 +150,10 @@ class FieldShell extends StatefulWidget {
   @override
   State<FieldShell> createState() => _FieldShellState();
 }
+
+/// The room a field keeps on its start side for its change bar, under a
+/// [ChangeMark.bar] scope.
+const _changeBarGutter = 14.0;
 
 class _FieldShellState extends State<FieldShell> {
   static var _shells = 0;
@@ -364,7 +369,10 @@ class _FieldShellState extends State<FieldShell> {
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
-      child: FieldActiveScope(active: _hovered || _focused, child: column),
+      child: FieldActiveScope(
+        active: _hovered || _focused,
+        child: _withChangeBar(column),
+      ),
     );
   }
 
@@ -414,24 +422,93 @@ class _FieldShellState extends State<FieldShell> {
         focusRadius: context.radii.radiusSmall,
         child: marker,
       ),
-      content: (context, controller) {
-        final diff = scope.current.diffOf(fieldId);
-        if (diff == null) return const SizedBox.shrink();
-        // Rich fields revert per block (the gutter bars — undoable); the
-        // whole-field hammer stays off them.
-        final revert = diff.kind == DiffFieldKind.richText
-            ? null
-            : scope.onRevertField;
-        return FieldQuickDiff(
-          diff,
-          onRevert: revert == null
-              ? null
-              : () {
-                  controller.close();
-                  revert(fieldId);
-                },
-        );
-      },
+      content: (context, controller) =>
+          _quickDiff(scope, fieldId, controller.close),
+    );
+  }
+
+  /// Under a [ChangeMark.bar] scope, every field keeps a gutter on its start
+  /// side, so none moves as it changes; a changed one shows its bar there.
+  Widget _withChangeBar(Widget field) {
+    final scope = ChangeScope.readOf(context);
+    if (scope == null || scope.mark != ChangeMark.bar) return field;
+    final history = widget.history;
+    final fieldId = widget.fieldId;
+    final shown =
+        widget.modified &&
+        fieldId != null &&
+        !(history is HistoryButton && history.modified);
+    return Stack(
+      children: [
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: _changeBarGutter),
+          child: field,
+        ),
+        if (shown)
+          PositionedDirectional(
+            start: 0,
+            top: 0,
+            bottom: 0,
+            width: _changeBarGutter,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(end: AdminSpacing.sm),
+              child: _changeBar(scope, fieldId),
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// The thin bar beside a changed field, for a [ChangeMark.bar] scope: what
+  /// changed on a click, "Changed" on hover.
+  Widget _changeBar(ChangeScope scope, String fieldId) {
+    final bar = Align(
+      alignment: AlignmentDirectional.centerEnd,
+      child: Container(
+        width: 3,
+        decoration: BoxDecoration(
+          color: context.colors.warning,
+          borderRadius: BorderRadius.circular(context.radii.radiusPill),
+        ),
+      ),
+    );
+    return Popover(
+      autofocus: false,
+      side: PopoverSide.end,
+      anchor: (context, controller) => Tip(
+        message: context.adminL10n.display.diffChanged,
+        child: Tappable(
+          onTap: controller.toggle,
+          expanded: controller.isOpen,
+          focusRadius: context.radii.radiusSmall,
+          semanticLabel: context.adminL10n.display.diffChanged,
+          child: bar,
+        ),
+      ),
+      content: (context, controller) =>
+          _quickDiff(scope, fieldId, controller.close),
+    );
+  }
+
+  /// What changed in the field, with Restore where it can be restored whole.
+  Widget _quickDiff(ChangeScope scope, String fieldId, VoidCallback close) {
+    final diff = scope.diffOf(fieldId);
+    if (diff == null) return const SizedBox.shrink();
+    // Rich fields revert per block (the gutter bars — undoable); the
+    // whole-field hammer stays off them.
+    final revert = diff.kind == DiffFieldKind.richText
+        ? null
+        : scope.onRevertField;
+    return FieldQuickDiff(
+      diff,
+      // One language's diff: its name would only repeat the editor's.
+      laneLabel: scope.language == null ? null : (_) => '',
+      onRevert: revert == null
+          ? null
+          : () {
+              close();
+              revert(fieldId);
+            },
     );
   }
 
@@ -509,7 +586,9 @@ class _FieldShellState extends State<FieldShell> {
             const Gap(AdminSpacing.xs),
             _slot(help),
           ],
-          if (widget.modified && !historyShowsEdit) ...[
+          if (widget.modified &&
+              !historyShowsEdit &&
+              ChangeScope.readOf(context)?.mark != ChangeMark.bar) ...[
             const Gap(AdminSpacing.md),
             Flexible(child: _draftMarker()),
           ],

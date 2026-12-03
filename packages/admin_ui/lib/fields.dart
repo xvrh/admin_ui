@@ -7,7 +7,8 @@ library;
 // src/fields/ui
 
 export 'src/fields/ui/boolean_body.dart' show BooleanAppearance, BooleanBody;
-export 'src/fields/ui/change_scope.dart' show ChangeScope, ChangeScopeHost;
+export 'src/fields/ui/change_scope.dart'
+    show ChangeMark, ChangeScope, ChangeScopeHost;
 export 'src/fields/ui/code_body.dart'
     show CodeBody, CodeError, CodeLanguage, JsonTokenKind;
 export 'src/fields/ui/color_body.dart' show ColorBody;
