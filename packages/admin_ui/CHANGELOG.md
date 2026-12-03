@@ -15,6 +15,16 @@
   `FieldChangeSummary.only` and `FieldDiff.only` narrow a summary and a
   diff the same way. Such a quick diff names no language, and
   `FieldQuickDiff(laneLabel:)` answering an empty label shows none.
+- `Shell(footer:)` ends every page with small print, such as what the app
+  is not for: a `PageScaffold` puts it across the page under a rule, at the
+  end of a scrollable body, at the foot of the window when the body is
+  shorter, and under a body that scrolls itself, above its `bottomBar`. Its
+  text is a muted caption unless it sets its own. `Shell.footerOf` reads it,
+  and `PageFooter` draws it, for a screen outside the shell, such as
+  signing in, to end with the same words.
+- `TopBar(titleStyle:)` styles the bar's title over the theme's heading: a
+  bar whose title names where the person works, the page heading itself,
+  can take a smaller and quieter one.
 - `InlineDiff.words` folds a short stretch both texts share between two
   changes into them: a space, or a word no longer than the changes on
   either side. A sentence rewritten read word by word, a struck word, an

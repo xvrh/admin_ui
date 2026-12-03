@@ -445,6 +445,7 @@ shell.dart NavEntry
 shell.dart NavGroup
 shell.dart NavItem
 shell.dart NavSection
+shell.dart PageFooter
 shell.dart PageHeader
 shell.dart PageScaffold
 shell.dart SaveBar
