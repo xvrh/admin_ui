@@ -411,6 +411,11 @@ abstract final class InlineDiff {
   /// runs interleaved with [DiffOp.removed] (before-only) and [DiffOp.added]
   /// (after-only) runs. Tokenised on word / whitespace boundaries so spacing is
   /// preserved and edits land on whole words.
+  ///
+  /// A short stretch the texts share between two changes — a space, a word
+  /// such as "de" both happen to have — is folded into them, so a sentence
+  /// rewritten reads as what went, then what came, rather than word by word.
+  /// One longer than the changes on either side of it stays shared.
   static List<DiffSegment> words(String before, String after) {
     final a = _tokenize(before);
     final b = _tokenize(after);
@@ -456,7 +461,53 @@ abstract final class InlineDiff {
     while (j < m) {
       emit(b[j++], DiffOp.added);
     }
-    return out;
+    return _readable(out);
+  }
+
+  static List<DiffSegment> _readable(List<DiffSegment> segments) {
+    final parts = <_Part>[];
+    for (final s in segments) {
+      final last = parts.lastOrNull;
+      switch (s.op) {
+        case DiffOp.removed || DiffOp.added:
+          final change = last != null && !last.shared ? last : _Part.change();
+          if (!identical(change, last)) parts.add(change);
+          if (s.op == DiffOp.removed) {
+            change.removed += s.text;
+          } else {
+            change.added += s.text;
+          }
+        case _:
+          parts.add(_Part.shared(s.text));
+      }
+    }
+    for (var i = 1; i < parts.length - 1;) {
+      final (before, shared, after) = (parts[i - 1], parts[i], parts[i + 1]);
+      final length = shared.text.trim().length;
+      if (!shared.shared ||
+          before.shared ||
+          after.shared ||
+          length > before.size ||
+          length > after.size) {
+        i++;
+        continue;
+      }
+      parts.replaceRange(i - 1, i + 2, [
+        _Part.change()
+          ..removed = before.removed + shared.text + after.removed
+          ..added = before.added + shared.text + after.added,
+      ]);
+      i = i > 1 ? i - 1 : 1;
+    }
+    return [
+      for (final p in parts)
+        if (p.shared)
+          DiffSegment(p.text, DiffOp.unchanged)
+        else ...[
+          if (p.removed.isNotEmpty) DiffSegment(p.removed, DiffOp.removed),
+          if (p.added.isNotEmpty) DiffSegment(p.added, DiffOp.added),
+        ],
+    ];
   }
 
   static final _token = RegExp(r'\s+|[^\s]+');
@@ -464,4 +515,20 @@ abstract final class InlineDiff {
   static List<String> _tokenize(String s) => [
     for (final m in _token.allMatches(s)) m[0]!,
   ];
+}
+
+/// A stretch both texts share, or a change: what went and what came.
+class _Part {
+  final bool shared;
+  final String text;
+  String removed = '';
+  String added = '';
+
+  _Part.shared(this.text) : shared = true;
+  _Part.change() : shared = false, text = '';
+
+  /// How much changed, in letters.
+  int get size => removed.trim().length > added.trim().length
+      ? removed.trim().length
+      : added.trim().length;
 }
