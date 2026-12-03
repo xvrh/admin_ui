@@ -36,7 +36,8 @@ sealed class NavEntry {
 
 /// A navigation row. It is the current one when its [value] is the
 /// [Sidebar.selected] one, or when [selected] says so; a null [onTap]
-/// renders it inert. [badge] shows a trailing count.
+/// renders it inert. [badge] shows a trailing count, or [trailing] what
+/// ends the row in its place.
 ///
 /// It is led by its [icon], or by a [leading] widget in its place.
 class NavItem extends NavEntry {
@@ -56,6 +57,16 @@ class NavItem extends NavEntry {
   final Widget? leading;
 
   final String? badge;
+
+  /// What ends the row in [badge]'s place, when one count in the sidebar's
+  /// colours is not what it shows: counts of the app's own colours, several
+  /// side by side. No taller than the row; text in it that sets no colour
+  /// takes the row's. Hidden in the collapsed rail, as [badge] is. Its own
+  /// semantics are left out: [trailingLabel] says what it shows.
+  final Widget? trailing;
+
+  /// What [trailing] shows, read after [label]: "2 urgent, 1 within a day".
+  final String? trailingLabel;
 
   /// Marks the row current whatever [Sidebar.selected] is.
   final bool selected;
@@ -85,6 +96,8 @@ class NavItem extends NavEntry {
     this.icon,
     this.leading,
     this.badge,
+    this.trailing,
+    this.trailingLabel,
     this.selected = false,
     this.value,
     this.onTap,
@@ -93,6 +106,10 @@ class NavItem extends NavEntry {
   }) : assert(
          (icon == null) != (leading == null),
          'A NavItem takes an icon or a leading widget: one of the two.',
+       ),
+       assert(
+         badge == null || trailing == null,
+         'A NavItem ends in a badge or a trailing widget, not both.',
        );
 
   /// Whether the row is current in a sidebar whose selection is [current].
@@ -1098,10 +1115,15 @@ class _NavTile extends StatelessWidget {
       leading: item.leading,
       // One name whether the label shows or the rail is collapsed, and for
       // an inert item too.
-      semanticLabel: item.badge == null
-          ? item.label
-          : context.adminL10n.shell.navItemWithBadge(item.label, item.badge!),
+      semanticLabel: switch (item.badge ?? item.trailingLabel) {
+        null => item.label,
+        final badge => context.adminL10n.shell.navItemWithBadge(
+          item.label,
+          badge,
+        ),
+      },
       badge: item.badge,
+      trailing: item.trailing,
       selected: selected,
       collapsed: collapsed,
       nested: nested,
@@ -1197,6 +1219,9 @@ class _NavRow extends StatelessWidget {
   final Widget? leading;
   final String semanticLabel;
   final String? badge;
+
+  /// Drawn in [badge]'s place; see [NavItem.trailing].
+  final Widget? trailing;
   final bool selected;
   final bool collapsed;
 
@@ -1218,6 +1243,7 @@ class _NavRow extends StatelessWidget {
     this.leading,
     required this.semanticLabel,
     required this.badge,
+    this.trailing,
     required this.selected,
     required this.collapsed,
     this.nested = false,
@@ -1302,6 +1328,14 @@ class _NavRow extends StatelessWidget {
                 ),
               ),
               if (badge case final badge?) _NavBadge(badge, selected: selected),
+              if (trailing case final trailing?)
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: height),
+                  child: DefaultTextStyle.merge(
+                    style: TextStyle(color: fg),
+                    child: trailing,
+                  ),
+                ),
               if (expanded case final expanded?) ...[
                 const Gap(AdminSpacing.sm),
                 AnimatedRotation(
