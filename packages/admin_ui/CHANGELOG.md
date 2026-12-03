@@ -15,6 +15,11 @@
   field's, which counts that language's threads too. It had a second one
   beside its input, for the language, which said the same and took the
   input's width.
+- `NavItem(trailing:)` ends a sidebar item with any widget in its badge's
+  place, such as counts in the app's own colours side by side, and
+  `trailingLabel` says what it shows, read after the item's label. Text in
+  it that sets no colour takes the row's. The collapsed rail hides it, as
+  it hides a badge.
 - `HoverCard(interactive: false)` is a card the pointer passes through: it
   lets the pointer reach what lies under it, and closes as soon as the
   pointer leaves its trigger. A card held itself open while the pointer was
