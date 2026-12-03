@@ -59,6 +59,39 @@ void main() {
       expect(segs.every((s) => s.op == DiffOp.unchanged), isTrue);
     });
 
+    test('a rewrite reads as what went, then what came', () {
+      final segs = InlineDiff.words(
+        'Un truc muche de muche',
+        'Hello guys, how are you',
+      );
+      expect(
+        [for (final s in segs) (s.op, s.text)],
+        [
+          (DiffOp.removed, 'Un truc muche de muche'),
+          (DiffOp.added, 'Hello guys, how are you'),
+        ],
+      );
+    });
+
+    test('a short word both texts share between changes folds into them; a '
+        'longer stretch stays shared', () {
+      final folded = InlineDiff.words(
+        'Et ça? Comment est-ce que tu a imagine',
+        'This is supposed to be a very long text',
+      );
+      expect(folded.where((s) => s.op == DiffOp.unchanged), isEmpty);
+
+      final kept = InlineDiff.words(
+        'We design furniture in Ghent since 2011.',
+        'We build furniture in Ghent since 2012.',
+      );
+      expect(
+        kept.where((s) => s.op == DiffOp.unchanged).map((s) => s.text.trim()),
+        ['We', 'furniture in Ghent since'],
+      );
+      expect(_joined(kept, DiffOp.removed), 'design2011.');
+    });
+
     test('merges a run of trailing removed tokens into one segment', () {
       final segs = InlineDiff.words('keep this extra tail', 'keep this');
       final removed = segs.where((s) => s.op == DiffOp.removed).toList();

@@ -2,6 +2,12 @@
 
 ## 0.2.0
 
+- `InlineDiff.words` folds a short stretch both texts share between two
+  changes into them: a space, or a word no longer than the changes on
+  either side. A sentence rewritten read word by word, a struck word, an
+  added word, in turn; it now reads as what went, then what came. A longer
+  stretch stays shared, so a small edit reads as before. `TextDiff` and the
+  history's diffs draw from it.
 - `CommentsScope(addOnHover: true)` shows a field's comment button only
   while the pointer is on the field or focus is in it, when the field has
   no open threads; a field with threads always shows their count.
