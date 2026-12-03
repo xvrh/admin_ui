@@ -468,7 +468,7 @@ class _FieldShellState extends State<FieldShell> {
         width: 3,
         decoration: BoxDecoration(
           color: context.colors.warning,
-          borderRadius: BorderRadius.circular(1.5),
+          borderRadius: BorderRadius.circular(context.radii.radiusPill),
         ),
       ),
     );
