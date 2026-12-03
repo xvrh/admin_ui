@@ -2,6 +2,13 @@
 
 ## 0.2.0
 
+- `HoverCard(interactive: false)` is a card the pointer passes through: it
+  lets the pointer reach what lies under it, and closes as soon as the
+  pointer leaves its trigger. A card held itself open while the pointer was
+  on it, so where each row of a list has one, a card that shows a picture
+  covered the next rows' triggers, and a pointer moving down them kept the
+  first card up. A card with something to click keeps the default, `true`,
+  and opens and closes as it did.
 - The README's "A theme of your own" gives its sample a `chart` series on
   both palettes, and says why: `copyWith` with a new primary and `branded`
   keep the series of the palette they start from, so the sample as it was

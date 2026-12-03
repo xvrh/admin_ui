@@ -2428,8 +2428,9 @@ test: it is a bug, not a failure the app expects.
 
 A hover card opens once a mouse has rested on its trigger for
 `HoverCard.defaultOpenDelay`, and closes `HoverCard.defaultCloseDelay`
-after it has left both: a test that moves a mouse onto a trigger pumps
-the first before it looks for the card. A `Tip` waits the theme's
+after it has left both, or at once as it leaves the trigger of a card that
+is not `interactive`: a test that moves a mouse onto a trigger pumps the
+first before it looks for the card. A `Tip` waits the theme's
 `context.overlayStyle.tooltipDelay`.
 
 ### Finding the kit's controls

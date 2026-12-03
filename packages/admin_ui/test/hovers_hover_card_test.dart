@@ -11,6 +11,8 @@ Widget _host({
   VoidCallback? onPressed,
   ValueChanged<bool>? onOpenChanged,
   bool reduceMotion = false,
+  bool interactive = true,
+  Widget under = const SizedBox(height: 200),
 }) => MaterialApp(
   theme: buildAppTheme(defaultTokens),
   home: MediaQuery(
@@ -25,6 +27,7 @@ Widget _host({
           children: [
             HoverCard(
               onOpenChanged: onOpenChanged,
+              interactive: interactive,
               content: (context) => const Text(_body),
               child: KeyedSubtree(
                 key: const Key('trigger'),
@@ -32,7 +35,7 @@ Widget _host({
                     trigger ?? Button('Trigger', onPressed: onPressed ?? () {}),
               ),
             ),
-            const SizedBox(height: 200),
+            under,
             Button('Next', onPressed: () {}),
           ],
         ),
@@ -132,6 +135,35 @@ void main() {
       await tester.pump(const Duration(milliseconds: 20));
       expect(_card, findsNothing);
       expect(changes, [true, false]);
+    });
+
+    testWidgets('one that is not interactive lets the pointer through to what '
+        'lies under it, and closes as the pointer leaves the trigger', (
+      tester,
+    ) async {
+      var entered = 0;
+      await tester.pumpWidget(
+        _host(
+          interactive: false,
+          under: MouseRegion(
+            onEnter: (_) => entered++,
+            child: const SizedBox(width: 400, height: 200),
+          ),
+        ),
+      );
+      final mouse = await _mouse(tester);
+      await mouse.moveTo(tester.getCenter(_trigger));
+      await tester.pump(const Duration(milliseconds: 700));
+      await tester.pumpAndSettle();
+      final card = tester.getRect(
+        find.ancestor(of: _card, matching: find.byType(PopoverMenuSurface)),
+      );
+      expect(entered, 0);
+
+      await mouse.moveTo(card.center);
+      await tester.pump();
+      expect(_card, findsNothing);
+      expect(entered, 1);
     });
 
     testWidgets('a tap outside closes it', (tester) async {
