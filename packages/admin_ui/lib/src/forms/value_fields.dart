@@ -68,6 +68,11 @@ class CommentsScope extends InheritedNotifier<Listenable> {
   /// deletion can remove the backing annotation.
   final CommentAnnotationRegistry? annotations;
 
+  /// A field with no open threads shows its button only while the pointer
+  /// is on the field or focus is in it; one with threads always shows their
+  /// count. False shows the button on every field.
+  final bool addOnHover;
+
   const CommentsScope({
     super.key,
     Listenable? listenable,
@@ -78,6 +83,7 @@ class CommentsScope extends InheritedNotifier<Listenable> {
     this.openAnnotationIds,
     this.activeAnnotationId,
     this.annotations,
+    this.addOnHover = false,
     required super.child,
   }) : super(notifier: listenable);
 
@@ -87,6 +93,7 @@ class CommentsScope extends InheritedNotifier<Listenable> {
   Widget buttonFor(String id) => CommentFieldButton(
     count: openCountFor(id),
     onTap: () => onCommentField(id),
+    addOnHover: addOnHover,
   );
 }
 

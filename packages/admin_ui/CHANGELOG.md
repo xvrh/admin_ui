@@ -2,6 +2,15 @@
 
 ## 0.2.0
 
+- `CommentsScope(addOnHover: true)` shows a field's comment button only
+  while the pointer is on the field or focus is in it, when the field has
+  no open threads; a field with threads always shows their count.
+  `CommentFieldButton(addOnHover:)` is the same for a button placed by
+  hand, and outside a field it always shows. The button keeps its place and
+  its Tab stop while hidden. An editor whose every field carried the quiet
+  button read as a column of icons; with it, a count stands out where
+  someone wrote. The default, false, shows the button on every field as
+  before.
 - `HoverCard(interactive: false)` is a card the pointer passes through: it
   lets the pointer reach what lies under it, and closes as soon as the
   pointer leaves its trigger. A card held itself open while the pointer was

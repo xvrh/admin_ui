@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show internal;
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -153,6 +154,7 @@ class _FieldShellState extends State<FieldShell> {
   static var _shells = 0;
 
   bool _focused = false;
+  bool _hovered = false;
 
   /// Parents the body's focus subtree so tapping the label can focus the body's
   /// first focusable control (a no-op when the body has none).
@@ -334,7 +336,7 @@ class _FieldShellState extends State<FieldShell> {
       ),
     );
     if (merge) body = MergeSemantics(child: body);
-    return Column(
+    final column = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _header(),
@@ -358,6 +360,11 @@ class _FieldShellState extends State<FieldShell> {
           SizedBox(height: lineHeightOf(context, context.type.fieldMessage)),
         ],
       ],
+    );
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: FieldActiveScope(active: _hovered || _focused, child: column),
     );
   }
 
@@ -726,3 +733,23 @@ Color _labelColor(AdminPalette c, LabelInk ink) => switch (ink) {
         ? c.foregroundMuted
         : c.foregroundSecondary,
 };
+
+/// Whether the pointer is on a [FieldShell] or focus is in its body, for a
+/// capability in its label row that shows only then.
+@internal
+class FieldActiveScope extends InheritedWidget {
+  final bool active;
+
+  const FieldActiveScope({
+    super.key,
+    required this.active,
+    required super.child,
+  });
+
+  /// Null outside a field.
+  static bool? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<FieldActiveScope>()?.active;
+
+  @override
+  bool updateShouldNotify(FieldActiveScope old) => active != old.active;
+}

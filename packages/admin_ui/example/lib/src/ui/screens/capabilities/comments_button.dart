@@ -46,6 +46,21 @@ class CommentsDemo extends StatelessWidget {
           CommentFieldButton(count: 0, onTap: () {}),
         ),
         DemoRow(
+          'No threads, shown while the field is hovered or focused',
+          SizedBox(
+            width: 280,
+            child: FieldShell(
+              label: 'Title',
+              comments: CommentFieldButton(
+                count: 0,
+                onTap: () {},
+                addOnHover: true,
+              ),
+              child: const TextField(),
+            ),
+          ),
+        ),
+        DemoRow(
           'Open threads (badged)',
           CommentFieldButton(count: 3, onTap: () {}),
         ),
