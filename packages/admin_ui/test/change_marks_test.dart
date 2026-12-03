@@ -134,5 +134,11 @@ void main() {
       ),
     );
     expect(scope.diffOf('title')!.locales.map((l) => l.locale), ['fr']);
+
+    await tester.pumpWidget(
+      _host(FieldQuickDiff(scope.diffOf('title')!, laneLabel: (_) => '')),
+    );
+    expect(find.text('fr'), findsNothing);
+    expect(find.text('FR'), findsNothing);
   });
 }

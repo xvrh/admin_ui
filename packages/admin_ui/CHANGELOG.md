@@ -13,7 +13,8 @@
   every language shares, and its quick diffs show those lanes alone: an
   editor of one language no longer marks a field another language changed.
   `FieldChangeSummary.only` and `FieldDiff.only` narrow a summary and a
-  diff the same way.
+  diff the same way. Such a quick diff names no language, and
+  `FieldQuickDiff(laneLabel:)` answering an empty label shows none.
 - `InlineDiff.words` folds a short stretch both texts share between two
   changes into them: a space, or a word no longer than the changes on
   either side. A sentence rewritten read word by word, a struck word, an

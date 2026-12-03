@@ -501,6 +501,8 @@ class _FieldShellState extends State<FieldShell> {
         : scope.onRevertField;
     return FieldQuickDiff(
       diff,
+      // One language's diff: its name would only repeat the editor's.
+      laneLabel: scope.language == null ? null : (_) => '',
       onRevert: revert == null
           ? null
           : () {
