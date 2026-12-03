@@ -23,6 +23,11 @@ import 'popover_menu.dart';
 /// which returns focus to [child], or when focus moves on. It never opens on
 /// touch, and a tap on [child] still does what [child] does.
 ///
+/// A card with nothing to click — a picture of a page, a chart, a summary —
+/// is not [interactive]: the pointer passes through it to what lies under
+/// it, and it closes as the pointer leaves [child]. Over a list whose rows
+/// each have one, the card of one row no longer covers the next.
+///
 /// The card is supplementary: on touch, and to a screen reader, it never
 /// shows. Its content must not be the only way to reach an action or a fact —
 /// let [child] lead to the full record, and offer the card's actions there
@@ -51,9 +56,14 @@ class HoverCard extends StatefulWidget {
   /// [defaultOpenDelay] unless given.
   final Duration openDelay;
 
-  /// How long the card stays after the pointer has left it and [child];
-  /// [defaultCloseDelay] unless given.
+  /// How long an [interactive] card stays after the pointer has left it and
+  /// [child]; [defaultCloseDelay] unless given.
   final Duration closeDelay;
+
+  /// Whether the pointer can move onto the card; true unless given. A card
+  /// that is not lets the pointer through to what lies under it, and closes
+  /// as soon as the pointer leaves [child], whatever [closeDelay] says.
+  final bool interactive;
 
   /// The side of [child] the card opens on; it flips where that side has
   /// no room, as a [Popover] does.
@@ -77,6 +87,7 @@ class HoverCard extends StatefulWidget {
     required this.content,
     this.openDelay = defaultOpenDelay,
     this.closeDelay = defaultCloseDelay,
+    this.interactive = true,
     this.side = PopoverSide.bottom,
     this.align = PopoverAlign.center,
     this.showArrow = false,
@@ -136,6 +147,7 @@ class _HoverCardState extends State<HoverCard> {
     if (_hovered && !_isOpen) {
       _timer = Timer(widget.openDelay, () => _controller?.open());
     } else if (!_hovered && _isOpen && !_heldByFocus) {
+      if (!widget.interactive) return _controller?.close();
       _timer = Timer(widget.closeDelay, () => _controller?.close());
     }
   }
@@ -212,29 +224,32 @@ class _HoverCardState extends State<HoverCard> {
           child: widget.child,
         ),
       ),
-      content: (context, controller) => MouseRegion(
-        onEnter: (_) {
-          _overCard = true;
-          _onHover();
-        },
-        onExit: (_) {
-          _overCard = false;
-          _onHover();
-        },
-        child: Focus(
-          focusNode: _cardNode,
-          includeSemantics: false,
-          onFocusChange: (focused) {
-            if (!focused) _onFocusOut();
+      content: (context, controller) => IgnorePointer(
+        ignoring: !widget.interactive,
+        child: MouseRegion(
+          onEnter: (_) {
+            _overCard = true;
+            _onHover();
           },
-          child: _FadeIn(
-            child: PopoverMenuSurface(
-              width: widget.width,
-              fitAvailableHeight: true,
-              child: SingleChildScrollView(
-                child: Padding(
-                  padding: const EdgeInsets.all(AdminSpacing.lg),
-                  child: Builder(builder: widget.content),
+          onExit: (_) {
+            _overCard = false;
+            _onHover();
+          },
+          child: Focus(
+            focusNode: _cardNode,
+            includeSemantics: false,
+            onFocusChange: (focused) {
+              if (!focused) _onFocusOut();
+            },
+            child: _FadeIn(
+              child: PopoverMenuSurface(
+                width: widget.width,
+                fitAvailableHeight: true,
+                child: SingleChildScrollView(
+                  child: Padding(
+                    padding: const EdgeInsets.all(AdminSpacing.lg),
+                    child: Builder(builder: widget.content),
+                  ),
                 ),
               ),
             ),
