@@ -301,7 +301,11 @@ Widget _kitField<V>(
                     ? laneBody(cell.lane(l.code), l.code)
                     : b.body(cell.lane(l.code)),
               ),
-              laneTrailing: (l) => comments?.buttonFor(cell.lane(l.code).id),
+              // One language shown is the field itself: its button counts
+              // the language's threads too.
+              laneTrailing: lanes.length < 2
+                  ? null
+                  : (l) => comments?.buttonFor(cell.lane(l.code).id),
               retranslate: (l) => retranslate[l.code],
             ),
           );

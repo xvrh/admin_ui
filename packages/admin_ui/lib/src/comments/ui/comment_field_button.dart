@@ -3,10 +3,10 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/text_metrics.dart';
+import '../../common/ui/field_active_scope.dart';
 import '../../common/ui/icon_action.dart';
 import '../../common/ui/tappable.dart';
 import '../../common/ui/tip.dart';
-import '../../fields/ui/field_shell.dart' show FieldActiveScope;
 import '../../l10n/admin_ui_localizations.dart';
 import '../../l10n/formats.dart';
 import '../../theme/spacing.dart';

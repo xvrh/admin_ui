@@ -28,7 +28,41 @@ double _opacity(WidgetTester tester) => tester
     )
     .opacity;
 
+Widget _translated(Set<String> visible) {
+  final form = ValueFormController<String>(
+    read: (s) => s.translated('title').lane('en').value,
+    write: (s, v) => s.translated('title').lane('en').set(v),
+    initial: '',
+    requireChanges: false,
+  );
+  return _host(
+    LangScope(
+      locales: const [
+        LocaleInfo(code: 'en', status: LocaleStatus.source),
+        LocaleInfo(code: 'fr', status: LocaleStatus.translated),
+      ],
+      visibleLocales: visible,
+      sourceLocale: 'en',
+      activeLocale: 'en',
+      onVisibleLocalesChanged: (_) {},
+      child: CommentsScope(
+        openCountFor: (_) => 0,
+        onCommentField: (_) {},
+        child: Field(form.scope.translated('title'), label: 'Title'),
+      ),
+    ),
+  );
+}
+
 void main() {
+  testWidgets('a translated field with one language shown has one button, '
+      'with two a button per language', (tester) async {
+    await tester.pumpWidget(_translated({'en'}));
+    expect(find.byType(CommentFieldButton), findsOneWidget);
+    await tester.pumpWidget(_translated({'en', 'fr'}));
+    expect(find.byType(CommentFieldButton), findsNWidgets(3));
+  });
+
   testWidgets('with no threads, the button shows while the field is hovered '
       'or focused', (tester) async {
     await tester.pumpWidget(_host(_field()));

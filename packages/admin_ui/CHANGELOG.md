@@ -11,6 +11,10 @@
   button read as a column of icons; with it, a count stands out where
   someone wrote. The default, false, shows the button on every field as
   before.
+- A translated field showing one language has one comment button, the
+  field's, which counts that language's threads too. It had a second one
+  beside its input, for the language, which said the same and took the
+  input's width.
 - `HoverCard(interactive: false)` is a card the pointer passes through: it
   lets the pointer reach what lies under it, and closes as soon as the
   pointer leaves its trigger. A card held itself open while the pointer was

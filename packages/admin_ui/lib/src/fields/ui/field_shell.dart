@@ -1,10 +1,10 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show internal;
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/text_metrics.dart';
+import '../../common/ui/field_active_scope.dart';
 import '../../common/ui/field_chrome.dart';
 import '../../common/ui/field_feedback_scope.dart';
 import '../../common/ui/field_presence.dart';
@@ -733,23 +733,3 @@ Color _labelColor(AdminPalette c, LabelInk ink) => switch (ink) {
         ? c.foregroundMuted
         : c.foregroundSecondary,
 };
-
-/// Whether the pointer is on a [FieldShell] or focus is in its body, for a
-/// capability in its label row that shows only then.
-@internal
-class FieldActiveScope extends InheritedWidget {
-  final bool active;
-
-  const FieldActiveScope({
-    super.key,
-    required this.active,
-    required super.child,
-  });
-
-  /// Null outside a field.
-  static bool? of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<FieldActiveScope>()?.active;
-
-  @override
-  bool updateShouldNotify(FieldActiveScope old) => active != old.active;
-}
