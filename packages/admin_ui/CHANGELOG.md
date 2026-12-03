@@ -2,6 +2,15 @@
 
 ## 0.2.0
 
+- The README's localisation section has "An app's own strings": a page's
+  own words are a class of the app's with a member per string and a
+  subclass per language, on `AdminMessages` for `plural` and `number`,
+  behind a delegate listed after the kit's. The README covered the kit's
+  strings alone, so an app had the kit's sources to copy from. It says
+  what gen-l10n needs beside the kit: the generated class's own `delegate`,
+  not its `localizationsDelegates`, which adds flutter_localizations'
+  delegates for the SDK's Material and Cupertino and, with them, the date
+  data of every locale. No code changes.
 - `DocumentPresenceRoster(avatarSize:)` sizes its avatars. The roster drew
   them 26 across whatever it was given: the size was never handed to the
   `PresenceAvatars` it builds. A roster given no size is drawn as before.

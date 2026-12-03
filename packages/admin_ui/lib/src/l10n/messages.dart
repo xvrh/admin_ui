@@ -9,6 +9,10 @@ import 'package:intl/intl.dart';
 /// value as a parameter and places it itself, since word order differs
 /// between languages: `String selected(int count)`, not a prefix the caller
 /// concatenates.
+///
+/// An app's own strings can extend it for the same two: the README's "An
+/// app's own strings" shows a class per language behind a delegate of the
+/// app's.
 abstract class const AdminMessages(
   /// The intl locale the messages are written in, such as 'en', 'fr' or
   /// 'ar'. It picks the plural rules and the digits of [number].

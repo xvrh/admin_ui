@@ -1695,7 +1695,8 @@ Missing), Re-translate, the source lane's label, the language menu, and the
 Inherited and Custom modes. They name each language in the app's own
 (`languageNameOf`), from the names its languages brought. A package built
 on the kit keeps its own strings in localizations of its own, whose
-delegates it lists beside the kit's.
+delegates it lists beside the kit's, and so does an app:
+[An app's own strings](#an-apps-own-strings) shows one.
 
 The layout mirrors in a right-to-left locale, or under
 `Directionality(textDirection: TextDirection.rtl)`.
@@ -1707,6 +1708,125 @@ suffix left to right, starting at the left, while its label, its message
 and its counter stay on the page's side. `textDirection` on each of them
 says so for any other field: a product code, or a name in a language that
 runs the other way.
+
+### An app's own strings
+
+The kit's strings are the words of the kit's widgets. A page's own words,
+its title, its columns, its messages, are the app's, in a class of its own
+beside them. The kit's are written by hand, with no generator, and an
+app's can be too: one abstract class with a member per string and a
+subclass per language, so a language that lacks a string does not compile.
+
+```dart
+/// The shop's own strings: a member per string, a class per language.
+abstract class const ShopMessages(super.localeName) extends AdminMessages {
+  /// Listed beside the kit's delegates.
+  static const LocalizationsDelegate<ShopMessages> delegate =
+      _ShopMessagesDelegate();
+
+  /// The strings in the language [context] is shown in.
+  static ShopMessages of(BuildContext context) =>
+      Localizations.of<ShopMessages>(context, ShopMessages) ??
+      const ShopMessagesEn();
+
+  /// The strings for [locale], with no context.
+  static ShopMessages lookup(Locale locale) => switch (locale.languageCode) {
+    'es' => const ShopMessagesEs(),
+    _ => const ShopMessagesEn(),
+  };
+
+  String get ordersTitle;
+
+  String shippedTo(String customer);
+
+  String ordersSelected(int count);
+}
+
+class ShopMessagesEn extends ShopMessages {
+  const ShopMessagesEn() : super('en');
+
+  @override
+  String get ordersTitle => 'Orders';
+
+  @override
+  String shippedTo(String customer) => 'Shipped to $customer';
+
+  @override
+  String ordersSelected(int count) => plural(
+    count,
+    zero: 'No order selected',
+    one: '1 order selected',
+    other: '${number(count)} orders selected',
+  );
+}
+```
+
+`ShopMessagesEs` is the same class in Spanish. `AdminMessages` is the base
+of the kit's own strings: `plural` picks the form for a count under the
+language's rules, Arabic's six among them, and `number` prints it in the
+language's digits and separators. A string with a value in it is a method
+that places the value itself, since word order differs between languages.
+
+A delegate hands the class to Flutter, and the app lists it after the
+kit's:
+
+```dart
+class const _ShopMessagesDelegate()
+    extends LocalizationsDelegate<ShopMessages> {
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<ShopMessages> load(Locale locale) =>
+      SynchronousFuture(ShopMessages.lookup(locale));
+
+  @override
+  bool shouldReload(_ShopMessagesDelegate old) => false;
+}
+
+class const ShopApp({super.key}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    theme: buildAppTheme(defaultTokens),
+    localizationsDelegates: [...languages.delegates, ShopMessages.delegate],
+    supportedLocales: languages.locales,
+    home: const OrdersPage(),
+  );
+}
+
+class const OrdersPage({super.key}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final messages = ShopMessages.of(context);
+    return Scaffold(
+      body: Column(
+        children: [
+          Text(messages.ordersTitle),
+          Text(messages.ordersSelected(3)),
+        ],
+      ),
+    );
+  }
+}
+```
+
+`SynchronousFuture`, from `package:flutter/foundation.dart`, has the
+strings there on the first frame. The delegate is loaded with the locale
+the app resolved, one of `languages.locales`, so the app's strings and the
+kit's are in the same language. `lookup` answers English for a language
+that has no class yet, and nothing is reported. A page reads
+`ShopMessages.of(context)`; code with no context, a validator or the text
+of a notification, reads `ShopMessages.lookup(locale)`.
+
+Flutter's gen-l10n fits too, with one care. The class it generates has a
+`delegate` of its own: list that one after the kit's, and write an `.arb`
+for each language the app lists, since the generated `of` is null in any
+other and Flutter reports the delegate as not supporting the locale. Do
+not hand the app the generated `localizationsDelegates`: that list adds
+flutter_localizations' delegates for the SDK's Material and Cupertino,
+which no widget of material_ui or cupertino_ui reads, and they load the
+date data of every locale Flutter has into the build, the languages
+`AdminLanguages` leaves out among them.
 
 ## Picking one value
 

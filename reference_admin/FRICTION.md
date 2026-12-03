@@ -18,7 +18,7 @@ two together.
 | F-007 | No routing recipe: one `AdminScope` per pushed page forces a single-frame design; `NavItem.selected` is manual | doc-gap | S2 | fixed |
 | F-008 | Kit-owned controls (FormSaveBar save, ErrorState retry, BulkActionBar actions, dialog confirm) take no keys | test-support | S3 | open |
 | F-009 | No money or relative-time formatting in `AdminFormats`; `DecimalField` has no currency mode | missing-api | S3 | open |
-| F-010 | No documented pattern for app strings; gen-l10n pulls in `flutter_localizations` | doc-gap | S3 | open |
+| F-010 | No documented pattern for app strings; gen-l10n pulls in `flutter_localizations` | doc-gap | S3 | fixed |
 | F-011 | `Collection` does not switch from table to cards by width | missing-api | S3 | fixed |
 | F-012 | `ChartCard` has no error slot | missing-api | S3 | fixed |
 | F-013 | `AdminModule`'s String `route` and `navLabel` do not fit a typed router or a locale change | missing-api | S3 | wontfix |
@@ -236,12 +236,12 @@ with evidence, or sets it to `not reproduced`, which is a finding too.
 
 - **Kind:** doc-gap
 - **Severity:** S3
-- **Status:** open (verified)
-- **Kit:** the README's "Localisation and right-to-left" covers the kit's strings only.
-- **App:** `lib/src/l10n/ref_strings.dart` and one `strings_<area>.dart` per area (hand-written, ~100 lines of scaffolding).
+- **Status:** fixed (kit)
+- **Kit:** the README's "Localisation and right-to-left" covered the kit's strings only. It has "An app's own strings" now: a class per language on `l10n.dart › AdminMessages`, a delegate listed after the kit's, `of(context)` and `lookup(locale)`.
+- **App:** `lib/src/l10n/ref_strings.dart` and one `strings_<area>.dart` per area (hand-written, ~100 lines of scaffolding): the shape the README now shows.
 - **Evidence:** `lib/src/l10n/ref_strings.dart` and six `strings_<area>.dart` files, about 4,100 lines in all, written in the kit's own style; gen-l10n was not an option because its generated `localizationsDelegates` lists `GlobalMaterialLocalizations` from `flutter_localizations`, which `test/unit/guards_test.dart` forbids.
-- **Workaround:** the kit's own style, copied.
-- **Proposal:** a README recipe for app strings beside the kit's, and a note on gen-l10n's delegate list.
+- **Workaround:** none left: the app's classes are the documented pattern, no longer one read out of the kit's sources.
+- **Proposal:** a README recipe for app strings beside the kit's, and a note on gen-l10n's delegate list. The README has both. gen-l10n's own `delegate` listed after the kit's adds no language to a web build; its `localizationsDelegates` adds the date data of every locale, through flutter_localizations' delegates for the SDK's Material and Cupertino, which no material_ui widget reads.
 
 ### F-011 · `Collection` does not switch from table to cards by width
 
