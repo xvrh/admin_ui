@@ -438,21 +438,23 @@ class _FieldShellState extends State<FieldShell> {
         widget.modified &&
         fieldId != null &&
         !(history is HistoryButton && history.modified);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Stack(
       children: [
-        SizedBox(
-          width: _changeBarGutter,
-          child: shown
-              ? Padding(
-                  padding: const EdgeInsetsDirectional.only(
-                    end: AdminSpacing.sm,
-                  ),
-                  child: _changeBar(scope, fieldId),
-                )
-              : null,
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: _changeBarGutter),
+          child: field,
         ),
-        Expanded(child: field),
+        if (shown)
+          PositionedDirectional(
+            start: 0,
+            top: 0,
+            bottom: 0,
+            width: _changeBarGutter,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(end: AdminSpacing.sm),
+              child: _changeBar(scope, fieldId),
+            ),
+          ),
       ],
     );
   }

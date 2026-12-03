@@ -72,6 +72,18 @@ void main() {
     expect(find.text('Restore'), findsOneWidget);
   });
 
+  testWidgets('a bar in a scrolling form takes its field\'s height', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(ListView(children: [_field(ChangeMark.bar)])),
+    );
+    expect(tester.takeException(), isNull);
+    final bar = tester.getRect(find.bySemanticsLabel('Changed'));
+    final field = tester.getRect(find.byType(FieldShell));
+    expect(bar.height, field.height);
+  });
+
   testWidgets('a field unchanged keeps the bar\'s room, so none moves as it '
       'changes', (tester) async {
     await tester.pumpWidget(_host(_field(ChangeMark.bar, modified: false)));
