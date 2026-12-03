@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/text_metrics.dart';
+import '../../common/ui/field_active_scope.dart';
 import '../../common/ui/icon_action.dart';
 import '../../common/ui/tappable.dart';
 import '../../common/ui/tip.dart';
@@ -21,10 +22,16 @@ class CommentFieldButton extends StatelessWidget {
   final int count;
   final VoidCallback onTap;
 
+  /// With no threads, the button shows only while the pointer is on its
+  /// field or focus is in the field or on the button. It keeps its place and
+  /// its Tab stop meanwhile. Outside a field it always shows.
+  final bool addOnHover;
+
   const CommentFieldButton({
     super.key,
     required this.count,
     required this.onTap,
+    this.addOnHover = false,
   });
 
   @override
@@ -33,12 +40,13 @@ class CommentFieldButton extends StatelessWidget {
     if (count <= 0) {
       // maps_ugc = a round add-comment bubble; the squared-off add_comment
       // glyph reads as a cropped box at this size.
-      return IconAction(
+      final add = IconAction(
         context.icons.addComment,
         label: label,
         size: IconActionSize.inline,
         onPressed: onTap,
       );
+      return addOnHover ? _OnFieldHover(child: add) : add;
     }
     final colors = context.colors;
     final radius = context.radii.radiusSmall;
@@ -128,6 +136,40 @@ class CommentAnnotationPin extends StatelessWidget {
                 ? context.colors.primaryText
                 : context.colors.warningText,
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _OnFieldHover extends StatefulWidget {
+  final Widget child;
+
+  const _OnFieldHover({required this.child});
+
+  @override
+  State<_OnFieldHover> createState() => _OnFieldHoverState();
+}
+
+class _OnFieldHoverState extends State<_OnFieldHover> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = (FieldActiveScope.of(context) ?? true) || _focused;
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      includeSemantics: false,
+      onFocusChange: (focused) => setState(() => _focused = focused),
+      child: IgnorePointer(
+        ignoring: !shown,
+        child: AnimatedOpacity(
+          opacity: shown ? 1 : 0,
+          duration: context.motion.fast,
+          curve: context.motion.standard,
+          alwaysIncludeSemantics: true,
+          child: widget.child,
         ),
       ),
     );
