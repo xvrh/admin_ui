@@ -31,7 +31,7 @@ two together.
 | F-021 | `CommandSource` lists nothing on an empty query, so a palette opens blank until something is typed | awkward-default | S3 | fixed |
 | F-022 | A remote `SearchSource` is asked on every keystroke; debouncing is the source's job | missing-api | S3 | fixed |
 | F-023 | `Avatar` picks its colour from the ambient palette, so one person has two colours under a top bar with its own | theme | S3 | open |
-| F-024 | A theme of your own keeps its base theme's chart series: the README's recipe draws every chart in Iris indigo | theme | S3 | open |
+| F-024 | A theme of your own keeps its base theme's chart series: the README's recipe draws every chart in Iris indigo | theme | S3 | fixed |
 | F-025 | `Asset` has no `copyWith`: changing one field rebuilds eleven | missing-api | S3 | fixed |
 | F-026 | `AssetSource` resolves one id per call: a list of rows either browses the whole library or asks once per row | missing-api | S3 | open |
 | F-027 | The kit has no breakpoint vocabulary a host can read | missing-api | S3 | fixed |
@@ -379,12 +379,12 @@ with evidence, or sets it to `not reproduced`, which is a finding too.
 
 - **Kind:** theme
 - **Severity:** S3
-- **Status:** open (verified)
-- **Kit:** `theme.dart › AdminPalette.copyWith` and `AdminPalette.branded` (`lib/src/theme/palette.dart:940`, "[chart] is kept: charts don't follow the brand"); the README's "A theme of your own" copies `irisPalette` with a new primary and says nothing about `chart`.
-- **App:** `lib/src/appearance/themes.dart` `greenhouseTheme` (two 8-colour series, ~25 lines).
+- **Status:** fixed (kit)
+- **Kit:** `theme.dart › AdminPalette.copyWith` and `AdminPalette.branded` (`lib/src/theme/palette.dart`, "[chart] is kept: charts don't follow the brand"); the README's "A theme of your own" copied `irisPalette` with a new primary and said nothing about `chart`.
+- **App:** `lib/src/appearance/themes.dart` `greenhouseTheme` sets two 8-colour series (~25 lines), as the README's sample now does.
 - **Evidence:** theme gallery "Greenhouse (a theme of our own)" › "Greenhouse · light · dashboard": the revenue line, its area, the four sparklines and the best-seller bars were Iris indigo on a green interface.
-- **Workaround:** `copyWith(chart: …)` on both palettes, leading with the house green.
-- **Proposal:** a line in the README recipe (set `chart`, or derive it), or `AdminPalette.branded(seed, chartLead: true)` that rotates the series to the seed's nearest hue.
+- **Workaround:** none left: `copyWith(chart: …)` on both palettes, leading with the house green, is the recipe.
+- **Proposal:** a line in the README recipe (set `chart`, or derive it), or `AdminPalette.branded(seed, chartLead: true)` that rotates the series to the seed's nearest hue. The README's sample sets `chart` on both palettes and says why, and what a series is held to. No series is derived from a seed: an accent a person picks is meant to move no chart, and which colours stand beside a brand's is the theme author's choice.
 
 ### F-025 · `Asset` has no `copyWith`: changing one field rebuilds eleven
 

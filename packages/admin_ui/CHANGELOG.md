@@ -2,6 +2,12 @@
 
 ## 0.2.0
 
+- The README's "A theme of your own" gives its sample a `chart` series on
+  both palettes, and says why: `copyWith` with a new primary and `branded`
+  keep the series of the palette they start from, so the sample as it was
+  drew every chart in Iris's indigo under a blue theme. The paragraph says
+  what a series is held to: eight colours or more, neighbours apart in hue,
+  each at 3:1 on the palette's `surface` and `background`. No code changes.
 - A picker makes a value of typed text that names no option: a record
   added by its name, a person invited by an email address. `Combobox`,
   `SelectField`, `MultiSelectField`, `ReferenceField` and
