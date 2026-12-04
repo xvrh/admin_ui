@@ -7,7 +7,8 @@ library;
 // src/forms
 
 export 'src/forms/asset_detail.dart' show AssetDetailView, showAssetDetail;
-export 'src/forms/asset_editor.dart' show showAssetEditor, showCropDialog;
+export 'src/forms/asset_editor.dart'
+    show CropDialogScope, showAssetEditor, showCropDialog;
 export 'src/forms/asset_list_field.dart' show AssetListField;
 export 'src/forms/asset_media_canvas.dart' show AssetMediaCanvas;
 export 'src/forms/asset_ref_field.dart' show AssetRefField;

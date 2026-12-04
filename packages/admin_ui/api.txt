@@ -26,6 +26,7 @@ assets.dart AssetView
 assets.dart CropHandle
 assets.dart CropMode
 assets.dart CropValue
+assets.dart CroppedImage
 assets.dart DropChildBuilder
 assets.dart DroppedAsset
 assets.dart ExternalAssetProvider
@@ -47,6 +48,7 @@ assets.dart ProviderSearchResult
 assets.dart ProviderSize
 assets.dart SelectionFooter
 assets.dart assetGlyph
+assets.dart croppedImageRect
 assets.dart focalCrop
 assets.dart maxFramedRect
 assets.dart showAssetPicker
@@ -231,6 +233,7 @@ forms.dart BooleanField
 forms.dart Cell
 forms.dart ColorField
 forms.dart CommentsScope
+forms.dart CropDialogScope
 forms.dart DateField
 forms.dart DecimalField
 forms.dart EnumSelectField

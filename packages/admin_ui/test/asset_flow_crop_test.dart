@@ -36,6 +36,8 @@ const _imageAspect = 4 / 3;
 Future<CropValue? Function()> _open(
   WidgetTester tester, {
   CropValue initial = CropValue.full,
+  bool? allowStraighten,
+  bool? scopeStraighten,
 }) async {
   tester.view.physicalSize = const Size(1200, 900);
   tester.view.devicePixelRatio = 1;
@@ -45,15 +47,19 @@ Future<CropValue? Function()> _open(
     MaterialApp(
       theme: buildAppTheme(AdminTokens.from(palette: irisPalette)),
       home: Scaffold(
-        body: Builder(
-          builder: (context) => TextButton(
-            onPressed: () async => result = await showCropDialog(
-              context,
-              image: const _PendingImage(),
-              imageAspect: _imageAspect,
-              initial: initial,
+        body: CropDialogScope(
+          allowStraighten: scopeStraighten ?? true,
+          child: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async => result = await showCropDialog(
+                context,
+                image: const _PendingImage(),
+                imageAspect: _imageAspect,
+                initial: initial,
+                allowStraighten: allowStraighten,
+              ),
+              child: const Text('crop'),
             ),
-            child: const Text('crop'),
           ),
         ),
       ),
@@ -68,6 +74,28 @@ ImageCropper _cropper(WidgetTester tester) =>
     tester.widget<ImageCropper>(find.byType(ImageCropper));
 
 void main() {
+  testWidgets('straighten is offered unless the call or the scope says not', (
+    tester,
+  ) async {
+    await _open(tester);
+    expect(_cropper(tester).allowStraighten, isTrue);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    await _open(tester, scopeStraighten: false);
+    expect(_cropper(tester).allowStraighten, isFalse);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    await _open(tester, scopeStraighten: false, allowStraighten: true);
+    expect(_cropper(tester).allowStraighten, isTrue);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    await _open(tester, allowStraighten: false);
+    expect(_cropper(tester).allowStraighten, isFalse);
+  });
+
   testWidgets('a preset locks the crop to its ratio and reshapes it', (
     tester,
   ) async {

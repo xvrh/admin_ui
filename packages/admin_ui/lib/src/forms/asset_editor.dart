@@ -56,6 +56,7 @@ Future<void> showAssetEditor(
 }) {
   final modals = ModalAnchor.of(context);
   final opener = OpenerScopes.of(context);
+  final straighten = CropDialogScope.allowStraightenOf(context);
   return modals.show<void>(
     builder: (_) => RelayedScopes(
       opener: opener,
@@ -65,6 +66,7 @@ Future<void> showAssetEditor(
         title: title,
         accept: accept,
         modals: modals,
+        allowStraighten: straighten,
       ),
     ),
   );
@@ -82,12 +84,16 @@ class _AssetEditorDialog extends StatefulWidget {
   /// The anchor this dialog is shown on — its close handle.
   final ModalAnchorController modals;
 
+  /// The opener's [CropDialogScope], read on open.
+  final bool allowStraighten;
+
   const _AssetEditorDialog({
     required this.cell,
     required this.label,
     required this.title,
     required this.accept,
     required this.modals,
+    required this.allowStraighten,
   });
 
   @override
@@ -225,6 +231,7 @@ class _AssetEditorDialogState extends State<_AssetEditorDialog> {
       image: image,
       imageAspect: aspect,
       initial: _cell.crop.value ?? CropValue.full,
+      allowStraighten: widget.allowStraighten,
     );
     if (result != null) _cell.crop.set(result);
   }
@@ -436,17 +443,51 @@ class _AssetEditorDialogState extends State<_AssetEditorDialog> {
 /// [CropValue] — null when cancelled. The ratio presets lock the crop: the
 /// one a saved crop already matches starts chosen. The asset editor's
 /// "Edit crop" opens it.
+///
+/// [allowStraighten] offers the fine straighten slider; it defaults to what
+/// the nearest [CropDialogScope] says, else true.
 Future<CropValue?> showCropDialog(
   BuildContext context, {
   required ImageProvider image,
   required double imageAspect,
   CropValue initial = CropValue.full,
+  bool? allowStraighten,
 }) {
+  final straighten =
+      allowStraighten ?? CropDialogScope.allowStraightenOf(context);
   return showModal<CropValue>(
     context,
-    builder: (_) =>
-        _CropDialog(image: image, aspect: imageAspect, initial: initial),
+    builder: (_) => _CropDialog(
+      image: image,
+      aspect: imageAspect,
+      initial: initial,
+      allowStraighten: straighten,
+    ),
   );
+}
+
+/// What the crop dialogs opened under it offer, the asset editor's
+/// included. An app whose image pipeline draws quarter turns and flips but
+/// no straightening sets [allowStraighten] false over its admin, so no
+/// dialog offers what its pages leave out.
+class CropDialogScope extends InheritedWidget {
+  final bool allowStraighten;
+
+  const CropDialogScope({
+    super.key,
+    this.allowStraighten = true,
+    required super.child,
+  });
+
+  static bool allowStraightenOf(BuildContext context) =>
+      context
+          .getInheritedWidgetOfExactType<CropDialogScope>()
+          ?.allowStraighten ??
+      true;
+
+  @override
+  bool updateShouldNotify(CropDialogScope old) =>
+      old.allowStraighten != allowStraighten;
 }
 
 /// The crop dialog on the kit [Modal]: the chosen [AspectPreset] is kept
@@ -455,10 +496,12 @@ class _CropDialog extends StatefulWidget {
   final ImageProvider image;
   final double aspect;
   final CropValue initial;
+  final bool allowStraighten;
   const _CropDialog({
     required this.image,
     required this.aspect,
     required this.initial,
+    required this.allowStraighten,
   });
 
   @override
@@ -505,7 +548,7 @@ class _CropDialogState extends State<_CropDialog> {
           allowRotate: true,
           allowFlip: true,
           allowReset: true,
-          allowStraighten: true,
+          allowStraighten: widget.allowStraighten,
         ),
       ),
       actions: [

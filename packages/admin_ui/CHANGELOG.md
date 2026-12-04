@@ -2,6 +2,15 @@
 
 ## 0.2.0
 
+- `CroppedImage` draws an image through a `CropValue` as the cropper shows
+  it, turns, flips and straightening included: covering its box with the
+  focal point kept in frame, as CSS `object-position` places it, or whole
+  at its own shape (`CroppedImage.aspectOf`). An app shows a chosen crop
+  with it wherever the image appears. `croppedImageRect` is its placement.
+- `showCropDialog(allowStraighten:)`, and `CropDialogScope` over an app,
+  leave the straighten slider out of the crop dialog, the asset editor's
+  included. An app whose image pipeline draws no straightening offers only
+  what its pages show.
 - A `Popover` stays open through the scroll its anchor makes revealing
   itself, as a text field does when it takes focus at the edge of a scroll
   view, and follows its anchor there. A click on a `Combobox` sitting at
