@@ -40,6 +40,7 @@ export 'src/assets/ui/asset_library.dart'
         AssetView,
         assetGlyph;
 export 'src/assets/ui/asset_picker.dart' show showAssetPicker;
+export 'src/assets/ui/cropped_image.dart' show CroppedImage, croppedImageRect;
 export 'src/assets/ui/image_cropper.dart'
     show
         AspectPreset,

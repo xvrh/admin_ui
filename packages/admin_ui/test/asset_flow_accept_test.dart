@@ -1,87 +1,50 @@
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:admin_ui/admin_ui.dart';
-import 'package:file_picker/file_picker.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:web_files/web_files.dart';
 
-/// What the platform side of `desktop_drop` sends while something is dragged
-/// over the window and dropped at [at].
-Future<void> _drop(WidgetTester tester, Offset at, List<String> paths) async {
-  Future<void> send(String method, [Object? arguments]) =>
-      tester.binding.defaultBinaryMessenger.handlePlatformMessage(
-        'desktop_drop',
-        const StandardMethodCodec().encodeMethodCall(
-          MethodCall(method, arguments),
-        ),
-        (_) {},
-      );
-  await send('entered', [at.dx, at.dy]);
-  await send('updated', [at.dx, at.dy]);
-  await send('performOperation', paths);
+/// What the browser hands over while files are dragged over the app and
+/// dropped at [at].
+Future<void> _drop(WidgetTester tester, Offset at, List<WebFile> files) async {
+  FileDrops.instance.over(at, [for (final f in files) f.type]);
+  await tester.pump();
+  FileDrops.instance.drop(at, files);
 }
 
-/// Records what the picker asked the platform dialog for and hands back
-/// [files].
-class _FakeFilePicker extends FilePickerPlatform {
-  final List<PlatformFile> files;
-  FileType? type;
-  List<String>? extensions;
-  _FakeFilePicker(this.files);
-
-  @override
-  Future<List<PlatformFile>> pickFiles({
-    String? dialogTitle,
-    String? initialDirectory,
-    FileType type = FileType.any,
-    List<String>? allowedExtensions,
-    Function(FilePickerStatus)? onFileLoading,
-    int compressionQuality = 0,
-    AndroidOptions androidOptions = const AndroidOptions(),
-    DarwinOptions darwinOptions = const DarwinOptions(),
-    WindowsOptions windowsOptions = const WindowsOptions(),
-    LinuxOptions linuxOptions = const LinuxOptions(),
-    WebOptions webOptions = const WebOptions(),
-  }) async {
-    this.type = type;
-    extensions = allowedExtensions;
-    return files;
+/// Stands in for the browser's file dialog: records what it was asked to
+/// offer and hands back [files].
+class _FakePicker {
+  final List<_Picked> files;
+  List<String>? accept;
+  _FakePicker(this.files) {
+    debugPickFilesOverride = ({required multiple, required accept}) async {
+      this.accept = accept;
+      return [for (final f in files) f.file];
+    };
+    addTearDown(() => debugPickFilesOverride = null);
   }
 }
 
-/// A picked file of [size] bytes, which counts its reads. Without
-/// [reportsSize] the platform did not say how large it is.
-final class _MemoryFile extends PlatformFile {
-  _MemoryFile(this.name, int size, {this.reportsSize = true})
+/// A picked file of [size] bytes, which counts its reads.
+class _Picked {
+  _Picked(this.name, int size)
     : bytes = Uint8List.fromList(List.filled(size, 1));
 
-  @override
   final String name;
   final Uint8List bytes;
-  final bool reportsSize;
   int reads = 0;
 
-  @override
-  Uri get uri => Uri.dataFromBytes(bytes);
-
-  @override
-  get xFile => throw UnimplementedError();
-
-  @override
-  int? lengthSync() => reportsSize ? bytes.length : null;
-
-  @override
-  Future<int?> length() async => bytes.length;
-
-  @override
-  Future<Uint8List> readAsBytes() async {
-    reads++;
-    return bytes;
-  }
-
-  @override
-  Stream<Uint8List> readAsByteStream() => Stream.value(bytes);
+  WebFile get file => WebFile(
+    name: name,
+    type: '',
+    size: bytes.length,
+    read: () async {
+      reads++;
+      return bytes;
+    },
+  );
 }
 
 class _Source implements AssetSource {
@@ -115,8 +78,7 @@ class _Source implements AssetSource {
   Future<Asset?> updateAlt(String id, Map<String, String> alt) async => null;
 }
 
-_MemoryFile _file(String name, {int size = 3, bool reportsSize = true}) =>
-    _MemoryFile(name, size, reportsSize: reportsSize);
+_Picked _file(String name, {int size = 3}) => _Picked(name, size);
 
 Widget _app(Widget child) => MaterialApp(
   theme: buildAppTheme(AdminTokens.from(palette: irisPalette)),
@@ -210,12 +172,8 @@ void main() {
   });
 
   group('drop', () {
-    late Directory dir;
-    setUp(() => dir = Directory.systemTemp.createTempSync('asset_accept'));
-    tearDown(() => dir.deleteSync(recursive: true));
-
-    String file(String name) =>
-        (File('${dir.path}/$name')..writeAsBytesSync([1, 2, 3])).path;
+    WebFile file(String name) =>
+        WebFile.fromBytes(name, Uint8List.fromList([1, 2, 3]));
 
     Widget target(AssetAccept accept, List<List<DroppedAsset>> drops) => Center(
       child: SizedBox(
@@ -291,12 +249,11 @@ void main() {
 
     testWidgets('images: the dialog offers images and a stray .docx is '
         'refused with a toast', (tester) async {
-      final picker = _FakeFilePicker([_file('notes.docx'), _file('a.png')]);
-      FilePickerPlatform.instance = picker;
+      final picker = _FakePicker([_file('notes.docx'), _file('a.png')]);
       final source = _Source();
       await browse(tester, AssetAccept.images, source);
 
-      expect(picker.type, FileType.image);
+      expect(picker.accept, ['image/*']);
       expect(source.uploaded, ['a.png']);
       expect(
         find.text('Couldn’t add notes.docx: it’s not an image.'),
@@ -305,33 +262,28 @@ void main() {
     });
 
     testWidgets('any: a .docx uploads, as a drop would', (tester) async {
-      final picker = _FakeFilePicker([_file('notes.docx')]);
-      FilePickerPlatform.instance = picker;
+      final picker = _FakePicker([_file('notes.docx')]);
       final source = _Source();
       await browse(tester, AssetAccept.any, source);
 
-      expect(picker.type, FileType.any);
+      expect(picker.accept, isEmpty);
       expect(source.uploaded, ['notes.docx']);
     });
 
     testWidgets('extensions only: the dialog lists them', (tester) async {
-      final picker = _FakeFilePicker([_file('a.csv')]);
-      FilePickerPlatform.instance = picker;
+      final picker = _FakePicker([_file('a.csv')]);
       await browse(
         tester,
         const AssetAccept(extensions: {'CSV', 'xlsx'}),
         _Source(),
       );
-      expect(picker.type, FileType.custom);
-      expect(picker.extensions, unorderedEquals(['csv', 'xlsx']));
+      expect(picker.accept, unorderedEquals(['.csv', '.xlsx']));
     });
 
     testWidgets('a file over maxBytes is refused before it uploads', (
       tester,
     ) async {
-      FilePickerPlatform.instance = _FakeFilePicker([
-        _file('big.png', size: 2048),
-      ]);
+      _FakePicker([_file('big.png', size: 2048)]);
       final source = _Source();
       await browse(tester, const AssetAccept(maxBytes: 1024), source);
       expect(source.uploaded, isEmpty);
@@ -347,7 +299,7 @@ void main() {
       final docx = _file('notes.docx');
       final big = _file('big.png', size: 2048);
       final small = _file('a.png');
-      FilePickerPlatform.instance = _FakeFilePicker([docx, big, small]);
+      _FakePicker([docx, big, small]);
       final source = _Source();
       await browse(
         tester,
@@ -356,21 +308,6 @@ void main() {
       );
       expect(source.uploaded, ['a.png']);
       expect([docx.reads, big.reads, small.reads], [0, 0, 1]);
-    });
-
-    testWidgets('a size the platform did not report is read and checked', (
-      tester,
-    ) async {
-      final big = _file('big.png', size: 2048, reportsSize: false);
-      FilePickerPlatform.instance = _FakeFilePicker([big]);
-      final source = _Source();
-      await browse(tester, const AssetAccept(maxBytes: 1024), source);
-      expect(source.uploaded, isEmpty);
-      expect(big.reads, 1);
-      expect(
-        find.text('Couldn’t add big.png: it’s larger than 1 kB.'),
-        findsOneWidget,
-      );
     });
   });
 }

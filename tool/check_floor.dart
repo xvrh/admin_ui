@@ -159,8 +159,27 @@ String _frameworkVersion(String flutter) {
 /// sees (tracked, or new and not ignored), with no `resolution: workspace`,
 /// and without the example's pubspec, which would make the example a
 /// package of its own that `flutter test` tries to resolve. The example's
-/// files stay: the tests read its fonts and its sources.
+/// files stay: the tests read its fonts and its sources. The packages it
+/// takes by `path:` are copied beside it, where the checkout has them.
 Directory _copyPackage() {
+  final root = Directory.systemTemp.createTempSync('admin_ui_floor_');
+  final copy = _copyInto(root, _package);
+  for (final sibling in _pathDependencies(File('$_package/pubspec.yaml'))) {
+    _copyInto(root, 'packages/$sibling');
+  }
+  return copy;
+}
+
+/// The packages beside the kit that its pubspec takes by `path: ../<name>`.
+List<String> _pathDependencies(File pubspec) => [
+  for (final match in RegExp(
+    r'^\s+path:\s*\.\./([\w-]+)\s*$',
+    multiLine: true,
+  ).allMatches(pubspec.readAsStringSync()))
+    match[1]!,
+];
+
+Directory _copyInto(Directory root, String package) {
   final listing = Process.runSync('git', [
     'ls-files',
     '-z',
@@ -168,16 +187,16 @@ Directory _copyPackage() {
     '--others',
     '--exclude-standard',
     '--',
-    _package,
+    package,
   ]);
   if (listing.exitCode != 0) {
     _fail('`git ls-files` failed:\n${listing.stderr}');
   }
-  final root = Directory.systemTemp.createTempSync('admin_ui_floor_');
-  final copy = Directory('${root.path}/admin_ui')..createSync();
+  final copy = Directory('${root.path}/${package.split('/').last}')
+    ..createSync();
   for (final path in (listing.stdout as String).split('\x00')) {
     if (path.isEmpty) continue;
-    final relative = path.substring(_package.length + 1);
+    final relative = path.substring(package.length + 1);
     if (relative == 'example/pubspec.yaml') continue;
     final source = File(path);
     // Listed by the index but deleted in the working tree.

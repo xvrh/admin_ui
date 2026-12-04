@@ -1,8 +1,7 @@
-import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mime/mime.dart';
+import 'package:web_files/web_files.dart';
 
 import '../../common/ui/severity.dart';
 import '../../common/ui/toast.dart';
@@ -257,16 +256,20 @@ void showAssetRefusals(
   toasts.show(Toast(message, severity: Severity.warning));
 }
 
-/// Per-widget OS-file drop target. Reads dropped files into memory and hands
-/// them to [onFiles]; [builder] rebuilds with a `dragOver` flag so the host can
-/// light its drop highlight.
+/// Per-widget drop target for files dragged in from outside the app. Reads
+/// dropped files into memory and hands them to [onFiles]; [builder] rebuilds
+/// with a `dragOver` flag so the host can light its drop highlight.
 ///
-/// A drop belongs to the target a tap at that point would reach: two asset
-/// fields on one form each catch only their own drop, and a field under an open
-/// dialog catches nothing. The platform only reveals what is being dragged once
-/// it is dropped, so a file [accept] turns away is refused then, with a toast
-/// naming it ([showAssetRefusals]), rather than while it hovers. A file over
-/// [AssetAccept.maxBytes] is refused before it is read.
+/// A drop belongs to the innermost target a tap at that point would reach:
+/// two asset fields on one form each catch only their own drop, and a field
+/// under an open dialog catches nothing. A browser tells only the types of
+/// what is dragged, not its names, so a file [accept] turns away is refused
+/// once dropped, with a toast naming it ([showAssetRefusals]), rather than
+/// while it hovers. A file over [AssetAccept.maxBytes], or a folder, is
+/// refused before it is read.
+///
+/// Files are dropped in a browser only (`webFilesSupported`); elsewhere the
+/// target shows its child and takes nothing.
 class AssetDropTarget extends StatefulWidget {
   final AssetAccept accept;
   final bool enabled;
@@ -286,47 +289,25 @@ class AssetDropTarget extends StatefulWidget {
 }
 
 class _AssetDropTargetState extends State<AssetDropTarget> {
-  final _probe = GlobalKey();
   bool _over = false;
 
-  /// Whether this is the innermost drop target a pointer at [globalPosition]
-  /// would reach. `DropTarget` alone only checks its own bounds, so every
-  /// target under the point — covered or nested — would take the drop.
-  bool _owns(Offset globalPosition) {
-    final probe = _probe.currentContext?.findRenderObject();
-    if (probe == null || !probe.attached) return false;
-    final result = HitTestResult();
-    WidgetsBinding.instance.hitTestInView(
-      result,
-      globalPosition,
-      View.of(context).viewId,
-    );
-    final innermost = result.path
-        .map((entry) => entry.target)
-        .whereType<_RenderDropProbe>()
-        .firstOrNull;
-    return identical(innermost, probe);
-  }
-
   void _setOver(bool over) {
-    if (over != _over) setState(() => _over = over);
+    if (over != _over && mounted) setState(() => _over = over);
   }
 
-  Future<void> _onDragDone(DropDoneDetails details) async {
+  Future<void> _onDrop(FileDrop drop) async {
     _setOver(false);
-    if (!_owns(details.globalPosition)) return;
-
     final accept = widget.accept;
     final dropped = <DroppedAsset>[];
     final refused = <AssetRefusal>[];
-    for (final file in details.files) {
-      if (file is DropItemDirectory) {
+    for (final file in drop.files) {
+      if (file.isDirectory) {
         refused.add(AssetRefusal(file.name, AssetRefusalReason.folder));
         continue;
       }
-      final mime = lookupMimeType(file.name) ?? file.mimeType;
-      final bytes = accept.maxBytes == null ? null : await file.length();
-      final reason = accept.refusalFor(file.name, mime: mime, bytes: bytes);
+      final mime =
+          lookupMimeType(file.name) ?? (file.type.isEmpty ? null : file.type);
+      final reason = accept.refusalFor(file.name, mime: mime, bytes: file.size);
       if (reason != null) {
         refused.add(AssetRefusal(file.name, reason));
         continue;
@@ -347,25 +328,11 @@ class _AssetDropTargetState extends State<AssetDropTarget> {
   @override
   Widget build(BuildContext context) {
     if (!widget.enabled) return widget.builder(context, false);
-    return DropTarget(
-      onDragEntered: (details) => _setOver(_owns(details.globalPosition)),
-      onDragUpdated: (details) => _setOver(_owns(details.globalPosition)),
-      onDragExited: (_) => _setOver(false),
-      onDragDone: _onDragDone,
-      child: _DropProbe(key: _probe, child: widget.builder(context, _over)),
+    return FileDropRegion(
+      onOver: (_) => _setOver(true),
+      onLeave: () => _setOver(false),
+      onDrop: _onDrop,
+      child: widget.builder(context, _over),
     );
   }
-}
-
-/// Marks a target's area in hit testing without taking part in it: a pointer
-/// over it still reaches whatever it would have.
-class _DropProbe extends SingleChildRenderObjectWidget {
-  const _DropProbe({super.key, super.child});
-
-  @override
-  RenderObject createRenderObject(BuildContext context) => _RenderDropProbe();
-}
-
-class _RenderDropProbe extends RenderProxyBoxWithHitTestBehavior {
-  _RenderDropProbe() : super(behavior: HitTestBehavior.translucent);
 }

@@ -1,0 +1,121 @@
+import 'dart:js_interop';
+import 'dart:typed_data';
+import 'dart:ui' show Offset;
+
+import 'package:web/web.dart' as web;
+
+import 'drop_region.dart';
+import 'file.dart';
+
+/// Feeds [drops] from the page's drag events. Only drags carrying files are
+/// looked at, so text or a link dragged within the page behaves as before.
+/// Over the app, a file is never left to the browser, which would open it in
+/// place of the app; it is dropped on the region under the pointer, or
+/// nowhere.
+void listenToBrowserDrops(FileDrops drops) {
+  // dragenter and dragleave fire for every element crossed; the drag has left
+  // the page when they balance.
+  var depth = 0;
+
+  web.window.addEventListener(
+    'dragenter',
+    ((web.DragEvent event) {
+      if (_carriesFiles(event)) depth++;
+    }).toJS,
+  );
+  web.window.addEventListener(
+    'dragleave',
+    ((web.DragEvent event) {
+      if (!_carriesFiles(event)) return;
+      depth--;
+      if (depth <= 0) {
+        depth = 0;
+        drops.leave();
+      }
+    }).toJS,
+  );
+  web.window.addEventListener(
+    'dragover',
+    ((web.DragEvent event) {
+      if (!_carriesFiles(event)) return;
+      event.preventDefault();
+      final at = _inView(event);
+      final taken =
+          at != null && drops.over(at.$1, _types(event), viewId: at.$2);
+      if (!taken) drops.leave();
+      event.dataTransfer?.dropEffect = taken ? 'copy' : 'none';
+    }).toJS,
+  );
+  web.window.addEventListener(
+    'drop',
+    ((web.DragEvent event) {
+      if (!_carriesFiles(event)) return;
+      event.preventDefault();
+      depth = 0;
+      final at = _inView(event);
+      if (at == null) {
+        drops.leave();
+        return;
+      }
+      drops.drop(at.$1, _files(event), viewId: at.$2);
+    }).toJS,
+  );
+}
+
+bool _carriesFiles(web.DragEvent event) {
+  final types = event.dataTransfer?.types.toDart;
+  return types != null && types.any((t) => t.toDart == 'Files');
+}
+
+/// The MIME types of the dragged files; the browser tells them while they
+/// are dragged, though not their names.
+List<String> _types(web.DragEvent event) {
+  final items = event.dataTransfer?.items;
+  if (items == null) return const [];
+  return [
+    for (var i = 0; i < items.length; i++)
+      if (items[i].kind == 'file') items[i].type,
+  ];
+}
+
+/// The dropped files, read now: the browser empties the drop once the event
+/// is over.
+List<WebFile> _files(web.DragEvent event) {
+  final transfer = event.dataTransfer;
+  if (transfer == null) return const [];
+  final folders = <bool>[];
+  final items = transfer.items;
+  for (var i = 0; i < items.length; i++) {
+    final item = items[i];
+    if (item.kind != 'file') continue;
+    folders.add(item.webkitGetAsEntry()?.isDirectory ?? false);
+  }
+  final list = transfer.files;
+  return [
+    for (var i = 0; i < list.length; i++)
+      _webFile(list.item(i)!, i < folders.length && folders[i]),
+  ];
+}
+
+WebFile _webFile(web.File file, bool isDirectory) => WebFile(
+  name: file.name,
+  type: file.type,
+  size: file.size,
+  isDirectory: isDirectory,
+  read: () async {
+    final buffer = await file.arrayBuffer().toDart;
+    return Uint8List.view(buffer.toDart);
+  },
+);
+
+/// The pointer in the coordinates of the Flutter view it is over, and that
+/// view's id; null outside every view.
+(Offset, int)? _inView(web.DragEvent event) {
+  final target = event.target;
+  if (target == null || !target.isA<web.Element>()) return null;
+  final host = (target as web.Element).closest('flutter-view');
+  if (host == null) return null;
+  final id = int.tryParse(host.getAttribute('flt-view-id') ?? '');
+  final box = host.getBoundingClientRect();
+  return (Offset(event.clientX - box.left, event.clientY - box.top), id ?? 0);
+}

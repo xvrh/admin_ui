@@ -21,4 +21,5 @@ workspace:
   - packages/admin_ui
   - packages/admin_ui/example
   - packages/admin_ui/tree_shaking
+  - packages/web_files
   - reference_admin

@@ -250,6 +250,59 @@ class ImageCropperDemo extends StatelessWidget {
           ),
         ),
 
+        const DemoSection('Drawn through the crop'),
+        DemoVariant(
+          'CroppedImage shows the crop as the cropper does, turns and flips '
+          'included: filling a square, the focal point kept in frame, and '
+          'whole at its own shape.',
+          LiveValue<CropValue>(
+            initial: const CropValue(
+              rect: Rect.fromLTRB(0.12, 0.14, 0.74, 0.86),
+              focal: Offset(0.6, 0.4),
+              quarterTurns: 1,
+            ),
+            builder: (value, onChanged) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _canvas(
+                  ImageCropper(
+                    image: _wide,
+                    imageAspect: _wideAspect,
+                    value: value,
+                    onChanged: onChanged,
+                    showFocalPoint: true,
+                    allowRotate: true,
+                    allowFlip: true,
+                    allowReset: true,
+                  ),
+                ),
+                const Gap(AdminSpacing.md),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox.square(
+                      dimension: 140,
+                      child: CroppedImage(image: _wide, crop: value),
+                    ),
+                    const Gap(AdminSpacing.md),
+                    SizedBox(
+                      width: 220,
+                      child: AspectRatio(
+                        aspectRatio: CroppedImage.aspectOf(_wideAspect, value),
+                        child: CroppedImage(
+                          image: _wide,
+                          crop: value,
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+
         const DemoSection('Straighten (fine angle)'),
         DemoVariant(
           'Drag the slider; the image auto-scales so the crop never shows an '
