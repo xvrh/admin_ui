@@ -120,7 +120,10 @@ class PopoverPlacement {
 /// in it, on its trigger, or elsewhere on the page after a pointer open — and
 /// returns focus to the trigger; a layer opened above the popover (a dialog)
 /// keeps its own Escape. With [closeOnFocusOut], focus moving on past the
-/// popover closes it too.
+/// popover closes it too. So does the nearest scroll view scrolling, except
+/// for the scroll its anchor makes revealing itself, as a text field does
+/// when it takes focus at the edge of one: the popover follows its anchor
+/// through that.
 ///
 /// **Nesting.** A popover whose anchor sits in another's content, such as a
 /// submenu, belongs to the same group: a tap in either is inside both, it
@@ -309,6 +312,15 @@ class _PopoverState extends State<Popover> implements PopoverController {
   bool _focusWasInside = false;
   double? _anchorWidth;
 
+  /// The nearest scroll view's position: the menu anchor under the popover
+  /// closes it as that starts or stops scrolling.
+  ScrollPosition? _scroll;
+
+  /// Whether the anchor is asking to be revealed, and [_scroll] while the
+  /// scroll that reveal started is moving; see [_revealAnchor].
+  bool _revealing = false;
+  ScrollPosition? _revealScroll;
+
   PopoverPlacement get _requested =>
       PopoverPlacement(side: widget.side, align: widget.align);
 
@@ -333,6 +345,12 @@ class _PopoverState extends State<Popover> implements PopoverController {
     final box = context.findRenderObject();
     if (box is! RenderBox || !box.hasSize) return _menu.open();
     _menu.open(position: box.globalToLocal(globalPosition));
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _scroll = Scrollable.maybeOf(context)?.position;
   }
 
   @override
@@ -365,6 +383,8 @@ class _PopoverState extends State<Popover> implements PopoverController {
       (key) => !_modifiers.contains(key),
     );
     _focusWasInside = false;
+    // A reveal that stopped while the popover was closed told it nothing.
+    if (_revealScroll?.isScrollingNotifier.value != true) _revealScroll = null;
     _placement.value = _requested;
     _kept.forget();
     _hide = null;
@@ -382,6 +402,17 @@ class _PopoverState extends State<Popover> implements PopoverController {
   /// [_PopoverArrival] has played it; otherwise it is hidden at once.
   void _onCloseRequested(VoidCallback hideOverlay) {
     if (!mounted || !_menu.isOpen) return hideOverlay();
+    // The anchor's own reveal setting the page moving.
+    if (_revealing) return;
+    final revealed = _revealScroll;
+    _revealScroll = null;
+    // That scroll stopping. Anything asking while it still moves (Escape, a
+    // tap outside) is not it, and closes the popover.
+    if (revealed != null &&
+        identical(revealed, _scroll) &&
+        !revealed.isScrollingNotifier.value) {
+      return;
+    }
     if (_leaving) return;
     final look = context.overlayStyle.popoverMotion;
     if (look == null ||
@@ -418,6 +449,26 @@ class _PopoverState extends State<Popover> implements PopoverController {
       _leaving = false;
     });
     if (wasOpen) widget.onOpenChanged?.call(false);
+  }
+
+  /// Reveals the anchor, as a text field in it reveals itself with some
+  /// room around it when it takes focus at the edge of a scroll view. The
+  /// scroll that sets moving is the anchor's own: as it starts and as it
+  /// stops, it does not close the popover, which follows its anchor. A
+  /// click that focused the field and opened the list would otherwise close
+  /// it again.
+  void _revealAnchor(VoidCallback reveal) {
+    final scroll = _scroll;
+    final wasScrolling = scroll?.isScrollingNotifier.value ?? false;
+    _revealing = true;
+    try {
+      reveal();
+    } finally {
+      _revealing = false;
+    }
+    if (scroll != null && !wasScrolling && scroll.isScrollingNotifier.value) {
+      _revealScroll = scroll;
+    }
   }
 
   void _track() {
@@ -499,7 +550,10 @@ class _PopoverState extends State<Popover> implements PopoverController {
       builder: (context, controller, child) => Focus(
         focusNode: _anchorNode,
         includeSemantics: false,
-        child: widget.anchor(context, this),
+        child: _AnchorReveal(
+          onReveal: _revealAnchor,
+          child: widget.anchor(context, this),
+        ),
       ),
       overlayBuilder: (context, info) {
         _anchorWidth = info.anchorRect.width;
@@ -589,6 +643,50 @@ class _PopoverState extends State<Popover> implements PopoverController {
           ),
         );
       },
+    );
+  }
+}
+
+/// Hands [onReveal] each reveal asked for inside a popover's anchor
+/// ([RenderObject.showOnScreen]), to make.
+class _AnchorReveal extends SingleChildRenderObjectWidget {
+  final ValueChanged<VoidCallback> onReveal;
+
+  const _AnchorReveal({required this.onReveal, required super.child});
+
+  @override
+  _RenderAnchorReveal createRenderObject(BuildContext context) =>
+      _RenderAnchorReveal(onReveal);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderAnchorReveal renderObject,
+  ) {
+    renderObject.onReveal = onReveal;
+  }
+}
+
+class _RenderAnchorReveal extends RenderProxyBox {
+  _RenderAnchorReveal(this.onReveal);
+
+  ValueChanged<VoidCallback> onReveal;
+
+  @override
+  void showOnScreen({
+    RenderObject? descendant,
+    Rect? rect,
+    Duration duration = Duration.zero,
+    // token-literal: the framework's default, passed on as it came
+    Curve curve = Curves.ease,
+  }) {
+    onReveal(
+      () => super.showOnScreen(
+        descendant: descendant,
+        rect: rect,
+        duration: duration,
+        curve: curve,
+      ),
     );
   }
 }
