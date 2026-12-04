@@ -2,11 +2,10 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mime/mime.dart';
 
-import '../../files/drop_region.dart' show FileDrop, FileDropRegion;
-
 import '../../common/ui/severity.dart';
 import '../../common/ui/toast.dart';
 import '../../fields/ui/media_body.dart' show MediaKind;
+import '../../files/drop_region.dart' show FileDrop, FileDropRegion;
 import '../../l10n/admin_ui_localizations.dart';
 import '../../l10n/formats.dart';
 import '../../l10n/sections/assets_messages.dart';
