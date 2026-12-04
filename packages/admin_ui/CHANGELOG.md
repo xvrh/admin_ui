@@ -2,6 +2,15 @@
 
 ## 0.2.0
 
+- Files dropped on an asset control (`AssetDropTarget`, and every field,
+  picker and editor built on it), and files browsed for in
+  `showAssetPicker`, now come through `web_files`, a package beside the kit
+  that reads the browser's own drag events and a file input. The kit no
+  longer depends on `desktop_drop` or `file_picker`, and on platforms other
+  than the web nothing is dropped and Browse offers no files. A drag that
+  is not files, such as text or a link from another page, no longer throws.
+  A dropped folder is still refused by name, and a file's size is known
+  before it is read.
 - `CroppedImage` draws an image through a `CropValue` as the cropper shows
   it, turns, flips and straightening included: covering its box with the
   focal point kept in frame, as CSS `object-position` places it, or whole

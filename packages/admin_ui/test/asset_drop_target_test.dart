@@ -1,35 +1,23 @@
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:admin_ui/src/assets/ui/asset_drop_target.dart';
 import 'package:admin_ui/src/common/ui/toast.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:web_files/web_files.dart';
 
-/// What the platform side of `desktop_drop` sends while something is dragged
-/// over the window and dropped at [at].
-Future<void> _drop(WidgetTester tester, Offset at, List<String> paths) async {
-  Future<void> send(String method, [Object? arguments]) =>
-      tester.binding.defaultBinaryMessenger.handlePlatformMessage(
-        'desktop_drop',
-        const StandardMethodCodec().encodeMethodCall(
-          MethodCall(method, arguments),
-        ),
-        (_) {},
-      );
-  await send('entered', [at.dx, at.dy]);
-  await send('updated', [at.dx, at.dy]);
-  await send('performOperation', paths);
+/// What the browser hands over while files are dragged over the app and
+/// dropped at [at].
+Future<void> _drop(WidgetTester tester, Offset at, List<WebFile> files) async {
+  FileDrops.instance.over(at, [for (final f in files) f.type]);
+  await tester.pump();
+  FileDrops.instance.drop(at, files);
 }
 
+WebFile file(String name, List<int> bytes, {String type = ''}) =>
+    WebFile.fromBytes(name, Uint8List.fromList(bytes), type: type);
+
 void main() {
-  late Directory dir;
-  setUp(() => dir = Directory.systemTemp.createTempSync('asset_drop'));
-  tearDown(() => dir.deleteSync(recursive: true));
-
-  String file(String name, List<int> bytes) =>
-      (File('${dir.path}/$name')..writeAsBytesSync(bytes)).path;
-
   Widget target(
     String label,
     List<List<DroppedAsset>> drops, {
@@ -86,6 +74,25 @@ void main() {
       findsOneWidget,
     );
     expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testWidgets('a dropped folder is refused, and never read', (tester) async {
+    var drops = <List<DroppedAsset>>[];
+    await tester.pumpWidget(app(Center(child: target('A', drops))));
+
+    await _drop(tester, tester.getCenter(find.text('A')), [
+      WebFile(
+        name: 'Photos',
+        type: '',
+        size: 0,
+        isDirectory: true,
+        read: () => throw StateError('a folder is not read'),
+      ),
+    ]);
+    await tester.pump();
+
+    expect(drops, isEmpty);
+    expect(find.textContaining('Photos'), findsOneWidget);
   });
 
   testWidgets('two targets side by side each catch only their own drop', (

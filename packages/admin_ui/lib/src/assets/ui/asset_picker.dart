@@ -1,8 +1,8 @@
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mime/mime.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
+import 'package:web_files/web_files.dart';
 
 import '../../common/ui/chrome_theme.dart';
 import '../../common/ui/dashed_border.dart';
@@ -156,21 +156,13 @@ class _AssetPickerDialogState extends State<_AssetPickerDialog> {
   /// never read.
   Future<void> _browse() async {
     final accept = widget.accept;
-    final (type, extensions) = _browseFilter(accept);
-    final picked = await FilePicker.pickFiles(
-      type: type,
-      allowedExtensions: extensions,
-    );
+    final picked = await pickFiles(accept: _browseFilter(accept));
     if (picked.isEmpty || !mounted) return;
     final files = <DroppedAsset>[];
     final refused = <AssetRefusal>[];
     for (final f in picked) {
-      final mime = lookupMimeType(f.name);
-      final early = accept.refusalFor(
-        f.name,
-        mime: mime,
-        bytes: f.lengthSync(),
-      );
+      final mime = lookupMimeType(f.name) ?? (f.type.isEmpty ? null : f.type);
+      final early = accept.refusalFor(f.name, mime: mime, bytes: f.size);
       if (early != null) {
         refused.add(AssetRefusal(f.name, early));
         continue;
@@ -620,26 +612,11 @@ class _ProviderPaneState extends State<_ProviderPane> {
   }
 }
 
-/// The platform file dialog's filter for [accept]: a family it names (images,
-/// video, audio), or the extensions alone when only extensions are given.
-/// Anything else browses all files and is checked once picked.
-(FileType, List<String>?) _browseFilter(AssetAccept accept) {
-  if (accept.anyType) return (FileType.any, null);
-  if (accept.mimeTypes.isEmpty) {
-    return (
-      FileType.custom,
-      [for (final e in accept.extensions) e.toLowerCase()],
-    );
-  }
-  if (accept.extensions.isEmpty && accept.mimeTypes.length == 1) {
-    switch (accept.mimeTypes.single.toLowerCase()) {
-      case 'image/*':
-        return (FileType.image, null);
-      case 'video/*':
-        return (FileType.video, null);
-      case 'audio/*':
-        return (FileType.audio, null);
-    }
-  }
-  return (FileType.any, null);
-}
+/// The browser's file dialog filter for [accept]: its MIME types and its
+/// extensions, each with a dot, as an `<input>`'s `accept` lists them. An
+/// empty list browses all files; anything the dialog still lets through is
+/// checked once picked.
+List<String> _browseFilter(AssetAccept accept) => [
+  for (final m in accept.mimeTypes) m.toLowerCase(),
+  for (final e in accept.extensions) '.${e.toLowerCase()}',
+];

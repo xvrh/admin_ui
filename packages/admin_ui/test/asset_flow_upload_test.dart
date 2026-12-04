@@ -1,10 +1,10 @@
 import 'dart:async';
 
 import 'package:admin_ui/admin_ui.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:web_files/web_files.dart';
 
 /// Uploads that finish only when the test completes them, each remembering
 /// the cancel signal its caller passed.
@@ -48,54 +48,8 @@ class _Source implements AssetSource {
   Future<Asset?> updateAlt(String id, Map<String, String> alt) async => null;
 }
 
-class _FakeFilePicker extends FilePickerPlatform {
-  final List<PlatformFile> files;
-  _FakeFilePicker(this.files);
-
-  @override
-  Future<List<PlatformFile>> pickFiles({
-    String? dialogTitle,
-    String? initialDirectory,
-    FileType type = FileType.any,
-    List<String>? allowedExtensions,
-    Function(FilePickerStatus)? onFileLoading,
-    int compressionQuality = 0,
-    AndroidOptions androidOptions = const AndroidOptions(),
-    DarwinOptions darwinOptions = const DarwinOptions(),
-    WindowsOptions windowsOptions = const WindowsOptions(),
-    LinuxOptions linuxOptions = const LinuxOptions(),
-    WebOptions webOptions = const WebOptions(),
-  }) async => files;
-}
-
-final class _MemoryFile extends PlatformFile {
-  _MemoryFile(this.name, this.bytes);
-
-  @override
-  final String name;
-  final Uint8List bytes;
-
-  @override
-  Uri get uri => Uri.dataFromBytes(bytes);
-
-  @override
-  get xFile => throw UnimplementedError();
-
-  @override
-  int? lengthSync() => bytes.length;
-
-  @override
-  Future<int?> length() async => bytes.length;
-
-  @override
-  Future<Uint8List> readAsBytes() async => bytes;
-
-  @override
-  Stream<Uint8List> readAsByteStream() => Stream.value(bytes);
-}
-
-PlatformFile _file(String name) =>
-    _MemoryFile(name, Uint8List.fromList([1, 2, 3]));
+WebFile _file(String name) =>
+    WebFile.fromBytes(name, Uint8List.fromList([1, 2, 3]));
 
 DroppedAsset _dropped(String name) => DroppedAsset(
   name: name,
@@ -137,7 +91,10 @@ Future<(String?, bool) Function()> _openPicker(
 }
 
 Future<void> _browseOneFile(WidgetTester tester, String name) async {
-  FilePickerPlatform.instance = _FakeFilePicker([_file(name)]);
+  debugPickFilesOverride = ({required multiple, required accept}) async => [
+    _file(name),
+  ];
+  addTearDown(() => debugPickFilesOverride = null);
   await tester.tap(find.text('Upload'));
   await tester.pumpAndSettle();
   await tester.tap(find.byType(DashedBorder));
