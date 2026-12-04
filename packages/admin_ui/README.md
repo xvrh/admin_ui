@@ -148,19 +148,15 @@ void main() {
 
 ### Platform notes
 
-- **Picking files.** `showAssetPicker`'s upload tab opens the system file
-  dialog through `file_picker`. A sandboxed macOS app needs the
-  `com.apple.security.files.user-selected.read-only` entitlement in both
-  `DebugProfile.entitlements` and `Release.entitlements`. On iOS, add
-  `NSPhotoLibraryUsageDescription` to `Info.plist` for images and videos,
-  and `NSAppleMusicUsageDescription` for audio; `file_picker` 13 needs iOS
-  14 or later. `file_picker`'s setup guide covers the other platforms.
+- **Files.** Dropping files on an asset control and browsing for them in
+  `showAssetPicker`'s upload tab work in a browser, through the browser's
+  own events and a file input (`packages/web_files`): no plugin. Elsewhere
+  nothing is dropped and Browse offers no files.
 - **Fetching fonts.** A sandboxed macOS app whose font resolver fetches
   over the network needs `com.apple.security.network.client`.
-- **Plugins.** `desktop_drop` (drop targets), `file_picker` (the picker),
-  `url_launcher` (menu links) and `pointer_interceptor` (overlays above web
-  platform views) are plugins, so every app that depends on the kit
-  registers them, whichever barrels it imports.
+- **Plugins.** `url_launcher` (menu links) and `pointer_interceptor`
+  (overlays above web platform views) are plugins, so every app that
+  depends on the kit registers them, whichever barrels it imports.
 
 ### Licence
 

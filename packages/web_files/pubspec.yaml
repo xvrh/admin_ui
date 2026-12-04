@@ -1,0 +1,22 @@
+name: web_files
+description: Files dropped on or picked for a Flutter web app, through the browser's own events and a file input, with no plugin and no native code.
+# Not on pub.dev: an app follows main from git, as it follows admin_ui.
+publish_to: 'none'
+version: 0.1.0
+repository: https://github.com/xvrh/admin_ui
+
+resolution: workspace
+
+environment:
+  sdk: ^3.13.0
+  flutter: '>=3.47.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  web: ^1.1.0
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
