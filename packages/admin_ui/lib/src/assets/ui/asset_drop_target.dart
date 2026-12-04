@@ -1,7 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mime/mime.dart';
-import 'package:web_files/web_files.dart';
+
+import '../../files/drop_region.dart' show FileDrop, FileDropRegion;
 
 import '../../common/ui/severity.dart';
 import '../../common/ui/toast.dart';

@@ -118,6 +118,21 @@ const curated = <BarrelDef>[
     ['assets', 'assets/ui'],
   ),
   BarrelDef(
+    'files.dart',
+    'Files the person drops on, picks for, or saves from a web admin, through '
+        "the browser's own drag events, a file input and a download link: no "
+        'plugin. Off the web nothing is dropped, picked or saved.',
+    ['files'],
+    exclude: {
+      'browser_drops.dart',
+      'browser_drops_web.dart',
+      'browser_pick.dart',
+      'browser_pick_web.dart',
+      'browser_save.dart',
+      'browser_save_web.dart',
+    },
+  ),
+  BarrelDef(
     'comments.dart',
     'Comments capability — field anchors, mentions and their field, and the field button.',
     ['comments', 'comments/ui'],
@@ -184,14 +199,15 @@ const umbrellas = <BarrelDef>[
   ),
   BarrelDef(
     'admin_ui.dart',
-    'The whole admin UI kit — ui.dart plus fields, collections, forms, assets '
-        'and comments.',
+    'The whole admin UI kit — ui.dart plus fields, collections, forms, assets, '
+        'files and comments.',
     [
       'ui.dart',
       'fields.dart',
       'collection.dart',
       'forms.dart',
       'assets.dart',
+      'files.dart',
       'comments.dart',
     ],
   ),

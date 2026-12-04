@@ -1,11 +1,8 @@
-import 'package:flutter/foundation.dart';
-
 import 'browser_pick.dart' if (dart.library.js_interop) 'browser_pick_web.dart';
 import 'file.dart';
 
 /// Stands in for the browser's file dialog in a test: what [pickFiles]
 /// answers while it is set.
-@visibleForTesting
 Future<List<WebFile>> Function({
   required bool multiple,
   required List<String> accept,

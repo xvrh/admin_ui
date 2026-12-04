@@ -483,6 +483,20 @@ not_needed:
     - ZoomController
     - ZoomView
 
+files:
+  reason: "(b) the browser's file drops, picker and downloads under the asset controls, which the app reaches through AssetDropTarget and showAssetPicker, and their test hooks"
+  symbols:
+    - debugPickFilesOverride
+    - debugSaveFileOverride
+    - FileDrag
+    - FileDrop
+    - FileDropRegion
+    - FileDrops
+    - pickFiles
+    - saveFile
+    - WebFile
+    - webFilesSupported
+
 test_support:
   reason: "(d) the test-support library, package:admin_ui/testing.dart, which tests import and lib/ never does: test/support/fonts.dart calls loadAdminFonts; the rest serve a catalog's sweep harness, which the scenarios stand in for"
   symbols:

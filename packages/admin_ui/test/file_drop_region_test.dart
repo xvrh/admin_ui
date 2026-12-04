@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:web_files/web_files.dart';
+import 'package:admin_ui/files.dart';
 
 WebFile _png(String name) =>
     WebFile.fromBytes(name, Uint8List.fromList([1, 2, 3]), type: 'image/png');

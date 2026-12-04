@@ -4,7 +4,7 @@ import 'package:admin_ui/src/assets/ui/asset_drop_target.dart';
 import 'package:admin_ui/src/common/ui/toast.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:web_files/web_files.dart';
+import 'package:admin_ui/files.dart';
 
 /// What the browser hands over while files are dragged over the app and
 /// dropped at [at].

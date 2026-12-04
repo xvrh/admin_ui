@@ -4,7 +4,6 @@ import 'browser_save.dart' if (dart.library.js_interop) 'browser_save_web.dart';
 
 /// Stands in for the browser's download in a test: what [saveFile] does
 /// while it is set.
-@visibleForTesting
 Future<void> Function(String name, Uint8List bytes, String type)?
 debugSaveFileOverride;
 

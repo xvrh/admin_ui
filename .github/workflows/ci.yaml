@@ -52,7 +52,6 @@ jobs:
         package:
           - packages/admin_ui
           - packages/admin_ui/example
-          - packages/web_files
           - reference_admin
     steps:
       - uses: actions/checkout@v7
