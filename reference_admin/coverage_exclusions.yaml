@@ -463,6 +463,7 @@ not_needed:
     - OptionalBooleanField
     - OptionalField
     - OptionalNumberField
+    - PageFooter
     - Pagination
     - PasswordField
     - ProgressBar

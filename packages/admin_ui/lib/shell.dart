@@ -11,7 +11,7 @@ export 'src/shell/ui/appearance_picker.dart' show AppearancePicker;
 export 'src/shell/ui/navigation_drawer.dart'
     show ShellMenuButton, showNavigationDrawer;
 export 'src/shell/ui/page_header.dart' show PageHeader;
-export 'src/shell/ui/page_scaffold.dart' show PageScaffold;
+export 'src/shell/ui/page_scaffold.dart' show PageFooter, PageScaffold;
 export 'src/shell/ui/save_bar.dart'
     show SaveBar, SaveBarAction, SaveBarPlacement, SaveFlow, SaveState;
 export 'src/shell/ui/save_cluster.dart' show SaveCluster;

@@ -1,6 +1,7 @@
 /// @docImport '../../common/ui/admin_scope.dart';
 /// @docImport '../../common/ui/leave_guard.dart';
 /// @docImport '../../common/ui/modal_anchor.dart';
+/// @docImport 'page_scaffold.dart';
 library;
 
 import 'dart:ui' show SemanticsRole;
@@ -105,6 +106,13 @@ class Shell extends StatefulWidget {
   /// shell, or that puts the shell inside a landmark of its own.
   final bool mainLandmark;
 
+  /// Small print that ends every page, such as what the app is not for: a
+  /// [PageScaffold] puts it under its body, across the page with a rule
+  /// above, at the end of what scrolls, and at the foot of the window when
+  /// the page is shorter. Its text takes the caption style in the muted
+  /// colour unless it sets its own. None when null.
+  final Widget? footer;
+
   const Shell({
     super.key,
     this.sidebar,
@@ -112,8 +120,14 @@ class Shell extends StatefulWidget {
     this.drawer,
     this.drawerLeading,
     this.mainLandmark = true,
+    this.footer,
     required this.child,
   });
+
+  /// The [footer] of the [Shell] around [context]; null outside a shell.
+  /// [context] rebuilds as it changes.
+  static Widget? footerOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_ShellScope>()?.footer;
 
   /// Where the chrome's content starts from the window's leading edge: the
   /// top bar's leading slot, and the sidebar's icons and section labels.
@@ -335,6 +349,7 @@ class _ShellState extends State<Shell> {
           leadsSidebar:
               spansPage && topBar is TopBar && !compact && sidebar != null,
           leading: leading,
+          footer: widget.footer,
           child: Scaffold(
             backgroundColor: context.colors.background,
             body: Row(
@@ -436,6 +451,9 @@ class _ShellScope extends InheritedWidget {
   /// The [TopBar]'s `leading`.
   final Widget? leading;
 
+  /// The [Shell.footer].
+  final Widget? footer;
+
   const _ShellScope({
     required this.state,
     required this.compact,
@@ -444,6 +462,7 @@ class _ShellScope extends InheritedWidget {
     required this.hasNavigation,
     required this.leadsSidebar,
     required this.leading,
+    required this.footer,
     required super.child,
   });
 
@@ -455,5 +474,6 @@ class _ShellScope extends InheritedWidget {
       hasNavigation != old.hasNavigation ||
       leadsSidebar != old.leadsSidebar ||
       leading != old.leading ||
+      footer != old.footer ||
       state != old.state;
 }

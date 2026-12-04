@@ -1,11 +1,12 @@
 /// @docImport '../../common/ui/tabs.dart';
-/// @docImport 'shell.dart';
 library;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/spacing.dart';
+import '../../theme/tokens.dart';
 import 'page_header.dart';
+import 'shell.dart';
 
 /// The standard layout for a page inside the [Shell]'s content area: a
 /// [PageHeader] over a body with the one canonical content gutter.
@@ -31,6 +32,10 @@ import 'page_header.dart';
 ///
 /// [bottomBar] docks a full-width bar under the body (outside the gutter, so it
 /// owns its own padding) — for a detail editor's save/publish controls.
+///
+/// The [Shell]'s `footer` ends the page, across it under a rule: at the end
+/// of a scrollable body, at the foot of the window when the body is
+/// shorter, and under a body that scrolls itself, above the [bottomBar].
 class PageScaffold extends StatelessWidget {
   final String title;
   final String? subtitle;
@@ -95,8 +100,28 @@ class PageScaffold extends StatelessWidget {
       );
     }
 
+    final footer = switch (Shell.footerOf(context)) {
+      final footer? => PageFooter(child: footer),
+      null => null,
+    };
+
     final Widget bodyArea;
-    if (scrollable) {
+    if (scrollable && footer != null) {
+      bodyArea = Expanded(
+        child: CustomScrollView(
+          slivers: [
+            SliverPadding(
+              padding: gutter,
+              sliver: SliverToBoxAdapter(child: content),
+            ),
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Align(alignment: Alignment.bottomCenter, child: footer),
+            ),
+          ],
+        ),
+      );
+    } else if (scrollable) {
       bodyArea = Expanded(
         child: SingleChildScrollView(padding: gutter, child: content),
       );
@@ -144,8 +169,37 @@ class PageScaffold extends StatelessWidget {
             ),
           ),
         bodyArea,
+        if (!scrollable) ?footer,
         ?bottomBar,
       ],
     );
   }
+}
+
+/// Small print across the foot of a page, under a rule, in the page's
+/// gutter, its text a muted caption unless it sets its own: how a
+/// [PageScaffold] draws the [Shell]'s `footer`, and how a screen outside
+/// the shell, such as signing in, ends with the same words.
+class PageFooter extends StatelessWidget {
+  final Widget child;
+
+  const PageFooter({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: EdgeInsets.symmetric(
+      horizontal: PageHeader.gutterOf(context),
+      vertical: AdminSpacing.lg,
+    ),
+    decoration: BoxDecoration(
+      border: Border(top: BorderSide(color: context.colors.border)),
+    ),
+    child: DefaultTextStyle.merge(
+      style: context.type.caption.copyWith(
+        color: context.colors.foregroundMuted,
+      ),
+      child: child,
+    ),
+  );
 }

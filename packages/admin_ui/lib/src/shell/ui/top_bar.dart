@@ -63,6 +63,11 @@ class TopBar extends StatelessWidget {
   /// ([Shell]).
   final Widget? leading;
   final String? title;
+
+  /// The [title]'s style: the theme's heading when null. A bar whose title
+  /// names where the person works rather than the page, the page heading it
+  /// itself, can take a smaller and quieter one.
+  final TextStyle? titleStyle;
   final Widget? search;
 
   /// Opens the search the [search] slot stands for, from the icon that
@@ -85,6 +90,7 @@ class TopBar extends StatelessWidget {
     super.key,
     this.leading,
     this.title,
+    this.titleStyle,
     this.search,
     this.onSearch,
     this.searchLabel,
@@ -152,6 +158,7 @@ class TopBar extends StatelessWidget {
             leading: leading,
             middle: _Middle(
               title: title,
+              titleStyle: titleStyle,
               titleMaxWidth: constraints.maxWidth * 0.4,
               search: search,
               compact: compact,
@@ -184,6 +191,7 @@ class TopBar extends StatelessWidget {
 /// its icon, and the title ellipsises before the icon is squeezed out.
 class _Middle extends StatelessWidget {
   final String? title;
+  final TextStyle? titleStyle;
   final double titleMaxWidth;
   final Widget? search;
   final bool compact;
@@ -192,6 +200,7 @@ class _Middle extends StatelessWidget {
 
   const _Middle({
     required this.title,
+    required this.titleStyle,
     required this.titleMaxWidth,
     required this.search,
     required this.compact,
@@ -209,7 +218,7 @@ class _Middle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final title = this.title;
-    final style = context.type.heading;
+    final style = context.type.heading.merge(titleStyle);
     final wanted = title == null
         ? 0.0
         : math.min(titleMaxWidth, _measure(context, title, style));

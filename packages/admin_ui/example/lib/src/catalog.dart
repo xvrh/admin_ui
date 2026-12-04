@@ -277,6 +277,7 @@ Map<String, dynamic> genericCatalog() => {
   'Auth': {
     'Sign in': const SignInDemo(),
     'Sign in / refused': const SignInDemo.refused(),
+    'Sign in / page footer': const SignInDemo.pageFooter(),
     'Provider button': const ProviderButtonDemo(),
     'Set password': const SetPasswordDemo(),
     'Change password': const ChangePasswordDemo(),
