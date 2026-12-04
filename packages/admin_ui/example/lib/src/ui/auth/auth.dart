@@ -27,15 +27,23 @@ class _Brand extends StatelessWidget {
 
 class SignInDemo extends StatelessWidget {
   @Preview(name: 'Sign in', wrapper: adminUiPreview)
-  const SignInDemo({super.key}) : refused = false;
+  const SignInDemo({super.key}) : refused = false, pageFooter = false;
 
   /// The form as a server left it, refusing the password: the message
   /// under its field.
   @Preview(name: 'Sign in / refused', wrapper: adminUiPreview)
-  const SignInDemo.refused({super.key}) : refused = true;
+  const SignInDemo.refused({super.key}) : refused = true, pageFooter = false;
+
+  /// The screen ending with the small print a `Shell(footer:)` ends every
+  /// page with, in a [PageFooter], as a screen outside the shell does.
+  @Preview(name: 'Sign in / page footer', wrapper: adminUiPreview)
+  const SignInDemo.pageFooter({super.key}) : refused = false, pageFooter = true;
 
   /// Whether the password's refusal starts on.
   final bool refused;
+
+  /// Whether the page footer starts on.
+  final bool pageFooter;
 
   @override
   Widget build(BuildContext context) {
@@ -50,11 +58,12 @@ class SignInDemo extends StatelessWidget {
     final forgot = params.bool('Forgot link', true);
     final alignStart = params.bool('Header aligned to start', false);
     final framed = params.bool('In a card', true);
+    final withPageFooter = params.bool('Page footer', pageFooter);
 
     void snack(String m) =>
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
-    return AuthScaffold(
+    final screen = AuthScaffold(
       logo: const _Brand(),
       align: alignStart ? CrossAxisAlignment.start : CrossAxisAlignment.center,
       framed: framed,
@@ -76,6 +85,21 @@ class SignInDemo extends StatelessWidget {
               onPressed: () => snack('Google'),
               loading: redirecting,
             ),
+        ],
+      ),
+    );
+    if (!withPageFooter) return screen;
+    return ColoredBox(
+      color: context.colors.background,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: screen),
+          const PageFooter(
+            child: Text(
+              'Acme Admin is for Acme staff. What you do here is logged.',
+            ),
+          ),
         ],
       ),
     );
