@@ -4,7 +4,6 @@ import 'package:admin_ui/admin_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:web_files/web_files.dart';
 
 /// Uploads that finish only when the test completes them, each remembering
 /// the cancel signal its caller passed.

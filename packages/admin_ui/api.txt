@@ -5,6 +5,7 @@ admin_ui.dart re-exports assets.dart
 admin_ui.dart re-exports collection.dart
 admin_ui.dart re-exports comments.dart
 admin_ui.dart re-exports fields.dart
+admin_ui.dart re-exports files.dart
 admin_ui.dart re-exports forms.dart
 admin_ui.dart re-exports ui.dart
 assets.dart AspectPreset
@@ -222,6 +223,16 @@ fields.dart languageNameOf
 fields.dart localeStatusMeta
 fields.dart modifiedLocalesDetail
 fields.dart readOnlyEmpty
+files.dart FileDrag
+files.dart FileDrop
+files.dart FileDropRegion
+files.dart FileDrops
+files.dart WebFile
+files.dart debugPickFilesOverride
+files.dart debugSaveFileOverride
+files.dart pickFiles
+files.dart saveFile
+files.dart webFilesSupported
 forms.dart AssetDetailView
 forms.dart AssetField
 forms.dart AssetListField

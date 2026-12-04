@@ -2,7 +2,6 @@ import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mime/mime.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
-import 'package:web_files/web_files.dart';
 
 import '../../common/ui/chrome_theme.dart';
 import '../../common/ui/dashed_border.dart';
@@ -14,6 +13,7 @@ import '../../common/ui/tabs.dart';
 import '../../common/ui/toast.dart';
 import '../../common/ui/upload.dart';
 import '../../fields/ui/media_body.dart' show MediaStatus;
+import '../../files/pick.dart' show pickFiles;
 import '../../l10n/admin_ui_localizations.dart';
 import '../../theme/spacing.dart';
 import '../../theme/tokens.dart';

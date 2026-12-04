@@ -3,6 +3,7 @@ import 'ui/assets/asset_field_view.dart';
 import 'ui/assets/asset_library.dart';
 import 'ui/assets/asset_library_connected.dart';
 import 'ui/assets/asset_provider_picker.dart';
+import 'ui/assets/file_drop_region.dart';
 import 'ui/assets/image_cropper.dart';
 import 'ui/auth/auth.dart';
 import 'ui/collection/async_value.dart';
@@ -273,6 +274,7 @@ Map<String, dynamic> genericCatalog() => {
     'Library / connected': const AssetLibraryConnectedDemo(),
     'External provider picker': const AssetProviderPickerDemo(),
     'Image cropper / focal': const ImageCropperDemo(),
+    'Files from the browser': const FileDropRegionDemo(),
   },
   'Auth': {
     'Sign in': const SignInDemo(),

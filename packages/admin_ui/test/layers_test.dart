@@ -16,6 +16,7 @@ const layers = {
   'theme': 0,
   'l10n': 1,
   'common': 2,
+  'files': 2,
   'i18n': 3,
   'shell': 4,
   'auth': 4,

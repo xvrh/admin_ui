@@ -28,8 +28,7 @@ dependencies:
   qr: ^3.0.2
   two_dimensional_scrollables: ^0.5.2
   url_launcher: ^6.3.2
-  web_files:
-    path: ../web_files
+  web: ^1.1.0
 
 dev_dependencies:
   flutter_test:
