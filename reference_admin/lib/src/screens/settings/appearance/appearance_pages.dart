@@ -1,4 +1,3 @@
-import 'package:admin_ui/forms.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../appearance/appearance_controller.dart';
@@ -24,39 +23,21 @@ class AppearanceScreen extends StatefulWidget {
 
 class _AppearanceScreenState extends State<AppearanceScreen> {
   late final AppearanceController _appearance = context.services.appearance;
-  final _scope = LocalScope();
-  late final ValueCell<String> _language = _scope.text('language');
 
   @override
   void initState() {
     super.initState();
-    _language.set(_languageOf(_appearance));
-    _language.addListener(_onLanguage);
     _appearance.addListener(_onAppearance);
   }
 
   @override
   void dispose() {
     _appearance.removeListener(_onAppearance);
-    _language.removeListener(_onLanguage);
-    _scope.dispose();
     super.dispose();
   }
 
-  static String _languageOf(AppearanceController appearance) =>
-      appearance.locale?.languageCode ?? deviceLanguage;
-
-  void _onLanguage() {
-    final code = _language.value;
-    _appearance.setLocale(code == deviceLanguage ? null : Locale(code));
-  }
-
   // The user menu changes the same settings while this page shows.
-  void _onAppearance() {
-    final code = _languageOf(_appearance);
-    if (_language.value != code) _language.set(code);
-    setState(() {});
-  }
+  void _onAppearance() => setState(() {});
 
   @override
   Widget build(BuildContext context) {
@@ -67,7 +48,9 @@ class _AppearanceScreenState extends State<AppearanceScreen> {
       body: AppearanceView(
         appearance: appearance.look,
         onChanged: appearance.setLook,
-        language: _language,
+        language: appearance.locale?.languageCode ?? deviceLanguage,
+        onLanguage: (code) =>
+            appearance.setLocale(code == deviceLanguage ? null : Locale(code)),
         reduceMotion: appearance.reduceMotion,
         onReduceMotion: appearance.setReduceMotion,
       ),

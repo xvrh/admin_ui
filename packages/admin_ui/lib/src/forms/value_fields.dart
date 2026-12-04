@@ -1279,6 +1279,9 @@ class OptionalDateField extends StatelessWidget {
 
 /// A single-choice field — a value constrained to [options] (e.g. an enum's
 /// string codes).
+///
+/// It edits a [Cell]. A value that is no cell's, a setting that applies as it
+/// is picked, takes a [SelectBody] in a `LabeledField`.
 class SelectField extends StatelessWidget {
   final Cell<String> cell;
   final String label;

@@ -2,6 +2,13 @@
 
 ## 0.2.0
 
+- The README's Forms section has "A setting that applies at once": a
+  setting with no Save, such as a language that changes the page as it is
+  picked, is a bare control from `fields.dart` (`SelectBody`, `BooleanBody`
+  and the rest, each a `value` and an `onChanged`) in a `LabeledField`, with
+  no cell and no form. The README named the presets alone, which bind a
+  cell, so such a setting kept a `LocalScope` and two listeners to feed a
+  `SelectField`. No code changes.
 - A `Popover` stays open through the scroll its anchor makes revealing
   itself, as a text field does when it takes focus at the edge of a scroll
   view, and follows its anchor there. A click on a `Combobox` sitting at

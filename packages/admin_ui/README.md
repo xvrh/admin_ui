@@ -890,7 +890,9 @@ the user's preferences and read it back with
 `AdminAppearance.fromJson(json, themes: myThemes)`: a theme is kept by
 its name, and a name the list no longer has reads as its first theme. A
 language or motion setting is the app's, in rows of its own beside the
-picker. The density changes no token: pass it to the app's tables,
+picker, built as
+[A setting that applies at once](#a-setting-that-applies-at-once) shows.
+The density changes no token: pass it to the app's tables,
 `CollectionTable(density: look.density)`.
 
 ### A theme of your own
@@ -1862,6 +1864,53 @@ the fields only while it shows (`ValidationSummary.showsFor` says when). A
 `FormWizard` places one between its indicator and the step with
 `summary:`. `UnsavedChangesGuard` keeps unsaved edits from being lost to
 a back gesture, a sidebar tap or closing the tab.
+
+### A setting that applies at once
+
+A setting with no Save, such as a language that changes the page as it is
+picked, is not a form and needs no cell. The presets are bare controls from
+`fields.dart` under a label, and a bare control takes a `value` and an
+`onChanged`: `SelectBody`, `BooleanBody`, `NumberBody`, `DateBody`,
+`TagsBody`, `ColorBody` and `TextBody` among them. Put one in a
+`LabeledField`, which draws the label and the description over it, names
+it by the label for a screen reader, and focuses it on a tap of the label:
+
+```dart
+class LanguageSetting extends StatelessWidget {
+  /// A language code.
+  final String language;
+  final ValueChanged<String> onChanged;
+
+  const LanguageSetting({
+    super.key,
+    required this.language,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return LabeledField(
+      label: 'Language',
+      description: 'The language the admin is shown in.',
+      child: SelectBody(
+        value: language,
+        onChanged: onChanged,
+        options: const [
+          SelectOption(value: 'en', label: 'English'),
+          SelectOption(value: 'fr', label: 'Français'),
+          SelectOption(value: 'ar', label: 'العربية'),
+        ],
+      ),
+    );
+  }
+}
+```
+
+The control keeps nothing: it shows the `language` it is given, so a
+setting changed from elsewhere, a menu in the top bar, is shown as soon as
+the page rebuilds. `LabeledField(enabled:, readOnly:, errorText:)` reach it
+as a preset's do. A `Toggle`, a `Segmented` or a control of the app's own
+takes the same place.
 
 ## Saved views
 

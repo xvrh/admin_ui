@@ -44,18 +44,16 @@ void main() {
     );
 
     await s.scrollTo(SettingsKeys.language);
-    await s.tap(
-      find.descendant(
-        of: find.byKey(SettingsKeys.language),
-        matching: find.text(s.strings.shell.languageSystem),
-      ),
-    );
+    await s.tap(_language(s.strings.shell.languageSystem));
     await s.tap(
       find.text(s.strings.shell.languageName('ar')).last,
       shot: const Shot('Appearance · Arabic'),
     );
     expect(s.language, 'ar');
     expect(_direction(s), TextDirection.rtl);
+    // The select keeps no language of its own: it is handed the app's.
+    expect(_language(s.strings.shell.languageName('ar')), findsOneWidget);
+    expect(_language(s.strings.shell.languageSystem), findsNothing);
 
     await navTo(
       s,
@@ -255,6 +253,12 @@ Rect _menuHolding(ScenarioTester s, String text) => s.tester.getRect(
   find
       .ancestor(of: find.text(text), matching: find.byType(PopoverMenuSurface))
       .first,
+);
+
+/// The language select showing [label] as its value.
+Finder _language(String label) => find.descendant(
+  of: find.byKey(SettingsKeys.language),
+  matching: find.text(label),
 );
 
 /// A theme in the appearance picker. Theme names are names, the same in

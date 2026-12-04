@@ -1,5 +1,4 @@
 import 'package:admin_ui/fields.dart';
-import 'package:admin_ui/forms.dart';
 import 'package:admin_ui/shell.dart';
 import 'package:admin_ui/theme.dart';
 import 'package:admin_ui/widgets.dart';
@@ -21,9 +20,9 @@ class AppearanceView extends StatelessWidget {
   final AdminAppearance appearance;
   final ValueChanged<AdminAppearance> onChanged;
 
-  /// The language select's cell: its value is a language code or
-  /// [deviceLanguage].
-  final ValueCell<String> language;
+  /// The language shown: a language code, or [deviceLanguage].
+  final String language;
+  final ValueChanged<String> onLanguage;
 
   final bool reduceMotion;
   final ValueChanged<bool> onReduceMotion;
@@ -33,6 +32,7 @@ class AppearanceView extends StatelessWidget {
     required this.appearance,
     required this.onChanged,
     required this.language,
+    required this.onLanguage,
     required this.reduceMotion,
     required this.onReduceMotion,
   });
@@ -106,22 +106,23 @@ class AppearanceView extends StatelessWidget {
     return SettingsCard(
       title: strings.languageTitle,
       children: [
-        // FRICTION(F-503): SelectField binds only a form cell, so a setting
-        // that applies at once keeps a LocalScope cell of its own.
-        SelectField(
-          language,
-          key: SettingsKeys.language,
+        LabeledField(
           label: shell.language,
           description: strings.languageDescription,
-          options: [
-            SelectOption(
-              value: deviceLanguage,
-              label: shell.languageSystem,
-              icon: Icons.devices_outlined,
-            ),
-            for (final code in const ['en', 'fr', 'ar'])
-              SelectOption(value: code, label: shell.languageName(code)),
-          ],
+          child: SelectBody(
+            key: SettingsKeys.language,
+            value: language,
+            onChanged: onLanguage,
+            options: [
+              SelectOption(
+                value: deviceLanguage,
+                label: shell.languageSystem,
+                icon: Icons.devices_outlined,
+              ),
+              for (final code in const ['en', 'fr', 'ar'])
+                SelectOption(value: code, label: shell.languageName(code)),
+            ],
+          ),
         ),
         LabeledField(
           label: strings.reduceMotionLabel,
