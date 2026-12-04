@@ -2,6 +2,14 @@
 
 ## 0.2.0
 
+- A `Popover` stays open through the scroll its anchor makes revealing
+  itself, as a text field does when it takes focus at the edge of a scroll
+  view, and follows its anchor there. A click on a `Combobox` sitting at
+  that edge opened its list and closed it again, so it took a second
+  click; a list opened from the keyboard just after tabbing into one closed
+  as the page stopped moving, taking the typed text with it. Any other
+  scroll of the page, a wheel or the page animating, still closes it, and
+  Escape or a tap outside closes it while the reveal still moves.
 - `ChangeScope(mark: ChangeMark.bar)` (and `ChangeScopeHost`) marks a field
   that differs from its baseline with a thin bar beside it, as a block
   editor marks a changed block, instead of "Edited" after its label. A click
