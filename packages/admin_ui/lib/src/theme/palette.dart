@@ -1348,7 +1348,8 @@ final _derivedCache = Expando<_DerivedRoles>('AdminPalette derived roles');
 const _readableCacheLimit = 512;
 
 /// [AdminPalette.withSurface] palettes kept per palette before the cache
-/// starts over: a theme has three raised fills at most.
+/// starts over: a theme has three raised fills at most, and a panel's strips
+/// ask for one more, [AdminPalette.surfaceMuted].
 const _raisedCacheLimit = 8;
 
 /// One [AdminPalette.readableOn] question, compared by value.
