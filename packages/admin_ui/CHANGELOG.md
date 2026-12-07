@@ -15,6 +15,12 @@
 - `CountBadge` keeps to its digits in a slot taller or wider than it, such
   as a `NavItem`'s `trailing`, which allows the row's height: it filled the
   slot's height, a capsule as tall as the row.
+- `Tag` takes a `value`, drawn after its label in the same pill, colour and
+  style, for a reading: `Tag('Open tickets', value: '12')` looks as
+  `Tag('Open tickets 12')` does where it fits. Where it does not, the label
+  ends in an ellipsis and the value stays whole, where the joined text lost
+  the number first. The two are read as one, "Open tickets 12", and a
+  removable tag's × as "Remove Open tickets 12".
 - A `StatCard` can say what its figure is made of: `breakdown` takes
   groups of `StatCount` lines under the caption, each a marker (a dot, a
   ring or an icon) in its colour, the count in bold and what it counts, and
