@@ -67,4 +67,20 @@ void main() {
     expect(find.byIcon(Icons.mail), findsOneWidget);
     expect(find.text('4'), findsOneWidget);
   });
+
+  testWidgets('keeps to its digits in a taller or wider slot', (tester) async {
+    await tester.pumpWidget(_host(const CountBadge(count: 3)));
+    final own = tester.getSize(find.byType(CountBadge));
+
+    await tester.pumpWidget(
+      _host(
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 200, maxHeight: 40),
+          child: const CountBadge(count: 3),
+        ),
+      ),
+    );
+    expect(tester.getSize(find.byType(CountBadge)), own);
+    expect(own.height, 18);
+  });
 }
