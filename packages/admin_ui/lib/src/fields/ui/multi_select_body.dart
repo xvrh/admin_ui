@@ -7,14 +7,14 @@ import '../../common/ui/field_chrome.dart';
 import '../../common/ui/input_decoration.dart';
 import '../../common/ui/listbox.dart';
 import '../../common/ui/popover.dart';
+import '../../common/ui/select.dart';
 import '../../common/ui/spinner.dart';
 import '../../l10n/admin_ui_localizations.dart';
 import '../../theme/spacing.dart';
 import '../../theme/tokens.dart';
 import 'field_primitives.dart';
-import 'select_body.dart';
 
-export 'select_body.dart' show SelectOption;
+export '../../common/ui/select.dart' show SelectOption;
 
 /// How the multi-choice control renders.
 enum MultiSelectAppearance {
@@ -45,7 +45,7 @@ enum MultiSelectAppearance {
 /// highlighted option and the list stays open; see [ListboxMenu] for the
 /// other keys.
 class MultiSelectBody extends StatelessWidget {
-  final List<SelectOption> options;
+  final List<SelectOption<String>> options;
   final Set<String> value;
   final ValueChanged<Set<String>>? onChanged;
   final MultiSelectAppearance appearance;
@@ -81,7 +81,7 @@ class MultiSelectBody extends StatelessWidget {
   /// holds it. Null leaves the checklist as it was. A throw turns the row
   /// into the failure, highlighted, reopening the checklist on the text if
   /// it closed: picking it tries again.
-  final Future<SelectOption?> Function(String text)? onCreate;
+  final Future<SelectOption<String>?> Function(String text)? onCreate;
 
   /// Whether the text typed, trimmed, can be created, by [creatable] or by
   /// [onCreate]: an email address, say. Null accepts any.
@@ -161,7 +161,10 @@ class MultiSelectBody extends StatelessWidget {
 }
 
 /// Filters [options] by label and description, case-insensitively.
-List<SelectOption> _filter(List<SelectOption> options, String query) {
+List<SelectOption<String>> _filter(
+  List<SelectOption<String>> options,
+  String query,
+) {
   if (query.isEmpty) return options;
   final q = query.toLowerCase();
   return [
@@ -202,14 +205,14 @@ Widget _drawnCheck(bool checked, {required bool enabled}) => IgnorePointer(
 );
 
 class _Tokens extends StatefulWidget {
-  final List<SelectOption> options;
+  final List<SelectOption<String>> options;
   final Set<String> value;
   final String hint;
   final bool searchable;
   final int? maxItems;
   final bool creatable;
   final ValueChanged<Set<String>>? onChanged;
-  final Future<SelectOption?> Function(String text)? onCreate;
+  final Future<SelectOption<String>?> Function(String text)? onCreate;
   final bool Function(String text)? canCreate;
   final String Function(String text)? createLabel;
 
@@ -246,7 +249,7 @@ class _TokensState extends State<_Tokens> {
 
   /// The options [_Tokens.onCreate] made, by value, for their tokens' labels
   /// until the options hold them.
-  final _created = <String, SelectOption>{};
+  final _created = <String, SelectOption<String>>{};
 
   bool get _atCap =>
       widget.maxItems != null && widget.value.length >= widget.maxItems!;
@@ -266,14 +269,14 @@ class _TokensState extends State<_Tokens> {
 
   /// All options plus any created (not-in-[options]) values, so a typed tag
   /// still renders with a real label.
-  SelectOption _optionFor(String code) {
+  SelectOption<String> _optionFor(String code) {
     for (var o in widget.options) {
       if (o.value == code) return o;
     }
     return _created[code] ?? SelectOption(value: code, label: code);
   }
 
-  List<SelectOption> get _items => _filter(widget.options, _query);
+  List<SelectOption<String>> get _items => _filter(widget.options, _query);
 
   /// The filter's text, trimmed, when it can be created: no option and no
   /// value is labelled so, letter case aside.
@@ -303,7 +306,8 @@ class _TokensState extends State<_Tokens> {
     return widget.creatable ? 0 : _items.length;
   }
 
-  bool _inert(SelectOption o) => _atCap && !widget.value.contains(o.value);
+  bool _inert(SelectOption<String> o) =>
+      _atCap && !widget.value.contains(o.value);
 
   void _onOpenChanged(bool open) {
     _open = open;
@@ -402,7 +406,7 @@ class _TokensState extends State<_Tokens> {
       _createFailed = null;
     });
     if (_open) _sync(reset: false);
-    final SelectOption? option;
+    final SelectOption<String>? option;
     try {
       option = await create(text);
     } catch (_) {
@@ -491,7 +495,11 @@ class _TokensState extends State<_Tokens> {
     );
   }
 
-  Widget _token(BuildContext context, SelectOption o, FieldState state) {
+  Widget _token(
+    BuildContext context,
+    SelectOption<String> o,
+    FieldState state,
+  ) {
     final colors = context.colors;
     final editable = state.enabled && !state.readOnly;
     return FieldToken(
@@ -568,7 +576,7 @@ class _TokensState extends State<_Tokens> {
         onTap: widget.creatable ? _create : () => _createWith(text),
       );
 
-  Widget _row(BuildContext context, SelectOption o, int index) {
+  Widget _row(BuildContext context, SelectOption<String> o, int index) {
     final colors = context.colors;
     final checked = widget.value.contains(o.value);
     // While an option is made none takes a pick.
@@ -610,7 +618,7 @@ class _TokensState extends State<_Tokens> {
 }
 
 class _Checklist extends StatelessWidget {
-  final List<SelectOption> options;
+  final List<SelectOption<String>> options;
   final Set<String> value;
   final bool atCap;
   final void Function(String code)? onToggle;
@@ -636,7 +644,7 @@ class _Checklist extends StatelessWidget {
     );
   }
 
-  Widget _row(BuildContext context, SelectOption o, FieldState state) {
+  Widget _row(BuildContext context, SelectOption<String> o, FieldState state) {
     final colors = context.colors;
     final sizes = context.sizes;
     final line = context.type.fieldText;
@@ -733,7 +741,7 @@ class _Checklist extends StatelessWidget {
 }
 
 class _Segmented extends StatelessWidget {
-  final List<SelectOption> options;
+  final List<SelectOption<String>> options;
   final Set<String> value;
   final bool atCap;
   final void Function(String code)? onToggle;
@@ -755,7 +763,7 @@ class _Segmented extends StatelessWidget {
     );
   }
 
-  Widget _pill(BuildContext context, SelectOption o, FieldState state) {
+  Widget _pill(BuildContext context, SelectOption<String> o, FieldState state) {
     final colors = context.colors;
     final selected = value.contains(o.value);
     final editable = state.enabled && !state.readOnly;

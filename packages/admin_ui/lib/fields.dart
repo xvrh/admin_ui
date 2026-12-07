@@ -40,7 +40,6 @@ export 'src/fields/ui/reference_body.dart'
         ReferenceTile,
         ReferenceTileCard;
 export 'src/fields/ui/repeater.dart' show Repeater;
-export 'src/fields/ui/select_body.dart';
 export 'src/fields/ui/source_target_pair.dart'
     show NotchedLabelBox, SourceTargetPair;
 export 'src/fields/ui/tags_body.dart' show TagsBody;

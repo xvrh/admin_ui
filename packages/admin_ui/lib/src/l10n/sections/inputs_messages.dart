@@ -44,7 +44,7 @@ abstract class InputsMessages extends AdminMessages {
 
   // Selects and listboxes.
 
-  /// A combobox's search failed; shown beside a retry.
+  /// A select's search failed; shown beside a retry.
   String get couldNotLoadResults;
 
   /// A highlighted option as a screen reader hears it: its [label] and its

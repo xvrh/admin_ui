@@ -121,7 +121,7 @@ void main() {
         const Locale('fr'),
         Column(
           children: [
-            SelectBody(
+            Select<String>(
               options: const [SelectOption(value: 'a', label: 'A')],
               hint: 'Pick a section',
               onChanged: (_) {},
@@ -536,7 +536,7 @@ void main() {
       tester,
       const Locale('ar'),
       StatefulBuilder(
-        builder: (context, setState) => SelectBody(
+        builder: (context, setState) => Select<String>(
           appearance: SelectAppearance.radio,
           options: const [
             SelectOption(value: 'a', label: 'A'),

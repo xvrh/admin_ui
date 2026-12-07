@@ -45,8 +45,10 @@ and `test/material_ui_imports_test.dart` fails on one.
   tool/gen_date_data.dart` after adding a language or when intl's data moves.
 - Below 1.0 a breaking change bumps the minor, anything else the patch; a
   change of look is breaking. Record each change in `CHANGELOG.md` under the
-  next version, looks under a heading of their own. A rename keeps the old
-  name deprecated, with a `dart fix` rule, until the next breaking release.
+  next version, looks under a heading of their own. A rename, or a widget
+  replaced by another, removes the old name in the same change, with no
+  deprecated alias, as long as there is a clear replacement: its CHANGELOG
+  entry says what to write instead.
 - An app follows `main`: a git dependency with no `ref:`, whose commit its
   `pubspec.lock` holds and its `pub upgrade` moves. So `main` is always
   releasable, and nothing is tagged.

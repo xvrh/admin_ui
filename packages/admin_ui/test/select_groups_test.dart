@@ -10,12 +10,12 @@ import 'package:material_ui/material_ui.dart';
 /// Where a link leads, given out of order: the groups interleave, and the
 /// option with no group comes third.
 const _targets = [
-  ComboboxOption('dashboard', 'Dashboard', group: 'Pages'),
-  ComboboxOption('web', 'A web page', group: 'Elsewhere'),
-  ComboboxOption('none', 'No link'),
-  ComboboxOption('orders', 'Orders', group: 'Pages'),
-  ComboboxOption('invoice', 'An invoice', group: 'Documents'),
-  ComboboxOption('report', 'A report', group: 'Documents'),
+  SelectOption(value: 'dashboard', label: 'Dashboard', group: 'Pages'),
+  SelectOption(value: 'web', label: 'A web page', group: 'Elsewhere'),
+  SelectOption(value: 'none', label: 'No link'),
+  SelectOption(value: 'orders', label: 'Orders', group: 'Pages'),
+  SelectOption(value: 'invoice', label: 'An invoice', group: 'Documents'),
+  SelectOption(value: 'report', label: 'A report', group: 'Documents'),
 ];
 
 /// [_targets] as the list shows them.
@@ -43,18 +43,20 @@ Widget _host(Widget child) => MaterialApp(
 
 Widget _live({
   String? initial,
-  List<ComboboxOption<String>> options = _targets,
-  Future<List<ComboboxOption<String>>> Function(String)? onSearch,
+  List<SelectOption<String>> options = _targets,
+  Future<List<SelectOption<String>>> Function(String)? onSearch,
   String Function(String)? labelFor,
   ValueChanged<String?>? onPick,
+  bool searchable = true,
 }) {
   var value = initial;
   return StatefulBuilder(
-    builder: (context, setState) => Combobox<String>(
+    builder: (context, setState) => Select<String>(
       value: value,
       options: options,
       onSearch: onSearch,
       labelFor: labelFor,
+      searchable: searchable,
       onChanged: (v) {
         setState(() => value = v);
         onPick?.call(v);
@@ -98,9 +100,14 @@ String? _highlighted(WidgetTester tester) {
 }
 
 Future<void> _open(WidgetTester tester) async {
-  await tester.tap(find.byType(TextField));
+  await tester.tap(find.byType(FieldTrigger));
   await tester.pumpAndSettle();
 }
+
+final _filter = find.descendant(
+  of: find.byType(ListboxMenu),
+  matching: find.byType(TextField),
+);
 
 Future<void> _key(WidgetTester tester, LogicalKeyboardKey key) async {
   await tester.sendKeyEvent(key);
@@ -151,13 +158,29 @@ void main() {
       );
     });
 
+    testWidgets('a list with no filter box draws them too, and its typeahead '
+        'passes over them', (tester) async {
+      await tester.pumpWidget(_host(_live(searchable: false)));
+      await _open(tester);
+      expect(_rows(tester), _shown);
+      expect(_headings(tester), ['Pages', 'Elsewhere', 'Documents']);
+      // Only a heading starts with "e".
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyE, character: 'e');
+      await tester.pumpAndSettle();
+      expect(_highlighted(tester), 'No link');
+      await tester.pump(const Duration(seconds: 1));
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyO, character: 'o');
+      await tester.pumpAndSettle();
+      expect(_highlighted(tester), 'Orders');
+    });
+
     testWidgets('options with no group at all draw no heading', (tester) async {
       await tester.pumpWidget(
         _host(
           _live(
             options: const [
-              ComboboxOption('a', 'Apple'),
-              ComboboxOption('b', 'Banana'),
+              SelectOption(value: 'a', label: 'Apple'),
+              SelectOption(value: 'b', label: 'Banana'),
             ],
           ),
         ),
@@ -215,7 +238,7 @@ void main() {
       final options = [
         for (final area in ['North', 'South', 'West'])
           for (var i = 1; i <= 10; i++)
-            ComboboxOption('$area $i', '$area $i', group: area),
+            SelectOption(value: '$area $i', label: '$area $i', group: area),
       ];
       await tester.pumpWidget(_host(_live(options: options)));
       await _open(tester);
@@ -265,7 +288,7 @@ void main() {
     testWidgets('a group with no match loses its heading', (tester) async {
       await tester.pumpWidget(_host(_live()));
       await _open(tester);
-      await tester.enterText(find.byType(TextField), 'web');
+      await tester.enterText(_filter, 'web');
       await tester.pumpAndSettle();
       expect(_rows(tester), ['A web page']);
       expect(_headings(tester), ['Elsewhere']);
@@ -277,7 +300,7 @@ void main() {
       await tester.pumpWidget(_host(_live(onPick: (v) => picked = v)));
       await _open(tester);
       // "A report" matches "re" at a word's start, "Orders" mid-word.
-      await tester.enterText(find.byType(TextField), 're');
+      await tester.enterText(_filter, 're');
       await tester.pumpAndSettle();
       expect(_rows(tester), ['A report', 'Orders']);
       expect(_headings(tester), ['Documents', 'Pages']);
@@ -291,7 +314,7 @@ void main() {
     ) async {
       await tester.pumpWidget(_host(_live()));
       await _open(tester);
-      await tester.enterText(find.byType(TextField), 'n');
+      await tester.enterText(_filter, 'n');
       await tester.pumpAndSettle();
       expect(_rows(tester), ['No link', 'An invoice']);
       expect(_headings(tester), ['Documents']);
@@ -301,7 +324,7 @@ void main() {
   testWidgets('a search’s results are grouped, and Enter in flight picks '
       'the first one shown', (tester) async {
     String? picked;
-    final pending = Completer<List<ComboboxOption<String>>>();
+    final pending = Completer<List<SelectOption<String>>>();
     await tester.pumpWidget(
       _host(
         _live(
@@ -316,12 +339,12 @@ void main() {
     expect(_rows(tester), _shown);
     expect(_headings(tester), ['Pages', 'Elsewhere', 'Documents']);
 
-    await tester.enterText(find.byType(TextField), 'o');
+    await tester.enterText(_filter, 'o');
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     pending.complete(const [
-      ComboboxOption('orders', 'Orders', group: 'Pages'),
-      ComboboxOption('none', 'No link'),
+      SelectOption(value: 'orders', label: 'Orders', group: 'Pages'),
+      SelectOption(value: 'none', label: 'No link'),
     ]);
     await tester.pumpAndSettle();
     expect(picked, 'none');

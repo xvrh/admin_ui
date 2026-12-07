@@ -427,7 +427,7 @@ final _exhibits = <_Exhibit>[
       child: FieldShell(
         label: 'Status',
         help: const HelpButton(text: 'Where the page stands.'),
-        child: SelectBody(
+        child: Select<String>(
           options: const [
             SelectOption(value: 'draft', label: 'Draft'),
             SelectOption(value: 'live', label: 'Live'),

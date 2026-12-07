@@ -400,7 +400,7 @@ class _TranslatedSelectState extends State<_TranslatedSelect> {
         if (!_visible.contains(_active)) _active = _lanes.first.code;
       }),
       onActiveLocaleChanged: (code) => setState(() => _active = code),
-      laneBuilder: (lane) => SelectBody(
+      laneBuilder: (lane) => Select<String>(
         options: _options,
         value: _tone[lane.code],
         onChanged: (v) => setState(() => _tone[lane.code] = v),

@@ -31,13 +31,13 @@ Widget _host(Widget child) => MaterialApp(
 /// A select that keeps its own value, reporting picks to [onPick].
 Widget _select({
   String? initial,
-  List<SelectOption> options = _statuses,
+  List<SelectOption<String>> options = _statuses,
   bool? searchable,
   ValueChanged<String>? onPick,
 }) {
   var value = initial;
   return StatefulBuilder(
-    builder: (context, setState) => SelectBody(
+    builder: (context, setState) => Select<String>(
       options: options,
       value: value,
       searchable: searchable,
@@ -147,7 +147,7 @@ void main() {
       await _key(tester, LogicalKeyboardKey.enter);
       expect(picked, 'archived');
       expect(find.byType(ListboxOption), findsNothing);
-      expect(_focusIn<SelectBody>(), isTrue, reason: 'back on the trigger');
+      expect(_focusIn<Select<String>>(), isTrue, reason: 'back on the trigger');
     });
 
     testWidgets('a pointer pick hands focus back to the trigger', (
@@ -394,7 +394,7 @@ void main() {
             children: [
               FieldStateScope(
                 invalid: true,
-                child: SelectBody(options: _statuses, onChanged: (_) {}),
+                child: Select<String>(options: _statuses, onChanged: (_) {}),
               ),
               FieldStateScope(
                 invalid: true,
@@ -428,7 +428,7 @@ void main() {
         _host(
           const Column(
             children: [
-              SelectBody(options: _statuses, value: 'review'),
+              Select<String>(options: _statuses, value: 'review'),
               MultiSelectBody(options: _statuses, value: {'review'}),
             ],
           ),
@@ -448,7 +448,7 @@ void main() {
 
       // Focusable, but nothing opens.
       await _key(tester, LogicalKeyboardKey.tab);
-      expect(_focusIn<SelectBody>(), isTrue);
+      expect(_focusIn<Select<String>>(), isTrue);
       await _key(tester, LogicalKeyboardKey.enter);
       expect(find.byType(ListboxOption), findsNothing);
     });
@@ -460,7 +460,7 @@ void main() {
         _host(
           FieldStateScope(
             enabled: false,
-            child: SelectBody(
+            child: Select<String>(
               options: _statuses,
               value: 'review',
               onChanged: (_) {},
@@ -493,7 +493,7 @@ void main() {
             home: Scaffold(
               body: SizedBox(
                 width: 320,
-                child: SelectBody(
+                child: Select<String>(
                   options: _statuses,
                   value: 'draft',
                   onChanged: (_) {},

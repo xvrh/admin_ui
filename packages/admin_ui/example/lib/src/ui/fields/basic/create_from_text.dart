@@ -50,7 +50,7 @@ class _CreateFromTextDemoState extends State<CreateFromTextDemo> {
     super.dispose();
   }
 
-  Future<SelectOption> _addClient(String name) async {
+  Future<SelectOption<String>> _addClient(String name) async {
     await Future<void>.delayed(_latency);
     final option = SelectOption(value: 'c-${_options.length}', label: name);
     setState(() => _options.add(option));

@@ -78,10 +78,10 @@ const components = [
   Component('Menu'),
   Component('MenuButton'),
   Component(
-    'Combobox',
+    'Select',
     gap:
-        'A text field that says whether it is open, with no `comboBox` '
-        'role: the framework refuses it. Its options are buttons that say '
+        'A button that says whether it is open, with no `comboBox` role: '
+        'the framework refuses it. Its options are buttons that say '
         'whether they are selected and where they stand, "2 of 5": the '
         'list box and option roles are newer than the oldest Flutter. A '
         'group\'s heading is a heading, with no role to hold its options '

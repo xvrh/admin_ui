@@ -169,8 +169,9 @@ and anything else the patch. A change of look counts as breaking: a token's
 default, or a widget's shape, moves pixels in every app on the kit. The
 CHANGELOG lists each version's look changes under a heading of their own.
 
-A rename keeps the old name, deprecated, with a `dart fix` rule to the new
-one, until the next breaking release removes it. [`api.txt`](api.txt)
+A rename, or a widget replaced by another, removes the old name in the
+same release, and the CHANGELOG says what to write instead.
+[`api.txt`](api.txt)
 lists the public surface and [`looks.txt`](looks.txt) every theme's
 resolved tokens, so a change's diff of the two shows which bump it needs.
 
@@ -1725,6 +1726,48 @@ and its counter stay on the page's side. `textDirection` on each of them
 says so for any other field: a product code, or a name in a language that
 runs the other way.
 
+## Picking one value
+
+`Select<T>` is the kit's one control for picking one value from a list,
+whatever the list's length and wherever it comes from. Its `appearance`
+says how it shows: `dropdown`, the default, a button that opens the list;
+`segmented`, a row of pills for two to five prominent choices; and
+`radio`, a list of radios with room for a description each.
+
+```dart
+Widget regionFilter(Filters filters, StateSetter setState) => Select<Region?>(
+  value: filters.region,
+  options: [
+    for (final region in regions)
+      SelectOption(value: region, label: region.name, group: region.continent),
+  ],
+  hint: 'Any region',
+  clearable: true,
+  width: 200,
+  onChanged: (region) => setState(() => filters.region = region),
+);
+```
+
+The dropdown's list:
+
+- shows a filter box past 12 options, or as `searchable` says;
+- asks `onSearch` for its options as the box changes, for a list held by
+  a server, and names a value set before any search with `labelFor`;
+- lists options under the headings of their `SelectOption.group`;
+- makes a value of typed text that names no option with `onCreate`;
+- clears back to null with `clearable`, on a nullable type: `onChanged`
+  then hears null.
+
+Typing on the focused button opens the list on what is typed: into its
+filter box, or onto the option it starts. Tab, a few letters and Enter
+pick a value, as in a field that filters as you type, and the pointer
+shows the hand over it, as over every control.
+
+In a form, `SelectField<T>` binds a `Select` to a cell, and
+`EnumSelectField<E>` lists an enum's values by their labels. Several
+values from a list are a `MultiSelectField`; a related record, found by a
+search and shown as a tile, is a `SingleReferenceField`.
+
 ## Forms
 
 A form edits cells: typed handles over a `FormScope`, one cell per field,
@@ -2275,8 +2318,7 @@ taller or a column wider, and anywhere else (a `Wrap`, a `Stack`) it is a
 ## API conventions
 
 The kit names the same thing the same way on every widget. A new widget
-follows these rules, and the ones that did not were renamed, with the old
-name kept as a deprecated alias for one release (see
+follows these rules, and the ones that did not were renamed (see
 [CHANGELOG.md](CHANGELOG.md)).
 
 | Concept | Convention | For example |

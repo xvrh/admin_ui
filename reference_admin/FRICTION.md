@@ -1038,11 +1038,11 @@ Owned by WP-E.
 - **Kind:** awkward-default
 - **Severity:** S3
 - **Status:** open
-- **Kit:** `forms.dart › SelectField` (`lib/src/forms/value_fields.dart:1262`) takes a `Cell<String>`; the bare `fields.dart › SelectBody` has no label chrome.
+- **Kit:** `forms.dart › SelectField` (`lib/src/forms/value_fields.dart:1262`) takes a `Cell`; the bare `widgets.dart › Select` has no label chrome.
 - **App:** `lib/src/screens/settings/appearance/appearance_view.dart:232`, `appearance_pages.dart` (`LocalScope`, the cell, two listeners that keep it and the appearance controller in step, ~20 lines).
 - **Evidence:** "Appearance and language" › "Appearance · Arabic": the language is a setting that applies on pick, like the `Segmented` and `SwatchRow` beside it, which take `value`/`onChanged`; the select alone wants a cell.
-- **Workaround:** a `LocalScope().text('language')` cell, set from the controller and listened to; `SelectBody` inside a `LabeledField` would do too, but the README steers settings pages to the presets.
-- **Proposal:** `SelectField.value(value:, onChanged:, …)` (and the same for the other presets), or a documented "instant setting" recipe with `LabeledField` + `SelectBody`.
+- **Workaround:** a `LocalScope().text('language')` cell, set from the controller and listened to; `Select` inside a `LabeledField` would do too, but the README steers settings pages to the presets.
+- **Proposal:** `SelectField.value(value:, onChanged:, …)` (and the same for the other presets), or a documented "instant setting" recipe with `LabeledField` + `Select`.
 
 ### F-504 · `ChangePasswordForm` shows a server's refusal only as an alert over the form
 

@@ -432,7 +432,7 @@ void main() {
     handle.dispose();
   });
 
-  group('Combobox keeps the keyboard highlight through a parent rebuild', () {
+  group('Select keeps the keyboard highlight through a parent rebuild', () {
     const letters = [
       ('a', 'Alpha'),
       ('b', 'Bravo'),
@@ -441,7 +441,7 @@ void main() {
       ('e', 'Echo'),
     ];
 
-    /// A combobox on [initial] whose options are a fresh list on every
+    /// A select on [initial] whose options are a fresh list on every
     /// build, as an inline literal is; [rebuild] rebuilds it, first adding
     /// [prepend] when given.
     Future<({List<String?> picks, void Function({String? prepend}) rebuild})>
@@ -456,11 +456,12 @@ void main() {
           StatefulBuilder(
             builder: (context, setState) {
               setOuter = setState;
-              return Combobox<String>(
+              return Select<String>(
                 value: value,
                 options: [
-                  if (extra != null) ComboboxOption(extra!, extra!),
-                  for (final (v, label) in letters) ComboboxOption(v, label),
+                  if (extra != null) SelectOption(value: extra!, label: extra!),
+                  for (final (v, label) in letters)
+                    SelectOption(value: v, label: label),
                 ],
                 onChanged: (v) {
                   picks.add(v);
@@ -483,30 +484,30 @@ void main() {
     }
 
     testWidgets('an equal list written inline', (tester) async {
-      final combo = await pump(tester);
-      await tester.tap(find.byType(TextField));
+      final select = await pump(tester);
+      await tester.tap(find.byType(FieldTrigger));
       await tester.pumpAndSettle();
       await key(tester, LogicalKeyboardKey.arrowDown);
       await key(tester, LogicalKeyboardKey.arrowDown);
-      combo.rebuild();
+      select.rebuild();
       await tester.pumpAndSettle();
       await key(tester, LogicalKeyboardKey.enter);
-      expect(combo.picks, ['d']);
+      expect(select.picks, ['d']);
     });
 
     testWidgets('a changed list that still offers the highlighted option', (
       tester,
     ) async {
-      final combo = await pump(tester);
-      await tester.tap(find.byType(TextField));
+      final select = await pump(tester);
+      await tester.tap(find.byType(FieldTrigger));
       await tester.pumpAndSettle();
       await key(tester, LogicalKeyboardKey.arrowDown);
       await key(tester, LogicalKeyboardKey.arrowDown);
-      combo.rebuild(prepend: 'Zulu');
+      select.rebuild(prepend: 'Zulu');
       await tester.pumpAndSettle();
       expect(find.text('Zulu'), findsOneWidget);
       await key(tester, LogicalKeyboardKey.enter);
-      expect(combo.picks, ['d']);
+      expect(select.picks, ['d']);
     });
   });
 

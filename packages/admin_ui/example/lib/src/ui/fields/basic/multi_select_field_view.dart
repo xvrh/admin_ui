@@ -6,7 +6,7 @@ import '../../../preview_shell.dart';
 import '../../demo_fixtures.dart';
 import '../../demo_kit.dart';
 
-List<SelectOption> _channels(BuildContext context) => [
+List<SelectOption<String>> _channels(BuildContext context) => [
   SelectOption(value: 'web', label: 'Web', swatch: context.colors.primary),
   SelectOption(value: 'ios', label: 'iOS', swatch: context.colors.success),
   SelectOption(
@@ -44,9 +44,9 @@ const _features = [
   ),
 ];
 
-final List<SelectOption> _topics = _makeTopics();
+final List<SelectOption<String>> _topics = _makeTopics();
 
-List<SelectOption> _makeTopics() {
+List<SelectOption<String>> _makeTopics() {
   const seeds = [
     'Climate',
     'Markets',
@@ -279,7 +279,7 @@ class MultiSelectFieldDemo extends StatelessWidget {
 /// Live variant: owns the selection set and drives UI updates.
 class _Live extends StatefulWidget {
   final String label;
-  final List<SelectOption> options;
+  final List<SelectOption<String>> options;
   final Set<String> initial;
   final MultiSelectAppearance appearance;
   final int? maxItems;

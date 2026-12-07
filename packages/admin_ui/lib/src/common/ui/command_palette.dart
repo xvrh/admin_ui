@@ -554,7 +554,7 @@ class CommandTrigger extends StatelessWidget {
 /// the pointer only when it actually moves, so a list scrolling under a
 /// still pointer keeps the keyboard's pick. Screen readers get each result
 /// as a button that says whether it is selected and where it stands, "2 of
-/// 5", as an option of a `Combobox` does, and hear the result count once a
+/// 5", as an option of a `Select` does, and hear the result count once a
 /// query settles. Below 640px wide the preview pane is left out.
 class CommandPalette extends StatefulWidget {
   final List<PaletteItem> items;
@@ -913,7 +913,7 @@ class _CommandPaletteState extends State<CommandPalette> {
     // No list role: a list's items are its direct children, and the scroll
     // view's own nodes stand between any node around it and its rows. The
     // scroll view is the collection Android reads, and each row says its
-    // place, as an option of a `Combobox` does.
+    // place, as an option of a `Select` does.
     return ListView(
       controller: _scroll,
       shrinkWrap: true,

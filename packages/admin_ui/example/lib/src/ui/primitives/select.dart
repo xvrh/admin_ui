@@ -8,66 +8,70 @@ import '../../preview_shell.dart';
 import '../demo_kit.dart';
 
 const _countries = [
-  ComboboxOption('be', 'Belgium', description: 'Europe · EUR'),
-  ComboboxOption('fr', 'France', description: 'Europe · EUR'),
-  ComboboxOption('de', 'Germany', description: 'Europe · EUR'),
-  ComboboxOption('jp', 'Japan', description: 'Asia · JPY'),
-  ComboboxOption('us', 'United States', description: 'Americas · USD'),
-  ComboboxOption('br', 'Brazil', description: 'Americas · BRL'),
-  ComboboxOption('za', 'South Africa', description: 'Africa · ZAR'),
-  ComboboxOption('au', 'Australia', description: 'Oceania · AUD'),
+  SelectOption(value: 'be', label: 'Belgium', description: 'Europe · EUR'),
+  SelectOption(value: 'fr', label: 'France', description: 'Europe · EUR'),
+  SelectOption(value: 'de', label: 'Germany', description: 'Europe · EUR'),
+  SelectOption(value: 'jp', label: 'Japan', description: 'Asia · JPY'),
+  SelectOption(
+    value: 'us',
+    label: 'United States',
+    description: 'Americas · USD',
+  ),
+  SelectOption(value: 'br', label: 'Brazil', description: 'Americas · BRL'),
+  SelectOption(value: 'za', label: 'South Africa', description: 'Africa · ZAR'),
+  SelectOption(value: 'au', label: 'Australia', description: 'Oceania · AUD'),
 ];
 
 /// Where a link leads, by kind: the option with no kind first, under no
 /// heading.
 const _destinations = [
-  ComboboxOption('none', 'No link', icon: Icons.link_off_rounded),
-  ComboboxOption(
-    'dashboard',
-    'Dashboard',
+  SelectOption(value: 'none', label: 'No link', icon: Icons.link_off_rounded),
+  SelectOption(
+    value: 'dashboard',
+    label: 'Dashboard',
     icon: Icons.dashboard_outlined,
     group: 'Pages',
   ),
-  ComboboxOption(
-    'orders',
-    'Orders',
+  SelectOption(
+    value: 'orders',
+    label: 'Orders',
     icon: Icons.receipt_long_outlined,
     group: 'Pages',
   ),
-  ComboboxOption(
-    'customers',
-    'Customers',
+  SelectOption(
+    value: 'customers',
+    label: 'Customers',
     icon: Icons.people_outline_rounded,
     group: 'Pages',
   ),
-  ComboboxOption(
-    'settings',
-    'Settings',
+  SelectOption(
+    value: 'settings',
+    label: 'Settings',
     icon: Icons.settings_outlined,
     group: 'Pages',
   ),
-  ComboboxOption(
-    'invoice',
-    'An invoice',
+  SelectOption(
+    value: 'invoice',
+    label: 'An invoice',
     icon: Icons.description_outlined,
     group: 'Documents',
   ),
-  ComboboxOption(
-    'price-list',
-    'A price list',
+  SelectOption(
+    value: 'price-list',
+    label: 'A price list',
     icon: Icons.sell_outlined,
     group: 'Documents',
   ),
-  ComboboxOption(
-    'web',
-    'A web page',
+  SelectOption(
+    value: 'web',
+    label: 'A web page',
     description: 'Any https:// address',
     icon: Icons.public_rounded,
     group: 'Elsewhere',
   ),
-  ComboboxOption(
-    'email',
-    'An email address',
+  SelectOption(
+    value: 'email',
+    label: 'An email address',
     icon: Icons.alternate_email_rounded,
     group: 'Elsewhere',
   ),
@@ -77,52 +81,55 @@ String _countryName(String code) =>
     _countries.firstWhere((o) => o.value == code).label;
 
 /// A server stand-in: matches after a short latency.
-Future<List<ComboboxOption<String>>> _fetch(String query) async {
+Future<List<SelectOption<String>>> _fetch(String query) async {
   await Future<void>.delayed(const Duration(milliseconds: 400));
   final q = query.toLowerCase();
   return _countries.where((o) => o.label.toLowerCase().contains(q)).toList();
 }
 
-class ComboboxDemo extends StatelessWidget {
-  @Preview(name: 'Combobox / autocomplete', wrapper: adminUiPreview)
-  const ComboboxDemo({super.key});
+class SelectSearchDemo extends StatelessWidget {
+  @Preview(name: 'Select / filter and search', wrapper: adminUiPreview)
+  const SelectSearchDemo({super.key});
 
   @override
   Widget build(BuildContext context) {
     return DemoPage(
       maxWidth: 420,
       children: [
-        const DemoSection('Local filter'),
+        const DemoSection('A filter box in the list'),
         LiveValue<String?>(
           initial: 'be',
-          builder: (v, set) => Combobox<String>(
+          builder: (v, set) => Select<String>(
             value: v,
             onChanged: set,
             options: _countries,
+            searchable: true,
             hint: 'Pick a country',
           ),
         ),
         const Gap(AdminSpacing.xl),
 
-        const DemoSection('No initial value'),
+        const DemoSection('Clearable, with no value yet'),
         LiveValue<String?>(
           initial: null,
-          builder: (v, set) => Combobox<String>(
+          builder: (v, set) => Select<String?>(
             value: v,
             onChanged: set,
             options: _countries,
-            hint: 'Search countries…',
+            searchable: true,
+            clearable: true,
+            hint: 'Any country',
           ),
         ),
         const Gap(AdminSpacing.xl),
 
-        const DemoSection('Async only — no local options, labelFor'),
+        const DemoSection('Searched on a server — labelFor names the value'),
         LiveValue<String?>(
           initial: 'jp',
-          builder: (v, set) => Combobox<String>(
+          builder: (v, set) => Select<String>(
             value: v,
             onChanged: set,
-            hint: 'Type to search…',
+            hint: 'Pick a country',
             onSearch: _fetch,
             labelFor: _countryName,
           ),
@@ -133,25 +140,24 @@ class ComboboxDemo extends StatelessWidget {
         const _FlakySearch(),
         const Gap(AdminSpacing.xl),
 
-        const DemoSection('Narrow and wide fields'),
+        const DemoSection('Narrow and small · wide'),
         Row(
           children: [
-            SizedBox(
-              width: 150,
-              child: LiveValue<String?>(
-                initial: 'fr',
-                builder: (v, set) => Combobox<String>(
-                  value: v,
-                  onChanged: set,
-                  options: _countries,
-                ),
+            LiveValue<String?>(
+              initial: 'fr',
+              builder: (v, set) => Select<String>(
+                value: v,
+                onChanged: set,
+                options: _countries,
+                width: 150,
+                size: ControlSize.small,
               ),
             ),
             const Gap(AdminSpacing.md),
             Expanded(
               child: LiveValue<String?>(
                 initial: 'us',
-                builder: (v, set) => Combobox<String>(
+                builder: (v, set) => Select<String>(
                   value: v,
                   onChanged: set,
                   options: _countries,
@@ -163,13 +169,9 @@ class ComboboxDemo extends StatelessWidget {
         const Gap(AdminSpacing.xl),
 
         const DemoSection('Read-only (no onChanged) · disabled'),
-        const Combobox<String>(
-          value: 'jp',
-          onChanged: null,
-          options: _countries,
-        ),
+        const Select<String>(value: 'jp', options: _countries),
         const Gap(AdminSpacing.md),
-        Combobox<String>(
+        Select<String>(
           value: 'jp',
           onChanged: (_) {},
           options: _countries,
@@ -184,7 +186,7 @@ class ComboboxDemo extends StatelessWidget {
           errorText: 'Pick the country the invoice is sent to.',
           child: LiveValue<String?>(
             initial: null,
-            builder: (v, set) => Combobox<String>(
+            builder: (v, set) => Select<String>(
               value: v,
               onChanged: set,
               options: _countries,
@@ -209,7 +211,7 @@ class _FlakySearchState extends State<_FlakySearch> {
   String? _value;
   var _calls = 0;
 
-  Future<List<ComboboxOption<String>>> _search(String query) async {
+  Future<List<SelectOption<String>>> _search(String query) async {
     if (_calls++ == 0) {
       await Future<void>.delayed(const Duration(milliseconds: 300));
       throw StateError('The country service did not answer.');
@@ -219,7 +221,7 @@ class _FlakySearchState extends State<_FlakySearch> {
 
   @override
   Widget build(BuildContext context) {
-    return Combobox<String>(
+    return Select<String>(
       value: _value,
       onChanged: (v) => setState(() => _value = v),
       hint: 'Search countries…',
@@ -229,12 +231,12 @@ class _FlakySearchState extends State<_FlakySearch> {
   }
 }
 
-/// The dropdown open on a value: every option listed, the value highlighted
-/// and checked, the list as wide as the field. Below it, a search's three
+/// The list open on a value: every option listed, the value highlighted and
+/// checked, the list as wide as the button. Below it, a search's three
 /// other answers: still running, nothing found, and failed.
-class ComboboxOpenDemo extends StatelessWidget {
-  @Preview(name: 'Combobox / open', wrapper: adminUiPreview)
-  const ComboboxOpenDemo({super.key});
+class SelectSearchStatesDemo extends StatelessWidget {
+  @Preview(name: 'Select / a search’s answers', wrapper: adminUiPreview)
+  const SelectSearchStatesDemo({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -246,8 +248,12 @@ class ComboboxOpenDemo extends StatelessWidget {
           makeRoom: true,
           child: LiveValue<String?>(
             initial: 'jp',
-            builder: (v, set) =>
-                Combobox<String>(value: v, onChanged: set, options: _countries),
+            builder: (v, set) => Select<String>(
+              value: v,
+              onChanged: set,
+              options: _countries,
+              searchable: true,
+            ),
           ),
         ),
         const Gap(AdminSpacing.xl),
@@ -266,10 +272,10 @@ class ComboboxOpenDemo extends StatelessWidget {
   }
 }
 
-typedef _Results = List<ComboboxOption<String>>;
+typedef _Results = List<SelectOption<String>>;
 
-/// An async-only combobox pinned open on [search]'s answer to the empty
-/// query, with room below for the one-row list.
+/// A searched select pinned open on [search]'s answer to the empty query,
+/// with room below for the list.
 class _OpenSearch extends StatelessWidget {
   final Future<_Results> Function(String query) search;
 
@@ -279,8 +285,7 @@ class _OpenSearch extends StatelessWidget {
   Widget build(BuildContext context) {
     return PinnedOpen(
       makeRoom: true,
-      child: Combobox<String>(
-        value: null,
+      child: Select<String>(
         onChanged: (_) {},
         hint: 'Search countries…',
         onSearch: search,
@@ -290,12 +295,11 @@ class _OpenSearch extends StatelessWidget {
   }
 }
 
-/// Options listed under group headings, two dropdowns pinned open side by
-/// side: from the top with no value, and centred on a value in the last
-/// group.
-class ComboboxGroupedDemo extends StatelessWidget {
-  @Preview(name: 'Combobox / grouped', wrapper: adminUiPreview)
-  const ComboboxGroupedDemo({super.key});
+/// Options listed under group headings, two lists pinned open side by side:
+/// from the top with no value, and centred on a value in the last group.
+class SelectGroupedDemo extends StatelessWidget {
+  @Preview(name: 'Select / grouped', wrapper: adminUiPreview)
+  const SelectGroupedDemo({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -335,7 +339,7 @@ class _Grouped extends StatelessWidget {
           makeRoom: true,
           child: LiveValue<String?>(
             initial: initial,
-            builder: (v, set) => Combobox<String>(
+            builder: (v, set) => Select<String>(
               value: v,
               onChanged: set,
               options: _destinations,
@@ -348,11 +352,11 @@ class _Grouped extends StatelessWidget {
   }
 }
 
-/// A narrow combobox at the foot of the viewport: its dropdown opens above
-/// it, at the minimum width, kept on screen.
-class ComboboxFlipDemo extends StatelessWidget {
-  @Preview(name: 'Combobox / flips near the bottom', wrapper: adminUiPreview)
-  const ComboboxFlipDemo({super.key});
+/// A narrow select at the foot of the viewport: its list opens above it, at
+/// the minimum width, kept on screen.
+class SelectFlipDemo extends StatelessWidget {
+  @Preview(name: 'Select / flips near the bottom', wrapper: adminUiPreview)
+  const SelectFlipDemo({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -361,16 +365,14 @@ class ComboboxFlipDemo extends StatelessWidget {
         alignment: AlignmentDirectional.bottomStart,
         child: Padding(
           padding: const EdgeInsets.all(AdminSpacing.xxl),
-          child: SizedBox(
-            width: 160,
-            child: PinnedOpen(
-              child: LiveValue<String?>(
-                initial: 'za',
-                builder: (v, set) => Combobox<String>(
-                  value: v,
-                  onChanged: set,
-                  options: _countries,
-                ),
+          child: PinnedOpen(
+            child: LiveValue<String?>(
+              initial: 'za',
+              builder: (v, set) => Select<String>(
+                value: v,
+                onChanged: set,
+                options: _countries,
+                width: 160,
               ),
             ),
           ),
@@ -381,17 +383,17 @@ class ComboboxFlipDemo extends StatelessWidget {
 }
 
 const _clients = [
-  ComboboxOption('acme', 'Acme Labs'),
-  ComboboxOption('globex', 'Globex'),
-  ComboboxOption('initech', 'Initech'),
+  SelectOption(value: 'acme', label: 'Acme Labs'),
+  SelectOption(value: 'globex', label: 'Globex'),
+  SelectOption(value: 'initech', label: 'Initech'),
 ];
 
 /// Typed text that names no option made a value: a client added by its
 /// name, a person invited by an email address, and the list's offer as it
 /// stands once "Acme" is typed.
-class ComboboxCreateDemo extends StatelessWidget {
-  @Preview(name: 'Combobox / creates from typed text', wrapper: adminUiPreview)
-  const ComboboxCreateDemo({super.key});
+class SelectCreateDemo extends StatelessWidget {
+  @Preview(name: 'Select / creates from typed text', wrapper: adminUiPreview)
+  const SelectCreateDemo({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -416,8 +418,8 @@ class ComboboxCreateDemo extends StatelessWidget {
   }
 }
 
-/// A combobox over [_clients] whose typed text makes a new one, after a
-/// short latency; with [invite], only an email address does.
+/// A select over [_clients] whose typed text makes a new one, after a short
+/// latency; with [invite], only an email address does.
 class _Creating extends StatefulWidget {
   final String hint;
   final bool invite;
@@ -432,16 +434,16 @@ class _CreatingState extends State<_Creating> {
   final _options = [..._clients];
   String? _value;
 
-  Future<ComboboxOption<String>> _create(String text) async {
+  Future<SelectOption<String>> _create(String text) async {
     await Future<void>.delayed(const Duration(milliseconds: 600));
-    final option = ComboboxOption('new-${_options.length}', text);
+    final option = SelectOption(value: 'new-${_options.length}', label: text);
     setState(() => _options.add(option));
     return option;
   }
 
   @override
   Widget build(BuildContext context) {
-    return Combobox<String>(
+    return Select<String>(
       value: _value,
       onChanged: (v) => setState(() => _value = v),
       options: _options,
@@ -455,7 +457,8 @@ class _CreatingState extends State<_Creating> {
   }
 }
 
-/// Types [text] into the field below it once it is built, as a user would.
+/// Types [text] into the filter box of the list a [PinnedOpen] around it
+/// opens, as a user would, once that list is built.
 class _Typed extends StatefulWidget {
   final String text;
   final Widget child;
@@ -470,27 +473,33 @@ class _TypedState extends State<_Typed> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      EditableTextState? field;
-      void visit(Element element) {
-        if (field != null) return;
-        if (element case StatefulElement(:final EditableTextState state)) {
-          field = state;
-          return;
-        }
-        element.visitChildElements(visit);
-      }
+    // The list opens a frame after this one and builds the frame after.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => WidgetsBinding.instance.addPostFrameCallback((_) => _type()),
+    );
+  }
 
-      (context as Element).visitChildElements(visit);
-      field?.userUpdateTextEditingValue(
-        TextEditingValue(
-          text: widget.text,
-          selection: TextSelection.collapsed(offset: widget.text.length),
-        ),
-        SelectionChangedCause.keyboard,
-      );
-    });
+  void _type() {
+    if (!mounted) return;
+    EditableTextState? box;
+    void visit(Element element) {
+      if (box != null) return;
+      if (element case StatefulElement(:final EditableTextState state)
+          when element.findAncestorWidgetOfExactType<ListboxMenu>() != null) {
+        box = state;
+        return;
+      }
+      element.visitChildElements(visit);
+    }
+
+    WidgetsBinding.instance.rootElement?.visitChildElements(visit);
+    box?.userUpdateTextEditingValue(
+      TextEditingValue(
+        text: widget.text,
+        selection: TextSelection.collapsed(offset: widget.text.length),
+      ),
+      SelectionChangedCause.keyboard,
+    );
   }
 
   @override

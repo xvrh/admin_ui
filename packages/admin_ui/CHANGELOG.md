@@ -2,10 +2,45 @@
 
 ## 0.2.0
 
-- A `Combobox` shows the hand over its field while its list is closed, as
-  a click opens the list and most people pick rather than type; once the
-  list is open it shows the I-beam, since typing then filters. It showed
-  the I-beam throughout. Read-only and disabled keep their cursors.
+- `Select<T>` is the kit's one control for picking one value, and
+  `Combobox`, `ComboboxOption` and `SelectBody` are gone: two controls did
+  one job, with two triggers, and an app picking a short list met a text
+  field where it expected a dropdown. A `Select` is a button that opens a
+  list, or the `segmented` and `radio` appearances `SelectBody` had, and
+  takes everything either did. Its list shows a filter box past 12 options
+  (`searchable`), searches with `onSearch` (a spinner in the box, a failed
+  search's error and Retry, Enter during a search picking its first
+  result, the picked label kept, `labelFor`), lists options under their
+  `group`'s heading, and makes a value of typed text with `onCreate`. It
+  takes `clearable`, `width`, `size`, `enabled`, `readOnly`, `focusNode`,
+  `autofocus`, `semanticLabel`, `emptyText`, `errorText` and `searchHint`.
+  A letter typed on the focused button opens the list into its filter box,
+  or onto the option it starts, so Tab, a few letters and Enter still
+  pick, and the button shows the hand, as every control does. What
+  changes for an app:
+  - `Combobox<T>(…)` is `Select<T>(…)`, and `ComboboxOption(value, 'Label',
+    …)` is `SelectOption(value: value, label: 'Label', …)`. What is typed
+    goes into the list's filter box, not into the button: a list of 12
+    options or fewer shows the box only with `searchable: true`.
+  - A combobox cleared by default; a `Select` clears with `clearable:
+    true`, on a nullable type, `Select<T?>`, whose `onChanged` hears null.
+    `onChanged` is a `ValueChanged<T>`.
+  - `SelectBody(…)` is `Select<String>(…)`.
+  - `SelectOption` is generic, with a `group`: a list declared
+    `List<SelectOption>` for a string-coded field (`SelectField`,
+    `MultiSelectBody`, `MultiSelectField`) is `List<SelectOption<String>>`.
+  - `SelectField<T>` binds a cell of any type, and `EnumSelectField<E>`
+    builds a `Select<E>` of its values. Existing calls read as before.
+  - A filtered list ranks its matches, best first, by fuzzy match on the
+    label and then by the description, where `SelectBody` kept the
+    options' order and matched only whole substrings.
+  - `Glyph` and `SelectAppearance` are exported from `widgets.dart`, with
+    `Select`, rather than `fields.dart`; `ui.dart` and `admin_ui.dart`
+    still export both.
+- `ListboxMenu` takes `groupOf`, for headings, `filterSuffix`, shown at
+  the end of the filter box, `message`, shown in place of an empty list,
+  and `onKeyEvent`, which sees the keys before its listbox does.
+  `FieldTrigger` takes a `focusNode` and `autofocus`.
 - A `Sidebar` rail opened over the page becomes the whole sidebar in its
   place when the app stops asking for the rail under it, as the window
   widens past the app's breakpoint or a control in the rail expands it.

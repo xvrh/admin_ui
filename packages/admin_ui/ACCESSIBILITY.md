@@ -127,9 +127,9 @@ Flutter offers these and the kit sets none of them, each for the reason
 beside it. `test/semantics_roles_test.dart` holds the framework's refusals,
 so the day one passes, its widget can take the role.
 
-- `comboBox`: for `Combobox`. The framework refuses the role in a debug
-  build ("Missing checks for role"), and the web ignores it. The field is a
-  text field that says whether it is open.
+- `comboBox`: for the button of a `Select`. The framework refuses the
+  role in a debug build ("Missing checks for role"), and the web ignores
+  it. The button says whether it is open.
 - `dragHandle`: for the handles of `Tree` and `TreeEditor`. Refused the
   same way. A row moves from its menu and with Alt and the arrows.
 - `tooltip`: for `Tip`. Refused the same way.
@@ -151,8 +151,8 @@ so the day one passes, its widget can take the role.
   inside the scroll view takes the rows from the collection Android reads,
   and the role on the scroll view takes the place of the web's scroll
   container. A row says where it stands, "2 of 5", as an option of a
-  `Combobox` does.
-- `listBox`, `option`: for the popup of a `Combobox`. Newer than Flutter
+  `Select` does.
+- `listBox`, `option`: for the list of a `Select`. Newer than Flutter
   3.47, the oldest the kit builds on.
 - `slider`: for `ValueSlider` and a `SplitView` divider. Newer than Flutter
   3.47. Both are sliders by their flag, with a value and its steps.
@@ -191,7 +191,7 @@ demo of the catalog, or both. *Known gaps* is what is missing.
 | `Accordion` |  | `layout_keyboard`, `layout_motion` | `layout_keyboard` | `sweep_a11y_guidelines` | exhibits, demos |  |
 | `Menu` | `menu`, `menuItem`, `menuItemCheckbox`, `menuItemRadio` | `inputs_rtl`, `menus_checkbox`, `menus_header` and 5 more | `inputs_rtl`, `menus_checkbox`, `menus_header` and 5 more | `surfaces_overlay`, `sweep_a11y_guidelines` | exhibits, demos |  |
 | `MenuButton` |  | `inputs_rtl`, `menu_button`, `menus_keyboard` | `inputs_rtl`, `menus_keyboard` | none | demos |  |
-| `Combobox` |  | `combobox_create`, `combobox_cursor`, `combobox_groups` and 4 more | `combobox_groups`, `controls_followups`, `listboxes_combobox` | `controls_followups` | demos | A text field that says whether it is open, with no `comboBox` role: the framework refuses it. Its options are buttons that say whether they are selected and where they stand, "2 of 5": the list box and option roles are newer than the oldest Flutter. A group's heading is a heading, with no role to hold its options as a group: the framework has none, and an option the arrow keys reach is announced without its group. |
+| `Select` |  | `controls_followups`, `fields_l10n`, `listboxes_select_search` and 6 more | `controls_followups`, `fields_l10n`, `listboxes_select_search` and 3 more | `controls_followups`, `sweep_a11y_guidelines` | exhibits, demos | A button that says whether it is open, with no `comboBox` role: the framework refuses it. Its options are buttons that say whether they are selected and where they stand, "2 of 5": the list box and option roles are newer than the oldest Flutter. A group's heading is a heading, with no role to hold its options as a group: the framework has none, and an option the arrow keys reach is announced without its group. |
 | `SearchField` |  | `search_field`, `text_inputs_auth_inputs` | `text_inputs_auth_inputs` | `sweep_a11y_guidelines`, `text_inputs_auth_inputs` | exhibits, demos |  |
 | `Calendar` |  | `controls_followups`, `dates_calendar`, `fields_l10n` and 1 more | `controls_followups`, `dates_calendar`, `fields_l10n` and 1 more | `controls_followups` | demos |  |
 | `DateRangePicker` |  | `date_range_picker`, `dates_calendar` | `date_range_picker`, `dates_calendar` | `sweep_a11y_guidelines` | exhibits, demos |  |

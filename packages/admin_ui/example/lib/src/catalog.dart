@@ -73,7 +73,6 @@ import 'ui/primitives/button.dart';
 import 'ui/primitives/calendar.dart';
 import 'ui/primitives/calendar_heat_grid.dart';
 import 'ui/primitives/chart.dart';
-import 'ui/primitives/combobox.dart';
 import 'ui/primitives/command_palette.dart';
 import 'ui/primitives/context_menu.dart';
 import 'ui/primitives/controls.dart';
@@ -100,6 +99,7 @@ import 'ui/primitives/popover.dart';
 import 'ui/primitives/qr_code.dart';
 import 'ui/primitives/search_field.dart';
 import 'ui/primitives/search_results.dart';
+import 'ui/primitives/select.dart';
 import 'ui/primitives/side_sheet.dart';
 import 'ui/primitives/split_view.dart';
 import 'ui/primitives/stat_card.dart';
@@ -197,11 +197,11 @@ Map<String, dynamic> genericCatalog() => {
     'Timeline / activity': const TimelineDemo(),
     'Search field': const SearchFieldDemo(),
     'Input field': const InputFieldDemo(),
-    'Combobox / autocomplete': const ComboboxDemo(),
-    'Combobox / open': const ComboboxOpenDemo(),
-    'Combobox / grouped': const ComboboxGroupedDemo(),
-    'Combobox / flips near the bottom': const ComboboxFlipDemo(),
-    'Combobox / creates from typed text': const ComboboxCreateDemo(),
+    'Select / filter and search': const SelectSearchDemo(),
+    'Select / a search’s answers': const SelectSearchStatesDemo(),
+    'Select / grouped': const SelectGroupedDemo(),
+    'Select / flips near the bottom': const SelectFlipDemo(),
+    'Select / creates from typed text': const SelectCreateDemo(),
     'Password field': const PasswordFieldDemo(),
     'Panel': const PanelDemo(),
     'Side sheet': const SideSheetDemo(),

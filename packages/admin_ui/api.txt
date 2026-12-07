@@ -174,7 +174,6 @@ fields.dart FieldVersion
 fields.dart FormColumns
 fields.dart FormGrid
 fields.dart FormGridItem
-fields.dart Glyph
 fields.dart HelpButton
 fields.dart HistoryButton
 fields.dart InheritModeDropdown
@@ -210,8 +209,6 @@ fields.dart ReferenceSearch
 fields.dart ReferenceTile
 fields.dart ReferenceTileCard
 fields.dart Repeater
-fields.dart SelectAppearance
-fields.dart SelectBody
 fields.dart SelectOption
 fields.dart SourceTargetPair
 fields.dart TagsBody
@@ -633,8 +630,6 @@ widgets.dart ChoiceOption
 widgets.dart ChoiceStyle
 widgets.dart ChromelessFieldScope
 widgets.dart ClearButton
-widgets.dart Combobox
-widgets.dart ComboboxOption
 widgets.dart CommandPalette
 widgets.dart CommandPaletteController
 widgets.dart CommandRegistry
@@ -680,6 +675,7 @@ widgets.dart FormFieldEntry
 widgets.dart FormFieldRegistry
 widgets.dart FormFieldScope
 widgets.dart FuzzyMatch
+widgets.dart Glyph
 widgets.dart HeatTable
 widgets.dart HeatTableCell
 widgets.dart HeatTableLabel
@@ -744,6 +740,9 @@ widgets.dart SearchField
 widgets.dart SearchSource
 widgets.dart SegmentOption
 widgets.dart Segmented
+widgets.dart Select
+widgets.dart SelectAppearance
+widgets.dart SelectOption
 widgets.dart Severity
 widgets.dart SeverityStyle
 widgets.dart SideSheet
