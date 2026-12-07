@@ -336,6 +336,12 @@ class _Breakdown extends StatelessWidget {
       fontFeatures: const [FontFeature.tabularFigures()],
     );
     final lineHeight = (style.fontSize ?? 12) * (style.height ?? 1.4);
+    final iconSize = context.iconSizes.sm;
+    // As wide as an icon where a line has one, so every line's text starts
+    // at the same place.
+    final markerWidth = groups.any((g) => g.any((c) => c.icon != null))
+        ? iconSize
+        : AdminSpacing.md;
     Widget line(StatCount count) {
       final accent = count.color ?? colors.foregroundMuted;
       final tint = count.tinted
@@ -345,11 +351,11 @@ class _Breakdown extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: AdminSpacing.md,
+            width: markerWidth,
             height: lineHeight,
             child: Center(
               child: count.icon != null
-                  ? Icon(count.icon, size: AdminSpacing.md, color: accent)
+                  ? Icon(count.icon, size: iconSize, color: accent)
                   : StatusDot(color: accent, ring: count.ring, size: 8),
             ),
           ),

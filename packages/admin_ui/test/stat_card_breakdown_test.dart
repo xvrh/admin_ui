@@ -105,4 +105,30 @@ void main() {
     await tester.pumpWidget(_host(_alerts()));
     expect(tester.getSize(find.byType(StatCard)), loading);
   });
+
+  testWidgets('a count\'s icon is a small icon, its text level with the '
+      'others\'', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        const StatCard(
+          label: 'Patients',
+          value: '12',
+          breakdown: [
+            [
+              StatCount('10', 'active', color: _amber),
+              StatCount('2', 'not sharing', icon: Icons.lock_outline),
+            ],
+          ],
+        ),
+      ),
+    );
+    expect(
+      tester.getSize(find.byIcon(Icons.lock_outline)).width,
+      defaultTokens.iconSizes.sm,
+    );
+    expect(
+      tester.getTopLeft(find.text('10 active', findRichText: true)).dx,
+      tester.getTopLeft(find.text('2 not sharing', findRichText: true)).dx,
+    );
+  });
 }

@@ -1360,6 +1360,10 @@
 
 ### Looks
 
+- A `StatCount`'s `icon` is drawn at the theme's small icon size, 14px by
+  default, beside its line as a status line's is. It was 8px, the dot's
+  size, and a lock read as a speck. The lines of a breakdown holding an
+  icon start their text after it, level with each other.
 - An `Avatar` too small for its initials shrinks them to fit, where the
   circle clipped their edges: two wide letters at 10px are wider than a
   16px mark. Under 18px the initials start below 10px, at 56% of the mark.
