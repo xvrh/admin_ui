@@ -88,6 +88,11 @@ class AdminTableMetrics {
   /// included.
   final double cellPaddingX;
 
+  /// The least room above and below a cell's content in a table whose rows
+  /// fit their content (`CollectionTable.rowsFitContent`), and the inset of
+  /// every cell from the top of a row that grew past the standard height.
+  final double cellPaddingY;
+
   /// The width of the checkbox column a selectable table leads with.
   final double selectionColumnWidth;
 
@@ -122,6 +127,7 @@ class AdminTableMetrics {
     required this.rowComfortable,
     required this.headerHeight,
     required this.cellPaddingX,
+    this.cellPaddingY = 8,
     required this.selectionColumnWidth,
     this.resizeHandleWidth = 8,
     this.sortIconSize = 16,
@@ -185,6 +191,7 @@ class AdminTableMetrics {
     double? rowComfortable,
     double? headerHeight,
     double? cellPaddingX,
+    double? cellPaddingY,
     double? selectionColumnWidth,
     double? resizeHandleWidth,
     double? sortIconSize,
@@ -201,6 +208,7 @@ class AdminTableMetrics {
       rowComfortable: rowComfortable ?? this.rowComfortable,
       headerHeight: headerHeight ?? this.headerHeight,
       cellPaddingX: cellPaddingX ?? this.cellPaddingX,
+      cellPaddingY: cellPaddingY ?? this.cellPaddingY,
       selectionColumnWidth: selectionColumnWidth ?? this.selectionColumnWidth,
       resizeHandleWidth: resizeHandleWidth ?? this.resizeHandleWidth,
       sortIconSize: sortIconSize ?? this.sortIconSize,
@@ -225,6 +233,7 @@ class AdminTableMetrics {
       rowComfortable: d(a.rowComfortable, b.rowComfortable),
       headerHeight: d(a.headerHeight, b.headerHeight),
       cellPaddingX: d(a.cellPaddingX, b.cellPaddingX),
+      cellPaddingY: d(a.cellPaddingY, b.cellPaddingY),
       selectionColumnWidth: d(a.selectionColumnWidth, b.selectionColumnWidth),
       resizeHandleWidth: d(a.resizeHandleWidth, b.resizeHandleWidth),
       sortIconSize: d(a.sortIconSize, b.sortIconSize),
@@ -245,6 +254,7 @@ class AdminTableMetrics {
       other.rowComfortable == rowComfortable &&
       other.headerHeight == headerHeight &&
       other.cellPaddingX == cellPaddingX &&
+      other.cellPaddingY == cellPaddingY &&
       other.selectionColumnWidth == selectionColumnWidth &&
       other.resizeHandleWidth == resizeHandleWidth &&
       other.sortIconSize == sortIconSize &&
@@ -262,6 +272,7 @@ class AdminTableMetrics {
     rowComfortable,
     headerHeight,
     cellPaddingX,
+    cellPaddingY,
     selectionColumnWidth,
     resizeHandleWidth,
     sortIconSize,
@@ -278,7 +289,7 @@ class AdminTableMetrics {
       'AdminTableMetrics(rows $rowCompact/$rowStandard/$rowComfortable, '
       'header $headerHeight ${headerText.name} in ${headerInk.name} on '
       '${headerFill.name} over a ${headerRule.name} rule, '
-      '${rowRule.name} row rules, padding $cellPaddingX, '
+      '${rowRule.name} row rules, padding $cellPaddingX × $cellPaddingY, '
       'selection $selectionColumnWidth, resize $resizeHandleWidth, '
       'sort $sortIconSize + $sortIconGap)';
 }

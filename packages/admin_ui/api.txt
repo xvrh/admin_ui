@@ -125,6 +125,7 @@ collection.dart SavedViewsLayout
 collection.dart SavedViewsStore
 collection.dart TableColumn
 collection.dart TableEditTrigger
+collection.dart TableGroupStyle
 collection.dart TableIdentity
 collection.dart TableSort
 collection.dart TableTextEditor

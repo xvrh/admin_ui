@@ -47,6 +47,7 @@ export 'src/collection/ui/collection_table.dart'
         CollectionTable,
         TableColumn,
         TableEditTrigger,
+        TableGroupStyle,
         TableSort,
         tableMutedStyle;
 export 'src/collection/ui/collection_toolbar.dart' show CollectionToolbar;

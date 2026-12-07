@@ -294,13 +294,14 @@ final antTheme = AdminTheme.from(
   // controlHeightSM / controlHeight / controlHeightLG
   sizes: const AdminControlSizes(small: 24, medium: 32, large: 40),
   // Table size small / middle / large; the middle cell's paddingXS inline and
-  // a controlHeight selection column
+  // paddingSM block, and a controlHeight selection column
   table: const AdminTableMetrics(
     rowCompact: 40,
     rowStandard: 48,
     rowComfortable: 56,
     headerHeight: 48,
     cellPaddingX: 8,
+    cellPaddingY: 12,
     selectionColumnWidth: 32,
     // headerBg colorFillAlter under headerColor colorTextHeading; the header
     // and the rows end in colorBorderSecondary
