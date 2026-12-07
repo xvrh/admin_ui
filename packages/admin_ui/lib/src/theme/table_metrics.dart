@@ -89,8 +89,10 @@ class AdminTableMetrics {
   final double cellPaddingX;
 
   /// The least room above and below a cell's content in a table whose rows
-  /// fit their content (`CollectionTable.rowsFitContent`), and the inset of
-  /// every cell from the top of a row that grew past the standard height.
+  /// fit their content (`CollectionTable.rowsFitContent`): a row that grew
+  /// past the standard height is its tallest cell with this above and
+  /// below, and in every row a cell aligned to the top sits this far under
+  /// its rule.
   final double cellPaddingY;
 
   /// The width of the checkbox column a selectable table leads with.
