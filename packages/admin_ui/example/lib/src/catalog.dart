@@ -133,6 +133,7 @@ import 'ui/screens/save_bar.dart';
 import 'ui/screens/settings_form.dart';
 import 'ui/screens/shell.dart';
 import 'ui/screens/sidebar_account.dart';
+import 'ui/screens/sidebar_actions.dart';
 import 'ui/screens/sidebar_group.dart';
 import 'ui/screens/sidebar_leading.dart';
 
@@ -346,6 +347,7 @@ Map<String, dynamic> genericCatalog() => {
     'Shell (app frame)': const ShellDemo(),
     'Shell (no sidebar)': const ShellWithoutSidebarDemo(),
     'Sidebar account': const SidebarAccountDemo(),
+    'Sidebar actions': const SidebarActionsDemo(),
     'Sidebar group': const SidebarGroupDemo(),
     'Sidebar item leading': const SidebarLeadingDemo(),
     'Page scaffold': const PageScaffoldDemo(),
