@@ -480,7 +480,9 @@ not_needed:
     - StatCount
     - StatusDot
     - StillLinearProgress
+    - TableColumnGeometry
     - TableGroupStyle
+    - TableRowDetail
     - ValueSlider
     - ZoomController
     - ZoomView
