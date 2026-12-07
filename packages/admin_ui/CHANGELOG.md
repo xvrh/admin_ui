@@ -28,6 +28,20 @@
   opened: a select picked from, then another opened beside it and closed by a
   click elsewhere, took the focus back to the first. A control the click
   lands on still takes the focus.
+- `Panel` draws a header strip and a footer strip, the card an app drew
+  by hand around one: `Panel(title: 'Notes', actions: [tag, button],
+  footer: row, child: body)`. Each strip is a band in `surfaceMuted`,
+  split from the body by a rule in the border's colour, 16 in from the
+  sides, and as tall as a small control with 8 above and below it, so a
+  header holding a title alone and one holding a small button are the same
+  height. The title is in the body's strong type and announced as a
+  heading; `actions` follow it at the strip's end. What a strip holds is
+  drawn in the palette of what stands on its fill, so a link, a button,
+  a tag or muted text there reads on it. A `padding` pads the body alone,
+  from the rules; a panel stretched taller than its content keeps its
+  footer on its bottom edge; and the strips round their outer corners
+  with the panel's, under its border, with `clip` off too. A panel with
+  neither strip is drawn and laid out as before.
 - `Select<T>` is the kit's one control for picking one value, and
   `Combobox`, `ComboboxOption` and `SelectBody` are gone: two controls did
   one job, with two triggers, and an app picking a short list met a text
