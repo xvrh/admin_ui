@@ -346,6 +346,17 @@ class ControlsDemo extends StatelessWidget {
               variant: TagVariant.solid,
             ),
             const Tag('Outline', variant: TagVariant.outline),
+            Tag(
+              'Outline, coloured',
+              color: context.colors.warning,
+              variant: TagVariant.outline,
+              icon: Icons.notifications_none_rounded,
+            ),
+            const Tag(
+              'Outline, danger',
+              severity: Severity.danger,
+              variant: TagVariant.outline,
+            ),
             const Tag(
               '3',
               severity: Severity.danger,

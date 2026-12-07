@@ -17,13 +17,15 @@ enum TagVariant {
   /// on it — strong emphasis.
   solid,
 
-  /// Neutral fill with a token border — input tokens / chips.
+  /// The surface's fill with a border: the token border, for input tokens
+  /// and chips, or, given a [Tag.color] or [Tag.severity], the accent's,
+  /// with the label in it shaded to read on the surface.
   outline,
 }
 
 /// A compact pill: a status badge, a count, or (with [onRemove]) a removable
 /// chip. Tone comes from [severity] or an explicit [color], defaulting to
-/// neutral grey. The corners are the theme's pill radius, the label is in the
+/// neutral grey; an outline is neutral unless given one. The corners are the theme's pill radius, the label is in the
 /// theme's `AdminTagStyle`, and a label longer than the room it gets ends in
 /// an ellipsis.
 class Tag extends StatelessWidget {
@@ -61,12 +63,12 @@ class Tag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final accent = switch (severity) {
+      final severity? => severityStyleOf(context, severity).accent,
+      null => color,
+    };
     final (bg, fg, border) = switch (variant) {
-      TagVariant.outline => (
-        colors.surface,
-        colors.foregroundSecondary,
-        colors.border,
-      ),
+      TagVariant.outline => _outlineColors(colors, accent),
       _ when severity != null => _severityColors(
         severityStyleOf(context, severity!),
       ),
@@ -145,6 +147,19 @@ class Tag extends StatelessWidget {
       variant == TagVariant.solid
       ? (style.accent, style.onAccent, null)
       : (style.surface, style.foreground, null);
+
+  /// The surface's fill under the accent's border, the label in the accent
+  /// shaded until it reads on the surface; the token border without one.
+  static (Color, Color, Color?) _outlineColors(
+    AdminPalette colors,
+    Color? accent,
+  ) => accent == null
+      ? (colors.surface, colors.foregroundSecondary, colors.border)
+      : (
+          colors.surface,
+          colors.readableOn(accent, surfaces: [colors.surface]),
+          accent,
+        );
 
   /// The accent's status fill, with the accent shaded until it reads on both
   /// that fill and the page.
