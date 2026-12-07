@@ -741,11 +741,12 @@ class _SidebarState extends State<Sidebar> {
     if (!rail) {
       if (_rail != _Rail.shut) {
         // No longer a rail, so the column is back in its place, expanded.
+        // The portal leaves the tree with this build, taking the open rail
+        // with it: hiding it here would be a change of state mid-build.
         _rest?.cancel();
         _rest = null;
         _rail = _Rail.shut;
         _overOpen = false;
-        _portal.hide();
       }
       return _keyedColumn(collapsed: false);
     }
