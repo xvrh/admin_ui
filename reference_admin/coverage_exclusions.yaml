@@ -291,7 +291,7 @@ building_blocks:
     - SaveFlow
     - SaveState
     - SearchField
-    - SelectBody
+    - Select
     - SelectionFooter
     - showAssetEditor
     - showAssetPicker
@@ -433,8 +433,6 @@ not_needed:
     - BarSparkline
     - CalendarHeatGrid
     - ChartSeries
-    - Combobox
-    - ComboboxOption
     - CropDialogScope
     - CroppedImage
     - croppedImageRect

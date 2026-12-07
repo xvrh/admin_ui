@@ -601,7 +601,7 @@ void main() {
   // ACCESSIBILITY.md).
   group('roles the framework does not take yet', () {
     for (final (role, waiting) in const [
-      (SemanticsRole.comboBox, 'Combobox'),
+      (SemanticsRole.comboBox, 'Select'),
       (SemanticsRole.dragHandle, 'the drag handles of Tree and TreeEditor'),
       (SemanticsRole.tooltip, 'Tip'),
       (SemanticsRole.spinButton, 'the steppers of a number field'),

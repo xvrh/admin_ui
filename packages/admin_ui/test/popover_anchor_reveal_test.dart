@@ -1,39 +1,57 @@
 import 'dart:async';
 
-import 'package:admin_ui/src/common/ui/combobox.dart';
+import 'package:admin_ui/src/common/ui/popover.dart';
+import 'package:admin_ui/src/common/ui/popover_menu.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-const _options = [
-  ComboboxOption('a', 'Apple'),
-  ComboboxOption('b', 'Banana'),
-  ComboboxOption('c', 'Cherry'),
-];
-
 const _above = 400.0;
 
-/// A page of 600px that scrolls, with a combobox [_above] from its top.
+/// A text field that opens a list below it on a tap or ArrowDown, as an
+/// app's own autocomplete would on a [Popover]: the field reveals itself as
+/// it takes focus, which moves the page under the open list.
+class _FieldWithList extends StatelessWidget {
+  const _FieldWithList();
+
+  @override
+  Widget build(BuildContext context) {
+    return Popover(
+      autofocus: false,
+      anchor: (context, controller) => CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.arrowDown): controller.open,
+        },
+        child: TextField(onTap: controller.open),
+      ),
+      content: (context, controller) => const TextFieldTapRegion(
+        child: PopoverMenuSurface(
+          width: 300,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [Text('Apple'), Text('Banana'), Text('Cherry')],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A page of 600px that scrolls, with a [_FieldWithList] [_above] from its
+/// top.
 Widget _page(ScrollController scroll) => MaterialApp(
   home: Scaffold(
     body: SizedBox(
       height: 600,
       child: SingleChildScrollView(
         controller: scroll,
-        child: Column(
+        child: const Column(
           crossAxisAlignment: .start,
           children: [
-            const SizedBox(height: _above),
-            SizedBox(
-              width: 300,
-              child: Combobox<String>(
-                value: null,
-                onChanged: (_) {},
-                options: _options,
-              ),
-            ),
-            const SizedBox(height: 2000),
+            SizedBox(height: _above),
+            SizedBox(width: 300, child: _FieldWithList()),
+            SizedBox(height: 2000),
           ],
         ),
       ),
@@ -42,7 +60,7 @@ Widget _page(ScrollController scroll) => MaterialApp(
 );
 
 void main() {
-  testWidgets('a combobox at the edge of a scroll view opens on the first '
+  testWidgets('a text field at the edge of a scroll view opens on the first '
       'click, the page scrolling to reveal it', (tester) async {
     final scroll = ScrollController();
     addTearDown(scroll.dispose);
@@ -59,7 +77,7 @@ void main() {
     expect(find.text('Banana'), findsOneWidget);
   });
 
-  testWidgets('a combobox tabbed into at the edge of a scroll view stays '
+  testWidgets('a text field tabbed into at the edge of a scroll view stays '
       'open when its list is opened while the page still moves', (
     tester,
   ) async {
@@ -91,8 +109,7 @@ void main() {
     Future<void> openAtTheEdge() async {
       scroll.jumpTo(_above);
       await tester.pumpAndSettle();
-      final field = tester.widget<TextField>(find.byType(TextField));
-      field.focusNode!.unfocus();
+      FocusManager.instance.primaryFocus?.unfocus();
       await tester.pumpAndSettle();
       await tester.tap(find.byType(TextField));
       await tester.pump();

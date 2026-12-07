@@ -38,7 +38,6 @@ export 'src/common/ui/chart.dart'
 export 'src/common/ui/checkbox.dart' show Check;
 export 'src/common/ui/choice.dart' show Choice, ChoiceOption, ChoiceStyle;
 export 'src/common/ui/clear_button.dart' show ClearButton;
-export 'src/common/ui/combobox.dart' show Combobox, ComboboxOption;
 export 'src/common/ui/command_palette.dart'
     show
         CommandPalette,
@@ -154,6 +153,8 @@ export 'src/common/ui/progress_bar.dart' show ProgressBar;
 export 'src/common/ui/qr_code.dart' show QrCodeView;
 export 'src/common/ui/search_field.dart' show SearchField;
 export 'src/common/ui/segmented.dart' show SegmentOption, Segmented;
+export 'src/common/ui/select.dart'
+    show Glyph, Select, SelectAppearance, SelectOption;
 export 'src/common/ui/severity.dart'
     show Severity, SeverityStyle, severityStyleOf;
 export 'src/common/ui/side_sheet.dart'

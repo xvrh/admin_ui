@@ -459,7 +459,7 @@ void main() {
       expect(ran, ['duplicate', 'schedule', 'schedule']);
     });
 
-    testWidgets('a combobox option is found and picked by its key', (
+    testWidgets('a searched option is found and picked by its key', (
       tester,
     ) async {
       const cherry = Key('cherry');
@@ -468,18 +468,17 @@ void main() {
         tester,
         SizedBox(
           width: 300,
-          child: Combobox<String>(
-            value: null,
+          child: Select<String>(
             onChanged: picked.add,
-            options: const [
-              ComboboxOption('a', 'Apple'),
-              ComboboxOption('c', 'Cherry', key: cherry),
+            onSearch: (_) async => const [
+              SelectOption(value: 'a', label: 'Apple'),
+              SelectOption(value: 'c', label: 'Cherry', key: cherry),
             ],
           ),
         ),
       );
       expect(find.byKey(cherry), findsNothing);
-      await _tap(tester, find.byType(TextField));
+      await _tap(tester, find.byType(FieldTrigger));
       await _tapKey(tester, cherry);
       expect(picked, ['c']);
     });
@@ -492,7 +491,7 @@ void main() {
           tester,
           SizedBox(
             width: 320,
-            child: SelectBody(
+            child: Select<String>(
               options: _options,
               value: 'draft',
               appearance: appearance,

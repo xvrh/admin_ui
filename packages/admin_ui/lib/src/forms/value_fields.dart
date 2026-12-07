@@ -12,6 +12,7 @@ import '../comments/comment_anchors.dart'
 import '../comments/ui/comment_field_button.dart';
 import '../common/ui/field_chrome.dart';
 import '../common/ui/input_decoration.dart';
+import '../common/ui/select.dart';
 import '../fields/ui/boolean_body.dart';
 import '../fields/ui/change_scope.dart';
 import '../fields/ui/color_body.dart';
@@ -25,7 +26,6 @@ import '../fields/ui/multi_select_body.dart';
 import '../fields/ui/number_body.dart';
 import '../fields/ui/reference_body.dart';
 import '../fields/ui/repeater.dart';
-import '../fields/ui/select_body.dart';
 import '../fields/ui/tags_body.dart';
 import '../fields/ui/text_body.dart';
 import '../i18n/lang_scope.dart';
@@ -1278,12 +1278,12 @@ class OptionalDateField extends StatelessWidget {
 }
 
 /// A single-choice field — a value constrained to [options] (e.g. an enum's
-/// string codes).
-class SelectField extends StatelessWidget {
-  final Cell<String> cell;
+/// string codes), picked through a [Select].
+class SelectField<T> extends StatelessWidget {
+  final Cell<T> cell;
   final String label;
   final Widget? help;
-  final List<SelectOption> options;
+  final List<SelectOption<T>> options;
   final bool required;
   final String? description;
   final bool enabled;
@@ -1292,14 +1292,14 @@ class SelectField extends StatelessWidget {
   final String? warning;
 
   /// Makes an option of text typed into the list's filter box; see
-  /// [SelectBody.onCreate].
-  final Future<SelectOption?> Function(String text)? onCreate;
+  /// [Select.onCreate].
+  final Future<SelectOption<T>?> Function(String text)? onCreate;
 
   /// Whether [onCreate] can make an option of the text typed; see
-  /// [SelectBody.canCreate].
+  /// [Select.canCreate].
   final bool Function(String text)? canCreate;
 
-  /// The creating option's label; see [SelectBody.createLabel].
+  /// The creating option's label; see [Select.createLabel].
   final String Function(String text)? createLabel;
 
   const SelectField(
@@ -1320,7 +1320,7 @@ class SelectField extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => bind<String>(
+  Widget build(BuildContext context) => bind<T>(
     context,
     cell,
     label: label,
@@ -1332,9 +1332,9 @@ class SelectField extends StatelessWidget {
     errorText: errorText,
     warning: warning,
     mergeSemantics: true,
-    body: (lane) => ValueListenableBuilder<String>(
+    body: (lane) => ValueListenableBuilder<T>(
       valueListenable: lane,
-      builder: (_, v, _) => SelectBody(
+      builder: (_, v, _) => Select<T>(
         value: v,
         options: options,
         onChanged: readOnly ? null : lane.set,
@@ -1393,19 +1393,14 @@ class EnumSelectField<E> extends StatelessWidget {
     mergeSemantics: true,
     body: (lane) => ValueListenableBuilder<E>(
       valueListenable: lane,
-      builder: (_, current, _) {
-        // SelectBody is string-keyed; key options by index, map back to E.
-        final options = [
-          for (var i = 0; i < values.length; i++)
-            SelectOption(value: '$i', label: labelOf(values[i])),
-        ];
-        final idx = values.indexOf(current);
-        return SelectBody(
-          value: idx < 0 ? '' : '$idx',
-          options: options,
-          onChanged: readOnly ? null : (k) => lane.set(values[int.parse(k)]),
-        );
-      },
+      builder: (_, current, _) => Select<E>(
+        value: current,
+        options: [
+          for (final value in values)
+            SelectOption(value: value, label: labelOf(value)),
+        ],
+        onChanged: readOnly ? null : lane.set,
+      ),
     ),
   );
 }
@@ -1701,7 +1696,7 @@ class MultiSelectField extends StatelessWidget {
   final Cell<List<String>> cell;
   final String label;
   final Widget? help;
-  final List<SelectOption> options;
+  final List<SelectOption<String>> options;
   final bool required;
   final String? description;
   final bool enabled;
@@ -1711,7 +1706,7 @@ class MultiSelectField extends StatelessWidget {
 
   /// Makes an option of text typed into the list's filter box; see
   /// [MultiSelectBody.onCreate].
-  final Future<SelectOption?> Function(String text)? onCreate;
+  final Future<SelectOption<String>?> Function(String text)? onCreate;
 
   /// Whether [onCreate] can make an option of the text typed; see
   /// [MultiSelectBody.canCreate].

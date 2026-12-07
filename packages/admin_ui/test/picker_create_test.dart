@@ -107,7 +107,7 @@ void main() {
     });
 
     Widget field({
-      required Future<SelectOption?> Function(String) onCreate,
+      required Future<SelectOption<String>?> Function(String) onCreate,
       bool Function(String)? canCreate,
       String Function(String)? createLabel,
     }) => SelectField(
@@ -140,7 +140,7 @@ void main() {
 
     testWidgets('alone and highlighted, Enter creates it: the list waits on '
         'its row, then closes on the new option', (tester) async {
-      final made = Completer<SelectOption?>();
+      final made = Completer<SelectOption<String>?>();
       await _pump(tester, field(onCreate: (_) => made.future));
       await open(tester);
       await _type(tester, '  Umbrella ');
@@ -245,7 +245,7 @@ void main() {
             cell,
             label: 'Client',
             options: _clients,
-            onCreate: (text) => showDialog<SelectOption>(
+            onCreate: (text) => showDialog<SelectOption<String>>(
               context: context,
               builder: (dialog) => Center(
                 child: TextButton(
@@ -290,7 +290,7 @@ void main() {
 
     testWidgets('the offer comes after the matches; picked, the list waits '
         'on its row, then adds the new option as a token', (tester) async {
-      final made = Completer<SelectOption?>();
+      final made = Completer<SelectOption<String>?>();
       await _pump(
         tester,
         MultiSelectField(

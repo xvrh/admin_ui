@@ -441,12 +441,6 @@ void main() {
             ),
             'SearchField': SearchField(value: 'Value', size: size),
             'PasswordField': PasswordField(value: 'Value', size: size),
-            'Combobox': Combobox<String>(
-              value: 'a',
-              onChanged: (_) {},
-              options: const [ComboboxOption('a', 'Value')],
-              size: size,
-            ),
             'MentionField': MentionField(candidates: const [], size: size),
           };
           for (final MapEntry(key: name, value: input) in inputs.entries) {
@@ -469,6 +463,33 @@ void main() {
           expect(hint.fontSize, want.fontSize);
           expect(hint.height, want.height);
           expect(hint.color, tokens.palette.placeholder);
+        }
+      });
+
+      testWidgets('${theme.name}: a select holds its size\'s text', (
+        tester,
+      ) async {
+        for (final size in ControlSize.values) {
+          await tester.pumpWidget(
+            _host(
+              tokens,
+              Select<String>(
+                value: 'a',
+                onChanged: (_) {},
+                options: const [SelectOption(value: 'a', label: 'Value')],
+                size: size,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            tester.getSize(find.byType(FieldTrigger)).height,
+            tokens.sizes.height(size),
+            reason: size.name,
+          );
+          final value = _styleOf(tester, 'Value');
+          expect(value.fontSize, type.fieldTextOf(size).fontSize);
+          expect(value.height, type.fieldTextOf(size).height);
         }
       });
 

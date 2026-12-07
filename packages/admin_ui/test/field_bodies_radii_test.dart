@@ -16,6 +16,7 @@ void main() {
           .where((f) => f.path.endsWith('.dart')),
       File('lib/src/common/ui/checkbox.dart'),
       File('lib/src/common/ui/field_presence.dart'),
+      File('lib/src/common/ui/select.dart'),
     ];
     expect(files.length, greaterThan(10), reason: 'run from the package root');
 
@@ -46,11 +47,11 @@ void main() {
           .whereType<File>()
           .where((f) => f.path.endsWith('.dart')),
       for (final name in [
-        'combobox',
         'input_decoration',
         'input_field',
         'password_field',
         'search_field',
+        'select',
       ])
         File('lib/src/common/ui/$name.dart'),
     ];

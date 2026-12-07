@@ -6,7 +6,7 @@ import '../../../preview_shell.dart';
 import '../../demo_fixtures.dart';
 import '../../demo_kit.dart';
 
-List<SelectOption> _status(BuildContext context) => [
+List<SelectOption<String>> _status(BuildContext context) => [
   SelectOption(
     value: 'draft',
     label: 'Draft',
@@ -61,9 +61,9 @@ const _layout = [
 ];
 
 // A deliberately large list to stress the dropdown's filtering and scrolling.
-final List<SelectOption> _categories = _makeCategories();
+final List<SelectOption<String>> _categories = _makeCategories();
 
-List<SelectOption> _makeCategories() {
+List<SelectOption<String>> _makeCategories() {
   const seeds = [
     'News',
     'Opinion',
@@ -195,7 +195,7 @@ class SelectFieldDemo extends StatelessWidget {
             children: [
               const FieldShell(
                 label: 'Priority',
-                child: SelectBody(
+                child: Select<String>(
                   options: _priority,
                   value: 'high',
                   appearance: SelectAppearance.segmented,
@@ -205,7 +205,7 @@ class SelectFieldDemo extends StatelessWidget {
               FieldShell(
                 label: 'Priority',
                 enabled: false,
-                child: SelectBody(
+                child: Select<String>(
                   options: _priority,
                   value: 'high',
                   appearance: SelectAppearance.segmented,
@@ -229,7 +229,7 @@ class SelectFieldDemo extends StatelessWidget {
           'Read-only (no onChanged)',
           const FieldShell(
             label: 'Layout',
-            child: SelectBody(
+            child: Select<String>(
               options: _layout,
               value: 'gallery',
               appearance: SelectAppearance.radio,
@@ -241,7 +241,7 @@ class SelectFieldDemo extends StatelessWidget {
           FieldShell(
             label: 'Layout',
             enabled: false,
-            child: SelectBody(
+            child: Select<String>(
               options: _layout,
               value: 'gallery',
               appearance: SelectAppearance.radio,
@@ -254,7 +254,10 @@ class SelectFieldDemo extends StatelessWidget {
           'Read-only (no onChanged) — full contrast, no chevron',
           FieldShell(
             label: 'Status',
-            child: SelectBody(options: _status(context), value: 'published'),
+            child: Select<String>(
+              options: _status(context),
+              value: 'published',
+            ),
           ),
         ),
         DemoVariant(
@@ -262,7 +265,7 @@ class SelectFieldDemo extends StatelessWidget {
           FieldShell(
             label: 'Status',
             enabled: false,
-            child: SelectBody(
+            child: Select<String>(
               options: _status(context),
               value: 'published',
               onChanged: (_) {},
@@ -274,7 +277,7 @@ class SelectFieldDemo extends StatelessWidget {
           FieldShell(
             label: 'Status',
             modified: true,
-            child: SelectBody(options: _status(context), value: 'review'),
+            child: Select<String>(options: _status(context), value: 'review'),
           ),
         ),
         DemoVariant(
@@ -323,7 +326,7 @@ class SelectFieldOpenDemo extends StatelessWidget {
 
 class _Live extends StatefulWidget {
   final String label;
-  final List<SelectOption> options;
+  final List<SelectOption<String>> options;
   final String? initial;
   final SelectAppearance appearance;
   final bool? searchable;
@@ -352,7 +355,7 @@ class _LiveState extends State<_Live> {
     return FieldShell(
       label: widget.label,
       errorText: widget.error,
-      child: SelectBody(
+      child: Select<String>(
         options: widget.options,
         value: _value,
         appearance: widget.appearance,
@@ -405,7 +408,7 @@ class _FullyLoadedState extends State<_FullyLoaded> {
         versions: _versions,
         onRevert: () => setState(() => _value = _published),
       ),
-      child: SelectBody(
+      child: Select<String>(
         options: _status(context),
         value: _value,
         onChanged: (v) => setState(() => _value = v),

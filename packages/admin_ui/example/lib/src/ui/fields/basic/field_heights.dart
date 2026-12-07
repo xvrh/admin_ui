@@ -12,11 +12,6 @@ const _statuses = [
   SelectOption(value: 'review', label: 'In review'),
 ];
 
-const _countries = [
-  ComboboxOption('be', 'Belgium'),
-  ComboboxOption('fr', 'France'),
-];
-
 /// Every single-line field body in one form column: each is the theme's
 /// medium control height, so the column reads as one rhythm and a row of
 /// fields lines up whatever mix of types it holds.
@@ -96,18 +91,10 @@ class _Column extends StatelessWidget {
       ),
       (
         'Select',
-        SelectBody(
+        Select<String>(
           options: _statuses,
           value: 'draft',
           onChanged: readOnly ? null : text,
-        ),
-      ),
-      (
-        'Combobox',
-        Combobox<String>(
-          options: _countries,
-          value: 'be',
-          onChanged: readOnly ? null : (_) {},
         ),
       ),
       (
@@ -161,11 +148,7 @@ class _Hovered extends StatelessWidget {
       ('Number', NumberBody(value: 24, unit: 'px', onChanged: (_) {})),
       (
         'Select',
-        SelectBody(options: _statuses, value: 'draft', onChanged: text),
-      ),
-      (
-        'Combobox',
-        Combobox<String>(options: _countries, value: 'be', onChanged: (_) {}),
+        Select<String>(options: _statuses, value: 'draft', onChanged: text),
       ),
       ('Date', DateBody(value: DateTime(2026, 6, 18), onChanged: (_) {})),
       ('Colour', ColorBody(value: '#5B5BD6', onChanged: text)),
@@ -306,7 +289,6 @@ const _labels = [
   'Stepper',
   'Masked',
   'Select',
-  'Combobox',
   'Date',
   'Colour',
   'Tags',

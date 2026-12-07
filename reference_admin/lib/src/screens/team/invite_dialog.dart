@@ -1,4 +1,3 @@
-import 'package:admin_ui/fields.dart' show SelectOption;
 import 'package:admin_ui/forms.dart';
 import 'package:admin_ui/l10n.dart';
 import 'package:admin_ui/theme.dart';

@@ -32,8 +32,8 @@ import '../mentions.dart';
 /// space in it, is the note going on, and closes the list.
 ///
 /// **Keyboard.** Focus stays in the field throughout: the list is announced
-/// as a listbox whose highlighted option reads as focused, as on a
-/// [Combobox]. ArrowDown and ArrowUp move the highlight, Enter or Tab
+/// as a listbox whose highlighted option reads as focused, as in a
+/// `Select`'s list. ArrowDown and ArrowUp move the highlight, Enter or Tab
 /// accepts it, and Escape closes the list until the caret leaves that
 /// mention. Accepting, or tapping a suggestion, replaces the `@` and what
 /// follows it up to the caret with `@Name` and a space. As the list opens

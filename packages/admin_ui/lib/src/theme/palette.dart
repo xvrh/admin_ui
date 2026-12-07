@@ -435,7 +435,7 @@ class AdminPalette {
   // ── lists & overlays ──
 
   /// The neutral hover and keyboard highlight of a row on a [surface]
-  /// overlay — menu items, command palette results, notifications, combobox
+  /// overlay — menu items, command palette results, notifications, select
   /// options: authored, or [foreground] laid over [surface] at 6% (8% in a
   /// dark theme).
   Color get listHighlight => _listHighlight ?? _derived.listHighlight;

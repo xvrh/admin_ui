@@ -94,38 +94,57 @@ void main() {
       );
     });
 
-    testWidgets('the combobox placeholder, empty list and clear', (
+    testWidgets('the select placeholder, filter, empty list and clear', (
       tester,
     ) async {
       await tester.pumpWidget(
         _app(
-          Combobox<String>(
-            options: const [ComboboxOption('be', 'Belgique')],
+          Select<String?>(
+            options: const [SelectOption(value: 'be', label: 'Belgique')],
             value: null,
             onChanged: (_) {},
+            searchable: true,
+            clearable: true,
           ),
           locale: _fr,
         ),
       );
       expect(find.text('Sélectionner…'), findsOneWidget);
+      await tester.tap(find.byType(FieldTrigger));
+      await tester.pumpAndSettle();
+      expect(find.text('Filtrer…'), findsOneWidget);
       await tester.enterText(find.byType(TextField), 'zzz');
       await tester.pumpAndSettle();
       expect(find.text('Aucune correspondance'), findsOneWidget);
-    });
 
-    testWidgets('an async combobox says the search found nothing', (
-      tester,
-    ) async {
       await tester.pumpWidget(
         _app(
-          Combobox<String>(
-            value: null,
+          Select<String?>(
+            options: const [SelectOption(value: 'be', label: 'Belgique')],
+            value: 'be',
             onChanged: (_) {},
-            onSearch: (_) async => const [],
+            clearable: true,
           ),
           locale: _fr,
         ),
       );
+      expect(
+        tester.widget<ClearButton>(find.byType(ClearButton)).label,
+        'Effacer la sélection',
+      );
+    });
+
+    testWidgets('a searched select says the search found nothing', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(
+          Select<String>(onChanged: (_) {}, onSearch: (_) async => const []),
+          locale: _fr,
+        ),
+      );
+      await tester.tap(find.byType(FieldTrigger));
+      await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'zzz');
       await tester.pumpAndSettle();
       expect(find.text('Aucun résultat'), findsOneWidget);
@@ -414,7 +433,7 @@ void main() {
           Column(
             children: [
               const SearchField(hint: 'Find people'),
-              Combobox<String>(
+              Select<String>(
                 value: null,
                 onChanged: (_) {},
                 hint: 'Pick a country',
@@ -505,7 +524,7 @@ void main() {
             children: [
               const PasswordField(),
               const SearchField(),
-              Combobox<String>(value: null, onChanged: (_) {}),
+              Select<String>(value: null, onChanged: (_) {}),
               DateRangePicker(onChanged: (_) {}),
               CommandTrigger(onTap: () {}),
             ],

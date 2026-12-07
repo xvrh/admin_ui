@@ -85,7 +85,7 @@ void main() {
               child: SizedBox(
                 width: 320,
                 child: StatefulBuilder(
-                  builder: (context, setState) => SelectBody(
+                  builder: (context, setState) => Select<String>(
                     options: const [
                       SelectOption(value: 'draft', label: 'Draft'),
                       SelectOption(value: 'review', label: 'In review'),
@@ -109,9 +109,8 @@ void main() {
         expect(tester.takeException(), isNull);
       });
 
-      testWidgets('${theme.name}: a combobox takes its pick and closes', (
-        tester,
-      ) async {
+      testWidgets('${theme.name}: a filtered select takes its pick and '
+          'closes', (tester) async {
         String? value;
         await tester.pumpWidget(
           _app(
@@ -121,20 +120,21 @@ void main() {
               child: SizedBox(
                 width: 300,
                 child: StatefulBuilder(
-                  builder: (context, setState) => Combobox<String>(
+                  builder: (context, setState) => Select<String>(
                     value: value,
                     options: const [
-                      ComboboxOption('a', 'Apple'),
-                      ComboboxOption('b', 'Banana'),
+                      SelectOption(value: 'a', label: 'Apple'),
+                      SelectOption(value: 'b', label: 'Banana'),
                     ],
                     onChanged: (v) => setState(() => value = v),
+                    searchable: true,
                   ),
                 ),
               ),
             ),
           ),
         );
-        await tester.tap(find.byType(TextField));
+        await tester.tap(find.byType(FieldTrigger));
         await tester.pumpAndSettle();
         await tester.enterText(find.byType(TextField), 'ban');
         await tester.pumpAndSettle();

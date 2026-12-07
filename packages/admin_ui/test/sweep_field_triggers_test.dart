@@ -75,7 +75,7 @@ void main() {
       FieldShell(
         label: 'Status',
         mergeSemantics: true,
-        child: SelectBody(
+        child: Select<String>(
           options: _statuses,
           value: 'draft',
           onChanged: onStatus ?? (_) {},
@@ -107,7 +107,7 @@ void main() {
     await tester.pumpWidget(_host(form()));
 
     await _tab(tester);
-    expect(_focusIn<SelectBody>(), isTrue, reason: 'select trigger');
+    expect(_focusIn<Select<String>>(), isTrue, reason: 'select trigger');
     await _tab(tester);
     expect(_focusIn<DateBody>(), isTrue, reason: 'date trigger');
     // The date's clear button is its own stop, beside the trigger.
@@ -123,7 +123,7 @@ void main() {
     await tester.pumpWidget(_host(form()));
     FieldChrome chrome() => tester.widget<FieldChrome>(
       find.descendant(
-        of: find.byType(SelectBody),
+        of: find.byType(Select<String>),
         matching: find.byType(FieldChrome),
       ),
     );
@@ -181,7 +181,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Published'), findsNothing);
       // Closing hands focus back to the trigger.
-      expect(_focusIn<SelectBody>(), isTrue);
+      expect(_focusIn<Select<String>>(), isTrue);
     }
   });
 
@@ -253,7 +253,7 @@ void main() {
         const FieldShell(
           label: 'Status',
           mergeSemantics: true,
-          child: SelectBody(options: _statuses, value: 'published'),
+          child: Select<String>(options: _statuses, value: 'published'),
         ),
       ),
     );
@@ -338,7 +338,7 @@ void main() {
           Column(
             children: [
               StatefulBuilder(
-                builder: (context, setState) => SelectBody(
+                builder: (context, setState) => Select<String>(
                   options: _statuses,
                   value: value,
                   appearance: SelectAppearance.radio,
@@ -364,7 +364,7 @@ void main() {
       await _tab(tester);
       expect(
         FocusManager.instance.primaryFocus?.context
-            ?.findAncestorWidgetOfExactType<SelectBody>(),
+            ?.findAncestorWidgetOfExactType<Select<String>>(),
         isNotNull,
       );
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
@@ -392,7 +392,7 @@ void main() {
                 appearance: MultiSelectAppearance.checklist,
                 onChanged: (_) {},
               ),
-              SelectBody(
+              Select<String>(
                 options: _statuses,
                 value: 'published',
                 appearance: SelectAppearance.segmented,
@@ -415,7 +415,7 @@ void main() {
         row(checklist, 'Draft'),
         isSemantics(hasCheckedState: true, isChecked: false),
       );
-      final pills = find.byType(SelectBody);
+      final pills = find.byType(Select<String>);
       expect(
         row(pills, 'Published'),
         isSemantics(hasSelectedState: true, isSelected: true, isButton: true),

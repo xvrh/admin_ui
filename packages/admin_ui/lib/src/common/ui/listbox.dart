@@ -23,12 +23,12 @@ import 'popover_menu.dart';
 import 'spinner.dart';
 import 'tappable.dart';
 
-/// The keyboard model of a listbox — a combobox's dropdown, a select's option
-/// list: how many options there are, which one is highlighted (the active
+/// The keyboard model of a listbox — a select's option list, a mention's
+/// suggestions: how many options there are, which one is highlighted (the active
 /// option the keyboard acts on) and which one is selected.
 ///
-/// Focus never moves onto the options. Whoever holds it — a combobox's text
-/// field, a select's filter box, the list itself — passes its key events to
+/// Focus never moves onto the options. Whoever holds it — a text field, a
+/// select's filter box, the list itself — passes its key events to
 /// [handleKey], and the highlighted [ListboxOption] reads as focused to
 /// assistive technology (the active-descendant pattern). A [Listbox] scrolls
 /// the highlight into view as the keyboard moves it.
@@ -887,8 +887,8 @@ class ListboxCreateOption extends StatelessWidget {
 }
 
 /// A field dropdown's content — a select's, a multi-select's: a [Listbox]
-/// under an optional filter box, with [emptyText] when there are no rows and
-/// an optional [footer] line, on a [PopoverMenuSurface] as wide as the
+/// under an optional filter box, with [emptyText] (or [message]) when there
+/// are no rows and an optional [footer] line, on a [PopoverMenuSurface] as wide as the
 /// trigger ([anchorWidth]) but at least [minWidth], and wider when its
 /// options need it ([optionsWidth]) — and the focus model around it.
 ///
@@ -897,7 +897,7 @@ class ListboxCreateOption extends StatelessWidget {
 /// PageUp/PageDown and Enter drive the [controller]; otherwise onto the list
 /// itself, which also takes Space and typeahead. Tab closes the popover and
 /// moves on from its trigger (Shift+Tab back), and Escape returns focus to
-/// the trigger.
+/// the trigger. [onKeyEvent] sees those keys first.
 class ListboxMenu extends StatefulWidget {
   /// The narrowest the menu gets, beside a narrower trigger.
   static const minWidth = 200.0;
@@ -936,9 +936,24 @@ class ListboxMenu extends StatefulWidget {
   /// The filter box's placeholder; the localized "Filter…" when null.
   final String? filterHint;
 
+  /// Shown at the end of the filter box, such as a spinner while a search
+  /// runs.
+  final Widget? filterSuffix;
+
   /// Shown in place of the list while [itemCount] is 0; the localized "No
   /// matches" when null.
   final String? emptyText;
+
+  /// Shown in place of the list while [itemCount] is 0, instead of
+  /// [emptyText]: a search still running, or one that failed.
+  final Widget? message;
+
+  /// Lists the options under headings; see [Listbox.groupOf].
+  final String? Function(int index)? groupOf;
+
+  /// Sees each key that reaches the filter box or the list before the
+  /// [controller] does; one it handles goes no further.
+  final FocusOnKeyEventCallback? onKeyEvent;
 
   /// A caption line below the list, after a separator — "12 of 500" — with
   /// an optional leading [footerIcon].
@@ -961,7 +976,11 @@ class ListboxMenu extends StatefulWidget {
     this.onFilterChanged,
     this.filterController,
     this.filterHint,
+    this.filterSuffix,
     this.emptyText,
+    this.message,
+    this.groupOf,
+    this.onKeyEvent,
     this.footer,
     this.footerIcon,
     this.semanticLabel,
@@ -1037,6 +1056,12 @@ class _ListboxMenuState extends State<ListboxMenu> {
     super.dispose();
   }
 
+  KeyEventResult _onListKey(FocusNode node, KeyEvent event) {
+    final tab = _onTab(event);
+    if (tab != KeyEventResult.ignored) return tab;
+    return widget.onKeyEvent?.call(node, event) ?? KeyEventResult.ignored;
+  }
+
   /// Tab leaves the menu the way it would have left the trigger.
   KeyEventResult _onTab(KeyEvent event) {
     if (event.logicalKey != LogicalKeyboardKey.tab) {
@@ -1056,6 +1081,8 @@ class _ListboxMenuState extends State<ListboxMenu> {
   KeyEventResult _onFilterKey(FocusNode node, KeyEvent event) {
     final tab = _onTab(event);
     if (tab != KeyEventResult.ignored) return tab;
+    final own = widget.onKeyEvent?.call(node, event);
+    if (own != null && own != KeyEventResult.ignored) return own;
     final result = widget.controller.handleKey(event, textInput: true);
     final enter =
         event.logicalKey == LogicalKeyboardKey.enter ||
@@ -1068,14 +1095,16 @@ class _ListboxMenuState extends State<ListboxMenu> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final Widget list = widget.itemCount == 0
-        ? _MenuMessage(widget.emptyText ?? context.adminL10n.noMatches)
+        ? widget.message ??
+              _MenuMessage(widget.emptyText ?? context.adminL10n.noMatches)
         : Listbox(
             controller: widget.controller,
             itemCount: widget.itemCount,
             itemBuilder: widget.itemBuilder,
             focusNode: _filtered ? null : _listNode,
-            onKeyEvent: (_, event) => _onTab(event),
+            onKeyEvent: _onListKey,
             semanticLabel: widget.semanticLabel,
+            groupOf: widget.groupOf,
           );
     return PopoverMenuSurface(
       width: _width(context),
@@ -1109,6 +1138,7 @@ class _ListboxMenuState extends State<ListboxMenu> {
                               context.adminL10n.filterPlaceholder,
                           size: ControlSize.small,
                           leadingIcon: context.icons.search,
+                          suffix: widget.filterSuffix,
                         ),
                       ),
                     ),
@@ -1127,7 +1157,7 @@ class _ListboxMenuState extends State<ListboxMenu> {
             child: widget.itemCount == 0 && !_filtered
                 ? Focus(
                     focusNode: _listNode,
-                    onKeyEvent: (_, event) => _onTab(event),
+                    onKeyEvent: _onListKey,
                     child: list,
                   )
                 : list,

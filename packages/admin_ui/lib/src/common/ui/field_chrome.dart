@@ -471,6 +471,11 @@ class FieldTrigger extends StatefulWidget {
   /// catalog without a pointer or keyboard.
   final WidgetStatesController? statesController;
 
+  /// The trigger's own focus; it keeps one of its own when null.
+  final FocusNode? focusNode;
+
+  final bool autofocus;
+
   final Widget child;
 
   const FieldTrigger({
@@ -487,6 +492,8 @@ class FieldTrigger extends StatefulWidget {
     this.onKeyboardOpen,
     this.trailing,
     this.statesController,
+    this.focusNode,
+    this.autofocus = false,
   });
 
   @override
@@ -494,14 +501,18 @@ class FieldTrigger extends StatefulWidget {
 }
 
 class _FieldTriggerState extends State<FieldTrigger> {
-  final _focusNode = FocusNode(debugLabel: 'FieldTrigger');
+  FocusNode? _ownFocusNode;
+
+  FocusNode get _focusNode =>
+      widget.focusNode ??
+      (_ownFocusNode ??= FocusNode(debugLabel: 'FieldTrigger'));
 
   /// Whether a read-only trigger shows the keyboard focus highlight.
   bool _readOnlyFocus = false;
 
   @override
   void dispose() {
-    _focusNode.dispose();
+    _ownFocusNode?.dispose();
     super.dispose();
   }
 
@@ -570,6 +581,7 @@ class _FieldTriggerState extends State<FieldTrigger> {
     if (state.readOnly && state.enabled) {
       trigger = FocusableActionDetector(
         focusNode: _focusNode,
+        autofocus: widget.autofocus,
         // Rebuilt for the node's focused flag.
         onFocusChange: (_) => setState(() {}),
         onShowFocusHighlight: (shown) {
@@ -588,6 +600,7 @@ class _FieldTriggerState extends State<FieldTrigger> {
       trigger = Tappable.states(
         onTap: editable ? _toggle : null,
         focusNode: _focusNode,
+        autofocus: widget.autofocus,
         // The chrome's own focus indicator shows keyboard focus, as an
         // input's does, so the trigger draws no second ring.
         showFocusRing: false,
@@ -644,7 +657,7 @@ class _FieldTriggerState extends State<FieldTrigger> {
   }
 }
 
-/// The one chevron every field trigger shows — combobox, select, multi-select,
+/// The one chevron every field trigger shows — select, multi-select,
 /// date, date range and colour: a 16px `context.icons.dropdown`
 /// centred in the 24px inline slot, in [AdminPalette.foregroundMuted]
 /// ([AdminPalette.foregroundSubtle] when disabled). A read-only field shows

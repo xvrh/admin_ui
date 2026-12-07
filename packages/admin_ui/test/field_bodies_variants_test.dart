@@ -121,7 +121,7 @@ void main() {
       ),
     );
     expect(cell.value, Hue.red);
-    final body = tester.widget<SelectBody>(find.byType(SelectBody));
+    final body = tester.widget<Select<Hue>>(find.byType(Select<Hue>));
     expect(body.options.length, 2);
 
     cell.set(Hue.green);
