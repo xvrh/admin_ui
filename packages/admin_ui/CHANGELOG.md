@@ -2,6 +2,11 @@
 
 ## 0.2.0
 
+- A `Sidebar` rail opened over the page becomes the whole sidebar in its
+  place when the app stops asking for the rail under it, as the window
+  widens past the app's breakpoint or a control in the rail expands it.
+  It hid its overlay during the build, which asserted in debug and drew
+  the app's error screen instead of the page.
 - Files dropped on an asset control (`AssetDropTarget`, and every field,
   picker and editor built on it), and files browsed for in
   `showAssetPicker`, now come through `files.dart`, the kit's own library

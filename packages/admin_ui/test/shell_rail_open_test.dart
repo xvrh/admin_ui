@@ -146,6 +146,28 @@ void main() {
       expect(columnWidth(tester), Sidebar.collapsedWidth);
     });
 
+    testWidgets('the open rail, as the sidebar stops being a rail, is the '
+        'whole sidebar in its place', (tester) async {
+      await pumpShell(tester);
+      final pointer = await mouse(tester);
+      await pointer.moveTo(icon(tester));
+      await tester.pump(Sidebar.railOpenDelay);
+      await tester.pumpAndSettle();
+      expect(isOpen(tester), isTrue);
+
+      // Wide enough that the app no longer asks for the rail.
+      tester.view.physicalSize = const Size(1280, 700);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(isOpen(tester), isTrue);
+      expect(
+        pageStart(tester),
+        Sidebar.widthOf(tester.element(find.byKey(page))),
+        reason: 'the page beside it, not under it',
+      );
+      expect(find.byKey(dashboardKey), findsOneWidget, reason: 'one column');
+    });
+
     testWidgets('an item opens and the rail closes, shut under the pointer '
         'until it leaves', (tester) async {
       await pumpShell(tester);
