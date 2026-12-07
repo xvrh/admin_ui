@@ -175,7 +175,7 @@ demo of the catalog, or both. *Known gaps* is what is missing.
 <!-- status:begin -->
 | Component | Roles it sets | Keyboard | Name, role and state | Contrast | Targets | Known gaps |
 |---|---|---|---|---|---|---|
-| `Button` |  | `auth`, `button`, `controls_anatomy` and 18 more | `alert`, `auth`, `button` and 21 more | `alert`, `buttons_anatomy`, `controls_anatomy` and 7 more | exhibits, demos |  |
+| `Button` |  | `auth`, `button`, `controls_anatomy` and 18 more | `alert`, `auth`, `button` and 22 more | `alert`, `buttons_anatomy`, `controls_anatomy` and 7 more | exhibits, demos |  |
 | `IconAction` |  | `core_icon_action`, `tappable`, `toolbar_kanban` | `core_icon_action`, `tappable`, `toolbar_kanban` | `buttons_anatomy`, `shell_anatomy`, `sweep_a11y_guidelines` | exhibits, demos |  |
 | `TextLink` |  | `controls_text_link` | `controls_text_link` | none | demos | As tall as its line of text, 16 to 18px: under 24px where it is not in a sentence. |
 | `Toggle` |  | `controls_anatomy`, `controls_followups`, `controls_keyboard` and 2 more | `controls_anatomy`, `controls_followups`, `controls_semantics` and 1 more | `controls_anatomy`, `controls_followups`, `controls_on_colors` and 3 more | exhibits, demos | With no label, its target is its track, 18 to 22px tall in every theme but Material and Carbon. |
@@ -212,7 +212,7 @@ demo of the catalog, or both. *Known gaps* is what is missing.
 | `KanbanBoard` |  | `sweep_collection_assets`, `toolbar_kanban` | `sweep_collection_assets`, `toolbar_kanban` | `toolbar_a11y` | demos |  |
 | `CollectionTable` | `cell`, `columnHeader`, `row`, `table` | `collection_builders`, `collection_followups`, `collection_l10n` and 14 more | `collection_followups`, `collection_rtl`, `collection_table_edit_trigger` and 7 more | `collection_followups`, `collection_shell_contrast`, `table_a11y` and 3 more | demos |  |
 | `ColumnChooser` |  | `toolbar_column_chooser` | `toolbar_column_chooser` | `toolbar_a11y`, `toolbar_column_chooser` | demos |  |
-| `NotificationCenter` |  | `inbox_actions`, `inbox_states`, `inputs_rtl` and 1 more | `inbox_actions`, `inbox_states`, `inputs_rtl` and 2 more | `inbox_actions`, `notification_center`, `sweep_a11y_guidelines` | exhibits, demos |  |
+| `NotificationCenter` |  | `inbox_actions`, `inbox_states`, `inputs_rtl` and 1 more | `inbox_actions`, `inbox_page`, `inbox_states` and 3 more | `inbox_actions`, `notification_center`, `sweep_a11y_guidelines` | exhibits, demos |  |
 | `UploadZone` |  | `controls_focus`, `layout_keyboard` | `display_l10n`, `layout_keyboard`, `semantics_roles` | `controls_focus`, `dataviz_on_colors`, `sweep_a11y_guidelines` | exhibits, demos |  |
 | `StatCard` |  | `layout_keyboard` | `content_stat_card_loading`, `layout_keyboard`, `stat_card_trend` | `dataviz_on_colors`, `sweep_a11y_guidelines` | exhibits, demos |  |
 | `FieldShell` |  | `core_field_state`, `field_bodies_state`, `field_shell_translation_lanes` and 3 more | `change_marks`, `core_field_state`, `core_source_target_pair` and 8 more | `core_type_roles`, `field_bodies_state`, `fields_content_contrast` and 2 more | exhibits, demos |  |

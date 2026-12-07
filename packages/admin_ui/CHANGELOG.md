@@ -2,6 +2,16 @@
 
 ## 0.2.0
 
+- A `NotificationInbox` can be a notifications page's body, under the
+  page's title and beside its actions. `showHeader: false` leaves out its
+  title, "Mark all read" and close button; the unread filter still shows
+  with `showUnreadFilter`, at its top. `shrinkWrap: true` makes it as tall
+  as its rows, up to the height it is given, as a collection's
+  `shrinkWrap` does: in a page that scrolls, which gives it no height, it
+  scrolls with the page, where it needed a bounded height of its own. Its
+  rows, sections, row menus, empty, loading and error states and "Load
+  more" are as before. `markAllReadLabel`, on a `NotificationInbox` and a
+  `NotificationCenter`, gives "Mark all read" the app's own words.
 - `CountBadge` keeps to its digits in a slot taller or wider than it, such
   as a `NavItem`'s `trailing`, which allows the row's height: it filled the
   slot's height, a capsule as tall as the row.
