@@ -1,8 +1,8 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:admin_ui/assets.dart';
 import 'package:admin_ui/collection.dart';
+import 'package:admin_ui/files.dart' show WebFile;
 import 'package:flutter/widgets.dart' show MemoryImage;
 
 import '../api/shop_api.dart';
@@ -84,21 +84,21 @@ class FakeAssetSource implements AssetSource {
 
   @override
   Future<Asset?> upload(
-    Uint8List bytes, {
+    WebFile file, {
     required String mime,
-    String? filename,
     void Function(double progress)? onProgress,
     Future<void>? cancelled,
   }) => _call(
     Endpoint.uploadAsset,
-    {'mime': mime, 'filename': ?filename, 'bytes': bytes.length},
-    () {
+    {'mime': mime, 'filename': file.name, 'bytes': file.size},
+    () async {
       _require(Permission.editCatalogue);
+      final bytes = await file.readAsBytes();
       onProgress?.call(1);
       final id = 'm-${_db.nextId++}';
       final asset = Asset(
         id: id,
-        name: filename ?? '$id.png',
+        name: file.name,
         bytes: bytes.length,
         thumbnail: mime.startsWith('image/') ? MemoryImage(bytes) : null,
         type: mime.startsWith('image/') ? AssetType.image : AssetType.document,

@@ -1,5 +1,4 @@
 import 'package:admin_ui/admin_ui.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -30,9 +29,8 @@ class _Source implements AssetSource {
 
   @override
   Future<Asset?> upload(
-    Uint8List bytes, {
+    WebFile file, {
     required String mime,
-    String? filename,
     void Function(double progress)? onProgress,
     Future<void>? cancelled,
   }) async => null;

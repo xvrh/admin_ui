@@ -227,11 +227,16 @@ files.dart FileDrag
 files.dart FileDrop
 files.dart FileDropRegion
 files.dart FileDrops
+files.dart FileUploadCancelled
+files.dart FileUploadException
+files.dart FileUploadResponse
 files.dart WebFile
 files.dart debugPickFilesOverride
 files.dart debugSaveFileOverride
+files.dart debugUploadFileOverride
 files.dart pickFiles
 files.dart saveFile
+files.dart uploadFile
 files.dart webFilesSupported
 forms.dart AssetDetailView
 forms.dart AssetField

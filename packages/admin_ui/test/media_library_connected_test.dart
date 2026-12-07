@@ -3,8 +3,6 @@
 // filters sit beside the type filter and wrap on a phone; a failed next page
 // keeps the grid and is said once in a toast.
 
-import 'dart:typed_data';
-
 import 'package:admin_ui/src/assets/asset_library_controller.dart';
 import 'package:admin_ui/src/assets/asset_source.dart';
 import 'package:admin_ui/src/assets/ui/asset_library.dart';
@@ -12,6 +10,7 @@ import 'package:admin_ui/src/assets/ui/media_tile.dart';
 import 'package:admin_ui/src/collection/filter.dart';
 import 'package:admin_ui/src/common/ui/button.dart';
 import 'package:admin_ui/src/common/ui/toast.dart';
+import 'package:admin_ui/src/files/file.dart';
 import 'package:admin_ui/src/theme/theme.dart';
 import 'package:admin_ui/src/theme/tokens.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -56,9 +55,8 @@ class _Source implements AssetSource {
 
   @override
   Future<Asset?> upload(
-    Uint8List bytes, {
+    WebFile file, {
     required String mime,
-    String? filename,
     void Function(double progress)? onProgress,
     Future<void>? cancelled,
   }) async => null;

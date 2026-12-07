@@ -1,7 +1,13 @@
 import 'dart:typed_data';
 
+import 'browser_digest.dart'
+    if (dart.library.js_interop) 'browser_digest_web.dart';
+
 /// A file dropped or picked: its name, type and size at once, its bytes when
-/// read, so a file refused by its type or size is never read.
+/// read, so a file refused by its type or size is never read. One the
+/// browser dropped or picked can be hashed ([sha256]) and sent
+/// (`uploadFile`) by the browser itself, without its bytes passing through
+/// the app.
 class WebFile {
   /// A file read by [read].
   const WebFile({
@@ -35,6 +41,12 @@ class WebFile {
 
   /// Its contents.
   Future<Uint8List> readAsBytes() => _read();
+
+  /// Its SHA-256 digest, 32 bytes. In a browser, WebCrypto hashes the file
+  /// as the browser holds it; elsewhere, and on a page that is not a secure
+  /// context (plain `http` other than `localhost`), its bytes are read and
+  /// hashed here.
+  Future<Uint8List> sha256() => digestOf(this);
 
   @override
   String toString() => 'WebFile($name, $type, $size bytes)';

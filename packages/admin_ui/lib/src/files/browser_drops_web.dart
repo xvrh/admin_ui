@@ -1,9 +1,9 @@
 import 'dart:js_interop';
-import 'dart:typed_data';
 import 'dart:ui' show Offset;
 
 import 'package:web/web.dart' as web;
 
+import 'browser_file_web.dart';
 import 'drop_region.dart';
 import 'file.dart';
 
@@ -93,20 +93,12 @@ List<WebFile> _files(web.DragEvent event) {
   final list = transfer.files;
   return [
     for (var i = 0; i < list.length; i++)
-      _webFile(list.item(i)!, i < folders.length && folders[i]),
+      browserWebFile(
+        list.item(i)!,
+        isDirectory: i < folders.length && folders[i],
+      ),
   ];
 }
-
-WebFile _webFile(web.File file, bool isDirectory) => WebFile(
-  name: file.name,
-  type: file.type,
-  size: file.size,
-  isDirectory: isDirectory,
-  read: () async {
-    final buffer = await file.arrayBuffer().toDart;
-    return Uint8List.view(buffer.toDart);
-  },
-);
 
 /// The pointer in the coordinates of the Flutter view it is over, and that
 /// view's id; null outside every view.

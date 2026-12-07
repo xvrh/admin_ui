@@ -490,17 +490,21 @@ not_needed:
     - ZoomView
 
 files:
-  reason: "(b) the browser's file drops, picker and downloads under the asset controls, which the app reaches through AssetDropTarget and showAssetPicker, and their test hooks"
+  reason: "(b) the browser's file drops, picker, uploads and downloads under the asset controls, which the app reaches through AssetDropTarget and showAssetPicker, and their test hooks; the fake backend keeps an upload in memory, so nothing is sent with uploadFile"
   symbols:
     - debugPickFilesOverride
     - debugSaveFileOverride
+    - debugUploadFileOverride
     - FileDrag
     - FileDrop
     - FileDropRegion
     - FileDrops
+    - FileUploadCancelled
+    - FileUploadException
+    - FileUploadResponse
     - pickFiles
     - saveFile
-    - WebFile
+    - uploadFile
     - webFilesSupported
 
 test_support:

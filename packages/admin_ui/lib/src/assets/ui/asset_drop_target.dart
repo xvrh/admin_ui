@@ -6,20 +6,25 @@ import '../../common/ui/severity.dart';
 import '../../common/ui/toast.dart';
 import '../../fields/ui/media_body.dart' show MediaKind;
 import '../../files/drop_region.dart' show FileDrop, FileDropRegion;
+import '../../files/file.dart';
 import '../../l10n/admin_ui_localizations.dart';
 import '../../l10n/formats.dart';
 import '../../l10n/sections/assets_messages.dart';
 
-/// A file read off a drop, in memory and ready to upload.
+/// A file dropped or picked for an asset control, its type settled, not
+/// read: the source uploads [file] as it is.
 class DroppedAsset {
   final String name;
   final String mime;
-  final Uint8List bytes;
+  final WebFile file;
   const DroppedAsset({
     required this.name,
     required this.mime,
-    required this.bytes,
+    required this.file,
   });
+
+  /// Its size in bytes.
+  int get size => file.size;
 }
 
 typedef DropChildBuilder = Widget Function(BuildContext context, bool dragOver);
@@ -295,7 +300,7 @@ class _AssetDropTargetState extends State<AssetDropTarget> {
     if (over != _over && mounted) setState(() => _over = over);
   }
 
-  Future<void> _onDrop(FileDrop drop) async {
+  void _onDrop(FileDrop drop) {
     _setOver(false);
     final accept = widget.accept;
     final dropped = <DroppedAsset>[];
@@ -316,7 +321,7 @@ class _AssetDropTargetState extends State<AssetDropTarget> {
         DroppedAsset(
           name: file.name,
           mime: mime ?? 'application/octet-stream',
-          bytes: await file.readAsBytes(),
+          file: file,
         ),
       );
     }

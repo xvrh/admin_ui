@@ -3,8 +3,6 @@
 // page's context. And an anchor's sheet sits above the keyboard, even under
 // a Scaffold that took the keyboard out of its body's MediaQuery.
 
-import 'dart:typed_data';
-
 import 'package:admin_ui/src/assets/asset_source.dart';
 import 'package:admin_ui/src/assets/external_provider.dart';
 import 'package:admin_ui/src/assets/ui/asset_library.dart';
@@ -14,6 +12,7 @@ import 'package:admin_ui/src/common/ui/field_presence.dart';
 import 'package:admin_ui/src/common/ui/modal_anchor.dart';
 import 'package:admin_ui/src/common/ui/side_sheet.dart';
 import 'package:admin_ui/src/fields/ui/lane_stack.dart';
+import 'package:admin_ui/src/files/file.dart';
 import 'package:admin_ui/src/forms/asset_detail.dart';
 import 'package:admin_ui/src/i18n/lang_scope.dart';
 import 'package:admin_ui/src/i18n/locale_status.dart';
@@ -51,9 +50,8 @@ class _Source implements AssetSource {
 
   @override
   Future<Asset?> upload(
-    Uint8List bytes, {
+    WebFile file, {
     required String mime,
-    String? filename,
     void Function(double progress)? onProgress,
     Future<void>? cancelled,
   }) async => null;
