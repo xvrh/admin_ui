@@ -131,6 +131,10 @@ class NotificationCenter extends StatefulWidget {
   final int? unreadCount;
   final VoidCallback? onMarkAllRead;
 
+  /// "Mark all read"'s label, such as "Mark all as read"; the localized
+  /// "Mark all read" when null.
+  final String? markAllReadLabel;
+
   /// The inbox's title; the localized "Notifications" when null.
   final String? title;
 
@@ -171,6 +175,7 @@ class NotificationCenter extends StatefulWidget {
     this.sections = const [],
     this.unreadCount,
     this.onMarkAllRead,
+    this.markAllReadLabel,
     this.title,
     this.emptyText,
     this.width = 340,
@@ -219,6 +224,7 @@ class _NotificationCenterState extends State<NotificationCenter> {
           sections: widget.sections,
           unreadCount: widget.unreadCount,
           onMarkAllRead: widget.onMarkAllRead,
+          markAllReadLabel: widget.markAllReadLabel,
           title: widget.title,
           emptyText: widget.emptyText,
           footer: widget.footer,
@@ -331,9 +337,27 @@ class NotificationBell extends StatelessWidget {
 /// an optional All / Unread choice, the rows of [items] or of [sections],
 /// and an optional [footer]. What a [NotificationCenter] drops down from
 /// its bell; placed on its own, it is the inbox of a sheet (a phone's, full
-/// width, opened from a [NotificationBell]) or of a page. Give it a bounded
-/// height: its rows scroll in what the header and footer leave, and the
+/// width, opened from a [NotificationBell]) or of a page. It fills the height
+/// it is given: its rows scroll in what the header and footer leave, and the
 /// footer stays at the bottom.
+///
+/// On a page of its own, the page's title names the inbox and its actions
+/// mark all read: the inbox leaves its header out ([showHeader]) and is as
+/// tall as its rows ([shrinkWrap]), so it scrolls with the page.
+///
+/// ```dart
+/// PageScaffold(
+///   title: 'Notifications',
+///   actions: [Button('Mark all as read', onPressed: markAllRead)],
+///   body: Panel(
+///     child: NotificationInbox(
+///       sections: sections,
+///       showHeader: false,
+///       shrinkWrap: true,
+///     ),
+///   ),
+/// )
+/// ```
 ///
 /// View-pure, as the [NotificationCenter] is: the host supplies the rows,
 /// the unread tally, the load state and the callbacks, and the inbox owns
@@ -360,12 +384,30 @@ class NotificationInbox extends StatefulWidget {
   /// Shows "Mark all read" in the header while a row is unread.
   final VoidCallback? onMarkAllRead;
 
+  /// "Mark all read"'s label, such as "Mark all as read"; the localized
+  /// "Mark all read" when null.
+  final String? markAllReadLabel;
+
   /// The inbox's title; the localized "Notifications" when null.
   final String? title;
 
   /// Shown in place of an empty inbox; the localized "You’re all caught up"
   /// when null.
   final String? emptyText;
+
+  /// Whether the inbox heads itself: its [title], "Mark all read" and, with
+  /// [onDismiss], a close button. Leave it out under a heading of the app's
+  /// own, such as a page's, whose title names the inbox and whose actions
+  /// mark all read. The unread filter shows by [showUnreadFilter] either
+  /// way, on top when there is no header.
+  final bool showHeader;
+
+  /// Whether the inbox is as tall as its rows, up to the height it is given,
+  /// rather than filling that height. In a page that scrolls, which gives it
+  /// no height, it then takes its rows' and scrolls with the page; given
+  /// less, its rows scroll under the header. The [footer] follows the last
+  /// row.
+  final bool shrinkWrap;
 
   /// Closes the panel under a hairline: a link to the notifications page, a
   /// "Clear all". Wins over [onViewAll].
@@ -394,10 +436,12 @@ class NotificationInbox extends StatefulWidget {
   final bool showUnreadFilter;
 
   /// Closes what the inbox is in: the header's close button, which shows
-  /// exactly when this is set, and the rows' taps and actions call it.
+  /// exactly when this is set and the inbox has its header, and the rows'
+  /// taps and actions call it.
   final VoidCallback? onDismiss;
 
-  /// A popover's inbox: the popover closes it, so no close button shows.
+  /// A popover's inbox: the popover closes it, so no close button shows, and
+  /// it is as tall as its rows in the popover's bounded height.
   final bool _inPopover;
 
   /// The unread filter's choice, when the host keeps it.
@@ -410,8 +454,11 @@ class NotificationInbox extends StatefulWidget {
     this.sections = const [],
     this.unreadCount,
     this.onMarkAllRead,
+    this.markAllReadLabel,
     this.title,
     this.emptyText,
+    this.showHeader = true,
+    this.shrinkWrap = false,
     this.footer,
     this.onViewAll,
     this.loading = false,
@@ -430,6 +477,7 @@ class NotificationInbox extends StatefulWidget {
     required this.sections,
     required this.unreadCount,
     required this.onMarkAllRead,
+    required this.markAllReadLabel,
     required this.title,
     required this.emptyText,
     required this.footer,
@@ -444,6 +492,8 @@ class NotificationInbox extends StatefulWidget {
     required bool this._unreadOnly,
     required ValueChanged<bool> this._onUnreadOnlyChanged,
   }) : onDismiss = close,
+       showHeader = true,
+       shrinkWrap = true,
        _inPopover = true;
 
   @override
@@ -509,19 +559,31 @@ class _NotificationInboxState extends State<NotificationInbox> {
                   onPressed: _closing(onViewAll),
                 ),
               ));
-    final body = _body(context);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _header(context, title, unread),
-        if (widget.showUnreadFilter) _filter(context, title),
-        const _Hairline(),
-        // A popover sizes to its rows; elsewhere the footer stays at the
-        // bottom.
-        if (widget._inPopover) Flexible(child: body) else Expanded(child: body),
-        if (footer != null) ...[const _Hairline(), footer],
-      ],
+    Widget column(_Fit fit) {
+      final body = _body(context, scrolls: fit != _Fit.natural);
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (widget.showHeader) _header(context, title, unread),
+          if (widget.showUnreadFilter) _filter(context, title),
+          if (widget.showHeader || widget.showUnreadFilter) const _Hairline(),
+          switch (fit) {
+            _Fit.fill => Expanded(child: body),
+            _Fit.upTo => Flexible(child: body),
+            _Fit.natural => body,
+          },
+          if (footer != null) ...[const _Hairline(), footer],
+        ],
+      );
+    }
+
+    if (!widget.shrinkWrap) return column(_Fit.fill);
+    // A popover's height is always bounded.
+    if (widget._inPopover) return column(_Fit.upTo);
+    return LayoutBuilder(
+      builder: (context, box) =>
+          column(box.hasBoundedHeight ? _Fit.upTo : _Fit.natural),
     );
   }
 
@@ -553,7 +615,7 @@ class _NotificationInboxState extends State<NotificationInbox> {
           ),
           if (widget.onMarkAllRead != null && unread > 0)
             Button(
-              context.adminL10n.inputs.markAllRead,
+              widget.markAllReadLabel ?? context.adminL10n.inputs.markAllRead,
               variant: ButtonVariant.ghost,
               size: ControlSize.small,
               onPressed: widget.onMarkAllRead,
@@ -570,9 +632,9 @@ class _NotificationInboxState extends State<NotificationInbox> {
   Widget _filter(BuildContext context, String title) {
     final strings = context.adminL10n.inputs;
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(
+      padding: EdgeInsetsDirectional.fromSTEB(
         AdminSpacing.lg,
-        0,
+        widget.showHeader ? 0 : AdminSpacing.md,
         AdminSpacing.lg,
         AdminSpacing.md,
       ),
@@ -590,31 +652,33 @@ class _NotificationInboxState extends State<NotificationInbox> {
     );
   }
 
-  Widget _body(BuildContext context) {
+  /// The rows, or what stands in for them, in a scroll view of their own
+  /// when [scrolls].
+  Widget _body(BuildContext context, {required bool scrolls}) {
     final groups = _groups;
     final strings = context.adminL10n.inputs;
     if (groups.isEmpty) {
       final errorText = widget.errorText;
+      final Widget state = widget.loading
+          ? const _SkeletonRows()
+          : errorText != null
+          ? ErrorState(
+              title: strings.couldNotLoadNotifications,
+              message: errorText.isEmpty ? null : errorText,
+              onRetry: widget.onRetry,
+              minHeight: 0,
+            )
+          : EmptyState(
+              icon: context.icons.notifications,
+              title: widget.emptyText ?? strings.allCaughtUp,
+              minHeight: 0,
+            );
       // Scrolled, so each takes its own height rather than the panel's.
-      return SingleChildScrollView(
-        child: widget.loading
-            ? const _SkeletonRows()
-            : errorText != null
-            ? ErrorState(
-                title: strings.couldNotLoadNotifications,
-                message: errorText.isEmpty ? null : errorText,
-                onRetry: widget.onRetry,
-                minHeight: 0,
-              )
-            : EmptyState(
-                icon: context.icons.notifications,
-                title: widget.emptyText ?? strings.allCaughtUp,
-                minHeight: 0,
-              ),
-      );
+      return scrolls ? SingleChildScrollView(child: state) : state;
     }
     final reserveMenu = groups.any((group) => group.$2.any((i) => i._hasMenu));
     return _RowList(
+      scrolls: scrolls,
       children: [
         for (final (title, items) in groups) ...[
           if (title != null) _SectionCaption(title),
@@ -673,11 +737,27 @@ class _Strip extends StatelessWidget {
       Padding(padding: const EdgeInsets.all(AdminSpacing.xs), child: child);
 }
 
+/// How the inbox's rows take its height.
+enum _Fit {
+  /// They fill what the header and footer leave, and scroll in it.
+  fill,
+
+  /// They are as tall as they are, up to what the header and footer leave,
+  /// and scroll in that.
+  upTo,
+
+  /// They are as tall as they are, in a height with no bound: what the inbox
+  /// is in scrolls them.
+  natural,
+}
+
 /// The inbox rows: after a keyboard open, focus starts on the first.
 class _RowList extends StatefulWidget {
+  /// Whether the rows scroll in a view of their own.
+  final bool scrolls;
   final List<Widget> children;
 
-  const _RowList({required this.children});
+  const _RowList({required this.scrolls, required this.children});
 
   @override
   State<_RowList> createState() => _RowListState();
@@ -708,16 +788,15 @@ class _RowListState extends State<_RowList> {
 
   @override
   Widget build(BuildContext context) {
+    final rows = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: widget.children,
+    );
     return Focus(
       focusNode: _node,
       includeSemantics: false,
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: widget.children,
-        ),
-      ),
+      child: widget.scrolls ? SingleChildScrollView(child: rows) : rows,
     );
   }
 }

@@ -285,3 +285,45 @@ class _NotificationInboxSheetDemoState extends State<NotificationInboxSheetDemo>
     );
   }
 }
+
+/// The inbox as a page of its own: the page's title names it and its action
+/// marks all read, in the app's words, so the inbox leaves out its header
+/// (`showHeader: false`). It is as tall as its rows (`shrinkWrap: true`),
+/// in a panel, and scrolls with the page down to its "Load more".
+class NotificationInboxPageDemo extends StatefulWidget {
+  @Preview(name: 'Notification inbox (page)', wrapper: adminUiPreview)
+  const NotificationInboxPageDemo({super.key});
+
+  @override
+  State<NotificationInboxPageDemo> createState() =>
+      _NotificationInboxPageDemoState();
+}
+
+class _NotificationInboxPageDemoState extends State<NotificationInboxPageDemo>
+    with _SampleInbox {
+  @override
+  Widget build(BuildContext context) {
+    final unread = _notices.any(
+      (n) => !_read.contains(n.id) && !_dismissed.contains(n.id),
+    );
+    return Scaffold(
+      backgroundColor: context.colors.background,
+      body: PageScaffold(
+        title: 'Notifications',
+        maxWidth: 720,
+        actions: [
+          Button('Mark all as read', onPressed: unread ? _markAllRead : null),
+        ],
+        body: Panel(
+          child: NotificationInbox(
+            sections: _sections(context),
+            showHeader: false,
+            shrinkWrap: true,
+            hasMore: true,
+            onLoadMore: () {},
+          ),
+        ),
+      ),
+    );
+  }
+}
