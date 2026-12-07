@@ -779,7 +779,7 @@ class _Segmented extends StatelessWidget {
       key: o.key,
       onTap: inert ? null : () => onToggle!(o.value),
       focusRadius: context.radii.radius,
-      selected: selected,
+      checked: selected,
       child: Container(
         constraints: BoxConstraints(minHeight: context.sizes.medium),
         padding: _optionPadding(
