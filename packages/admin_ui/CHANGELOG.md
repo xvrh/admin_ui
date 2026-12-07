@@ -2,6 +2,15 @@
 
 ## 0.2.0
 
+- A `CollectionTable` that builds all its rows (`shrinkWrap`, which
+  `rowsFitContent` and `rowDetail` need) refreshes and goes in a time that
+  grows with its cells, where it grew with their square. Each cell listened
+  to the table's hover, menu and focus state among thousands of listeners,
+  and every cell that went searched them all, so a refresh that moved the
+  rows past their group rows, or a page that closed, stalled for a moment.
+  Now a cell watches its own row and its own cell, and a move of the
+  pointer, the menu or the focus reaches only the cells it changes. Nothing
+  changes on screen. To time it: `example/benchmark/table_fit_benchmark.dart`.
 - An `Accordion` lets through a key it has no use for: Arrow Up/Down,
   Home and End on a lone section, Home on the first header and End on the
   last reach what is around it, where they scroll a page, instead of

@@ -650,23 +650,82 @@ const _shrinkWrapSkeletonRows = 3;
 
 /// The table's live pointer and focus state, read by the cells that paint
 /// it, so hover and the moving focus repaint two rows rather than the table.
+///
+/// A change calls the cells it concerns alone, which watch their own row
+/// ([rows]) or cell ([cells]): a table can build thousands of cells, which
+/// as listeners of one notifier would each be called on every move of the
+/// pointer, and searched for as each one goes.
 class _Signals {
+  /// The cells' callbacks, by their grid row: [hoveredRow] and [menuRow]
+  /// call the rows they leave and enter.
+  final rows = _Watchers<int>();
+
+  /// The cells' callbacks, by cell: [cursor], [ring] and [active] call the
+  /// cells whose focus they change.
+  final cells = _Watchers<_Cell>();
+
+  int? _hoveredRow;
+
   /// The data row under the pointer, as a grid row.
-  final hoveredRow = ValueNotifier<int?>(null);
-  final cursor = ValueNotifier<_Cell?>(null);
+  int? get hoveredRow => _hoveredRow;
+  set hoveredRow(int? row) {
+    final was = _hoveredRow;
+    if (row == was) return;
+    _hoveredRow = row;
+    rows
+      ..notify(was)
+      ..notify(row);
+  }
+
+  int? _menuRow;
+
+  /// The data row whose context menu is open, as a grid row.
+  int? get menuRow => _menuRow;
+  set menuRow(int? row) {
+    final was = _menuRow;
+    if (row == was) return;
+    _menuRow = row;
+    rows
+      ..notify(was)
+      ..notify(row);
+  }
+
+  _Cell? _cursor;
+
+  /// The grid's focused cell: [home] until something sets it.
+  _Cell? get cursor => _cursor;
+  set cursor(_Cell? cell) {
+    final was = _cursor;
+    if (cell == was) return;
+    _cursor = cell;
+    cells
+      ..notify(was ?? home)
+      ..notify(cell ?? home);
+  }
+
+  bool _ring = false;
 
   /// Whether the focused cell shows its ring: the grid holds focus and the
   /// keyboard put it there.
-  final ring = ValueNotifier<bool>(false);
+  bool get ring => _ring;
+  set ring(bool value) {
+    if (value == _ring) return;
+    _ring = value;
+    cells.notify(_cursor);
+  }
+
+  bool _active = false;
+
+  /// Whether the grid itself holds focus, rather than a control in a cell.
+  bool get active => _active;
+  set active(bool value) {
+    if (value == _active) return;
+    _active = value;
+    cells.notify(_cursor ?? home);
+  }
 
   /// The column whose trailing edge is under the pointer or being dragged.
   final resizing = ValueNotifier<int?>(null);
-
-  /// Whether the grid itself holds focus, rather than a control in a cell.
-  final active = ValueNotifier<bool>(false);
-
-  /// The data row whose context menu is open, as a grid row.
-  final menuRow = ValueNotifier<int?>(null);
 
   /// The cell focus lands on until [cursor] is set.
   _Cell home = (row: 0, col: 0);
@@ -679,13 +738,31 @@ class _Signals {
   ));
 
   void dispose() {
-    hoveredRow.dispose();
-    cursor.dispose();
-    ring.dispose();
     resizing.dispose();
-    active.dispose();
-    menuRow.dispose();
     edges.dispose();
+  }
+}
+
+/// Callbacks by the row or the cell they watch, each added and removed in
+/// constant time.
+class _Watchers<K> {
+  final _byKey = <K, Set<VoidCallback>>{};
+
+  void add(K key, VoidCallback callback) => (_byKey[key] ??= {}).add(callback);
+
+  void remove(K key, VoidCallback callback) {
+    final callbacks = _byKey[key];
+    if (callbacks == null || !callbacks.remove(callback)) return;
+    if (callbacks.isEmpty) _byKey.remove(key);
+  }
+
+  /// Calls the callbacks watching [key].
+  void notify(K? key) {
+    final callbacks = key == null ? null : _byKey[key];
+    if (callbacks == null) return;
+    for (final callback in callbacks.toList()) {
+      callback();
+    }
   }
 }
 
@@ -912,7 +989,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
     final row = index == null ? null : _gridRows[index];
     void apply() {
       if (!mounted || !_menuOpen) return;
-      _signals.menuRow.value = row;
+      _signals.menuRow = row;
       if (row == null) _rowMenu?.close();
     }
 
@@ -965,7 +1042,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
     if (open) {
       _syncMenuRow();
     } else {
-      _signals.menuRow.value = null;
+      _signals.menuRow = null;
       _menuKey = null;
     }
   }
@@ -1156,7 +1233,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
   _Cell get _home => (row: _gridRows.isEmpty ? 0 : _gridRows.first, col: 0);
 
   void _onGridFocus() {
-    _signals.active.value = _grid.hasPrimaryFocus;
+    _signals.active = _grid.hasPrimaryFocus;
     // Focus parked on the root scope went with the window or the page, and
     // comes back as it left: a click's, without a ring.
     final primary = FocusManager.instance.primaryFocus;
@@ -1164,20 +1241,19 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
         primary == null || primary == FocusManager.instance.rootScope;
     if (!_grid.hasFocus && !parked) _pointerFocus = false;
     if (_grid.hasPrimaryFocus) {
-      final cursor = _signals.cursor.value ??= _home;
+      final cursor = _signals.cursor ??= _home;
       if (!_pointerFocus) _reveal(cursor);
     }
     _syncRing();
   }
 
-  void _syncRing() =>
-      _signals.ring.value = _grid.hasPrimaryFocus && !_pointerFocus;
+  void _syncRing() => _signals.ring = _grid.hasPrimaryFocus && !_pointerFocus;
 
   /// A pointer landed on [cell]: it becomes the focused cell, with no ring.
   void _pointAt(_Cell cell) {
     _pointerFocus = true;
     if (!_details.containsKey(cell.row)) _detailCol = cell.col;
-    _signals.cursor.value = cell;
+    _signals.cursor = cell;
     if (!_grid.hasFocus) _grid.requestFocus();
     _syncRing();
   }
@@ -1221,7 +1297,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
       row: at,
       col: detail ? _detailColumn : col.clamp(0, _cols.length - 1),
     );
-    _signals.cursor.value = cell;
+    _signals.cursor = cell;
     _reveal(cell);
   }
 
@@ -1369,7 +1445,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
     }
 
     // The rows or columns may have shrunk under the focused cell.
-    final cursor = _signals.cursor.value ?? _home;
+    final cursor = _signals.cursor ?? _home;
     final at = _within(cursor.row, cursor.col);
     final lastCol = _cols.length - 1;
     final header = at.row == 0;
@@ -1448,7 +1524,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
   /// Assistive technology moved its focus to [cell]: the grid takes focus
   /// there, as the keyboard would put it.
   void _focusCell(_Cell cell) {
-    _signals.cursor.value = cell;
+    _signals.cursor = cell;
     _focusGrid();
   }
 
@@ -1563,7 +1639,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
     // rebuild.
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      _signals.cursor.value = (
+      _signals.cursor = (
         row: _gridRows[index],
         col: math.min(_selectable ? 1 : 0, _cols.length - 1),
       );
@@ -1636,7 +1712,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
   /// order ([forward]) or the previous one.
   void _editTab(bool forward) {
     _pointerFocus = false;
-    final at = _signals.cursor.value;
+    final at = _signals.cursor;
     final index = at == null ? null : _indexAt(at.row);
     final session = _session;
     if (index == null || session == null || !session.commit()) return;
@@ -1683,13 +1759,13 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
     _cols = _columnsFor(metrics);
     // New groups or details may stand where the focused cell was: it moves
     // on to the row a group heads, and onto a detail as a whole.
-    if (_signals.cursor.value case final cursor?
+    if (_signals.cursor case final cursor?
         when _cols.isNotEmpty &&
             (_groups.containsKey(cursor.row) ||
                 _details.containsKey(cursor.row) &&
                     cursor.col != _detailColumn)) {
       if (_details.containsKey(cursor.row)) _detailCol = cursor.col;
-      _signals.cursor.value = _within(cursor.row, cursor.col);
+      _signals.cursor = _within(cursor.row, cursor.col);
     }
     // Taller by as much as the text grows at a large text size.
     _rowHeight =
@@ -2161,13 +2237,13 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
             onEnter: skeleton
                 ? null
                 : (_) {
-                    if (mounted) _signals.hoveredRow.value = i;
+                    if (mounted) _signals.hoveredRow = i;
                   },
             onExit: skeleton
                 ? null
                 : (_) {
-                    if (mounted && _signals.hoveredRow.value == i) {
-                      _signals.hoveredRow.value = null;
+                    if (mounted && _signals.hoveredRow == i) {
+                      _signals.hoveredRow = null;
                     }
                   },
             backgroundDecoration: TableSpanDecoration(
@@ -2467,26 +2543,34 @@ mixin _CursorWatch<W extends StatefulWidget> on State<W> {
 
   bool focused = false;
 
+  /// The cell [watchCursor] watches, as it was then.
+  (_Signals, _Cell)? _watched;
+
   void watchCursor() {
-    signals.cursor.addListener(_syncCursor);
-    signals.ring.addListener(_syncCursor);
+    final (signals, cell) = _watched = (this.signals, this.cell);
+    signals.cells.add(cell, _syncCursor);
     focused = _isFocused;
   }
 
   void unwatchCursor() {
-    signals.cursor.removeListener(_syncCursor);
-    signals.ring.removeListener(_syncCursor);
+    if (_watched case (final signals, final cell)) {
+      signals.cells.remove(cell, _syncCursor);
+    }
+    _watched = null;
   }
 
-  bool get _isFocused => signals.ring.value && signals.cursor.value == cell;
+  bool get _isFocused => signals.ring && signals.cursor == cell;
 
   void _syncCursor() {
     final next = _isFocused;
     if (next != focused) setState(() => focused = next);
   }
 
-  /// Re-reads the cursor after [cell] changed.
-  void resyncCursor() => focused = _isFocused;
+  /// Watches [cell] after it changed.
+  void resyncCursor() {
+    unwatchCursor();
+    watchCursor();
+  }
 }
 
 /// A data cell: its content over the row's hover wash, under the focus ring.
@@ -2556,10 +2640,9 @@ class _BodyCellState extends State<_BodyCell> with _CursorWatch<_BodyCell> {
   void initState() {
     super.initState();
     widget.registry[cell] = this;
-    signals.hoveredRow.addListener(_syncHover);
-    signals.menuRow.addListener(_syncMenu);
-    _hovered = signals.hoveredRow.value == cell.row;
-    _menuOpen = signals.menuRow.value == cell.row;
+    signals.rows.add(cell.row, _syncRow);
+    _hovered = signals.hoveredRow == cell.row;
+    _menuOpen = signals.menuRow == cell.row;
     watchCursor();
   }
 
@@ -2571,8 +2654,10 @@ class _BodyCellState extends State<_BodyCell> with _CursorWatch<_BodyCell> {
         old.registry.remove(old.cell);
       }
       widget.registry[cell] = this;
-      _hovered = signals.hoveredRow.value == cell.row;
-      _menuOpen = signals.menuRow.value == cell.row;
+      old.signals.rows.remove(old.cell.row, _syncRow);
+      signals.rows.add(cell.row, _syncRow);
+      _hovered = signals.hoveredRow == cell.row;
+      _menuOpen = signals.menuRow == cell.row;
       resyncCursor();
     }
   }
@@ -2580,21 +2665,20 @@ class _BodyCellState extends State<_BodyCell> with _CursorWatch<_BodyCell> {
   @override
   void dispose() {
     if (identical(widget.registry[cell], this)) widget.registry.remove(cell);
-    signals.hoveredRow.removeListener(_syncHover);
-    signals.menuRow.removeListener(_syncMenu);
+    signals.rows.remove(cell.row, _syncRow);
     unwatchCursor();
     _scope.dispose();
     super.dispose();
   }
 
-  void _syncHover() {
-    final next = signals.hoveredRow.value == cell.row;
-    if (next != _hovered) setState(() => _hovered = next);
-  }
-
-  void _syncMenu() {
-    final next = signals.menuRow.value == cell.row;
-    if (next != _menuOpen) setState(() => _menuOpen = next);
+  void _syncRow() {
+    final hovered = signals.hoveredRow == cell.row;
+    final menuOpen = signals.menuRow == cell.row;
+    if (hovered == _hovered && menuOpen == _menuOpen) return;
+    setState(() {
+      _hovered = hovered;
+      _menuOpen = menuOpen;
+    });
   }
 
   /// Moves focus to the first control in the cell; false when it has none.
@@ -3749,27 +3833,29 @@ class _GridCellState extends State<_GridCell> {
   @override
   void initState() {
     super.initState();
-    _signals.cursor.addListener(_sync);
-    _signals.active.addListener(_sync);
+    _signals.cells.add(widget.cell, _sync);
     _read();
   }
 
   @override
   void didUpdateWidget(_GridCell old) {
     super.didUpdateWidget(old);
+    if (old.cell != widget.cell || !identical(old.signals, _signals)) {
+      old.signals.cells.remove(old.cell, _sync);
+      _signals.cells.add(widget.cell, _sync);
+    }
     _read();
   }
 
   @override
   void dispose() {
-    _signals.cursor.removeListener(_sync);
-    _signals.active.removeListener(_sync);
+    _signals.cells.remove(widget.cell, _sync);
     super.dispose();
   }
 
   void _read() {
-    _current = (_signals.cursor.value ?? _signals.home) == widget.cell;
-    _focused = _current && _signals.active.value;
+    _current = (_signals.cursor ?? _signals.home) == widget.cell;
+    _focused = _current && _signals.active;
   }
 
   void _sync() {
