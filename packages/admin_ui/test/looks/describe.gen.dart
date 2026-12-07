@@ -27,6 +27,7 @@ void describeAdminTokens(AdminTokens v, String path, Map<String, String> out) {
   describeAdminTabsStyle(v.tabs, '${p}tabs', out);
   describeAdminFeedbackStyle(v.feedback, '${p}feedback', out);
   describeAdminTagStyle(v.tag, '${p}tag', out);
+  describeAdminNotificationStyle(v.notifications, '${p}notifications', out);
   describeAdminBreakpoints(v.breakpoints, '${p}breakpoints', out);
 }
 
@@ -665,6 +666,16 @@ void describeAdminTagStyle(
   final p = path.isEmpty ? '' : '$path.';
   describeValue(v.labelSize, '${p}labelSize', out);
   describeValue(v.labelWeight, '${p}labelWeight', out);
+}
+
+void describeAdminNotificationStyle(
+  AdminNotificationStyle v,
+  String path,
+  Map<String, String> out,
+) {
+  final p = path.isEmpty ? '' : '$path.';
+  describeValue(v.unreadFill, '${p}unreadFill', out);
+  describeValue(v.timestampPlacement, '${p}timestampPlacement', out);
 }
 
 void describeAdminBreakpoints(

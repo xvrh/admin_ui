@@ -414,6 +414,8 @@ feedback.toastOutline: true
 feedback.toastPalette: null
 tag.labelSize: null
 tag.labelWeight: w600
+notifications.unreadFill: null
+notifications.timestampPlacement: below
 breakpoints.medium: 600
 breakpoints.expanded: 1200
 
@@ -910,6 +912,8 @@ feedback.toastPalette.stateLayer.tintPressed: 0.1
 feedback.toastPalette.stateLayer.disabledContent: 0.38
 tag.labelSize: null
 tag.labelWeight: w600
+notifications.unreadFill: null
+notifications.timestampPlacement: below
 breakpoints.medium: 600
 breakpoints.expanded: 1200
 
@@ -1400,6 +1404,8 @@ feedback.toastOutline: true
 feedback.toastPalette: null
 tag.labelSize: null
 tag.labelWeight: w600
+notifications.unreadFill: null
+notifications.timestampPlacement: below
 breakpoints.medium: 600
 breakpoints.expanded: 1200
 
@@ -1936,6 +1942,8 @@ feedback.toastOutline: false
 feedback.toastPalette: null
 tag.labelSize: null
 tag.labelWeight: w600
+notifications.unreadFill: null
+notifications.timestampPlacement: below
 breakpoints.medium: 600
 breakpoints.expanded: 1200
 
@@ -2415,6 +2423,8 @@ feedback.toastOutline: false
 feedback.toastPalette: null
 tag.labelSize: null
 tag.labelWeight: w600
+notifications.unreadFill: null
+notifications.timestampPlacement: below
 breakpoints.medium: 600
 breakpoints.expanded: 1200
 
@@ -2941,6 +2951,8 @@ feedback.toastPalette.stateLayer.tintPressed: 0.14
 feedback.toastPalette.stateLayer.disabledContent: 0.38
 tag.labelSize: null
 tag.labelWeight: w600
+notifications.unreadFill: null
+notifications.timestampPlacement: below
 breakpoints.medium: 600
 breakpoints.expanded: 1200
 

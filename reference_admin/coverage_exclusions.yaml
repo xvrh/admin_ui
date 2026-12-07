@@ -48,6 +48,7 @@ theme_internals:
     - AdminIconSizes
     - AdminIcons
     - AdminMotion
+    - AdminNotificationStyle
     - AdminOverlayMotion
     - AdminOverlayStyle
     - AdminPalette
@@ -76,6 +77,7 @@ theme_internals:
     - LabelInk
     - MotionSpeed
     - NavIndicator
+    - NotificationTimestampPlacement
     - RadioMark
     - SegmentedVariant
     - SelectionInk

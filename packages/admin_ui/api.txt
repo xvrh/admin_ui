@@ -498,6 +498,7 @@ theme.dart AdminFonts
 theme.dart AdminIconSizes
 theme.dart AdminIcons
 theme.dart AdminMotion
+theme.dart AdminNotificationStyle
 theme.dart AdminOverlayMotion
 theme.dart AdminOverlayStyle
 theme.dart AdminPalette
@@ -536,6 +537,7 @@ theme.dart Gap
 theme.dart LabelInk
 theme.dart MotionSpeed
 theme.dart NavIndicator
+theme.dart NotificationTimestampPlacement
 theme.dart RadioMark
 theme.dart SegmentedVariant
 theme.dart SelectionInk

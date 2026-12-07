@@ -8,6 +8,7 @@ import '../field_style.dart';
 import '../focus.dart';
 import '../icons.dart';
 import '../motion.dart';
+import '../notification_style.dart';
 import '../overlay_style.dart';
 import '../palette.dart';
 import '../radii.dart';
@@ -49,11 +50,13 @@ class AdminTheme {
   /// defaults), the [field], [button], [overlay], [segmented], [selection],
   /// [slider], [tabs] and [tag] anatomy, and the layout [breakpoints] (left out,
   /// [AdminBreakpoints]' defaults).
-  /// The light set takes [elevation], [shell] and [feedback], the dark set
-  /// [darkElevation], [darkShell] and [darkFeedback]; left out, each mode
-  /// gets the shadows that suit its palette's brightness ([defaultElevation]
-  /// or [defaultDarkElevation]), and the dark set the light [shell] and
-  /// [feedback].
+  /// The light set takes [elevation], [shell], [feedback] and
+  /// [notifications], the dark set [darkElevation], [darkShell],
+  /// [darkFeedback] and [darkNotifications]; left out, each mode gets the
+  /// shadows that suit its palette's brightness ([defaultElevation] or
+  /// [defaultDarkElevation]), and the dark set the light [shell] and
+  /// [feedback], and the light [notifications]' time placement without its
+  /// fill, which is a colour of the light palette's.
   ///
   /// The token sets are built the first time [tokens] or [dark] is read, not
   /// here: building typography is what calls `AdminFonts.resolver`, so
@@ -86,6 +89,8 @@ class AdminTheme {
     AdminFeedbackStyle? feedback,
     AdminFeedbackStyle? darkFeedback,
     AdminTagStyle? tag,
+    AdminNotificationStyle? notifications,
+    AdminNotificationStyle? darkNotifications,
     AdminBreakpoints? breakpoints,
   }) = _PaletteTheme;
 
@@ -151,6 +156,8 @@ class _PaletteTheme implements AdminTheme {
   final AdminFeedbackStyle? feedback;
   final AdminFeedbackStyle? darkFeedback;
   final AdminTagStyle? tag;
+  final AdminNotificationStyle? notifications;
+  final AdminNotificationStyle? darkNotifications;
   final AdminBreakpoints? breakpoints;
 
   _PaletteTheme({
@@ -180,11 +187,19 @@ class _PaletteTheme implements AdminTheme {
     this.feedback,
     this.darkFeedback,
     this.tag,
+    this.notifications,
+    this.darkNotifications,
     this.breakpoints,
   }) : darkPalette = dark;
 
   @override
-  late final AdminTokens tokens = _build(palette, elevation, shell, feedback);
+  late final AdminTokens tokens = _build(
+    palette,
+    elevation,
+    shell,
+    feedback,
+    notifications,
+  );
 
   @override
   late final AdminTokens? dark = switch (darkPalette) {
@@ -193,6 +208,13 @@ class _PaletteTheme implements AdminTheme {
       darkElevation,
       darkShell ?? shell,
       darkFeedback ?? feedback,
+      darkNotifications ??
+          switch (notifications) {
+            final light? => AdminNotificationStyle(
+              timestampPlacement: light.timestampPlacement,
+            ),
+            null => null,
+          },
     ),
     null => null,
   };
@@ -202,6 +224,7 @@ class _PaletteTheme implements AdminTheme {
     AdminElevation? elevation,
     AdminShellStyle? shell,
     AdminFeedbackStyle? feedback,
+    AdminNotificationStyle? notifications,
   ) => AdminTokens.from(
     palette: palette,
     radii: radii,
@@ -224,6 +247,7 @@ class _PaletteTheme implements AdminTheme {
     tabs: tabs,
     feedback: feedback,
     tag: tag,
+    notifications: notifications,
     breakpoints: breakpoints,
   );
 
@@ -260,6 +284,8 @@ class _PaletteTheme implements AdminTheme {
     feedback: feedback?.branded(seed),
     darkFeedback: darkFeedback?.branded(seed),
     tag: tag,
+    notifications: notifications,
+    darkNotifications: darkNotifications,
     breakpoints: breakpoints,
   );
 
