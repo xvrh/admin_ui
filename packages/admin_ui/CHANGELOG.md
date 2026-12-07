@@ -2,6 +2,10 @@
 
 ## 0.2.0
 
+- A `Combobox` shows the hand over its field while its list is closed, as
+  a click opens the list and most people pick rather than type; once the
+  list is open it shows the I-beam, since typing then filters. It showed
+  the I-beam throughout. Read-only and disabled keep their cursors.
 - A `Sidebar` rail opened over the page becomes the whole sidebar in its
   place when the app stops asking for the rail under it, as the window
   widens past the app's breakpoint or a control in the rail expands it.

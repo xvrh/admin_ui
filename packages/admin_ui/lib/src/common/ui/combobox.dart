@@ -678,6 +678,10 @@ class _ComboboxState<T> extends State<Combobox<T>> {
       focusNode: _focus,
       autofocus: widget.autofocus,
       readOnly: state.readOnly || creating,
+      // Closed, a click opens the list; open, typing filters it.
+      mouseCursor: editable && !_open && !creating
+          ? SystemMouseCursors.click
+          : null,
       style: fieldTextStyle(context, size: widget.size),
       onTap: _openList,
       decoration: fieldInputDecoration(
