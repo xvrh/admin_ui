@@ -159,6 +159,7 @@ table.rowStandard: 52
 table.rowComfortable: 64
 table.headerHeight: 44
 table.cellPaddingX: 12
+table.cellPaddingY: 8
 table.selectionColumnWidth: 44
 table.resizeHandleWidth: 8
 table.sortIconSize: 16
@@ -617,6 +618,7 @@ table.rowStandard: 52
 table.rowComfortable: 64
 table.headerHeight: 56
 table.cellPaddingX: 16
+table.cellPaddingY: 8
 table.selectionColumnWidth: 48
 table.resizeHandleWidth: 8
 table.sortIconSize: 16
@@ -1128,6 +1130,7 @@ table.rowStandard: 48
 table.rowComfortable: 56
 table.headerHeight: 40
 table.cellPaddingX: 8
+table.cellPaddingY: 8
 table.selectionColumnWidth: 40
 table.resizeHandleWidth: 8
 table.sortIconSize: 16
@@ -1634,6 +1637,7 @@ table.rowStandard: 48
 table.rowComfortable: 56
 table.headerHeight: 48
 table.cellPaddingX: 8
+table.cellPaddingY: 12
 table.selectionColumnWidth: 32
 table.resizeHandleWidth: 8
 table.sortIconSize: 16
@@ -2139,6 +2143,7 @@ table.rowStandard: 44
 table.rowComfortable: 52
 table.headerHeight: 44
 table.cellPaddingX: 8
+table.cellPaddingY: 8
 table.selectionColumnWidth: 44
 table.resizeHandleWidth: 8
 table.sortIconSize: 16
@@ -2615,6 +2620,7 @@ table.rowStandard: 48
 table.rowComfortable: 64
 table.headerHeight: 48
 table.cellPaddingX: 16
+table.cellPaddingY: 8
 table.selectionColumnWidth: 48
 table.resizeHandleWidth: 8
 table.sortIconSize: 16

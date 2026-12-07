@@ -245,6 +245,7 @@ void main() {
           ('rowComfortable', m.rowComfortable),
           ('headerHeight', m.headerHeight),
           ('cellPaddingX', m.cellPaddingX),
+          ('cellPaddingY', m.cellPaddingY),
           ('selectionColumnWidth', m.selectionColumnWidth),
           ('resizeHandleWidth', m.resizeHandleWidth),
           ('sortIconSize', m.sortIconSize),

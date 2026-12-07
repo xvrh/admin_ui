@@ -244,6 +244,7 @@ void describeAdminTableMetrics(
   describeValue(v.rowComfortable, '${p}rowComfortable', out);
   describeValue(v.headerHeight, '${p}headerHeight', out);
   describeValue(v.cellPaddingX, '${p}cellPaddingX', out);
+  describeValue(v.cellPaddingY, '${p}cellPaddingY', out);
   describeValue(v.selectionColumnWidth, '${p}selectionColumnWidth', out);
   describeValue(v.resizeHandleWidth, '${p}resizeHandleWidth', out);
   describeValue(v.sortIconSize, '${p}sortIconSize', out);

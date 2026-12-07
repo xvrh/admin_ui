@@ -2,6 +2,26 @@
 
 ## 0.2.0
 
+- A `CollectionTable` can make each row as tall as its content, and head
+  its rows with group rows, so an app need not draw a table by hand for
+  either.
+  - `rowsFitContent: true` makes each row as tall as its tallest cell, with
+    the new `cellPaddingY` of `AdminTableMetrics` above and below (8; 12 in
+    the Ant theme, its middle cell's block padding), and never shorter than
+    the standard row. A row that fits the standard height looks as before;
+    a taller one sets its cells at its top. Text wraps instead of
+    ellipsizing, and the header keeps its height. Only a `shrinkWrap` table
+    takes it, since it builds every row, the columns scrolled out of sight
+    included; one with a height of its own asserts.
+  - `groupOf` names each row's group, and a group row heads each run of
+    rows of one group. `groupStyle` draws it: `TableGroupStyle.band`, the
+    label in small semibold text on a muted band (a day over its entries),
+    or `TableGroupStyle.rule`, the label in small muted text and a rule to
+    the end of the row (a separator). A group row spans the table and is no
+    data row: selection, `onRowTap`, `rowMenu` and hover pass it by, the
+    keyboard steps over it, and assistive technology hears its label as a
+    heading. Its label lines up with the first column after the
+    checkboxes. It works with or without `shrinkWrap` and `rowsFitContent`.
 - `SidebarActions` pins actions at the foot of a `Sidebar`, as its `footer`,
   under a rule: collapsing the sidebar into its rail, signing out. Each
   `SidebarAction` is a row drawn as a `NavItem`'s, never selected, and in

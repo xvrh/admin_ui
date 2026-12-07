@@ -18,6 +18,7 @@ import 'ui/collection/saved_views.dart';
 import 'ui/collection/saved_views_inspector.dart';
 import 'ui/collection/table/data_table.dart';
 import 'ui/collection/table/data_table_cells.dart';
+import 'ui/collection/table/data_table_content_rows.dart';
 import 'ui/collection/table/data_table_header_menu.dart';
 import 'ui/collection/table/data_table_in_page.dart';
 import 'ui/collection/table/data_table_inline_edit.dart';
@@ -306,6 +307,9 @@ Map<String, dynamic> genericCatalog() => {
       'Selection + bulk': const DataTableSelectionDemo(),
       'Sorting + pagination': const DataTablePagedDemo(),
       'In a page that scrolls': const DataTableInPageDemo(),
+      'Rows that fit their content': const DataTableContentRowsDemo(),
+      'Rows that fit their content / separators':
+          const DataTableContentRowsDemo.separators(),
       'Resizable columns': const DataTableResizeDemo(),
       'Column header menu': const DataTableHeaderMenuDemo(),
       'Inline cell editing': const DataTableInlineEditDemo(),
