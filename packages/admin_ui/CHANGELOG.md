@@ -1361,6 +1361,12 @@
   opens it, so the modal came up dark; an app had to pass a context from
   outside the sidebar. `showSideSheet` took its scrim from the chrome the
   same way.
+- An outlined `Tag` given a `color` or a `severity` is drawn in it: its
+  border is the accent and its label and icon the accent shaded to read on
+  the surface, on the surface's fill. It was neutral whatever it was given,
+  so an outline could not carry a tone, as an item outlined once it is
+  handled, in its priority's colour still, needs to. Without either it
+  keeps the token border.
 - A table's number editor holding text that is no number says so: "Enter
   a number like 1,234.5", on a card under the cell. It was marked invalid
   and said nothing.
