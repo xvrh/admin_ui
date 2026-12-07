@@ -141,23 +141,25 @@ class CountBadge extends StatelessWidget {
     final text = count! > max
         ? '${formats.integer(max)}+'
         : formats.integer(count!);
-    // IntrinsicWidth keeps the pill sized to its digits: a Container with
-    // `alignment` set otherwise expands to fill bounded width (e.g. as a Wrap or
-    // Column child). The label never wraps: some fonts measure a hair wider
-    // laid out than their intrinsic width, which would stack the digits.
-    return IntrinsicWidth(
-      child: Container(
-        constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
-        padding: const EdgeInsets.symmetric(horizontal: AdminSpacing.xs),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: bg,
-          // All six reference systems draw count badges as full pills,
-          // whatever their tag corners.
-          // token-literal: a pill in every theme
-          borderRadius: BorderRadius.circular(999),
-          border: _ring(context),
-        ),
+    // Sized to its digits in any room it is given, a row's taller trailing
+    // slot or a Wrap's width: the label is centred by a Center that takes its
+    // own size, where a Container's `alignment` would fill a bounded box. The
+    // label never wraps, so a squeezed pill clips its digits rather than
+    // stacking them.
+    return Container(
+      constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+      padding: const EdgeInsets.symmetric(horizontal: AdminSpacing.xs),
+      decoration: BoxDecoration(
+        color: bg,
+        // All six reference systems draw count badges as full pills,
+        // whatever their tag corners.
+        // token-literal: a pill in every theme
+        borderRadius: BorderRadius.circular(999),
+        border: _ring(context),
+      ),
+      child: Center(
+        widthFactor: 1,
+        heightFactor: 1,
         child: Text(
           text,
           maxLines: 1,

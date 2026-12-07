@@ -2,6 +2,9 @@
 
 ## 0.2.0
 
+- `CountBadge` keeps to its digits in a slot taller or wider than it, such
+  as a `NavItem`'s `trailing`, which allows the row's height: it filled the
+  slot's height, a capsule as tall as the row.
 - A popover closed by a click outside gives the focus back to its trigger,
   as Escape does. It fell back on whatever held the focus before the popover
   opened: a select picked from, then another opened beside it and closed by a
