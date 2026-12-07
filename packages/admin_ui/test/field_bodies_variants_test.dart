@@ -144,4 +144,33 @@ void main() {
     expect(find.byType(MaskedBody), findsOneWidget);
     scope.dispose();
   });
+
+  testWidgets(
+    'a segmented multi-select announces each pill as checked or not',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _host(
+          MultiSelectBody(
+            appearance: MultiSelectAppearance.segmented,
+            options: const [
+              SelectOption(value: 'a', label: 'Alpha'),
+              SelectOption(value: 'b', label: 'Beta'),
+            ],
+            value: const {'a'},
+            onChanged: (_) {},
+          ),
+        ),
+      );
+      expect(
+        tester.getSemantics(find.text('Alpha')),
+        isSemantics(hasCheckedState: true, isChecked: true, isSelected: false),
+      );
+      expect(
+        tester.getSemantics(find.text('Beta')),
+        isSemantics(hasCheckedState: true, isChecked: false),
+      );
+      handle.dispose();
+    },
+  );
 }

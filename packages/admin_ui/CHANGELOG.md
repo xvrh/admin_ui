@@ -45,6 +45,9 @@
   - `Glyph` and `SelectAppearance` are exported from `widgets.dart`, with
     `Select`, rather than `fields.dart`; `ui.dart` and `admin_ui.dart`
     still export both.
+- A segmented `MultiSelectBody` announces each pill as checked or not, as
+  its checklist rows do: it marked a picked pill selected, which the web
+  reads as "current" and leaves an unpicked one with no state at all.
 - `ListboxMenu` takes `groupOf`, for headings, `filterSuffix`, shown at
   the end of the filter box, `message`, shown in place of an empty list,
   and `onKeyEvent`, which sees the keys before its listbox does.
