@@ -54,8 +54,9 @@ class AdminTheme {
   /// [notifications], the dark set [darkElevation], [darkShell],
   /// [darkFeedback] and [darkNotifications]; left out, each mode gets the
   /// shadows that suit its palette's brightness ([defaultElevation] or
-  /// [defaultDarkElevation]), and the dark set the light [shell],
-  /// [feedback] and [notifications].
+  /// [defaultDarkElevation]), and the dark set the light [shell] and
+  /// [feedback], and the light [notifications]' time placement without its
+  /// fill, which is a colour of the light palette's.
   ///
   /// The token sets are built the first time [tokens] or [dark] is read, not
   /// here: building typography is what calls `AdminFonts.resolver`, so
@@ -207,7 +208,13 @@ class _PaletteTheme implements AdminTheme {
       darkElevation,
       darkShell ?? shell,
       darkFeedback ?? feedback,
-      darkNotifications ?? notifications,
+      darkNotifications ??
+          switch (notifications) {
+            final light? => AdminNotificationStyle(
+              timestampPlacement: light.timestampPlacement,
+            ),
+            null => null,
+          },
     ),
     null => null,
   };

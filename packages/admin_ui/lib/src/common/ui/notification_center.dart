@@ -14,6 +14,7 @@ import '../../theme/spacing.dart';
 import '../../theme/tokens.dart';
 import '../text_metrics.dart';
 import 'button.dart';
+import 'chrome_theme.dart';
 import 'count_badge.dart';
 import 'empty_state.dart';
 import 'error_state.dart';
@@ -909,14 +910,22 @@ class _RowState extends State<_Row> {
   );
 
   /// The row's inks while it is [active]. On the kit's tint they hold in
-  /// every state at once. A fill of the theme's own may be too far from the
-  /// pointer's for one ink to read on both (a light fill in a dark theme),
-  /// so there each is shaded against what the row is drawn on now.
-  _Inks _inks(AdminPalette colors, Color accent, {required bool active}) {
+  /// every state at once. A fill of the theme's own ([ownFill]) may be too
+  /// far from the pointer's for one ink to read on both (a light fill in a
+  /// dark theme), so there each is shaded against what the row is drawn on
+  /// now.
+  _Inks _inks(
+    AdminPalette colors,
+    Color accent,
+    Color? ownFill, {
+    required bool active,
+  }) {
     final item = widget.item;
-    final ownFill = context.notificationStyle.unreadFill;
     if (ownFill == null || !item.unread) {
       return (
+        ground: active
+            ? colors.listHighlight
+            : (item.unread ? colors.primaryFaint : colors.surface),
         title: colors.foreground,
         // Body and timestamp stay AA on the unread tint and under the
         // pointer.
@@ -938,10 +947,16 @@ class _RowState extends State<_Row> {
     }
     // A translucent fill is judged as it shows, over the surface the inbox
     // stands on.
-    final ground = active
-        ? colors.listHighlight
-        : Color.alphaBlend(ownFill, colors.surface);
+    final fill = Color.alphaBlend(ownFill, colors.surface);
+    assert(
+      ThemeData.estimateBrightnessForColor(fill) == colors.brightness,
+      'An unread fill is a colour of its palette\'s mode: $ownFill is not '
+      "one of a ${colors.brightness.name} palette's, and the row's action "
+      'would not read on it. Give the other mode its own fill.',
+    );
+    final ground = active ? colors.listHighlight : fill;
     return (
+      ground: ground,
       title: colors.readableOn(colors.foreground, surfaces: [ground]),
       secondary: colors.readableOn(
         colors.foregroundMutedOnTint,
@@ -997,38 +1012,72 @@ class _RowState extends State<_Row> {
                 2,
           );
 
-    Widget text(_Inks inks) => Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(item.title, style: title.copyWith(color: inks.title)),
-        if (item.body != null) ...[
-          const Gap(AdminSpacing.xxs),
-          Text(
-            item.body!,
-            style: context.type.caption.copyWith(color: inks.secondary),
-          ),
-        ],
-        if (timestamp != null && !timeAtEnd) ...[
-          const Gap(AdminSpacing.xs),
-          Text(
-            timestamp,
-            style: context.type.micro.copyWith(color: inks.secondary),
-          ),
-        ],
-        if (onAction != null) ...[
-          Gap(math.max(0, AdminSpacing.xs - actionInset)),
-          _control(
-            1,
-            Button.ghost(
-              item.actionLabel!,
-              size: ControlSize.small,
-              flush: true,
-              onPressed: onAction,
-            ),
-          ),
-        ],
+    final actionGap = math.max(0.0, AdminSpacing.xs - actionInset);
+
+    List<Widget> words(_Inks inks) => [
+      Text(item.title, style: title.copyWith(color: inks.title)),
+      if (item.body != null) ...[
+        const Gap(AdminSpacing.xxs),
+        Text(
+          item.body!,
+          style: context.type.caption.copyWith(color: inks.secondary),
+        ),
       ],
-    );
+    ];
+
+    Widget action(_Inks inks, VoidCallback onAction) {
+      final button = Button.ghost(
+        item.actionLabel!,
+        size: ControlSize.small,
+        flush: true,
+        onPressed: onAction,
+      );
+      return _control(
+        1,
+        // On a fill of the theme's own, in a palette held to it, as the
+        // text is. Always wrapped, so the button keeps its state as the
+        // row turns read or hovered.
+        style.unreadFill == null
+            ? button
+            : ChromeTheme(
+                palette: colors.withSurface(inks.ground),
+                child: button,
+              ),
+      );
+    }
+
+    Widget text(_Inks inks) => switch (timestamp) {
+      final timestamp? when timeAtEnd => _TimeAtEnd(
+        actionGap: actionGap,
+        words: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: words(inks),
+        ),
+        // Supporting text, as the body is.
+        time: Text(
+          timestamp,
+          style: context.type.caption.copyWith(
+            color: inks.secondary,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+        action: onAction == null ? null : action(inks, onAction),
+      ),
+      _ => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ...words(inks),
+          if (timestamp != null) ...[
+            const Gap(AdminSpacing.xs),
+            Text(
+              timestamp,
+              style: context.type.micro.copyWith(color: inks.secondary),
+            ),
+          ],
+          if (onAction != null) ...[Gap(actionGap), action(inks, onAction)],
+        ],
+      ),
+    };
 
     final row = Tappable.states(
       onTap: widget.onTap,
@@ -1037,7 +1086,7 @@ class _RowState extends State<_Row> {
       builder: (context, states) {
         final active = states.contains(WidgetState.hovered) || _focusWithin;
         final showMenu = hasMenu && active;
-        final inks = _inks(colors, accent, active: active);
+        final inks = _inks(colors, accent, style.unreadFill, active: active);
         return DecoratedBox(
           decoration: BoxDecoration(
             color: active
@@ -1078,30 +1127,7 @@ class _RowState extends State<_Row> {
                         ),
                         const Gap(AdminSpacing.lg),
                       ],
-                      Expanded(
-                        child: switch (timestamp) {
-                          // Supporting text, as the body is, on the title's
-                          // baseline, the title and body wrapping beside it.
-                          final timestamp? when timeAtEnd => Row(
-                            crossAxisAlignment: CrossAxisAlignment.baseline,
-                            textBaseline: TextBaseline.alphabetic,
-                            children: [
-                              Expanded(child: text(inks)),
-                              const Gap(AdminSpacing.md),
-                              Text(
-                                timestamp,
-                                style: context.type.caption.copyWith(
-                                  color: inks.secondary,
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures(),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                          _ => text(inks),
-                        },
-                      ),
+                      Expanded(child: text(inks)),
                       // At the end, every row keeps the dot's slot, so the
                       // times line up.
                       if (item.unread || widget.reserveMenu || timeAtEnd) ...[
@@ -1233,12 +1259,15 @@ class _SkeletonRows extends StatelessWidget {
                           ],
                         ),
                       ),
+                      // Where a row's time ends, before the dot's slot.
                       if (timeAtEnd) ...[
                         const Gap(AdminSpacing.md),
                         SizedBox(
                           width: _endTimeBar,
                           child: bar(type.body, 1, 8),
                         ),
+                        const Gap(AdminSpacing.md),
+                        const SizedBox(width: _unreadDot),
                       ],
                     ],
                   ),
@@ -1348,8 +1377,260 @@ class _RenderOnGrid extends RenderProxyBox {
   }
 }
 
-/// What a row's text, unread dot and icon are drawn in.
-typedef _Inks = ({Color title, Color secondary, Color dot, Color glyph});
+/// A row's words with its time at their end, on the title's first
+/// baseline, the words wrapping beside it, and its inline [action] under
+/// them. Where the time would take more than a third of the row (a long
+/// one, or text scaled up), it goes under the words instead, before the
+/// action, so the title keeps the row's width.
+class _TimeAtEnd extends MultiChildRenderObjectWidget {
+  /// Between the words and the action, as in a row's column.
+  final double actionGap;
+
+  _TimeAtEnd({
+    required this.actionGap,
+    required Widget words,
+    required Widget time,
+    Widget? action,
+  }) : super(children: [words, time, ?action]);
+
+  @override
+  _RenderTimeAtEnd createRenderObject(BuildContext context) =>
+      _RenderTimeAtEnd(Directionality.of(context), actionGap);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderTimeAtEnd renderObject) {
+    renderObject
+      ..textDirection = Directionality.of(context)
+      ..actionGap = actionGap;
+  }
+}
+
+class _TimeAtEndParentData extends ContainerBoxParentData<RenderBox> {}
+
+/// Where [_RenderTimeAtEnd] puts its children, and the constraints the
+/// words were laid out under.
+typedef _TimeAtEndLayout = ({
+  Size size,
+  BoxConstraints words,
+  Offset wordsAt,
+  Offset timeAt,
+  Offset? actionAt,
+});
+
+class _RenderTimeAtEnd extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _TimeAtEndParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _TimeAtEndParentData> {
+  _RenderTimeAtEnd(this._textDirection, this._actionGap);
+
+  /// Between the words and the time beside them.
+  static const _beside = AdminSpacing.md;
+
+  /// Between the words and the time under them, as below the text.
+  static const _below = AdminSpacing.xs;
+
+  TextDirection _textDirection;
+  set textDirection(TextDirection value) {
+    if (value == _textDirection) return;
+    _textDirection = value;
+    markNeedsLayout();
+  }
+
+  double _actionGap;
+  set actionGap(double value) {
+    if (value == _actionGap) return;
+    _actionGap = value;
+    markNeedsLayout();
+  }
+
+  RenderBox get _words => firstChild!;
+  RenderBox get _time => childAfter(_words)!;
+  RenderBox? get _action => childAfter(_time);
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _TimeAtEndParentData) {
+      child.parentData = _TimeAtEndParentData();
+    }
+  }
+
+  /// The time's width beside words in a row [width] wide, or null where it
+  /// would take more than a third of it.
+  double? _timeBeside(double width) {
+    if (!width.isFinite) return null;
+    final time = _time.getMaxIntrinsicWidth(double.infinity);
+    return (time + _beside) * 3 <= width ? time : null;
+  }
+
+  _TimeAtEndLayout _arrange(
+    BoxConstraints constraints,
+    ChildLayouter layoutChild,
+    double? Function(RenderBox, BoxConstraints) baselineOf,
+  ) {
+    final width = constraints.maxWidth;
+    final rtl = _textDirection == TextDirection.rtl;
+    double start(double childWidth) =>
+        rtl && width.isFinite ? width - childWidth : 0;
+    final action = _action;
+    final timeWidth = _timeBeside(width);
+    if (timeWidth != null) {
+      final words = BoxConstraints.tightFor(width: width - _beside - timeWidth);
+      final time = BoxConstraints(maxWidth: timeWidth);
+      final wordsSize = layoutChild(_words, words);
+      final timeSize = layoutChild(_time, time);
+      final shift =
+          (baselineOf(_words, words) ?? 0) - (baselineOf(_time, time) ?? 0);
+      final wordsTop = math.max(0.0, -shift);
+      final timeTop = math.max(0.0, shift);
+      var bottom = math.max(
+        wordsTop + wordsSize.height,
+        timeTop + timeSize.height,
+      );
+      Offset? actionAt;
+      if (action != null) {
+        final size = layoutChild(action, words.loosen());
+        final top = wordsTop + wordsSize.height + _actionGap;
+        actionAt = Offset(rtl ? width - size.width : 0, top);
+        bottom = math.max(bottom, top + size.height);
+      }
+      return (
+        size: constraints.constrain(Size(width, bottom)),
+        words: words,
+        wordsAt: Offset(rtl ? timeWidth + _beside : 0, wordsTop),
+        timeAt: Offset(rtl ? 0 : width - timeSize.width, timeTop),
+        actionAt: actionAt,
+      );
+    }
+    final words = width.isFinite
+        ? BoxConstraints.tightFor(width: width)
+        : const BoxConstraints();
+    final loose = BoxConstraints(maxWidth: width);
+    final wordsSize = layoutChild(_words, words);
+    final timeSize = layoutChild(_time, loose);
+    final timeAt = Offset(start(timeSize.width), wordsSize.height + _below);
+    var bottom = timeAt.dy + timeSize.height;
+    Offset? actionAt;
+    if (action != null) {
+      final size = layoutChild(action, loose);
+      actionAt = Offset(start(size.width), bottom + _actionGap);
+      bottom = actionAt.dy + size.height;
+    }
+    return (
+      size: constraints.constrain(
+        Size(width.isFinite ? width : wordsSize.width, bottom),
+      ),
+      words: words,
+      wordsAt: Offset.zero,
+      timeAt: timeAt,
+      actionAt: actionAt,
+    );
+  }
+
+  @override
+  void performLayout() {
+    final layout = _arrange(
+      constraints,
+      ChildLayoutHelper.layoutChild,
+      (child, _) => child.getDistanceToBaseline(TextBaseline.alphabetic),
+    );
+    size = layout.size;
+    void place(RenderBox? child, Offset? at) {
+      if (child == null || at == null) return;
+      (child.parentData! as _TimeAtEndParentData).offset = at;
+    }
+
+    place(_words, layout.wordsAt);
+    place(_time, layout.timeAt);
+    place(_action, layout.actionAt);
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => _arrange(
+    constraints,
+    ChildLayoutHelper.dryLayoutChild,
+    _dryBaseline,
+  ).size;
+
+  @override
+  double? computeDryBaseline(
+    BoxConstraints constraints,
+    TextBaseline baseline,
+  ) {
+    final layout = _arrange(
+      constraints,
+      ChildLayoutHelper.dryLayoutChild,
+      _dryBaseline,
+    );
+    final words = _words.getDryBaseline(layout.words, baseline);
+    return words == null ? null : words + layout.wordsAt.dy;
+  }
+
+  static double? _dryBaseline(RenderBox child, BoxConstraints constraints) =>
+      child.getDryBaseline(constraints, TextBaseline.alphabetic);
+
+  @override
+  double? computeDistanceToActualBaseline(TextBaseline baseline) =>
+      defaultComputeDistanceToFirstActualBaseline(baseline);
+
+  @override
+  double computeMinIntrinsicWidth(double height) => [
+    for (var child = firstChild; child != null; child = childAfter(child))
+      child.getMinIntrinsicWidth(double.infinity),
+  ].reduce(math.max);
+
+  @override
+  double computeMaxIntrinsicWidth(double height) {
+    final time = _time.getMaxIntrinsicWidth(double.infinity);
+    final words = math.max(
+      _words.getMaxIntrinsicWidth(double.infinity),
+      _action?.getMaxIntrinsicWidth(double.infinity) ?? 0,
+    );
+    return math.max(words + _beside + time, (time + _beside) * 3);
+  }
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      _height(width, (child, width) => child.getMinIntrinsicHeight(width));
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      _height(width, (child, width) => child.getMaxIntrinsicHeight(width));
+
+  double _height(double width, double Function(RenderBox, double) of) {
+    final action = _action;
+    final timeWidth = _timeBeside(width);
+    if (timeWidth != null) {
+      final words = width - _beside - timeWidth;
+      return math.max(
+        of(_words, words) +
+            (action == null ? 0 : _actionGap + of(action, words)),
+        of(_time, timeWidth),
+      );
+    }
+    return of(_words, width) +
+        _below +
+        of(_time, width) +
+        (action == null ? 0 : _actionGap + of(action, width));
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
+}
+
+/// What a row is drawn on now, and what its text, unread dot and icon are
+/// drawn in.
+typedef _Inks = ({
+  Color ground,
+  Color title,
+  Color secondary,
+  Color dot,
+  Color glyph,
+});
 
 /// The unread marker's diameter.
 const _unreadDot = 8.0;

@@ -31,10 +31,16 @@ Future<void> _pump(
   double width = 480,
   TextDirection direction = TextDirection.ltr,
   bool loading = false,
+  double textScale = 1,
 }) => tester.pumpWidget(
   MaterialApp(
     theme: buildAppTheme(tokens),
     themeAnimationDuration: Duration.zero,
+    builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(context)
+          .copyWith(textScaler: TextScaler.linear(textScale)),
+      child: child!,
+    ),
     home: Directionality(
       textDirection: direction,
       child: Scaffold(
@@ -73,6 +79,10 @@ Rect _rect(WidgetTester tester, String text) => tester.getRect(find.text(text));
 
 Color _ink(WidgetTester tester, String text) =>
     tester.widget<Text>(find.text(text)).style!.color!;
+
+/// What [text] is painted in, whatever style it inherits.
+Color _painted(WidgetTester tester, String text) =>
+    tester.renderObject<RenderParagraph>(find.text(text)).text.style!.color!;
 
 /// The baseline of [text]'s first line, from the top of the screen.
 double _baseline(WidgetTester tester, String text) {
@@ -368,10 +378,91 @@ void main() {
     expect(bars, hasLength(12));
     for (var row = 0; row < 3; row++) {
       final [_, title, body, time] = bars.sublist(4 * row, 4 * row + 4);
-      expect(time.right, 400 - AdminSpacing.lg);
+      expect(
+        time.right,
+        400 - AdminSpacing.lg - 8 - AdminSpacing.md,
+        reason: "where a row's time ends, before the dot's slot",
+      );
       expect(time.left, greaterThan(body.right));
       expect(time.center.dy, title.center.dy, reason: "on the title's line");
     }
+  });
+
+  testWidgets('a time that would take more than a third of the row goes '
+      'under the title and body, before the action, and the title keeps the '
+      'row', (tester) async {
+    const time = '12 March 2026, 14:32';
+    await _pump(
+      tester,
+      _themed(placement: _end),
+      [
+        NotificationItem(
+          title: 'Mentioned you',
+          body: 'Can you check the copy?',
+          timestamp: time,
+          icon: Icons.alternate_email_rounded,
+          unread: true,
+          actionLabel: 'Open',
+          onAction: () {},
+          onDismiss: () {},
+        ),
+      ],
+      width: 320,
+      textScale: 2,
+    );
+    expect(tester.takeException(), isNull);
+
+    final title = _rect(tester, 'Mentioned you');
+    final body = _rect(tester, 'Can you check the copy?');
+    final at = _rect(tester, time);
+    final action = _rect(tester, 'Open');
+    final dot = tester.getRect(_dot('Mentioned you'));
+    // The title runs to the dot's slot, as it does with no time.
+    expect(
+      title.right,
+      greaterThan(dot.left - AdminSpacing.md - title.height),
+      reason: 'not squeezed beside the time',
+    );
+    expect(at.left, title.left);
+    expect(at.top, greaterThanOrEqualTo(body.bottom + AdminSpacing.xs));
+    expect(action.top, greaterThan(at.bottom));
+  });
+
+  testWidgets('a row with its time at the end reads its words, then its '
+      'time, then that it is unread', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await _pump(tester, _themed(placement: _end), _rows);
+    expect(
+      find.bySemanticsLabel(
+        'Mentioned you\nCan you check the copy?\n5 min ago\nUnread',
+      ),
+      findsOneWidget,
+    );
+    semantics.dispose();
+  });
+
+  testWidgets("a fill of the other mode's is refused in debug", (tester) async {
+    // The first error is the refusal; what follows is the error widget's.
+    final errors = <FlutterErrorDetails>[];
+    final reported = FlutterError.onError;
+    FlutterError.onError = errors.add;
+    await _pump(
+      tester,
+      _themed(
+        base: AdminTokens.from(palette: shadcnDarkPalette),
+        fill: _tint,
+      ),
+      _rows,
+    );
+    FlutterError.onError = reported;
+    expect(
+      errors.first.exception,
+      isA<AssertionError>().having(
+        (e) => '${e.message}',
+        'message',
+        contains('Give the other mode its own fill'),
+      ),
+    );
   });
 
   group('on a fill of the theme\'s own, the text holds 4.5:1, the dot and '
@@ -379,7 +470,7 @@ void main() {
     final cases = {
       'Iris Light, a mid blue': (irisPalette, const Color(0xFFB4CDF0)),
       'Iris Light, a translucent blue': (irisPalette, const Color(0x662563EB)),
-      "shadcn Dark, the light set's tint": (shadcnDarkPalette, _tint),
+      'shadcn Dark, a deep blue': (shadcnDarkPalette, const Color(0xFF1E3A5F)),
       'Carbon Light, a strong blue': (carbonPalette, const Color(0xFF8FB3E8)),
     };
     for (final MapEntry(key: name, value: (palette, fill)) in cases.entries) {
@@ -407,6 +498,8 @@ void main() {
               icon: Icons.check_circle_outline_rounded,
               color: palette.success,
               unread: true,
+              actionLabel: 'View run',
+              onAction: () {},
             ),
             const NotificationItem(title: 'Digest ready', body: 'Weekly'),
           ],
@@ -417,13 +510,23 @@ void main() {
         expect(_ink(tester, 'Digest ready'), palette.foreground);
 
         Future<void> expectReadable(Color surface, String on) async {
-          for (final text in ['Build passed', 'main · #1482', '1 hour ago']) {
+          for (final text in [
+            'Build passed',
+            'main · #1482',
+            '1 hour ago',
+            'View run',
+          ]) {
             expect(
-              contrastRatio(_ink(tester, text), surface),
+              contrastRatio(_painted(tester, text), surface),
               greaterThanOrEqualTo(4.5),
               reason: '$text on $on',
             );
           }
+          expect(
+            _ink(tester, 'Build passed'),
+            isNot(_ink(tester, 'main · #1482')),
+            reason: 'the title still stands above the body on $on',
+          );
           expect(
             contrastRatio(_dotColor(tester, 'Build passed'), surface),
             greaterThanOrEqualTo(3),

@@ -17,7 +17,9 @@ enum NotificationTimestampPlacement {
   /// At the row's end, on the title's first line, before the unread dot and
   /// the row's menu: muted, in the caption's type and in tabular figures.
   /// The title and body wrap beside it, and every row keeps the dot's slot,
-  /// so the times of a list line up.
+  /// so the times of a list line up. A time that would take more than a
+  /// third of the row (a long one, or text scaled up) goes under the title
+  /// and body instead, in the same type, so the title keeps the row's width.
   end,
 }
 
@@ -31,9 +33,13 @@ enum NotificationTimestampPlacement {
 class AdminNotificationStyle {
   /// An unread row's fill; null is [AdminPalette.primaryFaint]. A
   /// translucent one is laid over the surface. The title, body, time and
-  /// unread dot are shaded until they read on it: the text at 4.5:1 and the
-  /// dot at 3:1. A fill is a colour of one mode: [AdminTheme.from] takes the
-  /// dark set's as `darkNotifications`. [AdminTokens.branded] keeps it.
+  /// unread dot are shaded until they read on it, the text at 4.5:1 and the
+  /// dot at 3:1, and the inline action is drawn in a palette held to it; a
+  /// row's `leading` widget is the app's, drawn as it is given. A fill is a
+  /// colour of one mode, light on a light palette and dark on a dark one,
+  /// which debug builds assert: [AdminTheme.from] takes the dark set's as
+  /// `darkNotifications`, and gives the dark set none of the light one's.
+  /// [AdminTokens.branded] keeps it.
   final Color? unreadFill;
 
   /// Where each row's time goes.

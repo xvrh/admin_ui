@@ -106,7 +106,14 @@ void main() {
       dark: irisDarkPalette,
       notifications: light,
     );
-    expect(lightOnly.dark!.notifications, light);
+    // A fill is a colour of the light palette's: the dark set takes only
+    // where the time goes.
+    expect(
+      lightOnly.dark!.notifications,
+      const AdminNotificationStyle(
+        timestampPlacement: NotificationTimestampPlacement.end,
+      ),
+    );
   });
 
   testWidgets('context.notificationStyle reads the theme', (tester) async {
