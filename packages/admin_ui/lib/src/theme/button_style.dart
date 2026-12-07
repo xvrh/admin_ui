@@ -15,7 +15,8 @@ enum ButtonLabelAlignment {
 }
 
 /// Which side of the label a button's glyph sits on; see
-/// [AdminButtonStyle.iconPlacement].
+/// [AdminButtonStyle.iconPlacement]. An `Accordion` places its headers'
+/// chevrons by it too (`Accordion.chevronPlacement`).
 enum ButtonIconPlacement {
   /// Before the label.
   leading,
