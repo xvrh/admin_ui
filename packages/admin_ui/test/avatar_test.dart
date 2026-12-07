@@ -116,6 +116,28 @@ void main() {
     expect(tester.widget<Text>(find.text('AB')).style!.fontSize, 10);
   });
 
+  testWidgets('initials fit a mark too small for them', (tester) async {
+    await tester.pumpWidget(
+      _host(const Avatar(initials: 'MW', size: 16, color: Color(0xFFDBEAFE))),
+    );
+    expect(tester.widget<Text>(find.text('MW')).style!.fontSize, 9);
+    final mark = tester.getRect(find.byType(Avatar));
+    final text = tester.getRect(find.text('MW'));
+    expect(text.left, greaterThanOrEqualTo(mark.left));
+    expect(text.right, lessThanOrEqualTo(mark.right));
+    expect(text.width, lessThan(tester.getSize(find.text('MW')).width));
+  });
+
+  testWidgets('initials that fit keep their size', (tester) async {
+    await tester.pumpWidget(_host(const Avatar(initials: 'MW', size: 28)));
+    expect(tester.widget<Text>(find.text('MW')).style!.fontSize, 11);
+    expect(
+      tester.getRect(find.text('MW')).width,
+      tester.getSize(find.text('MW')).width,
+      reason: 'drawn at its own size, not scaled',
+    );
+  });
+
   testWidgets('shows the initials until the image has a frame', (tester) async {
     final image = _PendingImage();
     await tester.pumpWidget(_host(Avatar(initials: 'NA', image: image)));

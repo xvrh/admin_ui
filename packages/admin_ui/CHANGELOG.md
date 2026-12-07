@@ -1339,6 +1339,9 @@
 
 ### Looks
 
+- An `Avatar` too small for its initials shrinks them to fit, where the
+  circle clipped their edges: two wide letters at 10px are wider than a
+  16px mark. Under 18px the initials start below 10px, at 56% of the mark.
 - A modal opened from chrome drawn in a palette of its own, such as a dark
   sidebar's account menu, is drawn in the page's palette. `showModal`
   took on the chrome's theme, as a route takes on the themes around what

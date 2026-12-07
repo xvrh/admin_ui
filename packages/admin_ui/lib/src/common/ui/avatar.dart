@@ -84,24 +84,36 @@ class Avatar extends StatelessWidget {
 
     final fallback = ColoredBox(
       color: bg,
-      child: Center(
-        // Sized to the mark, not the text: initials keep their size at any
-        // text scale, as a CircleAvatar's do.
-        child: Text(
-          label,
-          maxLines: 1,
-          softWrap: false,
-          textScaler: TextScaler.noScaling,
-          style: context.type.weighted(
-            TextStyle(
-              color: fg,
-              // token-literal: initials scale with the mark, not the ramp
-              fontSize: math.max(10, (size * 0.38).roundToDouble()),
-              height: 1,
-              // Even leading centres the caps on the chip.
-              leadingDistribution: TextLeadingDistribution.even,
+      child: Padding(
+        // token-literal: the initials keep clear of a circle's curve
+        padding: EdgeInsets.symmetric(horizontal: size * 0.08),
+        child: Center(
+          // Wide initials on a small mark shrink rather than lose their
+          // edges to the clip.
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            // Sized to the mark, not the text: initials keep their size at
+            // any text scale, as a CircleAvatar's do.
+            child: Text(
+              label,
+              maxLines: 1,
+              softWrap: false,
+              textScaler: TextScaler.noScaling,
+              style: context.type.weighted(
+                TextStyle(
+                  color: fg,
+                  fontSize: math.max(
+                    // token-literal: initials scale with the mark, not the ramp
+                    math.min(10, (size * 0.56).roundToDouble()),
+                    (size * 0.38).roundToDouble(),
+                  ),
+                  height: 1,
+                  // Even leading centres the caps on the chip.
+                  leadingDistribution: TextLeadingDistribution.even,
+                ),
+                FontWeight.w700,
+              ),
             ),
-            FontWeight.w700,
           ),
         ),
       ),
