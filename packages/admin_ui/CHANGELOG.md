@@ -21,6 +21,28 @@
     child does: `EdgeInsets.zero` lets a table or a list draw its rows to
     the panel's edges. Null keeps the accordion's padding, with the body
     at its own width at the start.
+- A theme says how a notification inbox's rows look:
+  `AdminTokens.notifications`, an `AdminNotificationStyle` read through
+  `context.notificationStyle` and given to `AdminTheme.from` as
+  `notifications`, and as `darkNotifications` for a dark set that differs
+  (left out, the dark set takes the light one). It applies to a
+  `NotificationInbox` and to a `NotificationCenter`'s dropdown.
+  - `unreadFill` fills an unread row in a colour of the theme's own, where
+    it was `primaryFaint` in every theme, which some palettes make a grey
+    wash. A translucent one is laid over the surface. On it the title, the
+    body and the time are shaded until they hold 4.5:1 and the unread dot
+    3:1, as they do on the primary's tint; under the pointer the row takes
+    the list highlight, as before, and its ink is held there.
+  - `timestampPlacement: NotificationTimestampPlacement.end` puts each
+    row's time at its end, on the title's first line and baseline, before
+    the unread dot and the row's menu, in muted caption text with tabular
+    figures: on the right in a left-to-right inbox, on the left in a
+    right-to-left one. The title and body wrap beside it, every row keeps
+    the dot's slot so the times of a list line up, and the menu still takes
+    the dot's place under the pointer. The loading rows draw their time's
+    bar there too. `NotificationTimestampPlacement.below`, the default,
+    keeps the time on a micro line under the text.
+  The defaults are today's, in every shipped theme: no row moves.
 - A `CollectionTable` can make each row as tall as its content, and head
   its rows with group rows, so an app need not draw a table by hand for
   either.

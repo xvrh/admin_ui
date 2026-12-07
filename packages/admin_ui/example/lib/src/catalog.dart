@@ -178,6 +178,8 @@ Map<String, dynamic> genericCatalog() => {
     'Count badge': const CountBadgeDemo(),
     'Notification center': const NotificationCenterDemo(),
     'Notification inbox / page': const NotificationInboxPageDemo(),
+    'Notification inbox / rows set by the theme':
+        const NotificationInboxThemedDemo(),
     'Calendar': const CalendarDemo(),
     'Date-range picker': const DateRangePickerDemo(),
     'Date-range picker / open': const DateRangePickerOpenDemo(),

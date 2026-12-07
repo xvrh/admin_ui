@@ -8,6 +8,7 @@ import 'field_style.dart';
 import 'focus.dart';
 import 'icons.dart';
 import 'motion.dart';
+import 'notification_style.dart';
 import 'overlay_style.dart';
 import 'palette.dart';
 import 'radii.dart';
@@ -30,7 +31,7 @@ import 'typography.dart';
 /// building a [ThemeData] with a different [AdminTokens] (see
 /// `buildAppTheme`).
 ///
-/// Beside the scales, ten anatomy members give each theme the shapes of
+/// Beside the scales, eleven anatomy members give each theme the shapes of
 /// its reference system, so a component reads them rather than asking which
 /// theme it is in: [field] (outlined, filled or underlined boxes), [button]
 /// (alignment, padding, weight, disabled look), [shell] (the sidebar's and
@@ -39,8 +40,9 @@ import 'typography.dart';
 /// segments), [selection] (a switch's track, a checkbox's box, a radio's
 /// mark), [slider] (its track and thumb), [tabs] (a strip's height, its
 /// labels and its indicator), [feedback] (an alert's and a toast's fill
-/// and status bar) and [tag] (a tag's label). [breakpoints] are the window widths where the layouts
-/// change.
+/// and status bar), [tag] (a tag's label) and [notifications] (an inbox
+/// row's unread fill and where its time goes). [breakpoints] are the window
+/// widths where the layouts change.
 @immutable
 class AdminTokens extends ThemeExtension<AdminTokens> {
   final AdminPalette palette;
@@ -100,6 +102,10 @@ class AdminTokens extends ThemeExtension<AdminTokens> {
   /// The anatomy of a tag's label. Read through `context.tagStyle`.
   final AdminTagStyle tag;
 
+  /// The look of a notification inbox's rows. Read through
+  /// `context.notificationStyle`.
+  final AdminNotificationStyle notifications;
+
   /// The widths where the compact, medium and expanded layouts start. Read
   /// through `context.breakpoints`, or classify the window with
   /// [AdminBreakpoint.of].
@@ -127,6 +133,7 @@ class AdminTokens extends ThemeExtension<AdminTokens> {
     this.tabs = const AdminTabsStyle(),
     this.feedback = const AdminFeedbackStyle(),
     this.tag = const AdminTagStyle(),
+    this.notifications = const AdminNotificationStyle(),
     this.breakpoints = const AdminBreakpoints(),
   });
 
@@ -134,9 +141,9 @@ class AdminTokens extends ThemeExtension<AdminTokens> {
   /// [type] spec, [elevation], [focus] ring, control [sizes], [table]
   /// metrics, [motion], [stroke] widths, [iconSizes], [icons], the [field],
   /// [button], [shell], [overlay], [segmented], [selection], [slider],
-  /// [tabs], [feedback] and [tag] anatomy, and the layout [breakpoints]. Typography
-  /// colours are derived from the palette so they stay in sync (and [copyWith] keeps
-  /// them so). Without an [elevation], a dark palette gets
+  /// [tabs], [feedback], [tag] and [notifications] anatomy, and the layout
+  /// [breakpoints]. Typography colours are derived from the palette so they
+  /// stay in sync (and [copyWith] keeps them so). Without an [elevation], a dark palette gets
   /// [defaultDarkElevation] (shadows must be denser to read on a dark page)
   /// and a light one [defaultElevation].
   factory AdminTokens.from({
@@ -161,6 +168,7 @@ class AdminTokens extends ThemeExtension<AdminTokens> {
     AdminTabsStyle? tabs,
     AdminFeedbackStyle? feedback,
     AdminTagStyle? tag,
+    AdminNotificationStyle? notifications,
     AdminBreakpoints? breakpoints,
   }) {
     return AdminTokens(
@@ -189,6 +197,7 @@ class AdminTokens extends ThemeExtension<AdminTokens> {
       tabs: tabs ?? const AdminTabsStyle(),
       feedback: feedback ?? const AdminFeedbackStyle(),
       tag: tag ?? const AdminTagStyle(),
+      notifications: notifications ?? const AdminNotificationStyle(),
       breakpoints: breakpoints ?? const AdminBreakpoints(),
     );
   }
@@ -235,6 +244,7 @@ class AdminTokens extends ThemeExtension<AdminTokens> {
     AdminTabsStyle? tabs,
     AdminFeedbackStyle? feedback,
     AdminTagStyle? tag,
+    AdminNotificationStyle? notifications,
     AdminBreakpoints? breakpoints,
   }) {
     return AdminTokens(
@@ -259,6 +269,7 @@ class AdminTokens extends ThemeExtension<AdminTokens> {
       tabs: tabs ?? this.tabs,
       feedback: feedback ?? this.feedback,
       tag: tag ?? this.tag,
+      notifications: notifications ?? this.notifications,
       breakpoints: breakpoints ?? this.breakpoints,
     );
   }
@@ -297,6 +308,11 @@ class AdminTokens extends ThemeExtension<AdminTokens> {
       tabs: AdminTabsStyle.lerp(tabs, other.tabs, t),
       feedback: AdminFeedbackStyle.lerp(feedback, other.feedback, t),
       tag: AdminTagStyle.lerp(tag, other.tag, t),
+      notifications: AdminNotificationStyle.lerp(
+        notifications,
+        other.notifications,
+        t,
+      ),
       breakpoints: AdminBreakpoints.lerp(breakpoints, other.breakpoints, t),
     );
   }
@@ -326,6 +342,7 @@ class AdminTokens extends ThemeExtension<AdminTokens> {
           other.tabs == tabs &&
           other.feedback == feedback &&
           other.tag == tag &&
+          other.notifications == notifications &&
           other.breakpoints == breakpoints;
 
   @override
@@ -351,6 +368,7 @@ class AdminTokens extends ThemeExtension<AdminTokens> {
     tabs,
     feedback,
     tag,
+    notifications,
     breakpoints,
   ]);
 }
@@ -513,6 +531,10 @@ extension AdminTokensContext on BuildContext {
   /// The active tag anatomy. `context.tagStyle.labelStyleOf(context.type)`,
   /// …
   AdminTagStyle get tagStyle => adminTokens.tag;
+
+  /// The active notification row look.
+  /// `context.notificationStyle.unreadFillOf(context.colors)`, …
+  AdminNotificationStyle get notificationStyle => adminTokens.notifications;
 
   /// The active layout breakpoints. `context.breakpoints.medium`, … (the
   /// window's class is [AdminBreakpoint.of]).

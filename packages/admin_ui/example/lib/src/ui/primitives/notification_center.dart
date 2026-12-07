@@ -327,3 +327,66 @@ class _NotificationInboxPageDemoState extends State<NotificationInboxPageDemo>
     );
   }
 }
+
+/// The inbox page with its rows as a theme sets them
+/// (`AdminNotificationStyle`): unread rows on a blue of the theme's own
+/// rather than the primary's tint, and each row's time at its end, on its
+/// title's line, before the unread dot.
+class NotificationInboxThemedDemo extends StatefulWidget {
+  @Preview(
+    name: 'Notification inbox (rows set by the theme)',
+    wrapper: adminUiPreview,
+  )
+  const NotificationInboxThemedDemo({super.key});
+
+  @override
+  State<NotificationInboxThemedDemo> createState() =>
+      _NotificationInboxThemedDemoState();
+}
+
+class _NotificationInboxThemedDemoState
+    extends State<NotificationInboxThemedDemo>
+    with _SampleInbox {
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final unread = _notices.any(
+      (n) => !_read.contains(n.id) && !_dismissed.contains(n.id),
+    );
+    final dark = context.colors.brightness == Brightness.dark;
+    return Scaffold(
+      backgroundColor: context.colors.background,
+      body: PageScaffold(
+        title: 'Notifications',
+        maxWidth: 720,
+        actions: [
+          Button('Mark all as read', onPressed: unread ? _markAllRead : null),
+        ],
+        body: Theme(
+          data: theme.copyWith(
+            extensions: [
+              for (final extension in theme.extensions.values)
+                if (extension is! AdminTokens) extension,
+              context.adminTokens.copyWith(
+                notifications: AdminNotificationStyle(
+                  // A light blue on a light page, a deep one on a dark page.
+                  unreadFill: dark
+                      ? const Color(0xFF172036)
+                      : const Color(0xFFEFF5FF),
+                  timestampPlacement: NotificationTimestampPlacement.end,
+                ),
+              ),
+            ],
+          ),
+          child: Panel(
+            child: NotificationInbox(
+              sections: _sections(context),
+              showHeader: false,
+              shrinkWrap: true,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

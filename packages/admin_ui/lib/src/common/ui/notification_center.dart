@@ -7,6 +7,8 @@ import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/admin_ui_localizations.dart';
+import '../../theme/notification_style.dart';
+import '../../theme/palette.dart';
 import '../../theme/sizes.dart';
 import '../../theme/spacing.dart';
 import '../../theme/tokens.dart';
@@ -364,6 +366,10 @@ class NotificationBell extends StatelessWidget {
 /// only its [showUnreadFilter] choice. With [onDismiss] its header ends in a
 /// close button, and a row's tap, its inline action and "View all" call it
 /// first, to close the sheet the inbox is in before they go on.
+///
+/// The theme's [AdminNotificationStyle] sets the rows' look, here and in a
+/// [NotificationCenter]: what an unread row is filled with, and whether each
+/// row's time is under its text or at its end.
 ///
 /// The list can end in the state of its next load: a "Load more" row while
 /// [hasMore], busy while [loading], or the error with a retry while
@@ -902,36 +908,78 @@ class _RowState extends State<_Row> {
     child: FocusTraversalOrder(order: NumericFocusOrder(order), child: child),
   );
 
+  /// The row's inks while it is [active]. On the kit's tint they hold in
+  /// every state at once. A fill of the theme's own may be too far from the
+  /// pointer's for one ink to read on both (a light fill in a dark theme),
+  /// so there each is shaded against what the row is drawn on now.
+  _Inks _inks(AdminPalette colors, Color accent, {required bool active}) {
+    final item = widget.item;
+    final ownFill = context.notificationStyle.unreadFill;
+    if (ownFill == null || !item.unread) {
+      return (
+        title: colors.foreground,
+        // Body and timestamp stay AA on the unread tint and under the
+        // pointer.
+        secondary: colors.foregroundMutedOnTint,
+        // The dot is what marks a row unread (the tint can all but vanish on
+        // the surface, as in shadcn light), so it holds 3:1 on the tint,
+        // under the pointer and on the plain surface.
+        dot: colors.readableOn(
+          colors.primary,
+          surfaces: [colors.primaryFaint, colors.listHighlight, colors.surface],
+          minContrast: 3,
+        ),
+        glyph: _glyphOn(
+          colors,
+          accent,
+          item.unread ? colors.primaryFaint : colors.surface,
+        ),
+      );
+    }
+    // A translucent fill is judged as it shows, over the surface the inbox
+    // stands on.
+    final ground = active
+        ? colors.listHighlight
+        : Color.alphaBlend(ownFill, colors.surface);
+    return (
+      title: colors.readableOn(colors.foreground, surfaces: [ground]),
+      secondary: colors.readableOn(
+        colors.foregroundMutedOnTint,
+        surfaces: [ground],
+      ),
+      dot: colors.readableOn(
+        colors.primary,
+        surfaces: [ground],
+        minContrast: 3,
+      ),
+      glyph: _glyphOn(colors, accent, ground),
+    );
+  }
+
+  /// The glyph sits on a 12% wash of its own accent over the row; it is
+  /// lifted to 3:1 there, since a raw accent (a light-theme green, a dark
+  /// brand) can vanish on its own wash.
+  Color _glyphOn(AdminPalette colors, Color accent, Color row) =>
+      colors.readableOn(
+        accent,
+        // token-literal: a glyph's wash of its own accent
+        surfaces: [Color.alphaBlend(accent.withValues(alpha: 0.12), row)],
+        minContrast: 3,
+      );
+
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
     final colors = context.colors;
+    final style = context.notificationStyle;
     final accent = item.color ?? colors.primary;
-    // The glyph sits on a 12% wash of its own accent over the unread tint; it
-    // is lifted to 3:1 there, since a raw accent (a light-theme green, a dark
-    // brand) can vanish on its own wash.
-    final rowFill = item.unread ? colors.primaryFaint : colors.surface;
-    // token-literal: a glyph's wash of its own accent
-    final badgeFill = Color.alphaBlend(accent.withValues(alpha: 0.12), rowFill);
-    final glyph = colors.readableOn(
-      accent,
-      surfaces: [badgeFill],
-      minContrast: 3,
-    );
-    // The dot is what marks a row unread (the tint can all but vanish on the
-    // surface, as in shadcn light), so it holds 3:1 on the tint, under the
-    // pointer and on the plain surface.
-    final dot = colors.readableOn(
-      colors.primary,
-      surfaces: [colors.primaryFaint, colors.listHighlight, colors.surface],
-      minContrast: 3,
-    );
-    // Body and timestamp stay AA on the unread tint and under the pointer.
-    final secondary = colors.foregroundMutedOnTint;
     final title = context.type.weighted(
       context.type.body.copyWith(color: colors.foreground),
       item.unread ? FontWeight.w600 : FontWeight.w400,
     );
+    final timestamp = item.timestamp;
+    final timeAtEnd =
+        style.timestampPlacement == NotificationTimestampPlacement.end;
     // The dot and the menu button centre on the title's first line.
     final line = lineHeightOf(context, title);
     const menuSize = IconActionSize.small;
@@ -949,6 +997,39 @@ class _RowState extends State<_Row> {
                 2,
           );
 
+    Widget text(_Inks inks) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(item.title, style: title.copyWith(color: inks.title)),
+        if (item.body != null) ...[
+          const Gap(AdminSpacing.xxs),
+          Text(
+            item.body!,
+            style: context.type.caption.copyWith(color: inks.secondary),
+          ),
+        ],
+        if (timestamp != null && !timeAtEnd) ...[
+          const Gap(AdminSpacing.xs),
+          Text(
+            timestamp,
+            style: context.type.micro.copyWith(color: inks.secondary),
+          ),
+        ],
+        if (onAction != null) ...[
+          Gap(math.max(0, AdminSpacing.xs - actionInset)),
+          _control(
+            1,
+            Button.ghost(
+              item.actionLabel!,
+              size: ControlSize.small,
+              flush: true,
+              onPressed: onAction,
+            ),
+          ),
+        ],
+      ],
+    );
+
     final row = Tappable.states(
       onTap: widget.onTap,
       // The highlight fill marks keyboard focus, as in a menu.
@@ -956,11 +1037,12 @@ class _RowState extends State<_Row> {
       builder: (context, states) {
         final active = states.contains(WidgetState.hovered) || _focusWithin;
         final showMenu = hasMenu && active;
+        final inks = _inks(colors, accent, active: active);
         return DecoratedBox(
           decoration: BoxDecoration(
             color: active
                 ? colors.listHighlight
-                : (item.unread ? colors.primaryFaint : null),
+                : (item.unread ? style.unreadFillOf(colors) : null),
           ),
           child: Stack(
             children: [
@@ -991,50 +1073,38 @@ class _RowState extends State<_Row> {
                           child: Icon(
                             item.icon,
                             size: context.iconSizes.md,
-                            color: glyph,
+                            color: inks.glyph,
                           ),
                         ),
                         const Gap(AdminSpacing.lg),
                       ],
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(item.title, style: title),
-                            if (item.body != null) ...[
-                              const Gap(AdminSpacing.xxs),
+                        child: switch (timestamp) {
+                          // Supporting text, as the body is, on the title's
+                          // baseline, the title and body wrapping beside it.
+                          final timestamp? when timeAtEnd => Row(
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              Expanded(child: text(inks)),
+                              const Gap(AdminSpacing.md),
                               Text(
-                                item.body!,
+                                timestamp,
                                 style: context.type.caption.copyWith(
-                                  color: secondary,
+                                  color: inks.secondary,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
                                 ),
                               ),
                             ],
-                            if (item.timestamp != null) ...[
-                              const Gap(AdminSpacing.xs),
-                              Text(
-                                item.timestamp!,
-                                style: context.type.micro.copyWith(
-                                  color: secondary,
-                                ),
-                              ),
-                            ],
-                            if (onAction != null) ...[
-                              Gap(math.max(0, AdminSpacing.xs - actionInset)),
-                              _control(
-                                1,
-                                Button.ghost(
-                                  item.actionLabel!,
-                                  size: ControlSize.small,
-                                  flush: true,
-                                  onPressed: onAction,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
+                          ),
+                          _ => text(inks),
+                        },
                       ),
-                      if (item.unread || widget.reserveMenu) ...[
+                      // At the end, every row keeps the dot's slot, so the
+                      // times line up.
+                      if (item.unread || widget.reserveMenu || timeAtEnd) ...[
                         const Gap(AdminSpacing.md),
                         SizedBox(
                           width: widget.reserveMenu ? menuSize.box : _unreadDot,
@@ -1056,7 +1126,7 @@ class _RowState extends State<_Row> {
                                           width: _unreadDot,
                                           height: _unreadDot,
                                           decoration: BoxDecoration(
-                                            color: dot,
+                                            color: inks.dot,
                                             shape: BoxShape.circle,
                                           ),
                                         ),
@@ -1121,6 +1191,9 @@ class _SkeletonRows extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final type = context.type;
+    final timeAtEnd =
+        context.notificationStyle.timestampPlacement ==
+        NotificationTimestampPlacement.end;
     // A bar centred in the line box of the text it stands for.
     Widget bar(TextStyle style, double width, double height) => SizedBox(
       height: lineHeightOf(context, style),
@@ -1153,11 +1226,20 @@ class _SkeletonRows extends StatelessWidget {
                             bar(type.body, title, 12),
                             const Gap(AdminSpacing.xxs),
                             bar(type.caption, body, 10),
-                            const Gap(AdminSpacing.xs),
-                            bar(type.micro, 0.24, 8),
+                            if (!timeAtEnd) ...[
+                              const Gap(AdminSpacing.xs),
+                              bar(type.micro, 0.24, 8),
+                            ],
                           ],
                         ),
                       ),
+                      if (timeAtEnd) ...[
+                        const Gap(AdminSpacing.md),
+                        SizedBox(
+                          width: _endTimeBar,
+                          child: bar(type.body, 1, 8),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -1266,5 +1348,11 @@ class _RenderOnGrid extends RenderProxyBox {
   }
 }
 
+/// What a row's text, unread dot and icon are drawn in.
+typedef _Inks = ({Color title, Color secondary, Color dot, Color glyph});
+
 /// The unread marker's diameter.
 const _unreadDot = 8.0;
+
+/// The width of a skeleton row's stand-in for a time at the row's end.
+const _endTimeBar = 40.0;
