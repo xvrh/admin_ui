@@ -95,6 +95,49 @@ void main() {
       expect(find.text('body one'), findsNothing);
     });
 
+    testWidgets('a key that would leave focus where it is goes on to the '
+        'page', (tester) async {
+      final reached = <LogicalKeyboardKey>[];
+      Widget page(List<AccordionSection> sections) => _host(
+        Focus(
+          canRequestFocus: false,
+          skipTraversal: true,
+          onKeyEvent: (_, event) {
+            if (event is KeyDownEvent) reached.add(event.logicalKey);
+            return KeyEventResult.handled;
+          },
+          child: Accordion(sections: sections),
+        ),
+      );
+      const keys = [
+        LogicalKeyboardKey.arrowDown,
+        LogicalKeyboardKey.arrowUp,
+        LogicalKeyboardKey.home,
+        LogicalKeyboardKey.end,
+      ];
+
+      await tester.pumpWidget(page([sections.first]));
+      await _key(tester, LogicalKeyboardKey.tab);
+      for (final key in keys) {
+        await _key(tester, key);
+      }
+      expect(reached, keys, reason: 'a lone section has no use for them');
+      expect(_focused(tester, find.text('One')), isTrue);
+
+      reached.clear();
+      await tester.pumpWidget(page(sections));
+      await _key(tester, LogicalKeyboardKey.home);
+      expect(_focused(tester, find.text('One')), isTrue);
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+      expect(reached, [LogicalKeyboardKey.home], reason: 'already first');
+      await _key(tester, LogicalKeyboardKey.end);
+      await _key(tester, LogicalKeyboardKey.end);
+      expect(reached, [
+        LogicalKeyboardKey.home,
+        LogicalKeyboardKey.end,
+      ], reason: 'already last');
+    });
+
     testWidgets('each header is its own Tab stop', (tester) async {
       await tester.pumpWidget(_host(const Accordion(sections: sections)));
       await _key(tester, LogicalKeyboardKey.tab);

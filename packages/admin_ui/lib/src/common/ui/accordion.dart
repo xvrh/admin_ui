@@ -55,7 +55,10 @@ class AccordionSection {
 ///
 /// Keyboard: every header is a Tab stop that Enter or Space toggles; Arrow
 /// Up/Down move between headers (wrapping) and Home/End jump to the first and
-/// last. Headers announce as buttons with their expanded state.
+/// last. A key that would leave focus where it is (any of them on a lone
+/// section, Home on the first header, End on the last) goes on to what is
+/// around the accordion, so a page still scrolls. Headers announce as
+/// buttons with their expanded state.
 ///
 /// With animations disabled (reduced motion) a section opens and closes at
 /// once.
@@ -164,7 +167,7 @@ class _AccordionState extends State<Accordion> {
       LogicalKeyboardKey.end => count - 1,
       _ => null,
     };
-    if (target == null) return KeyEventResult.ignored;
+    if (target == null || target == current) return KeyEventResult.ignored;
     _headers[target].requestFocus();
     return KeyEventResult.handled;
   }

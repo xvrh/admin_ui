@@ -2,6 +2,10 @@
 
 ## 0.2.0
 
+- An `Accordion` lets through a key it has no use for: Arrow Up/Down,
+  Home and End on a lone section, Home on the first header and End on the
+  last reach what is around it, where they scroll a page, instead of
+  moving focus to the header that has it.
 - An `Accordion` can be the disclosure over a table or a list: a chevron
   before each title, a count after it, and a body that reaches the panel's
   edges. An accordion that sets none of these looks and behaves as before.
