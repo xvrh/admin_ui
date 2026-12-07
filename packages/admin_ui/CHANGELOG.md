@@ -2,6 +2,11 @@
 
 ## 0.2.0
 
+- A popover closed by a click outside gives the focus back to its trigger,
+  as Escape does. It fell back on whatever held the focus before the popover
+  opened: a select picked from, then another opened beside it and closed by a
+  click elsewhere, took the focus back to the first. A control the click
+  lands on still takes the focus.
 - `Select<T>` is the kit's one control for picking one value, and
   `Combobox`, `ComboboxOption` and `SelectBody` are gone: two controls did
   one job, with two triggers, and an app picking a short list met a text
