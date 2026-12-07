@@ -192,6 +192,97 @@ enum TableGroupStyle {
   rule,
 }
 
+/// Content a [CollectionTable] shows under one of its rows, across the
+/// table: see [CollectionTable.rowDetail].
+@immutable
+class TableRowDetail {
+  /// Builds the content, given where the table's columns lie to line it up
+  /// with them ([TableColumnGeometry.span]).
+  final Widget Function(BuildContext context, TableColumnGeometry columns)
+  builder;
+
+  /// The detail's background; null takes its row's.
+  final Color? fill;
+
+  /// Whether the row's accent edge ([CollectionTable.rowAccent]) runs on
+  /// down the detail.
+  final bool accent;
+
+  const TableRowDetail({required this.builder, this.fill, this.accent = true});
+}
+
+/// Where a [CollectionTable]'s columns lie across a row, for content laid
+/// out under them: a row's detail ([CollectionTable.rowDetail]).
+///
+/// A column is named by its [TableColumn.key]. Its start is measured from
+/// the detail's leading edge, the left, or the right in a right-to-left
+/// table, once fixed widths, flex shares and minimums are resolved. That
+/// edge is the first column's start: a table's selection column, which it
+/// pins, keeps a cell of its own beside the detail. The accent edge takes
+/// no room: it is drawn over the row's first pixels.
+@immutable
+class TableColumnGeometry {
+  final Map<String, ({double start, double width})> _columns;
+
+  /// The width of the detail: of every column together.
+  final double width;
+
+  /// The room a cell leaves between its column's edges and its content, the
+  /// theme's `cellPaddingX`.
+  final double cellPadding;
+
+  /// The [columns]' start and width, by key.
+  const TableColumnGeometry(
+    Map<String, ({double start, double width})> columns, {
+    required this.width,
+    this.cellPadding = 0,
+  }) : _columns = columns;
+
+  /// The keys of the columns, in their order across the row.
+  Iterable<String> get keys => _columns.keys;
+
+  ({double start, double width}) _of(String key) =>
+      _columns[key] ??
+      (throw ArgumentError.value(key, 'key', 'No column has this key'));
+
+  /// Where column [key] starts.
+  double startOf(String key) => _of(key).start;
+
+  /// How wide column [key] is.
+  double widthOf(String key) => _of(key).width;
+
+  /// Where column [key] ends.
+  double endOf(String key) => startOf(key) + widthOf(key);
+
+  /// [child] under the columns from [first] through [last], or [first]
+  /// alone: set at [first]'s start and as wide as those columns together,
+  /// inset by [cellPadding] on each side, as a cell's content is, unless
+  /// [padded] is false. It is as tall as [child], and takes the width it is
+  /// given, so a [Column] can stack spans and a [Stack] can set them side by
+  /// side.
+  Widget span(
+    String first, {
+    String? last,
+    bool padded = true,
+    required Widget child,
+  }) {
+    final start = startOf(first);
+    final end = endOf(last ?? first);
+    final inset = padded ? cellPadding : 0.0;
+    return Align(
+      alignment: AlignmentDirectional.topStart,
+      heightFactor: 1,
+      child: Padding(
+        padding: EdgeInsetsDirectional.only(start: start + inset),
+        child: SizedBox(
+          width: math.max(0, end - start - 2 * inset),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
 /// The active sort: which column [key] and direction. The view is controlled —
 /// it renders this and reports changes through [CollectionTable.onSort]; it never
 /// reorders [CollectionTable.rows] itself.
@@ -217,6 +308,10 @@ class TableSort {
 /// group, drawn as [groupStyle] says: a band with the group's label, or the
 /// label and a rule. It is no data row: it takes no selection, tap, hover or
 /// menu, and the keyboard steps over it.
+///
+/// **Rows of their own.** [rowAccent] draws a strip of colour on a row's
+/// leading edge, [rowFill] gives it a background, and [rowDetail] opens
+/// content under it, across the table, lined up with the columns.
 ///
 /// Selection is controlled: pass [selected] + [onSelectionChanged] to turn on a
 /// leading checkbox column with select-all-on-page. Rows are told apart by
@@ -442,6 +537,49 @@ class CollectionTable<T> extends StatefulWidget {
   /// How a group's row ([groupOf]) is drawn.
   final TableGroupStyle groupStyle;
 
+  /// The colour of [row]'s accent edge, or null for none: a strip 3 pixels
+  /// wide down the row's leading edge, the left, or the right in a
+  /// right-to-left table. It marks a row's state at a glance, as an alert's
+  /// or an unread item's.
+  ///
+  /// The strip is drawn over the row's first pixels, inside its first cell's
+  /// padding, rather than given room of its own: the columns lie where they
+  /// would without it, under their header, whichever rows have one. It
+  /// stays on screen as long as the first column does.
+  final Color? Function(T row)? rowAccent;
+
+  /// [row]'s background, or null for the table's own: the surface, or the
+  /// stripe of a [striped] table. A selected row shows as selected, and
+  /// hover washes over any background.
+  final Color? Function(T row)? rowFill;
+
+  /// The detail open under [row], or null for none: content across the
+  /// table, under the row and before the next. The app keeps which rows have
+  /// theirs open, toggled by a control in the row, and rebuilds the table
+  /// when that changes. Only a [shrinkWrap] table, which builds every row,
+  /// opens one, since a detail is as tall as its content.
+  ///
+  /// [TableRowDetail.builder] is given the columns' geometry, to line its
+  /// content up with them; [TableColumnGeometry.span] sets a widget under a
+  /// run of columns. The detail lies under every column, the selection
+  /// column aside, so no column of a table with details is pinned: a cell
+  /// cannot span pinned and scrolling columns. It scrolls sideways with the
+  /// columns, and has [TableRowDetail.fill], or its row's background, and
+  /// its row's accent edge unless [TableRowDetail.accent] is false. The row
+  /// and its detail read as one: no rule parts them.
+  ///
+  /// A detail is not a data row. Its content takes its own taps; the row's
+  /// tap, selection, hover and menu leave it be. The keyboard stops on it as
+  /// on a row: Enter or F2 moves focus to its first control, Tab and
+  /// Shift+Tab through its controls and out of the table past the last or
+  /// the first, and Escape back to the table.
+  ///
+  /// The detail follows its row by [rowKey], which a table with details
+  /// needs. What it costs: a detail is measured as the grid lays it out, and
+  /// one whose content changes height has the table lay its rows out again,
+  /// which builds no cell anew.
+  final TableRowDetail? Function(T row)? rowDetail;
+
   const CollectionTable({
     super.key,
     required this.rows,
@@ -479,10 +617,18 @@ class CollectionTable<T> extends StatefulWidget {
     this.rowsFitContent = false,
     this.groupOf,
     this.groupStyle = TableGroupStyle.band,
+    this.rowAccent,
+    this.rowFill,
+    this.rowDetail,
   }) : assert(
          !rowsFitContent || shrinkWrap,
          'rowsFitContent needs shrinkWrap: a table that builds its rows as '
          'they scroll into view needs their heights before it builds them.',
+       ),
+       assert(
+         rowDetail == null || shrinkWrap,
+         'rowDetail needs shrinkWrap: a table that builds its rows as they '
+         'scroll into view needs a detail\'s height before it builds it.',
        );
 
   @override
@@ -615,7 +761,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
   Set<Object?> _selectedKeys = const {};
 
   /// The grid's body rows, grid row 1 first: a data row's index in
-  /// [CollectionTable.rows], or null for a group's row.
+  /// [CollectionTable.rows], or null for a group's row or a detail.
   List<int?> _lines = const [];
 
   /// The grid row of each data row.
@@ -623,6 +769,16 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
 
   /// The label of each group's row, by grid row.
   Map<int, String> _groups = const {};
+
+  /// Each open detail, by grid row, with the data row it is under.
+  Map<int, ({int index, TableRowDetail detail})> _details = const {};
+
+  /// The open details' cells, by grid row: Enter moves focus into one.
+  final _detailCells = <int, _DetailCellState>{};
+
+  /// The column the cursor was in before it stepped or was tapped onto a
+  /// detail, which the keyboard takes up again on the row it steps to next.
+  int _detailCol = 0;
 
   bool get _selectable =>
       widget.selected != null && widget.onSelectionChanged != null;
@@ -635,11 +791,12 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
   /// The data rows the grid shows: none while an error stands in.
   int get _rowCount => widget.error != null ? 0 : widget.rows.length;
 
-  /// The grid's body rows: the data rows and the groups' rows.
+  /// The grid's body rows: the data rows, the groups' rows and the
+  /// details.
   int get _lineCount => _lines.length;
 
-  /// The data row at grid row [row]: null on the header and on a group's
-  /// row.
+  /// The data row at grid row [row]: null on the header, a group's row and
+  /// a detail.
   int? _indexAt(int row) =>
       row < 1 || row > _lines.length ? null : _lines[row - 1];
 
@@ -713,7 +870,9 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
     final lines = <int?>[];
     final gridRows = <int>[];
     final groups = <int, String>{};
+    final details = <int, ({int index, TableRowDetail detail})>{};
     final groupOf = widget.groupOf;
+    final detailOf = widget.shrinkWrap ? widget.rowDetail : null;
     String? previous;
     for (var i = 0; i < _rowCount; i++) {
       final group = groupOf?.call(rows[i]);
@@ -724,10 +883,16 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
       previous = group;
       lines.add(i);
       gridRows.add(lines.length);
+      final detail = detailOf?.call(rows[i]);
+      if (detail != null) {
+        lines.add(null);
+        details[lines.length] = (index: i, detail: detail);
+      }
     }
     _lines = lines;
     _gridRows = gridRows;
     _groups = groups;
+    _details = details;
     if (_menuOpen) _syncMenuRow();
   }
 
@@ -846,6 +1011,10 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
   ];
 
   bool _isSelectionColumn(int col) => _selectable && col == 0;
+
+  /// The column a detail's content starts under: the first after the
+  /// selection column, which keeps a cell of its own beside the detail.
+  int get _detailColumn => _selectable && _cols.length > 1 ? 1 : 0;
 
   double? _overrideWidth(TableColumn<T> col) =>
       _resized[col.key] ?? widget.columnWidths?[col.key];
@@ -1001,6 +1170,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
   /// A pointer landed on [cell]: it becomes the focused cell, with no ring.
   void _pointAt(_Cell cell) {
     _pointerFocus = true;
+    if (!_details.containsKey(cell.row)) _detailCol = cell.col;
     _signals.cursor.value = cell;
     if (!_grid.hasFocus) _grid.requestFocus();
     _syncRing();
@@ -1011,29 +1181,39 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
     if (coarse != _coarse) setState(() => _touch = coarse);
   }
 
-  /// [row], [col] kept inside the grid as it stands, on the header or a data
-  /// row: a group's row gives way to the data row it heads.
-  _Cell _within(int row, int col) => (
-    row: _stepOverGroups(row.clamp(0, _lineCount)),
-    col: col.clamp(0, _cols.length - 1),
-  );
+  /// [row], [col] kept inside the grid as it stands, on the header, a data
+  /// row or a detail, which is one cell: a group's row gives way to the data
+  /// row it heads.
+  _Cell _within(int row, int col) {
+    final at = _stepOverGroups(row.clamp(0, _lineCount));
+    return (
+      row: at,
+      col: _details.containsKey(at)
+          ? _detailColumn
+          : col.clamp(0, _cols.length - 1),
+    );
+  }
 
   /// [row], or the first row past the groups' rows there: toward the header
   /// with [up], which it stops at, and otherwise down to the row they head.
   int _stepOverGroups(int row, {bool up = false}) {
     var at = row;
-    while (at > 0 && at <= _lineCount && _indexAt(at) == null) {
+    while (at > 0 && at <= _lineCount && _groups.containsKey(at)) {
       at += up ? -1 : 1;
     }
     return at > _lineCount ? row : at;
   }
 
   /// Moves the focused cell to [row], [col], stepping over a group's row:
-  /// [up] toward the header.
+  /// [up] toward the header. A detail is one cell: the keyboard keeps [col]
+  /// for the row it steps to next.
   void _moveTo(int row, int col, {bool up = false}) {
+    final at = _stepOverGroups(row.clamp(0, _lineCount), up: up);
+    final detail = _details.containsKey(at);
+    if (detail) _detailCol = col;
     final cell = (
-      row: _stepOverGroups(row.clamp(0, _lineCount), up: up),
-      col: col.clamp(0, _cols.length - 1),
+      row: at,
+      col: detail ? _detailColumn : col.clamp(0, _cols.length - 1),
     );
     _signals.cursor.value = cell;
     _reveal(cell);
@@ -1063,6 +1243,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
     }
     if (cell.col >= _pinnedCount &&
         cell.col < _widths.length &&
+        !_details.containsKey(cell.row) &&
         _horizontal.hasClients) {
       // Offsets from the start edge, which the scroll position measures
       // from in either direction.
@@ -1167,6 +1348,13 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
         return KeyEventResult.handled;
       }
       if (key == LogicalKeyboardKey.tab) {
+        // In a detail, through its controls first.
+        for (final detail in _detailCells.values) {
+          if (detail.hasFocus) {
+            if (detail.step(forward: !shift)) return KeyEventResult.handled;
+            break;
+          }
+        }
         _focusGrid();
         shift ? _grid.previousFocus() : _grid.nextFocus();
         return KeyEventResult.handled;
@@ -1179,18 +1367,22 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
     final at = _within(cursor.row, cursor.col);
     final lastCol = _cols.length - 1;
     final header = at.row == 0;
-    // The data row, off the header: [_within] steps over a group's row.
+    // The data row, off the header and a detail: [_within] steps over a
+    // group's row.
     final index = _indexAt(at.row);
+    final detail = _details.containsKey(at.row);
+    // A detail is one cell: up and down take up the column left before it.
+    final col = detail ? _detailCol : at.col;
     // A row about to be replaced is not to be opened, picked or edited.
     final inert = _stale && !header;
     var handled = true;
     switch (key) {
       case LogicalKeyboardKey.arrowUp when !alt:
-        _moveTo(at.row - 1, at.col, up: true);
+        _moveTo(at.row - 1, col, up: true);
       case LogicalKeyboardKey.arrowDown when alt:
         handled = header && !repeat && _openMenu(at.col);
       case LogicalKeyboardKey.arrowDown:
-        _moveTo(at.row + 1, at.col);
+        _moveTo(at.row + 1, col);
       case LogicalKeyboardKey.arrowLeft || LogicalKeyboardKey.arrowRight
           when alt:
         // The arrow past the column's trailing edge widens it.
@@ -1198,26 +1390,41 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
         handled = header && _resizable && _cols[at.col].resizable;
         if (handled) _resizeBy(at.col, step);
       case LogicalKeyboardKey.arrowLeft || LogicalKeyboardKey.arrowRight:
-        _moveTo(at.row, at.col + (key == forward ? 1 : -1));
+        if (!detail) _moveTo(at.row, at.col + (key == forward ? 1 : -1));
       case LogicalKeyboardKey.home:
-        ctrl ? _moveTo(0, 0) : _moveTo(at.row, 0);
+        if (ctrl) {
+          _moveTo(0, 0);
+        } else if (!detail) {
+          _moveTo(at.row, 0);
+        }
       case LogicalKeyboardKey.end:
-        ctrl ? _moveTo(_lineCount, lastCol) : _moveTo(at.row, lastCol);
+        if (ctrl) {
+          _moveTo(_lineCount, lastCol);
+        } else if (!detail) {
+          _moveTo(at.row, lastCol);
+        }
       case LogicalKeyboardKey.pageDown:
-        _moveTo(_pageFrom(at.row), at.col);
+        _moveTo(_pageFrom(at.row), col);
       case LogicalKeyboardKey.pageUp:
-        _moveTo(_pageFrom(at.row, up: true), at.col, up: true);
+        _moveTo(_pageFrom(at.row, up: true), col, up: true);
       case LogicalKeyboardKey.enter || LogicalKeyboardKey.numpadEnter
           when !repeat:
         if (!inert) _activate(at);
       case LogicalKeyboardKey.space when !repeat:
         handled = inert || _space(at);
       case LogicalKeyboardKey.f2 when !repeat:
-        handled = !header && (inert || _startEdit(index!, at.col));
+        handled =
+            !header &&
+            (inert ||
+                (index == null
+                    ? _enterDetail(at.row)
+                    : _startEdit(index, at.col)));
       case LogicalKeyboardKey.f10 when shift && !repeat:
-        handled = header ? _openMenu(at.col) : _openRowMenu(index!, cell: at);
+        handled = header
+            ? _openMenu(at.col)
+            : index != null && _openRowMenu(index, cell: at);
       case LogicalKeyboardKey.contextMenu when !repeat:
-        handled = !header && _openRowMenu(index!, cell: at);
+        handled = index != null && _openRowMenu(index, cell: at);
       default:
         handled = false;
     }
@@ -1246,6 +1453,10 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
     return true;
   }
 
+  /// Moves focus to the first control of the detail at grid row [row];
+  /// false when it has none.
+  bool _enterDetail(int row) => _detailCells[row]?.enter() ?? false;
+
   /// Enter on [at].
   void _activate(_Cell at) {
     if (at.row == 0) {
@@ -1253,7 +1464,10 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
       return;
     }
     final index = _indexAt(at.row);
-    if (index == null) return;
+    if (index == null) {
+      _enterDetail(at.row);
+      return;
+    }
     final row = widget.rows[index];
     if (_isSelectionColumn(at.col)) {
       _toggleRow(row);
@@ -1444,19 +1658,31 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
       return true;
     }(), 'Pinned columns must lead: list every pinned TableColumn first.');
     assert(
+      widget.rowDetail == null || !widget.columns.any((c) => c.pinned),
+      'A row\'s detail spans every column, and a cell cannot span pinned and '
+      'scrolling ones: a table with rowDetail pins no column.',
+    );
+    assert(
       widget.rowKey != null ||
-          (!_selectable && !widget.columns.any((c) => c.editable)),
-      'Selection and inline editing need a rowKey (under a Collection, '
-      'CollectionController(rowKey:)): without one, a refetch of fresh '
-      'objects drops the checks and moves an open editor.',
+          (!_selectable &&
+              !widget.columns.any((c) => c.editable) &&
+              widget.rowDetail == null),
+      'Selection, inline editing and row details need a rowKey (under a '
+      'Collection, CollectionController(rowKey:)): without one, a refetch of '
+      'fresh objects drops the checks, moves an open editor and closes the '
+      'details\' controls.',
     );
 
     final metrics = context.tableMetrics;
     _cols = _columnsFor(metrics);
-    // New groups may stand where the focused cell was: it moves on to the
-    // row its group heads.
+    // New groups or details may stand where the focused cell was: it moves
+    // on to the row a group heads, and onto a detail as a whole.
     if (_signals.cursor.value case final cursor?
-        when _cols.isNotEmpty && _groups.containsKey(cursor.row)) {
+        when _cols.isNotEmpty &&
+            (_groups.containsKey(cursor.row) ||
+                _details.containsKey(cursor.row) &&
+                    cursor.col != _detailColumn)) {
+      if (_details.containsKey(cursor.row)) _detailCol = cursor.col;
       _signals.cursor.value = _within(cursor.row, cursor.col);
     }
     // Taller by as much as the text grows at a large text size.
@@ -1536,10 +1762,11 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
               ? _rowHeight
               : _groups.containsKey(row)
               ? _groupHeight
-              : fits
+              : fits || _details.containsKey(row)
               ? null
               : _rowHeight,
       ],
+      bare: skeleton ? const {} : _details.keys.toSet(),
       minimum: _rowHeight,
       padding: context.tableMetrics.cellPaddingY,
     );
@@ -1667,12 +1894,39 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
     final strings = context.adminL10n.collection;
 
     Color fill(int index) {
-      if (!skeleton && _selectable && _isSelected(rows[index])) {
-        return colors.tableRowSelected;
+      if (skeleton) {
+        return widget.striped && index.isOdd
+            ? colors.tableRowStripe
+            : colors.surface;
       }
-      return widget.striped && index.isOdd
-          ? colors.tableRowStripe
-          : colors.surface;
+      final row = rows[index];
+      if (_selectable && _isSelected(row)) return colors.tableRowSelected;
+      return widget.rowFill?.call(row) ??
+          (widget.striped && index.isOdd
+              ? colors.tableRowStripe
+              : colors.surface);
+    }
+
+    Color? accentOf(int index) =>
+        skeleton ? null : widget.rowAccent?.call(rows[index]);
+
+    // Where the columns lie, for the details: from the first column's
+    // start, which is the detail's.
+    final TableColumnGeometry? geometry;
+    if (_details.isEmpty || skeleton) {
+      geometry = null;
+    } else {
+      final columns = <String, ({double start, double width})>{};
+      var start = 0.0;
+      for (var c = _detailColumn; c < _cols.length; c++) {
+        columns[_cols[c].key] = (start: start, width: widths[c]);
+        start += widths[c];
+      }
+      geometry = TableColumnGeometry(
+        columns,
+        width: start,
+        cellPadding: metrics.cellPaddingX,
+      );
     }
 
     final editing = _editing;
@@ -1680,8 +1934,17 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
     // The open editor is keyed by its session, so it keeps its state — the
     // draft, the focus — when a sort or a refresh moves its record.
     Key? keyOf(TableVicinity v) {
+      if (skeleton) return null;
+      // A detail follows its record too, with whatever state it holds.
+      if (_details[v.row] case final detail?) {
+        // The grid builds a merged cell at the first of its columns in
+        // sight, which scrolling sideways moves.
+        return v.column >= _detailColumn
+            ? ValueKey((_DetailCell, _keyOf(rows[detail.index])))
+            : null;
+      }
       final index = _indexAt(v.row);
-      if (session == null || editing == null || skeleton || index == null) {
+      if (session == null || editing == null || index == null) {
         return null;
       }
       final match =
@@ -1718,8 +1981,9 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
       final index = _indexAt(v.row)!;
       final row = rows[index];
       final key = _keyOf(row);
+      final accent = v.column == 0 ? accentOf(index) : null;
       if (session != null && keyOf(v) != null) {
-        return _EditorCell(
+        final editor = _EditorCell(
           session: session,
           padding: EdgeInsets.symmetric(
             horizontal: math.max(
@@ -1731,6 +1995,15 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
           onTapOutside: () => _pointerFocus = true,
           onTab: _editTab,
           child: place(v, align, col.editBuilder!(row, session)),
+        );
+        // In a Stack with or without the edge, so the editor keeps its
+        // state as the row's accent comes and goes.
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            editor,
+            if (accent != null) _AccentEdge(color: accent),
+          ],
         );
       }
 
@@ -1797,6 +2070,9 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
         registry: _bodyCells,
         cell: cell,
         selected: selected,
+        accent: accent,
+        // A row whose detail is open has no rule under it.
+        ruled: !_details.containsKey(v.row + 1),
         onPointerDown: () => _pointAt(cell),
         onContextMenu: widget.rowMenu == null
             ? null
@@ -1860,6 +2136,19 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
               },
             );
           }
+          final detail = skeleton ? null : _details[i];
+          final rule = TableSpanBorder(
+            trailing: BorderSide(color: metrics.rowRuleOf(colors)),
+          );
+          if (detail != null) {
+            return TableSpan(
+              extent: extent,
+              backgroundDecoration: TableSpanDecoration(
+                color: detail.detail.fill ?? fill(detail.index),
+                border: rule,
+              ),
+            );
+          }
           return TableSpan(
             extent: extent,
             // Guarded: the mouse tracker can deliver a hover callback in the
@@ -1878,15 +2167,55 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
                   },
             backgroundDecoration: TableSpanDecoration(
               color: fill(skeleton ? i - 1 : _indexAt(i)!),
-              border: TableSpanBorder(
-                trailing: BorderSide(color: metrics.rowRuleOf(colors)),
-              ),
+              // A row and its open detail read as one.
+              border: !skeleton && _details.containsKey(i + 1) ? null : rule,
             ),
           );
         },
         cellBuilder: (context, v) {
           final group = skeleton ? null : _groups[v.row];
           if (group != null) return _groupCell(v, group);
+          final detail = skeleton ? null : _details[v.row];
+          if (detail != null) {
+            final first = _detailColumn;
+            final accent = detail.detail.accent ? accentOf(detail.index) : null;
+            if (v.column < first) {
+              // The selection column's cell beside the detail, which the
+              // table pins: it carries the edge.
+              return TableViewCell(
+                child: accent == null
+                    ? const SizedBox.shrink()
+                    : Stack(children: [_AccentEdge(color: accent)]),
+              );
+            }
+            final cell = (row: v.row, col: first);
+            return TableViewCell(
+              columnMergeStart: first,
+              columnMergeSpan: _cols.length - first,
+              child: _GridCell(
+                signals: _signals,
+                cell: cell,
+                onFocus: _focusCell,
+                child: _DetailCell(
+                  signals: _signals,
+                  registry: _detailCells,
+                  cell: cell,
+                  onPointerDown: () => _pointAt(cell),
+                  accent: first == 0 ? accent : null,
+                  child: _FitCell(
+                    extents: _extents,
+                    cell: cell,
+                    alignment: AlignmentDirectional.topStart,
+                    bare: true,
+                    child: Builder(
+                      builder: (context) =>
+                          detail.detail.builder(context, geometry!),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }
           return TableViewCell(
             child: _GridCell(
               signals: _signals,
@@ -2158,6 +2487,12 @@ class _BodyCell extends StatefulWidget {
   final Map<_Cell, _BodyCellState> registry;
   final _Cell cell;
   final bool selected;
+
+  /// The row's accent edge, drawn on the first cell.
+  final Color? accent;
+
+  /// Whether a rule lies under the row: the washes stop short of it.
+  final bool ruled;
   final VoidCallback onPointerDown;
 
   /// Opens the row's context menu at a global position: a right-click, or
@@ -2173,6 +2508,8 @@ class _BodyCell extends StatefulWidget {
     required this.registry,
     required this.cell,
     required this.selected,
+    this.accent,
+    this.ruled = true,
     required this.onPointerDown,
     required this.onContextMenu,
     required this.onTap,
@@ -2266,25 +2603,26 @@ class _BodyCellState extends State<_BodyCell> with _CursorWatch<_BodyCell> {
     final colors = context.colors;
     // A row whose menu is open reads as a selected one.
     final marked = widget.selected || _menuOpen;
+    // Laid over the row's fill, short of its trailing rule.
+    final rule = widget.ruled ? 1.0 : 0.0;
+    final accent = widget.accent;
     Widget child = Stack(
       fit: StackFit.expand,
       children: [
         if (_menuOpen && !widget.selected)
-          // Laid over the row's fill, short of its trailing rule.
           Positioned(
             left: 0,
             right: 0,
             top: 0,
-            bottom: 1,
+            bottom: rule,
             child: ColoredBox(color: colors.tableRowSelected),
           ),
         if (_hovered)
-          // Laid over the row's fill, short of its trailing rule.
           Positioned(
             left: 0,
             right: 0,
             top: 0,
-            bottom: 1,
+            bottom: rule,
             child: ColoredBox(
               color: marked
                   ? colors.tableRowSelectedHover
@@ -2292,6 +2630,7 @@ class _BodyCellState extends State<_BodyCell> with _CursorWatch<_BodyCell> {
             ),
           ),
         Focus(focusNode: _scope, includeSemantics: false, child: widget.child),
+        if (accent != null) _AccentEdge(color: accent),
         if (focused) const _CellRing(),
       ],
     );
@@ -2334,6 +2673,170 @@ class _BodyCellState extends State<_BodyCell> with _CursorWatch<_BodyCell> {
       );
     }
     return Listener(onPointerDown: (_) => widget.onPointerDown(), child: child);
+  }
+}
+
+/// A row's accent edge: a strip down the leading edge of the cell it is
+/// laid over, which takes no pointer.
+class _AccentEdge extends StatelessWidget {
+  final Color color;
+
+  const _AccentEdge({required this.color});
+
+  /// As wide in every theme: a mark, not a theme's rule.
+  static const _width = 3.0;
+
+  @override
+  Widget build(BuildContext context) => PositionedDirectional(
+    start: 0,
+    top: 0,
+    bottom: 0,
+    width: _width,
+    child: IgnorePointer(child: ColoredBox(color: color)),
+  );
+}
+
+/// A row's detail: its content, the row's accent edge and, while the
+/// keyboard is on it, the focus ring around it. Its content keeps its own
+/// pointers: a pointer landing on it only moves the focused cell there.
+class _DetailCell extends StatefulWidget {
+  final _Signals signals;
+  final Map<int, _DetailCellState> registry;
+  final _Cell cell;
+  final VoidCallback onPointerDown;
+  final Color? accent;
+  final Widget child;
+
+  const _DetailCell({
+    required this.signals,
+    required this.registry,
+    required this.cell,
+    required this.onPointerDown,
+    required this.accent,
+    required this.child,
+  });
+
+  @override
+  State<_DetailCell> createState() => _DetailCellState();
+}
+
+class _DetailCellState extends State<_DetailCell>
+    with _CursorWatch<_DetailCell> {
+  /// Holds the detail's controls; [enter] reaches them.
+  final _scope = FocusNode(
+    debugLabel: 'CollectionTable detail',
+    canRequestFocus: false,
+    skipTraversal: true,
+  );
+
+  @override
+  _Signals get signals => widget.signals;
+
+  @override
+  _Cell get cell => widget.cell;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.registry[cell.row] = this;
+    watchCursor();
+  }
+
+  @override
+  void didUpdateWidget(_DetailCell old) {
+    super.didUpdateWidget(old);
+    if (old.cell != cell) {
+      if (identical(old.registry[old.cell.row], this)) {
+        old.registry.remove(old.cell.row);
+      }
+      widget.registry[cell.row] = this;
+      resyncCursor();
+    }
+  }
+
+  @override
+  void dispose() {
+    if (identical(widget.registry[cell.row], this)) {
+      widget.registry.remove(cell.row);
+    }
+    unwatchCursor();
+    _scope.dispose();
+    super.dispose();
+  }
+
+  /// Whether focus is on one of the detail's controls.
+  bool get hasFocus => _scope.hasFocus;
+
+  /// The detail's controls, in the order Tab takes through them: reading
+  /// order, a page's own. The grid keeps its cells' controls out of the
+  /// page's traversal, so the detail orders its own.
+  List<FocusNode> get _controls => ReadingOrderTraversalPolicy.sort([
+    for (final node in _scope.descendants)
+      if (node is! FocusScopeNode &&
+          node.canRequestFocus &&
+          node.context != null &&
+          node.ancestors
+              .takeWhile((n) => n != _scope)
+              .every((n) => n.descendantsAreTraversable))
+        node,
+  ]).toList();
+
+  /// Moves focus to the first control in the detail; false when it has
+  /// none.
+  bool enter() {
+    final controls = _controls;
+    if (controls.isEmpty) return false;
+    _focus(controls.first, forward: true);
+    return true;
+  }
+
+  /// Moves focus from the focused control to the next one, or to the one
+  /// before it unless [forward]; false past the last or the first.
+  bool step({required bool forward}) {
+    final controls = _controls;
+    var at = -1;
+    for (
+      var node = FocusManager.instance.primaryFocus;
+      node != null && node != _scope && at < 0;
+      node = node.parent
+    ) {
+      at = controls.indexOf(node);
+    }
+    if (at < 0) return false;
+    final next = at + (forward ? 1 : -1);
+    if (next < 0 || next >= controls.length) return false;
+    _focus(controls[next], forward: forward);
+    return true;
+  }
+
+  void _focus(FocusNode node, {required bool forward}) {
+    node.requestFocus();
+    Scrollable.ensureVisible(
+      node.context!,
+      alignmentPolicy: forward
+          ? ScrollPositionAlignmentPolicy.keepVisibleAtEnd
+          : ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = widget.accent;
+    return Listener(
+      onPointerDown: (_) => widget.onPointerDown(),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Focus(
+            focusNode: _scope,
+            includeSemantics: false,
+            child: widget.child,
+          ),
+          if (accent != null) _AccentEdge(color: accent),
+          if (focused) const _CellRing(),
+        ],
+      ),
+    );
   }
 }
 
@@ -3618,6 +4121,10 @@ class _RowExtents {
   /// Each body row's height, from grid row 1; null for a row measured.
   List<double?> _rows = const [];
 
+  /// The measured rows as tall as their content alone, with no [minimum]
+  /// and no [padding]: the details.
+  Set<int> _bare = const {};
+
   /// The least height of a measured row.
   double minimum = 0;
 
@@ -3639,11 +4146,13 @@ class _RowExtents {
   void configure({
     required double header,
     required List<double?> rows,
+    Set<int> bare = const {},
     required double minimum,
     required double padding,
   }) {
     _header = header;
     _rows = rows;
+    _bare = bare;
     this.minimum = minimum;
     this.padding = padding;
   }
@@ -3657,6 +4166,7 @@ class _RowExtents {
     for (final (_, height) in _cells[row]?.values ?? const <Never>[]) {
       tallest = math.max(tallest, height);
     }
+    if (_bare.contains(row)) return tallest.ceilToDouble();
     return math.max(minimum, (tallest + 2 * padding).ceilToDouble());
   }
 
@@ -3751,16 +4261,26 @@ class _FitCell extends SingleChildRenderObjectWidget {
   final _Cell cell;
   final AlignmentGeometry alignment;
 
+  /// Whether the content is a detail's: as wide as the row and at its top,
+  /// the row being as tall as it is.
+  final bool bare;
+
   const _FitCell({
     required this.extents,
     required this.cell,
     required this.alignment,
+    this.bare = false,
     required super.child,
   });
 
   @override
-  _RenderFitCell createRenderObject(BuildContext context) =>
-      _RenderFitCell(extents, cell, alignment, Directionality.of(context));
+  _RenderFitCell createRenderObject(BuildContext context) => _RenderFitCell(
+    extents,
+    cell,
+    alignment,
+    Directionality.of(context),
+    bare: bare,
+  );
 
   @override
   void updateRenderObject(BuildContext context, _RenderFitCell renderObject) {
@@ -3768,7 +4288,8 @@ class _FitCell extends SingleChildRenderObjectWidget {
       ..extents = extents
       ..cell = cell
       ..alignment = alignment
-      ..textDirection = Directionality.of(context);
+      ..textDirection = Directionality.of(context)
+      ..bare = bare;
   }
 }
 
@@ -3777,8 +4298,16 @@ class _RenderFitCell extends RenderShiftedBox {
     this._extents,
     this._cell,
     this._alignment,
-    this._textDirection,
-  ) : super(null);
+    this._textDirection, {
+    required this._bare,
+  }) : super(null);
+
+  bool _bare;
+  set bare(bool value) {
+    if (value == _bare) return;
+    _bare = value;
+    markNeedsLayout();
+  }
 
   _RowExtents _extents;
   set extents(_RowExtents value) {
@@ -3833,6 +4362,15 @@ class _RenderFitCell extends RenderShiftedBox {
     final child = this.child;
     if (child == null) {
       _extents.forget(this, _cell);
+      return;
+    }
+    if (_bare) {
+      child.layout(
+        BoxConstraints.tightFor(width: size.width),
+        parentUsesSize: true,
+      );
+      _extents.report(this, _cell, child.size.height);
+      (child.parentData! as BoxParentData).offset = Offset.zero;
       return;
     }
     child.layout(BoxConstraints(maxWidth: size.width), parentUsesSize: true);
