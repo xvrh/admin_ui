@@ -22,6 +22,30 @@
     keyboard steps over it, and assistive technology hears its label as a
     heading. Its label lines up with the first column after the
     checkboxes. It works with or without `shrinkWrap` and `rowsFitContent`.
+- A `CollectionTable` row can carry its own state: an accent edge, a
+  background, and a detail opened under it.
+  - `rowAccent` gives a row a 3px strip of colour down its leading edge,
+    on the right in a right-to-left table. It is drawn over the first
+    cell's padding rather than given room, so the columns stay where they
+    are, under their header, whichever rows have one.
+  - `rowFill` gives a row a background in place of the surface or the
+    stripe. A selected row still shows as selected, and hover still washes
+    over it.
+  - `rowDetail` returns a `TableRowDetail` for a row whose detail the app
+    has open, toggled by a control in the row, or null. The detail lies
+    under the row, across the columns, as tall as its content, with no
+    rule between it and its row; it takes the row's background and edge,
+    or a `fill` of its own and `accent: false`. Its `builder` gets a
+    `TableColumnGeometry`: each column's start and width by key, from the
+    detail's leading edge, after fixed widths, flex and minimums, and
+    `span(first, last:, child:)` to set a widget under a run of columns.
+    Its content takes its own taps, it follows its record by `rowKey`,
+    which a table with details needs, and the keyboard stops on it: Enter
+    or F2 moves focus to its first control, Tab and Shift+Tab through its
+    controls and out of the table past the last or the first, Escape back.
+    Only a `shrinkWrap` table opens details, and none of its columns may
+    be pinned, since a cell cannot span pinned and scrolling columns; the
+    selection column keeps a cell of its own beside the detail.
 - `SidebarActions` pins actions at the foot of a `Sidebar`, as its `footer`,
   under a rule: collapsing the sidebar into its rail, signing out. Each
   `SidebarAction` is a row drawn as a `NavItem`'s, never selected, and in

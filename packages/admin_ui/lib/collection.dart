@@ -46,8 +46,10 @@ export 'src/collection/ui/collection_table.dart'
     show
         CollectionTable,
         TableColumn,
+        TableColumnGeometry,
         TableEditTrigger,
         TableGroupStyle,
+        TableRowDetail,
         TableSort,
         tableMutedStyle;
 export 'src/collection/ui/collection_toolbar.dart' show CollectionToolbar;
