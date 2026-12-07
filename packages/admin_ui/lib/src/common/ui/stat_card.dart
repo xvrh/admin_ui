@@ -14,9 +14,40 @@ import '../text_metrics.dart';
 import 'panel.dart';
 import 'severity.dart';
 import 'skeleton.dart';
+import 'status_pill.dart';
 import 'tappable.dart';
 
 enum TrendDirection { up, down, flat }
+
+/// One line of a [StatCard]'s [StatCard.breakdown]: a marker, the [count] in
+/// bold and what it counts, such as "2 urgent" under 7 open alerts.
+class StatCount {
+  final String count;
+
+  /// What [count] counts, after it.
+  final String label;
+
+  /// The marker's colour, and the line's when [tinted]; muted without.
+  final Color? color;
+
+  /// A ring rather than a dot: what is under way rather than waiting.
+  final bool ring;
+
+  /// An icon in place of the dot.
+  final IconData? icon;
+
+  /// The line is written in [color] too, shaded to read on the card.
+  final bool tinted;
+
+  const StatCount(
+    this.count,
+    this.label, {
+    this.color,
+    this.ring = false,
+    this.icon,
+    this.tinted = false,
+  });
+}
 
 /// A change indicator on a [StatCard] — the delta label plus its direction.
 ///
@@ -55,6 +86,10 @@ class StatDelta {
 /// 12%, vs last month" — so the trend arrow is spoken too. The [trend] chart
 /// is not: the delta already speaks the change it draws.
 ///
+/// A [breakdown] says what the figure is made of, a line per [StatCount],
+/// under the caption, its groups apart by a rule; assistive technology reads
+/// each line after the caption.
+///
 /// While [loading], the figure is a pulsing bar, and so are the [delta] and
 /// the [caption] the card is given, each as tall as what it stands in for,
 /// and the [trend] is a pulsing block of its size, where the loaded card puts
@@ -76,6 +111,10 @@ class StatCard extends StatelessWidget {
   /// The figure. Not shown while [loading], when it may be left out.
   final String value;
   final IconData? icon;
+
+  /// The [icon]'s colour, such as the colour of the most pressing thing the
+  /// figure counts; muted without.
+  final Color? iconColor;
   final StatDelta? delta;
   final String? caption;
 
@@ -84,6 +123,11 @@ class StatCard extends StatelessWidget {
   /// as [StatCard] says. Decorative to assistive technology. Like any tile of
   /// a [StatGrid], it is built without a [LayoutBuilder].
   final Widget? trend;
+
+  /// What the figure is made of, under the caption: groups of lines, a rule
+  /// between two groups. A loading card draws it as a pulsing block of its
+  /// size.
+  final List<List<StatCount>> breakdown;
   final VoidCallback? onTap;
 
   /// Draws the figure, and the delta, caption and trend it is given, as
@@ -99,9 +143,11 @@ class StatCard extends StatelessWidget {
     this.label = '',
     this.value = '',
     this.icon,
+    this.iconColor,
     this.delta,
     this.caption,
     this.trend,
+    this.breakdown = const [],
     this.onTap,
     this.loading = false,
   }) : assert(
@@ -163,6 +209,8 @@ class StatCard extends StatelessWidget {
           TrendDirection.flat => delta.label,
         },
       ?caption,
+      for (final group in breakdown)
+        for (final count in group) '${count.count} ${count.label}',
     ]);
   }
 
@@ -200,7 +248,7 @@ class StatCard extends StatelessWidget {
               Icon(
                 icon,
                 size: context.iconSizes.md,
-                color: colors.foregroundMuted,
+                color: iconColor ?? colors.foregroundMuted,
               ),
           ],
         ),
@@ -212,46 +260,129 @@ class StatCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: valueStyle,
               ),
-        details: delta == null && caption == null
-            ? null
-            : loading
-            ? Row(
-                children: [
-                  if (delta != null) const _SkeletonDeltaChip(),
-                  if (delta != null && caption != null)
-                    const Gap(AdminSpacing.md),
-                  if (caption != null)
-                    Expanded(
-                      child: SkeletonText(
-                        style: captionStyle,
-                        widthFactor: 0.5,
+        details: _details(
+          context,
+          delta == null && caption == null
+              ? null
+              : loading
+              ? Row(
+                  children: [
+                    if (delta != null) const _SkeletonDeltaChip(),
+                    if (delta != null && caption != null)
+                      const Gap(AdminSpacing.md),
+                    if (caption != null)
+                      Expanded(
+                        child: SkeletonText(
+                          style: captionStyle,
+                          widthFactor: 0.5,
+                        ),
                       ),
-                    ),
-                ],
-              )
-            : Row(
-                children: [
-                  if (delta != null) ...[
-                    _DeltaChip(delta: delta!),
-                    if (caption != null) const Gap(AdminSpacing.md),
                   ],
-                  if (caption != null)
-                    Flexible(
-                      child: Text(
-                        caption!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: captionStyle,
+                )
+              : Row(
+                  children: [
+                    if (delta != null) ...[
+                      _DeltaChip(delta: delta!),
+                      if (caption != null) const Gap(AdminSpacing.md),
+                    ],
+                    if (caption != null)
+                      Flexible(
+                        child: Text(
+                          caption!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: captionStyle,
+                        ),
                       ),
-                    ),
-                ],
-              ),
+                  ],
+                ),
+        ),
         trend: trend == null
             ? null
             : loading
             ? _SkeletonTrend(trend)
             : trend,
       ),
+    );
+  }
+
+  /// The delta and caption's [line] over the [breakdown], if any.
+  Widget? _details(BuildContext context, Widget? line) {
+    if (breakdown.isEmpty) return line;
+    final counts = _Breakdown(breakdown);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (line != null) ...[line, const Gap(AdminSpacing.md)],
+        if (loading) _SkeletonTrend(counts) else counts,
+      ],
+    );
+  }
+}
+
+/// A [StatCard]'s [StatCard.breakdown]: a line per count, a rule between
+/// groups.
+class _Breakdown extends StatelessWidget {
+  final List<List<StatCount>> groups;
+
+  const _Breakdown(this.groups);
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final type = context.type;
+    final style = type.caption.copyWith(
+      color: colors.foregroundMuted,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    final lineHeight = (style.fontSize ?? 12) * (style.height ?? 1.4);
+    Widget line(StatCount count) {
+      final accent = count.color ?? colors.foregroundMuted;
+      final tint = count.tinted
+          ? colors.readableOn(accent, surfaces: [colors.surface])
+          : null;
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: AdminSpacing.md,
+            height: lineHeight,
+            child: Center(
+              child: count.icon != null
+                  ? Icon(count.icon, size: AdminSpacing.md, color: accent)
+                  : StatusDot(color: accent, ring: count.ring, size: 8),
+            ),
+          ),
+          const Gap(AdminSpacing.sm),
+          Flexible(
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: count.count,
+                    style: type
+                        .weighted(style, FontWeight.w600)
+                        .copyWith(color: tint ?? colors.foreground),
+                  ),
+                  TextSpan(text: ' ${count.label}'),
+                ],
+              ),
+              style: tint == null ? style : style.copyWith(color: tint),
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AdminSpacing.xs,
+      children: [
+        for (final (i, group) in groups.indexed) ...[
+          if (i > 0) Divider(height: AdminSpacing.md, color: colors.border),
+          for (final count in group) line(count),
+        ],
+      ],
     );
   }
 }

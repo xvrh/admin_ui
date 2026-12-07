@@ -756,6 +756,7 @@ widgets.dart SplitAxis
 widgets.dart SplitButton
 widgets.dart SplitView
 widgets.dart StatCard
+widgets.dart StatCount
 widgets.dart StatDelta
 widgets.dart StatGrid
 widgets.dart StatusDot
