@@ -514,7 +514,21 @@ class _PopoverState extends State<Popover> implements PopoverController {
 
   void _dismiss() {
     close();
-    // The trigger itself, not a control nested in it (a clear ×).
+    _focusTrigger();
+  }
+
+  /// A tap outside closes the popover. Focus inside it goes back to the
+  /// trigger, as Escape takes it there: left to the focus tree, it fell back
+  /// on whatever held it before the popover opened, such as another control
+  /// beside the trigger. A control the tap lands on still takes it after.
+  void _closeFromOutside() {
+    final inside = _contentNode.hasFocus;
+    close();
+    if (inside) _focusTrigger();
+  }
+
+  /// The trigger itself, not a control nested in it (a clear ×).
+  void _focusTrigger() {
     final nodes = _anchorNode.traversalDescendants.toList();
     nodes
         .where((node) => !node.ancestors.any(nodes.contains))
@@ -607,7 +621,7 @@ class _PopoverState extends State<Popover> implements PopoverController {
                   // ourselves.
                   child: TapRegion(
                     groupId: info.tapRegionGroupId,
-                    onTapOutside: (_) => close(),
+                    onTapOutside: (_) => _closeFromOutside(),
                     child: Offstage(
                       offstage: !placeable,
                       // Same shim as the modals: a popover can open over a
