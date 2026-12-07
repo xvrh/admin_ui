@@ -475,6 +475,8 @@ not_needed:
     - ReferenceField
     - Repeater
     - SidebarAccount
+    - SidebarAction
+    - SidebarActions
     - StatCount
     - StatusDot
     - StillLinearProgress

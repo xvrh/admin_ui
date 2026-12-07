@@ -1637,6 +1637,97 @@ class SidebarAccount extends StatelessWidget {
   }
 }
 
+/// An action at the foot of a [Sidebar], in [SidebarActions].
+class SidebarAction {
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  /// The key of the action's tap target.
+  final Key? key;
+
+  const SidebarAction(
+    this.label, {
+    required this.icon,
+    required this.onTap,
+    this.key,
+  });
+}
+
+/// Actions pinned at the foot of a [Sidebar] as its [Sidebar.footer], under
+/// a rule, such as collapsing the sidebar into its rail or signing out. Each
+/// is a row drawn as a [NavItem]'s, never selected; in the collapsed rail it
+/// is its icon alone, with the label in its tooltip.
+class SidebarActions extends StatefulWidget {
+  final List<SidebarAction> actions;
+
+  const SidebarActions(this.actions, {super.key});
+
+  @override
+  State<SidebarActions> createState() => _SidebarActionsState();
+}
+
+class _SidebarActionsState extends State<SidebarActions> {
+  final _nodes = <FocusNode>[];
+
+  @override
+  void dispose() {
+    for (final node in _nodes) {
+      node.dispose();
+    }
+    super.dispose();
+  }
+
+  FocusNode _nodeAt(int index) {
+    while (_nodes.length <= index) {
+      _nodes.add(FocusNode(debugLabel: 'SidebarAction ${_nodes.length}'));
+    }
+    return _nodes[index];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final collapsed = Sidebar.isCollapsed(context);
+    return Container(
+      padding: EdgeInsetsDirectional.only(
+        start: _NavTile.marginOf(context, collapsed: collapsed),
+        end: _NavTile.marginOf(context, collapsed: collapsed),
+        top: AdminSpacing.sm,
+      ),
+      decoration: BoxDecoration(
+        border: Border(
+          top: BorderSide(
+            color: context.colors.border,
+            width: context.stroke.hairline,
+          ),
+        ),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, action) in widget.actions.indexed)
+            _NavRow(
+              tileKey: action.key,
+              label: action.label,
+              icon: action.icon,
+              semanticLabel: action.label,
+              badge: null,
+              selected: false,
+              collapsed: collapsed,
+              focusNode: _nodeAt(i),
+              statesController: null,
+              onTap: () {
+                Shell.closeDrawer(context);
+                action.onTap();
+              },
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 /// The account's avatar, silent: the name beside it, or the button around
 /// it, says who it is.
 class _AccountAvatar extends StatelessWidget {

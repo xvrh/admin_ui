@@ -2,6 +2,11 @@
 
 ## 0.2.0
 
+- `SidebarActions` pins actions at the foot of a `Sidebar`, as its `footer`,
+  under a rule: collapsing the sidebar into its rail, signing out. Each
+  `SidebarAction` is a row drawn as a `NavItem`'s, never selected, and in
+  the collapsed rail its icon alone, named by its tooltip. An app wrote its
+  own rows to match the items above them, and the rail with them.
 - A `NotificationInbox` can be a notifications page's body, under the
   page's title and beside its actions. `showHeader: false` leaves out its
   title, "Mark all read" and close button; the unread filter still shows

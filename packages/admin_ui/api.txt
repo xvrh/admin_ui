@@ -469,6 +469,8 @@ shell.dart Shell
 shell.dart ShellMenuButton
 shell.dart Sidebar
 shell.dart SidebarAccount
+shell.dart SidebarAction
+shell.dart SidebarActions
 shell.dart TopBar
 shell.dart showNavigationDrawer
 testing.dart loadAdminFonts
