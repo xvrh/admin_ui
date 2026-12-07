@@ -23,13 +23,21 @@ enum TagVariant {
   outline,
 }
 
-/// A compact pill: a status badge, a count, or (with [onRemove]) a removable
-/// chip. Tone comes from [severity] or an explicit [color], defaulting to
-/// neutral grey; an outline is neutral unless given one. The corners are the theme's pill radius, the label is in the
+/// A compact pill: a status badge, a count, a reading (with [value]), or
+/// (with [onRemove]) a removable chip. Tone comes from [severity] or an
+/// explicit [color], defaulting to neutral grey; an outline is neutral unless
+/// given one. The corners are the theme's pill radius, the label is in the
 /// theme's `AdminTagStyle`, and a label longer than the room it gets ends in
 /// an ellipsis.
 class Tag extends StatelessWidget {
   final String label;
+
+  /// Drawn after [label], a space apart, in the same colour and style: a
+  /// tag that fits looks as `Tag('$label $value')` does. Where it does not
+  /// fit, the label ends in an ellipsis and the value stays whole, so keep
+  /// it short: a number, a score, a unit. The two are read as one, as that
+  /// joined text was.
+  final String? value;
   final Color? color;
   final Severity? severity;
   final TagVariant variant;
@@ -51,6 +59,7 @@ class Tag extends StatelessWidget {
   const Tag(
     this.label, {
     super.key,
+    this.value,
     this.color,
     this.severity,
     this.variant = TagVariant.soft,
@@ -78,6 +87,16 @@ class Tag extends StatelessWidget {
 
     final removable = onRemove != null;
     final text = context.tagStyle.labelStyleOf(context.type);
+    final style = text.copyWith(color: fg);
+    final value = this.value;
+    final spoken = value == null ? label : '$label $value';
+    final labelText = Text(
+      label,
+      maxLines: 1,
+      softWrap: false,
+      overflow: TextOverflow.ellipsis,
+      style: style,
+    );
     final radius = BorderRadius.circular(context.radii.radiusPill);
     // The outline is painted over the pill rather than inset around it, so
     // every variant is the same size. A removable chip is 24px tall so its ×
@@ -120,19 +139,35 @@ class Tag extends StatelessWidget {
             ),
             const Gap(AdminSpacing.sm),
           ],
+          // The value takes its width first and the label what is left, as
+          // this row does with the leading mark and the ×. The space is the
+          // value's own, so the gap is the one the joined text had.
           Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              softWrap: false,
-              overflow: TextOverflow.ellipsis,
-              style: text.copyWith(color: fg),
-            ),
+            child: value == null
+                ? labelText
+                : Semantics(
+                    label: spoken,
+                    excludeSemantics: true,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Flexible(child: labelText),
+                        Text(
+                          ' $value',
+                          maxLines: 1,
+                          softWrap: false,
+                          style: style,
+                        ),
+                      ],
+                    ),
+                  ),
           ),
           if (removable)
             IconAction(
               context.icons.close,
-              label: context.adminL10n.removeItem(label),
+              label: context.adminL10n.removeItem(spoken),
               onPressed: onRemove,
               size: IconActionSize.inline,
               iconSize: context.iconSizes.sm,

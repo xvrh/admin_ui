@@ -409,6 +409,24 @@ class ControlsDemo extends StatelessWidget {
         ),
         const Gap(AdminSpacing.lg),
 
+        const DemoSection('Tag — with a value'),
+        const Wrap(
+          spacing: AdminSpacing.sm,
+          runSpacing: AdminSpacing.sm,
+          children: [
+            Tag('Open tickets', value: '12'),
+            Tag('Rating', value: '4/5', severity: Severity.success, dot: true),
+            Tag(
+              'Storage',
+              value: '92%',
+              severity: Severity.danger,
+              variant: TagVariant.solid,
+            ),
+            Tag('Uptime', value: '99.9%', variant: TagVariant.outline),
+          ],
+        ),
+        const Gap(AdminSpacing.lg),
+
         const DemoSection('Tag — removable (chip)'),
         const _Chips(),
         const Gap(AdminSpacing.xl),
@@ -567,6 +585,19 @@ class _Narrow extends StatelessWidget {
                 ),
                 Gap(AdminSpacing.sm),
                 Tag('Draft'),
+              ],
+            ),
+            const Gap(AdminSpacing.sm),
+            const Row(
+              children: [
+                Flexible(
+                  child: Tag(
+                    'Average first response time this quarter',
+                    value: '4 h',
+                    severity: Severity.warning,
+                    dot: true,
+                  ),
+                ),
               ],
             ),
           ],
