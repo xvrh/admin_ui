@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../theme/button_style.dart';
 import '../../theme/spacing.dart';
 import '../../theme/tokens.dart';
 import 'panel.dart';
@@ -10,8 +11,23 @@ import 'tappable.dart';
 class AccordionSection {
   final String title;
   final String? subtitle;
+
+  /// A short text right after [title], on its line, where [subtitle] goes
+  /// under it: a count such as "(3)". It is set in the title's size, muted,
+  /// at the regular weight and with tabular figures, and keeps to the
+  /// title's last word where the title wraps. The header is announced as the
+  /// title followed by this text.
+  final String? detail;
+
   final IconData? icon;
   final Widget child;
+
+  /// Inner padding of [child]. Null keeps the accordion's own, the header's
+  /// inset on either side and below, and lays [child] out at its own width at
+  /// the start. Given, [child] takes the section's width less it, as a
+  /// [Panel]'s child does: `EdgeInsets.zero` for flush content (a table or a
+  /// list that draws its own rows to the panel's edges).
+  final EdgeInsetsGeometry? padding;
 
   /// The key of the header built for this section, which opens and closes it,
   /// to find it by in a test.
@@ -21,7 +37,9 @@ class AccordionSection {
     this.key,
     required this.title,
     this.subtitle,
+    this.detail,
     this.icon,
+    this.padding,
     required this.child,
   });
 }
@@ -45,6 +63,14 @@ class Accordion extends StatefulWidget {
   final List<AccordionSection> sections;
   final bool multiple;
 
+  /// Where each header's chevron sits. [ButtonIconPlacement.end], the
+  /// default, sets it at the header's end, pointing down, and turns it a
+  /// half turn while its section is open. [ButtonIconPlacement.leading] sets
+  /// it at the header's start, before the icon and the title, pointing along
+  /// the reading direction, and turns it down while its section is open: the
+  /// disclosure of a list or a table.
+  final ButtonIconPlacement chevronPlacement;
+
   /// The sections open on first build, when uncontrolled.
   final Set<int> initiallyOpen;
 
@@ -59,6 +85,7 @@ class Accordion extends StatefulWidget {
     super.key,
     required this.sections,
     this.multiple = false,
+    this.chevronPlacement = ButtonIconPlacement.end,
     this.initiallyOpen = const {},
     this.open,
     this.onOpenChanged,
@@ -162,6 +189,7 @@ class _AccordionState extends State<Accordion> {
                 ),
               _Section(
                 section: widget.sections[i],
+                chevronPlacement: widget.chevronPlacement,
                 open: open.contains(i),
                 focusNode: _headers[i],
                 onTap: () => _toggle(i),
@@ -176,12 +204,14 @@ class _AccordionState extends State<Accordion> {
 
 class _Section extends StatelessWidget {
   final AccordionSection section;
+  final ButtonIconPlacement chevronPlacement;
   final bool open;
   final FocusNode focusNode;
   final VoidCallback onTap;
 
   const _Section({
     required this.section,
+    required this.chevronPlacement,
     required this.open,
     required this.focusNode,
     required this.onTap,
@@ -193,25 +223,73 @@ class _Section extends StatelessWidget {
     final colors = context.colors;
     final motion = context.motion;
     final icons = context.iconSizes;
+    final padding = s.padding;
     final body = open
         ? Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AdminSpacing.xl,
-              0,
-              AdminSpacing.xl,
-              AdminSpacing.xl,
-            ),
+            padding:
+                padding ??
+                const EdgeInsets.fromLTRB(
+                  AdminSpacing.xl,
+                  0,
+                  AdminSpacing.xl,
+                  AdminSpacing.xl,
+                ),
             child: DefaultTextStyle.merge(
               style: context.type.body.copyWith(
                 color: colors.foregroundSecondary,
               ),
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: s.child,
-              ),
+              child: padding == null
+                  ? Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: s.child,
+                    )
+                  : s.child,
             ),
           )
         : const SizedBox(width: double.infinity);
+    final leading = chevronPlacement == ButtonIconPlacement.leading;
+    final chevron = AnimatedRotation(
+      turns: switch (chevronPlacement) {
+        ButtonIconPlacement.end => open ? 0.5 : 0,
+        // Closed, a leading chevron points along the reading direction.
+        ButtonIconPlacement.leading when !open =>
+          Directionality.of(context) == TextDirection.rtl ? 0.25 : -0.25,
+        ButtonIconPlacement.leading => 0,
+      },
+      duration: motion.fast,
+      curve: motion.standard,
+      child: Icon(
+        context.icons.expand,
+        size: icons.lg,
+        color: colors.foregroundMuted,
+      ),
+    );
+    final titleStyle = context.type.bodyStrong.copyWith(
+      color: colors.foreground,
+    );
+    final detail = s.detail;
+    final title = detail == null
+        ? Text(s.title, style: titleStyle)
+        : Text.rich(
+            TextSpan(
+              text: s.title,
+              children: [
+                // The no-break space keeps the detail with the title's last
+                // word.
+                TextSpan(
+                  text: '\u00A0$detail',
+                  style: context.type
+                      .weighted(titleStyle, context.type.spec.body)
+                      .copyWith(
+                        color: colors.foregroundMuted,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                ),
+              ],
+            ),
+            style: titleStyle,
+            semanticsLabel: '${s.title} $detail',
+          );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -237,6 +315,7 @@ class _Section extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
+                    if (leading) ...[chevron, const Gap(AdminSpacing.xs)],
                     if (s.icon != null) ...[
                       Icon(
                         s.icon,
@@ -249,12 +328,7 @@ class _Section extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            s.title,
-                            style: context.type.bodyStrong.copyWith(
-                              color: colors.foreground,
-                            ),
-                          ),
+                          title,
                           if (s.subtitle != null) ...[
                             const Gap(AdminSpacing.xxs),
                             Text(
@@ -267,17 +341,7 @@ class _Section extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const Gap(AdminSpacing.md),
-                    AnimatedRotation(
-                      turns: open ? 0.5 : 0,
-                      duration: motion.fast,
-                      curve: motion.standard,
-                      child: Icon(
-                        context.icons.expand,
-                        size: icons.lg,
-                        color: colors.foregroundMuted,
-                      ),
-                    ),
+                    if (!leading) ...[const Gap(AdminSpacing.md), chevron],
                   ],
                 ),
               ),

@@ -7,7 +7,8 @@ import '../demo_kit.dart';
 
 /// The accordion's modes, plus a header holding keyboard focus: the
 /// keyboard highlight is forced on while this page is up so the ring shows in
-/// a static render.
+/// a static render. Last, the disclosure of tables: a chevron before each
+/// title, a count after it, and a body flush with the panel's edges.
 class AccordionDemo extends StatefulWidget {
   @Preview(name: 'Accordion', wrapper: adminUiPreview)
   const AccordionDemo({super.key});
@@ -111,8 +112,82 @@ class _AccordionDemoState extends State<AccordionDemo> {
               ],
             ),
           ),
+          const Gap(AdminSpacing.xxxl),
+
+          const DemoSection('Chevron before the title, a count, flush tables'),
+          Accordion(
+            chevronPlacement: ButtonIconPlacement.leading,
+            multiple: true,
+            initiallyOpen: const {0},
+            sections: [
+              AccordionSection(
+                title: 'Open invoices',
+                detail: '(${_open.length})',
+                padding: EdgeInsets.zero,
+                child: const _Invoices(_open),
+              ),
+              AccordionSection(
+                title: 'Paid this month',
+                detail: '(${_paid.length})',
+                padding: EdgeInsets.zero,
+                child: const _Invoices(_paid),
+              ),
+              const AccordionSection(
+                title: 'Notes',
+                child: Text(
+                  'Invoices go out on the first working day of the month.',
+                ),
+              ),
+            ],
+          ),
         ],
       ),
+    );
+  }
+}
+
+class _Invoice {
+  final String number;
+  final String customer;
+  final String amount;
+  const _Invoice(this.number, this.customer, this.amount);
+}
+
+const _open = [
+  _Invoice('INV-2041', 'Harbor Supply Co.', '1,240.00'),
+  _Invoice('INV-2044', 'Linden & Moss', '380.50'),
+  _Invoice('INV-2047', 'Northgate Studio', '2,015.00'),
+];
+
+const _paid = [
+  _Invoice('INV-2032', 'Fieldstone Bakery', '96.00'),
+  _Invoice('INV-2035', 'Harbor Supply Co.', '1,180.00'),
+];
+
+class _Invoices extends StatelessWidget {
+  final List<_Invoice> invoices;
+  const _Invoices(this.invoices);
+
+  @override
+  Widget build(BuildContext context) {
+    return CollectionTable<_Invoice>(
+      shrinkWrap: true,
+      rows: invoices,
+      rowKey: (invoice) => invoice.number,
+      columns: [
+        TableColumn(label: 'Invoice', cell: (invoice) => Text(invoice.number)),
+        TableColumn(
+          label: 'Customer',
+          flex: 2,
+          cell: (invoice) => Text(invoice.customer),
+        ),
+        TableColumn(
+          label: 'Amount',
+          fixed: 110,
+          numeric: true,
+          cell: (invoice) => Text(invoice.amount),
+        ),
+      ],
     );
   }
 }

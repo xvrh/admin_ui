@@ -2,6 +2,25 @@
 
 ## 0.2.0
 
+- An `Accordion` can be the disclosure over a table or a list: a chevron
+  before each title, a count after it, and a body that reaches the panel's
+  edges. An accordion that sets none of these looks and behaves as before.
+  - `chevronPlacement: ButtonIconPlacement.leading` sets each header's
+    chevron at its start, before the icon and the title, pointing along the
+    reading direction (to the right, or to the left right to left), and
+    turns it down while its section is open. The default,
+    `ButtonIconPlacement.end`, keeps it at the header's end, turning a half
+    turn.
+  - An `AccordionSection`'s `detail` is a short text right after its title,
+    on its line, such as a count "(3)": in the title's size, muted, at the
+    regular weight and with tabular figures. Where the title wraps, it
+    follows the title's last word. The header is read as the title, then
+    the detail. `subtitle` still goes under the title.
+  - An `AccordionSection`'s `padding` replaces the padding around its body,
+    and the body then takes the section's width less it, as a `Panel`'s
+    child does: `EdgeInsets.zero` lets a table or a list draw its rows to
+    the panel's edges. Null keeps the accordion's padding, with the body
+    at its own width at the start.
 - A `CollectionTable` can make each row as tall as its content, and head
   its rows with group rows, so an app need not draw a table by hand for
   either.
