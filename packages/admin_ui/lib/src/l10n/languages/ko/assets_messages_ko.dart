@@ -33,6 +33,10 @@ class AssetsMessagesKo extends AssetsMessages {
       '${assetCount(total)} 중 ${number(shown)}개';
 
   @override
+  String useCount(int count) =>
+      plural(count, zero: '미사용', other: '사용처 ${number(count)}곳');
+
+  @override
   String get searchAssets => '미디어 검색';
 
   @override

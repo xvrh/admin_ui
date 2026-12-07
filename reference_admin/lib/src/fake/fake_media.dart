@@ -74,7 +74,7 @@ class FakeAssetSource implements AssetSource {
   static bool _matches(Asset asset, FilterCondition condition) =>
       switch (condition) {
         BoolFilter(field: 'inUse', :final value) =>
-          (asset.usageCount > 0) == value,
+          ((asset.usageCount ?? 0) > 0) == value,
         _ => throw ArgumentError.value(
           condition.field,
           'where',
@@ -102,6 +102,7 @@ class FakeAssetSource implements AssetSource {
         bytes: bytes.length,
         thumbnail: mime.startsWith('image/') ? MemoryImage(bytes) : null,
         type: mime.startsWith('image/') ? AssetType.image : AssetType.document,
+        usageCount: 0,
       );
       _db.assets.add(asset);
       return asset;

@@ -217,4 +217,82 @@ void main() {
     await tester.pumpAndSettle();
     expect(picked, [AssetType.image, null]);
   });
+
+  group('uses', () {
+    const counted = [
+      Asset(
+        id: 'a',
+        name: 'hero.jpg',
+        bytes: 480000,
+        width: 1200,
+        height: 800,
+        usageCount: 3,
+      ),
+      Asset(
+        id: 'b',
+        name: 'logo.png',
+        bytes: 24000,
+        width: 512,
+        height: 512,
+        usageCount: 0,
+      ),
+      Asset(
+        id: 'c',
+        name: 'spec.pdf',
+        type: AssetType.document,
+        bytes: 200000,
+        usageCount: 1,
+      ),
+    ];
+    final uncounted = [
+      for (final asset in counted)
+        Asset(
+          id: asset.id,
+          name: asset.name,
+          type: asset.type,
+          bytes: asset.bytes,
+          width: asset.width,
+          height: asset.height,
+        ),
+    ];
+    final anyUses = find.textContaining(RegExp(r'\buses?\b|Unused'));
+
+    testWidgets('a grid tile follows its dimensions, or its size, with them', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(const AssetLibrary(assets: counted)));
+      expect(find.text('1200 × 800 · 3 uses'), findsOneWidget);
+      expect(find.text('512 × 512 · Unused'), findsOneWidget);
+      expect(find.text('200 kB · 1 use'), findsOneWidget);
+    });
+
+    testWidgets('a list tile follows its size and dimensions with them', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(const AssetLibrary(assets: counted, view: AssetView.list)),
+      );
+      expect(find.text('480 kB · 1200 × 800 · 3 uses'), findsOneWidget);
+      expect(find.text('24 kB · 512 × 512 · Unused'), findsOneWidget);
+      expect(find.text('200 kB · 1 use'), findsOneWidget);
+    });
+
+    testWidgets('a tile whose uses are not counted says nothing of them', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(AssetLibrary(assets: uncounted)));
+      expect(find.text('1200 × 800'), findsOneWidget);
+      expect(find.text('512 × 512'), findsOneWidget);
+      expect(find.text('200 kB'), findsOneWidget);
+      expect(anyUses, findsNothing);
+
+      await tester.pumpWidget(
+        _host(AssetLibrary(assets: uncounted, view: AssetView.list)),
+      );
+      expect(find.text('480 kB · 1200 × 800'), findsOneWidget);
+      expect(find.text('24 kB · 512 × 512'), findsOneWidget);
+      expect(find.text('200 kB'), findsOneWidget);
+      expect(anyUses, findsNothing);
+    });
+  });
 }

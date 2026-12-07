@@ -116,6 +116,44 @@ void main() {
       );
       expect(find.text('Aucune sélection'), findsOneWidget);
     });
+
+    testWidgets('a tile counts its uses', (tester) async {
+      const counted = [
+        Asset(id: 'a', name: 'hero.jpg', bytes: 1500, usageCount: 0),
+        Asset(id: 'b', name: 'logo.png', bytes: 1500, usageCount: 1),
+        Asset(id: 'c', name: 'spec.pdf', bytes: 1500, usageCount: 1200),
+      ];
+      await tester.pumpWidget(
+        _host(const AssetLibrary(assets: counted, view: AssetView.list)),
+      );
+      expect(find.text('1,5\u00A0ko · Inutilisé'), findsOneWidget);
+      expect(find.text('1,5\u00A0ko · 1 utilisation'), findsOneWidget);
+      expect(
+        find.text('1,5\u00A0ko · 1\u202F200 utilisations'),
+        findsOneWidget,
+      );
+    });
+  });
+
+  testWidgets('a tile counts its uses in Arabic’s forms', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        AssetLibrary(
+          assets: [
+            for (final (i, n) in [0, 1, 2, 3, 11, 100].indexed)
+              Asset(id: '$i', name: 'f$i.png', bytes: 10, usageCount: n),
+          ],
+          view: AssetView.list,
+        ),
+        locale: const Locale('ar'),
+      ),
+    );
+    expect(find.textContaining('غير مستخدم'), findsOneWidget);
+    expect(find.textContaining('استخدام واحد'), findsOneWidget);
+    expect(find.textContaining('استخدامان'), findsOneWidget);
+    expect(find.textContaining('3 استخدامات'), findsOneWidget);
+    expect(find.textContaining('11 استخدامًا'), findsOneWidget);
+    expect(find.textContaining('100 استخدام'), findsOneWidget);
   });
 
   testWidgets('without the delegate the library stays in English', (

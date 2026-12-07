@@ -35,6 +35,10 @@ class AssetsMessagesTr extends AssetsMessages {
       '${number(shown)} / ${assetCount(total)}';
 
   @override
+  String useCount(int count) =>
+      plural(count, zero: 'Kullanılmıyor', other: '${number(count)} kullanım');
+
+  @override
   String get searchAssets => 'Medyada ara';
 
   @override

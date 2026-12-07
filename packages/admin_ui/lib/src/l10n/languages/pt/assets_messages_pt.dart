@@ -38,6 +38,14 @@ class AssetsMessagesPt extends AssetsMessages {
       '${number(shown)} de ${assetCount(total)}';
 
   @override
+  String useCount(int count) => plural(
+    count,
+    zero: 'Sem uso',
+    one: '${number(count)} uso',
+    other: '${number(count)} usos',
+  );
+
+  @override
   String get searchAssets => 'Pesquisar mídias';
 
   @override

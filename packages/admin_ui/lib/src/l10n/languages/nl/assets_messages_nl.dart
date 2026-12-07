@@ -39,6 +39,13 @@ class AssetsMessagesNl extends AssetsMessages {
       '${number(shown)} van ${assetCount(total)}';
 
   @override
+  String useCount(int count) => plural(
+    count,
+    zero: 'Niet gebruikt',
+    other: '${number(count)} keer gebruikt',
+  );
+
+  @override
   String get searchAssets => 'Mediabestanden zoeken';
 
   @override

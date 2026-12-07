@@ -38,6 +38,14 @@ class AssetsMessagesEs extends AssetsMessages {
       '${number(shown)} de ${assetCount(total)}';
 
   @override
+  String useCount(int count) => plural(
+    count,
+    zero: 'Sin usar',
+    one: '${number(count)} uso',
+    other: '${number(count)} usos',
+  );
+
+  @override
   String get searchAssets => 'Buscar recursos';
 
   @override

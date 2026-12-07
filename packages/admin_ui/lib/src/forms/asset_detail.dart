@@ -26,10 +26,10 @@ import 'relayed_scopes.dart';
 import 'value_fields.dart' show Field;
 
 /// Opens [asset] in a side sheet at the end edge of [modals]: a large
-/// preview, its metadata, the app's [actions] (in the header) and
-/// [footerActions], and (when [onDelete] is supplied) a delete action.
-/// [onDelete] runs *after* the sheet closes, so the host owns confirmation
-/// and the actual removal. [onSaveAlt] enables the default-alt editor (see
+/// preview, its metadata, the app's [sections] under them, the app's
+/// [actions] (in the header) and [footerActions], and (when [onDelete] is
+/// supplied) a delete action. [onDelete] runs *after* the sheet closes, so
+/// the host owns confirmation and the actual removal. [onSaveAlt] enables the default-alt editor (see
 /// [AssetDetailView]), which needs a [LangScope]; it is handed the whole alt
 /// text, to store in place of the old (see [AssetDetailView.onSaveAlt]).
 ///
@@ -52,6 +52,7 @@ Future<void> showAssetDetail(
   Future<Asset?> Function(Map<String, String> alt)? onSaveAlt,
   List<Widget> actions = const [],
   List<Widget> footerActions = const [],
+  List<Widget> sections = const [],
   BuildContext? context,
 }) {
   final opener = context == null ? null : OpenerScopes.of(context);
@@ -64,6 +65,7 @@ Future<void> showAssetDetail(
           onSaveAlt: onSaveAlt,
           actions: actions,
           footerActions: footerActions,
+          sections: sections,
           onDismiss: () => modals.close(),
           onDelete: onDelete == null
               ? null
@@ -80,13 +82,13 @@ Future<void> showAssetDetail(
 }
 
 /// Detail panel for one [Asset]: preview, name, metadata, the app's
-/// [actions] and [footerActions], and an optional delete action. View-pure
-/// — render it via [showAssetDetail] or inline in the catalog. When
-/// [onSaveAlt] is supplied, the library default alt text is editable per
-/// language (requires a [LangScope] ancestor — languages and lane chrome
-/// follow the admin's global switcher, and each lane's status says whether
-/// the asset has alt text in it); otherwise any existing alt shows
-/// read-only.
+/// [sections], [actions] and [footerActions], and an optional delete
+/// action. View-pure — render it via [showAssetDetail] or inline in the
+/// catalog. When [onSaveAlt] is supplied, the library default alt text is
+/// editable per language (requires a [LangScope] ancestor — languages and
+/// lane chrome follow the admin's global switcher, and each lane's status
+/// says whether the asset has alt text in it); otherwise any existing alt
+/// shows read-only.
 class AssetDetailView extends StatelessWidget {
   final Asset asset;
   final VoidCallback? onDelete;
@@ -115,6 +117,11 @@ class AssetDetailView extends StatelessWidget {
   /// start. They wrap onto a second line when the sheet is too narrow.
   final List<Widget> footerActions;
 
+  /// The app's own blocks in the body, after the details, the alt text and
+  /// the URL, in order, with the body's gap before each: where the asset is
+  /// used, say. Each takes the body's width.
+  final List<Widget> sections;
+
   const AssetDetailView({
     super.key,
     required this.asset,
@@ -123,6 +130,7 @@ class AssetDetailView extends StatelessWidget {
     this.onSaveAlt,
     this.actions = const [],
     this.footerActions = const [],
+    this.sections = const [],
   });
 
   bool get _altEditable => onSaveAlt != null;
@@ -207,6 +215,10 @@ class AssetDetailView extends StatelessWidget {
           if (asset.url != null) ...[
             const Gap(AdminSpacing.xl),
             _UrlRow(url: asset.url!),
+          ],
+          for (final section in sections) ...[
+            const Gap(AdminSpacing.xl),
+            section,
           ],
         ],
       ),

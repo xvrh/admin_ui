@@ -42,6 +42,17 @@ class AssetsMessagesAr extends AssetsMessages {
       '${number(shown)} من ${assetCount(total)}';
 
   @override
+  String useCount(int count) => plural(
+    count,
+    zero: 'غير مستخدم',
+    one: 'استخدام واحد',
+    two: 'استخدامان',
+    few: '${number(count)} استخدامات',
+    many: '${number(count)} استخدامًا',
+    other: '${number(count)} استخدام',
+  );
+
+  @override
   String get searchAssets => 'البحث في الملفات';
 
   @override

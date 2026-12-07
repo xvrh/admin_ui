@@ -235,6 +235,11 @@ const previewOnly = <PreviewOnlyDemo>[
     AssetLibraryConnectedDemo.error,
   ),
   PreviewOnlyDemo('AssetDetailDemo', 'Asset detail', AssetDetailDemo.new),
+  PreviewOnlyDemo(
+    'AssetDetailSectionsDemo',
+    'Asset detail — sections',
+    AssetDetailSectionsDemo.new,
+  ),
   PreviewOnlyDemo('AssetEditorDemo', 'Asset editor', AssetEditorDemo.new),
   PreviewOnlyDemo(
     'AssetCropDialogDemo',

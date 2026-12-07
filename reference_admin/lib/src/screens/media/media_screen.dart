@@ -90,7 +90,7 @@ class _MediaScreenState extends State<MediaScreen> {
       asset: asset,
       onSaveAlt: canEdit ? (alt) => _saveAlt(asset, alt) : null,
       footerActions: [
-        _UsedIn(count: asset.usageCount),
+        _UsedIn(count: asset.usageCount ?? 0),
         if (canEdit && asset.thumbnail != null)
           Button(
             strings.crop,

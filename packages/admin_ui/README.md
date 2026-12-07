@@ -1967,11 +1967,14 @@ A filter of the app's goes in `toolbarActions`, beside the type filter,
 and its choice in `where`: `FilterCondition`s the kit hands to
 `AssetSource.browse` untouched, for the source to answer where the assets
 are, so the library still pages. On a phone the grid is two-up;
-`maxTileExtent` sets the widest column instead.
+`maxTileExtent` sets the widest column instead. An asset's
+`usageCount`, when the source counts uses, shows on its tile: "Unused",
+"3 uses".
 
 `showAssetDetail` opens an asset in a side sheet, with the app's `actions`
 in its header and `footerActions` at the end of its footer, Delete at the
-start. `AdminScope`'s anchor sits above the page, so pass the page's
+start, and the app's `sections` in its body, under the details.
+`AdminScope`'s anchor sits above the page, so pass the page's
 `context`: the sheet takes the page's `LangScope`, which the alt text
 needs, and its `AssetSourceScope` from there. The sheet stays above the
 keyboard.

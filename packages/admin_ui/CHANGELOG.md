@@ -2,6 +2,15 @@
 
 ## 0.2.0
 
+- Breaking: `Asset.usageCount` is an `int?`, null by default (was an
+  `int`, 0 by default). Null: the host does not count uses. Code that
+  compared it writes `usageCount ?? 0`.
+- An `AssetLibrary` tile shows a counted asset's uses after its subtitle:
+  "Unused", "1 use", "3 uses". A null count shows as before.
+  `AssetsMessages.useCount(int count)` is new, in every language: a
+  subclass for a language of the app's own adds it.
+- `AssetDetailView` and `showAssetDetail` take `sections`: the app's own
+  blocks in the sheet's body, after the details, the alt text and the URL.
 - A file from the browser is hashed and uploaded by the browser itself, so
   a large one never passes through the app's memory.
   - `WebFile.sha256()` answers its SHA-256 digest, 32 bytes: in a browser

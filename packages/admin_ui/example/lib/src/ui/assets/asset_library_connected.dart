@@ -139,7 +139,7 @@ class _DemoLibrarySource implements AssetSource {
             where.every(
               (c) => switch (c) {
                 BoolFilter(field: _inUse, :final value) =>
-                  (asset.usageCount > 0) == value,
+                  ((asset.usageCount ?? 0) > 0) == value,
                 _ => true,
               },
             ))
