@@ -71,7 +71,11 @@ class TableColumn<T> {
 
   /// Where the cells and the header sit in the column. Directional by
   /// default, so a right-to-left table puts them on the right; [numeric]
-  /// overrides it.
+  /// overrides it. The header takes only its horizontal part, and keeps its
+  /// label on its middle. In a table whose rows fit their content
+  /// ([CollectionTable.rowsFitContent]), its vertical part sets the cell
+  /// between the row's paddings: centred by default, or at the top for a
+  /// column read from there, as a time beside a note of several lines.
   final AlignmentGeometry align;
   final FieldId? sortKey;
   final bool pinned;
@@ -505,10 +509,12 @@ class CollectionTable<T> extends StatefulWidget {
   /// needs their heights before it builds them.
   ///
   /// A row is never shorter than the standard one ([density], or
-  /// [rowHeight]), and a row whose cells fit it looks as it would without
-  /// this. A taller row is its tallest cell with `cellPaddingY` of the
-  /// theme's `tableMetrics` above and below, and sets every cell at its top,
-  /// that far under its rule. Text in a cell wraps rather than ellipsizes.
+  /// [rowHeight]); a taller row is its tallest cell with `cellPaddingY` of
+  /// the theme's `tableMetrics` above and below. Every row sets its cells as
+  /// their column's [TableColumn.align] says, between those paddings:
+  /// centred, as without this, unless the column is aligned to its top or
+  /// its bottom, whose cells keep that padding from the row's edge. Text in
+  /// a cell wraps rather than ellipsizes.
   /// A cell is laid out as in a [Column], as tall as it needs: one that
   /// fills the height it is given, as [SizedBox.expand] does, has none to
   /// fill. The header keeps its height.
@@ -1954,8 +1960,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
     }
 
     // A cell's content sits as its column aligns it; in a row that fits its
-    // content, it is measured, and set at the top of a row grown past the
-    // standard height.
+    // content, it is measured, and aligned between the row's paddings.
     Widget place(TableVicinity v, AlignmentGeometry align, Widget child) => fits
         ? _FitCell(
             extents: _extents,
@@ -2398,7 +2403,12 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
         signals: _signals,
         col: index,
         label: col.label,
-        align: col._alignment,
+        // Across as its cells, and on the header's middle whatever their
+        // vertical alignment.
+        align: Alignment(
+          col._alignment.resolve(Directionality.of(context)).x,
+          0,
+        ),
         sortable: col.sortable,
         active: active,
         ascending: widget.sort?.ascending ?? true,
@@ -4253,9 +4263,8 @@ class _MeasuredExtent extends TableSpanExtent {
 }
 
 /// A cell's content in a row that fits its content: as tall as it needs,
-/// its height reported to [extents]. In a row of the standard height it
-/// sits as [alignment] says, as an [Align] would place it; in a taller row,
-/// at the row's top, `padding` under it.
+/// its height reported to [extents], and placed as [alignment] says between
+/// the row's `padding` above and below.
 class _FitCell extends SingleChildRenderObjectWidget {
   final _RowExtents extents;
   final _Cell cell;
@@ -4377,10 +4386,13 @@ class _RenderFitCell extends RenderShiftedBox {
     _extents.report(this, _cell, child.size.height);
     final align = _alignment.resolve(_textDirection);
     final free = size - child.size as Offset;
-    final grown = size.height > _extents.minimum + 0.5;
+    // Taller than its row for a frame, until the row takes its height: at
+    // the row's top, overflowing below only.
+    final inset = math.min(_extents.padding, math.max(0.0, free.dy / 2));
+    final dy = inset + (free.dy - 2 * inset) * (align.y + 1) / 2;
     (child.parentData! as BoxParentData).offset = Offset(
       free.dx * (align.x + 1) / 2,
-      grown ? _extents.padding : free.dy * (align.y + 1) / 2,
+      math.max(0.0, dy),
     );
   }
 

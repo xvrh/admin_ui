@@ -8,8 +8,12 @@
   - `rowsFitContent: true` makes each row as tall as its tallest cell, with
     the new `cellPaddingY` of `AdminTableMetrics` above and below (8; 12 in
     the Ant theme, its middle cell's block padding), and never shorter than
-    the standard row. A row that fits the standard height looks as before;
-    a taller one sets its cells at its top. Text wraps instead of
+    the standard row. Every row sets its cells as their column's `align`
+    says, between those paddings: centred, as before, or at the top for a
+    column aligned there, as a time beside a note of several lines, the
+    same distance under the rule whether the row grew or not. The header
+    keeps its labels on its middle, whatever the cells' vertical
+    alignment. Text wraps instead of
     ellipsizing, and the header keeps its height. Only a `shrinkWrap` table
     takes it, since it builds every row, the columns scrolled out of sight
     included; one with a height of its own asserts.

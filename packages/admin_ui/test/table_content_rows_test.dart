@@ -23,6 +23,7 @@ const _padY = 8.0;
 CollectionTable<_Entry> _table(
   List<_Entry> rows, {
   bool fits = true,
+  AlignmentGeometry nameAlign = AlignmentDirectional.centerStart,
   List<TableColumn<_Entry>> more = const [],
 }) => CollectionTable<_Entry>(
   rows: rows,
@@ -37,6 +38,7 @@ CollectionTable<_Entry> _table(
       id: 'name',
       label: 'Name',
       fixed: 200,
+      align: nameAlign,
       cell: (e) => Text(e.name),
     ),
     TableColumn(
@@ -116,10 +118,12 @@ void main() {
 
     // A row of the standard height centres its cells, as without it.
     expect(tester.getTopLeft(find.text('Short')).dy, 50 + 40 + (40 - 20) / 2);
-    // A grown row sets every cell at its top, cellPaddingY under its rule.
+    // A grown row is its tallest cell with cellPaddingY above and below…
     expect(tester.getTopLeft(_block(1)).dy, 50 + 80 + _padY);
-    expect(tester.getTopLeft(find.text('Tall')).dy, 50 + 80 + _padY);
     expect(tester.getTopLeft(_block(2)).dy, 50 + 156 + _padY);
+    // …and centres its other cells, as their columns align them.
+    expect(tester.getCenter(find.text('Tall')).dy, 50 + 80 + 76 / 2);
+    expect(tester.getCenter(find.text('Third')).dy, 50 + 156 + 46 / 2);
   });
 
   testWidgets('text wraps, and its row grows with its lines', (tester) async {
@@ -346,7 +350,7 @@ void main() {
     );
   });
 
-  testWidgets('right to left, a grown row sets its cells at its top right', (
+  testWidgets('right to left, a grown row aligns its cells on the right', (
     tester,
   ) async {
     await _pump(
@@ -355,8 +359,67 @@ void main() {
       direction: TextDirection.rtl,
     );
     final name = tester.getRect(find.text('Alder'));
-    expect(name.top, 50 + 40 + _padY);
+    expect(name.center.dy, 50 + 40 + 76 / 2);
     expect(name.right, 800 - 12);
+  });
+
+  testWidgets('a column aligned to its top or its bottom sets its cells '
+      'there, cellPaddingY from its rules, in a grown row as in a standard '
+      'one', (tester) async {
+    for (final direction in TextDirection.values) {
+      double side(Rect r) =>
+          direction == TextDirection.ltr ? r.left : 800 - r.right;
+      for (final (entry, height) in const [
+        (_Entry(0, 'Alder'), 40.0),
+        (_Entry(0, 'Alder', block: 60), 76.0),
+      ]) {
+        final why = '$direction, a row $height tall';
+        await _pump(
+          tester,
+          _page(_table([entry], nameAlign: AlignmentDirectional.topStart)),
+          direction: direction,
+        );
+        var name = tester.getRect(find.text('Alder'));
+        expect(name.top, 50 + 40 + _padY, reason: why);
+        expect(side(name), 12, reason: why);
+
+        await _pump(
+          tester,
+          _page(_table([entry], nameAlign: AlignmentDirectional.bottomStart)),
+          direction: direction,
+        );
+        name = tester.getRect(find.text('Alder'));
+        expect(name.bottom, 50 + 40 + height - _padY, reason: why);
+        expect(side(name), 12, reason: why);
+      }
+    }
+
+    // The header keeps the label on its middle.
+    expect(tester.getCenter(find.text('Name')).dy, 50 + 40 / 2);
+  });
+
+  testWidgets('a numeric column sets its cells at its end, centred in a '
+      'grown row', (tester) async {
+    await _pump(
+      tester,
+      _page(
+        _table(
+          const [_Entry(7, 'Alder', block: 60)],
+          more: [
+            TableColumn(
+              id: 'count',
+              label: 'Count',
+              fixed: 100,
+              numeric: true,
+              cell: (e) => Text('${e.id}'),
+            ),
+          ],
+        ),
+      ),
+    );
+    final count = tester.getRect(find.text('7'));
+    expect(count.center.dy, 50 + 40 + 76 / 2);
+    expect(count.right, 800 - 12);
   });
 
   testWidgets('the keyboard moves through rows of every height', (
