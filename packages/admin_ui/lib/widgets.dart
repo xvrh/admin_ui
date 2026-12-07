@@ -165,7 +165,7 @@ export 'src/common/ui/sparkline.dart' show BarSparkline, Sparkline;
 export 'src/common/ui/spinner.dart' show LoadingOverlay, LoadingPanel, Spinner;
 export 'src/common/ui/split_view.dart' show SplitAxis, SplitView;
 export 'src/common/ui/stat_card.dart'
-    show StatCard, StatDelta, StatGrid, TrendDirection;
+    show StatCard, StatCount, StatDelta, StatGrid, TrendDirection;
 export 'src/common/ui/status_pill.dart' show StatusDot, StatusMeta, StatusPill;
 export 'src/common/ui/steps.dart' show StepItem, Steps;
 export 'src/common/ui/swatch_row.dart' show SwatchOption, SwatchRow;

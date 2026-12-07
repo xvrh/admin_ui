@@ -92,6 +92,65 @@ class StatCardDemo extends StatelessWidget {
         ],
 
         DemoSection(
+          phone ? 'Broken down' : 'Broken down — a coloured icon, counts',
+        ),
+        StatGrid(
+          minTileWidth: minTileWidth,
+          children: [
+            StatCard(
+              label: 'Open tickets',
+              value: '14',
+              caption: 'waiting on the team',
+              icon: Icons.support_agent_rounded,
+              iconColor: context.colors.danger,
+              breakdown: [
+                [
+                  StatCount(
+                    '3',
+                    'urgent',
+                    color: context.colors.danger,
+                    tinted: true,
+                  ),
+                  StatCount(
+                    '1',
+                    'being handled',
+                    color: context.colors.danger,
+                    ring: true,
+                    tinted: true,
+                  ),
+                ],
+                [
+                  StatCount(
+                    '11',
+                    'normal',
+                    color: context.colors.warning,
+                    tinted: true,
+                  ),
+                ],
+              ],
+            ),
+            StatCard(
+              label: 'Orders',
+              value: '128',
+              caption: 'this week',
+              icon: Icons.local_shipping_rounded,
+              breakdown: [
+                [
+                  StatCount('96', 'shipped', color: context.colors.success),
+                  StatCount('32', 'waiting for stock'),
+                  const StatCount(
+                    '4',
+                    'on hold',
+                    icon: Icons.lock_outline_rounded,
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
+        const Gap(AdminSpacing.xxxl),
+
+        DemoSection(
           phone
               ? 'Loading, two across'
               : 'Loading — as tall as the loaded cards',

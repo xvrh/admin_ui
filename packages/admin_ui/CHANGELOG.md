@@ -5,6 +5,14 @@
 - `CountBadge` keeps to its digits in a slot taller or wider than it, such
   as a `NavItem`'s `trailing`, which allows the row's height: it filled the
   slot's height, a capsule as tall as the row.
+- A `StatCard` can say what its figure is made of: `breakdown` takes
+  groups of `StatCount` lines under the caption, each a marker (a dot, a
+  ring or an icon) in its colour, the count in bold and what it counts, and
+  a rule between two groups, as "7 open alerts" over "2 urgent, 0 in
+  progress" and "5 within 24h". A line can be written in its colour too
+  (`tinted`), shaded to read on the card. Assistive technology reads each
+  line after the caption, and a loading card draws the breakdown as a block
+  of its size. `iconColor` colours the card's icon.
 - A popover closed by a click outside gives the focus back to its trigger,
   as Escape does. It fell back on whatever held the focus before the popover
   opened: a select picked from, then another opened beside it and closed by a
