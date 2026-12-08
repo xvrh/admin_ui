@@ -54,7 +54,8 @@ void main() {
     expect(drops, hasLength(1));
     expect(drops.single.single.name, 'photo.PNG');
     expect(drops.single.single.mime, 'image/png');
-    expect(drops.single.single.bytes, [1, 2, 3]);
+    expect(await drops.single.single.file.readAsBytes(), [1, 2, 3]);
+    expect(drops.single.single.size, 3);
   });
 
   testWidgets('a file of the wrong kind is refused with a toast', (

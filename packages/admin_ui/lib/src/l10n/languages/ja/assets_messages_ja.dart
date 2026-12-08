@@ -35,6 +35,10 @@ class AssetsMessagesJa extends AssetsMessages {
       '${assetCount(total)}中 ${number(shown)} 件';
 
   @override
+  String useCount(int count) =>
+      plural(count, zero: '未使用', other: '使用箇所 ${number(count)} 件');
+
+  @override
   String get searchAssets => 'メディアを検索';
 
   @override

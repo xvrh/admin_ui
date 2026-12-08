@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:js_interop';
-import 'dart:typed_data';
 
 import 'package:web/web.dart' as web;
 
+import 'browser_file_web.dart';
 import 'file.dart';
 
 /// A hidden file input, clicked: the browser's own dialog.
@@ -30,7 +30,7 @@ Future<List<WebFile>> pickFromBrowser({
       final list = input.files;
       finish([
         if (list != null)
-          for (var i = 0; i < list.length; i++) _webFile(list.item(i)!),
+          for (var i = 0; i < list.length; i++) browserWebFile(list.item(i)!),
       ]);
     }).toJS,
   );
@@ -38,13 +38,3 @@ Future<List<WebFile>> pickFromBrowser({
   input.click();
   return done.future;
 }
-
-WebFile _webFile(web.File file) => WebFile(
-  name: file.name,
-  type: file.type,
-  size: file.size,
-  read: () async {
-    final buffer = await file.arrayBuffer().toDart;
-    return Uint8List.view(buffer.toDart);
-  },
-);

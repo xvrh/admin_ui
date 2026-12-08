@@ -152,8 +152,7 @@ class _AssetPickerDialogState extends State<_AssetPickerDialog> {
 
   /// The file browser offers what `accept` takes where the platform dialog
   /// can say so; anything it still lets through is checked here, like a drop.
-  /// A file refused by its name, or by a size the platform reported, is
-  /// never read.
+  /// No file is read: the source uploads it as it is.
   Future<void> _browse() async {
     final accept = widget.accept;
     final picked = await pickFiles(accept: _browseFilter(accept));
@@ -162,13 +161,7 @@ class _AssetPickerDialogState extends State<_AssetPickerDialog> {
     final refused = <AssetRefusal>[];
     for (final f in picked) {
       final mime = lookupMimeType(f.name) ?? (f.type.isEmpty ? null : f.type);
-      final early = accept.refusalFor(f.name, mime: mime, bytes: f.size);
-      if (early != null) {
-        refused.add(AssetRefusal(f.name, early));
-        continue;
-      }
-      final bytes = await f.readAsBytes();
-      final reason = accept.refusalFor(f.name, mime: mime, bytes: bytes.length);
+      final reason = accept.refusalFor(f.name, mime: mime, bytes: f.size);
       if (reason != null) {
         refused.add(AssetRefusal(f.name, reason));
         continue;
@@ -177,7 +170,7 @@ class _AssetPickerDialogState extends State<_AssetPickerDialog> {
         DroppedAsset(
           name: f.name,
           mime: mime ?? 'application/octet-stream',
-          bytes: bytes,
+          file: f,
         ),
       );
     }

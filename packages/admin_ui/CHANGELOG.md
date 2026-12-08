@@ -2,6 +2,45 @@
 
 ## 0.2.0
 
+- Breaking: `Asset.usageCount` is an `int?`, null by default (was an
+  `int`, 0 by default). Null: the host does not count uses. Code that
+  compared it writes `usageCount ?? 0`.
+- An `AssetLibrary` tile shows a counted asset's uses after its subtitle:
+  "Unused", "1 use", "3 uses". A null count shows as before.
+  `AssetsMessages.useCount(int count)` is new, in every language: a
+  subclass for a language of the app's own adds it.
+- `AssetDetailView` and `showAssetDetail` take `sections`: the app's own
+  blocks in the sheet's body, after the details, the alt text and the URL.
+- A file from the browser is hashed and uploaded by the browser itself, so
+  a large one never passes through the app's memory.
+  - `WebFile.sha256()` answers its SHA-256 digest, 32 bytes: in a browser
+    through WebCrypto, over the file as the browser holds it; elsewhere,
+    and on a page that is not a secure context, its bytes are read and
+    hashed in Dart. The kit now depends on `crypto`.
+  - `uploadFile(file, url, method:, headers:, onProgress:, cancelled:)`
+    sends a file as the body of a request, a `PUT` by default, as to a
+    presigned storage URL. In a browser it goes through `XMLHttpRequest`,
+    which sends the dropped or picked file itself: `onProgress` follows the
+    bytes as they leave, then the whole once the server has answered. Off
+    the web, dart:io writes it in chunks. It answers a
+    `FileUploadResponse` (`statusCode`, `headers`, `body`, and `ok` for a
+    2xx) whatever the status; a `cancelled` future that completes first
+    cuts the request and throws `FileUploadCancelled`, and a network
+    failure throws `FileUploadException`. `debugUploadFileOverride` stands
+    in for the network in a test.
+- Breaking: an asset control hands its source the file, unread.
+  - `AssetSource.upload` takes a `WebFile` where it took bytes and a file
+    name: `upload(WebFile file, {required String mime, onProgress,
+    cancelled})`. A source writes `file.name` where it wrote `filename`,
+    and sends the file with `uploadFile`, reporting `sent / total` as
+    `onProgress`, or reads it with `file.readAsBytes()` where it needs the
+    bytes.
+  - `DroppedAsset` holds the `file` (a `WebFile`) and its `size` in place of
+    its `bytes`: write `dropped.file.readAsBytes()` where you read
+    `dropped.bytes`, and `dropped.size` for its length.
+  - A dropped or browsed file is no longer read before the source is
+    called: its size is checked against the control's limit from the
+    browser's own count.
 - A `CollectionTable` that builds all its rows (`shrinkWrap`, which
   `rowsFitContent` and `rowDetail` need) refreshes and goes in a time that
   grows with its cells, where it grew with their square. Each cell listened

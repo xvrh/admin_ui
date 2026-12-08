@@ -5,6 +5,7 @@ import 'package:admin_ui/src/assets/ui/asset_picker.dart';
 import 'package:admin_ui/src/assets/ui/provider_browser.dart';
 import 'package:admin_ui/src/collection/filter.dart';
 import 'package:admin_ui/src/common/ui/modal_anchor.dart';
+import 'package:admin_ui/src/files/file.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,9 +28,8 @@ class _FakeSource implements AssetSource {
 
   @override
   Future<Asset?> upload(
-    Uint8List bytes, {
+    WebFile file, {
     required String mime,
-    String? filename,
     void Function(double progress)? onProgress,
     Future<void>? cancelled,
   }) async => null;

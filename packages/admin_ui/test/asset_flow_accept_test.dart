@@ -63,13 +63,12 @@ class _Source implements AssetSource {
 
   @override
   Future<Asset?> upload(
-    Uint8List bytes, {
+    WebFile file, {
     required String mime,
-    String? filename,
     void Function(double progress)? onProgress,
     Future<void>? cancelled,
   }) async {
-    uploaded.add(filename);
+    uploaded.add(file.name);
     return null;
   }
 
@@ -292,7 +291,7 @@ void main() {
       );
     });
 
-    testWidgets('a file refused by its type or reported size is never read', (
+    testWidgets('no file is read: the one taken goes to the source unread', (
       tester,
     ) async {
       final docx = _file('notes.docx');
@@ -306,7 +305,7 @@ void main() {
         source,
       );
       expect(source.uploaded, ['a.png']);
-      expect([docx.reads, big.reads, small.reads], [0, 0, 1]);
+      expect([docx.reads, big.reads, small.reads], [0, 0, 0]);
     });
   });
 }

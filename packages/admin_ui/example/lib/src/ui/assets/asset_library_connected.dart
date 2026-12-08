@@ -139,7 +139,7 @@ class _DemoLibrarySource implements AssetSource {
             where.every(
               (c) => switch (c) {
                 BoolFilter(field: _inUse, :final value) =>
-                  (asset.usageCount > 0) == value,
+                  ((asset.usageCount ?? 0) > 0) == value,
                 _ => true,
               },
             ))
@@ -160,9 +160,8 @@ class _DemoLibrarySource implements AssetSource {
 
   @override
   Future<Asset?> upload(
-    Uint8List bytes, {
+    WebFile file, {
     required String mime,
-    String? filename,
     void Function(double progress)? onProgress,
     Future<void>? cancelled,
   }) async => null;

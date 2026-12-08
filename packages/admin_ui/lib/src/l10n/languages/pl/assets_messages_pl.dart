@@ -47,6 +47,16 @@ class AssetsMessagesPl extends AssetsMessages {
   );
 
   @override
+  String useCount(int count) => plural(
+    count,
+    zero: 'Nieużywany',
+    one: '${number(count)} użycie',
+    few: '${number(count)} użycia',
+    many: '${number(count)} użyć',
+    other: '${number(count)} użycia',
+  );
+
+  @override
   String get searchAssets => 'Szukaj zasobów';
 
   @override

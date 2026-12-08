@@ -119,17 +119,23 @@ const curated = <BarrelDef>[
   ),
   BarrelDef(
     'files.dart',
-    'Files the person drops on, picks for, or saves from a web admin, through '
-        "the browser's own drag events, a file input and a download link: no "
-        'plugin. Off the web nothing is dropped, picked or saved.',
+    'Files the person drops on, picks for, uploads from or saves from a web '
+        "admin, through the browser's own drag events, a file input, "
+        'XMLHttpRequest, WebCrypto and a download link: no plugin. Off the web '
+        'nothing is dropped, picked or saved.',
     ['files'],
     exclude: {
+      'browser_digest.dart',
+      'browser_digest_web.dart',
       'browser_drops.dart',
       'browser_drops_web.dart',
+      'browser_file_web.dart',
       'browser_pick.dart',
       'browser_pick_web.dart',
       'browser_save.dart',
       'browser_save_web.dart',
+      'browser_upload.dart',
+      'browser_upload_web.dart',
     },
   ),
   BarrelDef(

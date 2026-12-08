@@ -1,8 +1,7 @@
-import 'dart:typed_data';
-
 import 'package:flutter/widgets.dart';
 
 import '../collection/filter.dart';
+import '../files/file.dart';
 import 'ui/asset_library.dart' show Asset, AssetType;
 
 /// One page of a library browse: the [items] for this slice plus the [total]
@@ -46,17 +45,23 @@ abstract class AssetSource {
     List<FilterCondition> where = const [],
   });
 
-  /// Uploads [bytes] (an image or other file) and returns the stored [Asset]
-  /// (or null on failure). [onProgress] reports a 0..1 fraction. Implementations
-  /// should cache the result so a follow-up [resolve] needs no round-trip.
+  /// Uploads [file] (an image or other file), of type [mime], named
+  /// `file.name`, and returns the stored [Asset] (or null on failure).
+  /// [onProgress] reports a 0..1 fraction. Implementations should cache the
+  /// result so a follow-up [resolve] needs no round-trip.
+  ///
+  /// The file is not read: a source sends it as the browser holds it,
+  /// through `uploadFile`, whose progress is the bytes sent, so a large file
+  /// never passes through the app's memory. `WebFile.sha256` gives its
+  /// digest the same way, for a source that names files by their contents.
   ///
   /// [cancelled] completes when the person cancels the upload. A source that
-  /// can abort the transfer should — `package:http`'s `abortTrigger` takes it
-  /// as it is. Either way the caller ignores what a cancelled upload returns.
+  /// can abort the transfer should — `uploadFile` and `package:http`'s
+  /// `abortTrigger` take it as it is. Either way the caller ignores what a
+  /// cancelled upload returns.
   Future<Asset?> upload(
-    Uint8List bytes, {
+    WebFile file, {
     required String mime,
-    String? filename,
     void Function(double progress)? onProgress,
     Future<void>? cancelled,
   });

@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:admin_ui/admin_ui.dart';
 import 'package:flutter/widgets.dart';
 
@@ -29,9 +27,8 @@ class DemoAssetSource implements AssetSource {
 
   @override
   Future<Asset?> upload(
-    Uint8List bytes, {
+    WebFile file, {
     required String mime,
-    String? filename,
     void Function(double progress)? onProgress,
     Future<void>? cancelled,
   }) async {

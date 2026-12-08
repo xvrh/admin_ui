@@ -425,3 +425,60 @@ class AssetDetailDemo extends StatelessWidget {
     );
   }
 }
+
+/// [AssetDetailView] with a section of the app's under the details: the
+/// pages that use the photo, each a link to it.
+class AssetDetailSectionsDemo extends StatelessWidget {
+  @Preview(name: 'Asset detail — sections', wrapper: adminUiPreview)
+  const AssetDetailSectionsDemo({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    const pages = ['Home', 'Summer collection', 'About us'];
+    return Scaffold(
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(AdminSpacing.xxl),
+        child: SizedBox(
+          width: 420,
+          height: 640,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border.all(color: context.colors.border),
+            ),
+            child: AssetDetailView(
+              asset: Asset(
+                id: '42',
+                name: 'harbour_at_dusk.jpg',
+                bytes: 1840 * 1024,
+                thumbnail: _photo,
+                width: 2400,
+                height: 1600,
+                usageCount: pages.length,
+              ),
+              onDismiss: () {},
+              sections: [
+                DescriptionList(
+                  layout: DescriptionLayout.stacked,
+                  items: [
+                    DescriptionItem(
+                      'Used in',
+                      span: true,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: AdminSpacing.xs,
+                        children: [
+                          for (final page in pages)
+                            TextLink(page, onPressed: () {}),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

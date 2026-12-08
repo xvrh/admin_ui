@@ -38,6 +38,9 @@ abstract class AssetsMessages extends AdminMessages {
   /// The first [shown] of [total] matching assets: "24 of 120 assets".
   String assetsShown(int shown, int total);
 
+  /// How many pieces of content use an asset: "Unused", "1 use", "3 uses".
+  String useCount(int count);
+
   /// The placeholder of the library's search box.
   String get searchAssets;
 
@@ -382,6 +385,14 @@ class AssetsMessagesEn extends AssetsMessages {
   @override
   String assetsShown(int shown, int total) =>
       '${number(shown)} of ${assetCount(total)}';
+
+  @override
+  String useCount(int count) => plural(
+    count,
+    zero: 'Unused',
+    one: '${number(count)} use',
+    other: '${number(count)} uses',
+  );
 
   @override
   String get searchAssets => 'Search assets';

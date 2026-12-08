@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:admin_ui/admin_ui.dart';
 import 'package:flutter/widget_previews.dart';
 import 'package:material_ui/material_ui.dart';
@@ -54,9 +52,8 @@ class _DemoAssetSource implements AssetSource {
 
   @override
   Future<Asset?> upload(
-    Uint8List bytes, {
+    WebFile file, {
     required String mime,
-    String? filename,
     void Function(double progress)? onProgress,
     Future<void>? cancelled,
   }) async {
@@ -64,9 +61,9 @@ class _DemoAssetSource implements AssetSource {
     final id = '${_assets.length}';
     final asset = Asset(
       id: id,
-      name: filename ?? 'upload_$id.jpg',
+      name: file.name,
       type: AssetType.image,
-      bytes: bytes.length,
+      bytes: file.size,
       swatch: demoPalette[_assets.length % demoPalette.length],
       width: 1200,
       height: 800,

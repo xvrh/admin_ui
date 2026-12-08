@@ -3,11 +3,11 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../common/ui/error_text.dart';
 import '../fields/ui/media_body.dart' show MediaItem, MediaStatus;
+import '../files/file.dart';
 import '../l10n/admin_ui_localizations.dart';
 import 'asset_source.dart';
 import 'ui/asset_drop_target.dart' show DroppedAsset;
@@ -22,7 +22,7 @@ class _Incomplete {
 
 class _Upload {
   final String localId;
-  final Uint8List bytes;
+  final WebFile file;
   final String mime;
   final String name;
   double progress = 0;
@@ -36,7 +36,7 @@ class _Upload {
 
   _Upload({
     required this.localId,
-    required this.bytes,
+    required this.file,
     required this.mime,
     required this.name,
   });
@@ -87,7 +87,7 @@ class AssetUploadController extends ChangeNotifier {
       MediaItem(
         id: u.localId,
         name: u.name,
-        bytes: u.bytes.length,
+        bytes: u.file.size,
         status: u.status,
         progress: u.progress,
         errorText: switch (u.error) {
@@ -111,7 +111,7 @@ class AssetUploadController extends ChangeNotifier {
     for (final f in files) {
       final upload = _Upload(
         localId: 'up${_seq++}',
-        bytes: f.bytes,
+        file: f.file,
         mime: f.mime,
         name: f.name,
       );
@@ -154,9 +154,8 @@ class AssetUploadController extends ChangeNotifier {
     String? id;
     try {
       final asset = await source.upload(
-        upload.bytes,
+        upload.file,
         mime: upload.mime,
-        filename: upload.name,
         onProgress: (p) {
           if (upload.cancelled) return;
           upload.progress = p;

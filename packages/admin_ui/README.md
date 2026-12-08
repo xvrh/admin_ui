@@ -150,8 +150,9 @@ void main() {
 
 - **Files.** Dropping files on an asset control and browsing for them in
   `showAssetPicker`'s upload tab work in a browser, through the browser's
-  own events and a file input (`files.dart`): no plugin. Elsewhere
-  nothing is dropped and Browse offers no files.
+  own events and a file input (`files.dart`): no plugin. The control hands
+  the file to `AssetSource.upload` unread, for the source to send with
+  `uploadFile`. Elsewhere nothing is dropped and Browse offers no files.
 - **Fetching fonts.** A sandboxed macOS app whose font resolver fetches
   over the network needs `com.apple.security.network.client`.
 - **Plugins.** `url_launcher` (menu links) and `pointer_interceptor`
@@ -757,7 +758,7 @@ Import `package:admin_ui/admin_ui.dart` for everything, or a narrower barrel:
 | `forms.dart` | Cells, `bind()` and its `FieldBinder` hook, field presets, `ValueFormController` and `ValueForm`, `Validators`, `FormWizard`, `FormSaveBar`, `AssetDetailView` |
 | `collection.dart` | `CollectionController`, `CollectionTable`, cards, kanban, toolbar, saved views and `showSaveViewDialog`; `AsyncValueController` and `AsyncValueBuilder` for one value outside a table |
 | `assets.dart` | `AssetSource`, the asset library, its `AssetLibraryController` and the picker, `AssetBody`, the image cropper |
-| `files.dart` | Files dropped on, picked for or saved from the app in a browser: `FileDropRegion`, `pickFiles`, `saveFile`, `WebFile` (see [Files from the browser](#files-from-the-browser)) |
+| `files.dart` | Files dropped on, picked for, uploaded from or saved from the app in a browser: `FileDropRegion`, `pickFiles`, `uploadFile`, `saveFile`, `WebFile` (see [Files from the browser](#files-from-the-browser)) |
 | `comments.dart` | Field comment anchors and mentions: `MentionField` to write them, `MentionText` to show them |
 | `testing.dart` | Test support, not re-exported by `ui.dart` or `admin_ui.dart`: `loadAdminFonts`, `withTestFontFallback`, `textWithoutFont` (see [Testing an app on the kit](#testing-an-app-on-the-kit)) |
 | `ui.dart` | `theme`, `widgets`, `shell`, `auth`, `history` and `l10n` |
@@ -1966,11 +1967,14 @@ A filter of the app's goes in `toolbarActions`, beside the type filter,
 and its choice in `where`: `FilterCondition`s the kit hands to
 `AssetSource.browse` untouched, for the source to answer where the assets
 are, so the library still pages. On a phone the grid is two-up;
-`maxTileExtent` sets the widest column instead.
+`maxTileExtent` sets the widest column instead. An asset's
+`usageCount`, when the source counts uses, shows on its tile: "Unused",
+"3 uses".
 
 `showAssetDetail` opens an asset in a side sheet, with the app's `actions`
 in its header and `footerActions` at the end of its footer, Delete at the
-start. `AdminScope`'s anchor sits above the page, so pass the page's
+start, and the app's `sections` in its body, under the details.
+`AdminScope`'s anchor sits above the page, so pass the page's
 `context`: the sheet takes the page's `LangScope`, which the alt text
 needs, and its `AssetSourceScope` from there. The sheet stays above the
 keyboard.
@@ -2054,23 +2058,51 @@ class _MediaPageState extends State<MediaPage> {
 ## Files from the browser
 
 `files.dart` takes files dropped on the app, opens the browser's file
-dialog and starts downloads, through the browser's own drag events, a file
-input and a download link: no plugin and no native code. The asset controls
-are built on it; an app's own drop zones and exports use it too. A region
+dialog, hashes and uploads files and starts downloads, through the
+browser's own drag events, a file input, WebCrypto, `XMLHttpRequest` and a
+download link: no plugin and no native code. The asset controls are built
+on it; an app's own drop zones, uploads and exports use it too. A region
 also says when a drag it takes comes over it and leaves (`onOver`,
 `onLeave`).
 
+A file dropped or picked is not read until something asks for its bytes.
+`WebFile.sha256()` has the browser hash it (WebCrypto), and `uploadFile`
+has the browser send it as the body of a request, `PUT` by default, so a
+large file never passes through the app's memory: its progress is the
+bytes that have left, and `cancelled` cuts the request
+(`FileUploadCancelled`). It answers whatever the server answered,
+`FileUploadResponse.ok` for a 2xx; a network failure throws
+`FileUploadException`. A request to another origin, such as a presigned
+storage URL, needs that origin's CORS to allow the method and the headers
+sent.
+
 ```dart
-Widget imageDrop(void Function(String name, Uint8List bytes) upload) =>
-    FileDropRegion(
-      accepts: (drag) => drag.types.every((t) => t.startsWith('image/')),
-      onDrop: (drop) async {
-        for (final file in drop.files) {
-          upload(file.name, await file.readAsBytes());
-        }
-      },
-      child: const Text('Drop images here'),
-    );
+Widget imageDrop(void Function(WebFile file) upload) => FileDropRegion(
+  accepts: (drag) => drag.types.every((t) => t.startsWith('image/')),
+  onDrop: (drop) => drop.files.forEach(upload),
+  child: const Text('Drop images here'),
+);
+
+/// Sends [file] to the address [urlFor] gives its digest, as the browser
+/// holds it: [onProgress] follows the share sent, [cancel] stops it.
+Future<FileUploadResponse> send(
+  WebFile file,
+  Future<Uri> Function(String sha256) urlFor, {
+  required ValueChanged<double> onProgress,
+  Future<void>? cancel,
+}) async {
+  final digest = await file.sha256();
+  final hex = [
+    for (final byte in digest) byte.toRadixString(16).padLeft(2, '0'),
+  ].join();
+  return uploadFile(
+    file,
+    await urlFor(hex),
+    headers: {'content-type': file.type},
+    onProgress: (sent, total) => onProgress(total == 0 ? 1 : sent / total),
+    cancelled: cancel,
+  );
+}
 
 Future<List<WebFile>> browseImages() =>
     pickFiles(multiple: true, accept: ['image/*', '.heic']);
@@ -2088,10 +2120,14 @@ Future<void> exportTexts(Uint8List bytes) =>
 - Over the app, a dropped file is never left to the browser, which would
   open it in the app's place.
 - Off the web, nothing is ever dropped, `pickFiles` answers none and
-  `saveFile` does nothing: `webFilesSupported` says so.
+  `saveFile` does nothing: `webFilesSupported` says so. A `WebFile.fromBytes`
+  is hashed in Dart and uploaded through `dart:io` there.
+- A page that is not a secure context (plain `http` other than
+  `localhost`) has no WebCrypto: there `sha256()` reads the file and hashes
+  it in Dart.
 - A test drives drops through `FileDrops.instance` (`over`, `leave`, `drop`),
-  the file dialog through `debugPickFilesOverride` and downloads through
-  `debugSaveFileOverride`.
+  the file dialog through `debugPickFilesOverride`, uploads through
+  `debugUploadFileOverride` and downloads through `debugSaveFileOverride`.
 
 ## Comments and mentions
 

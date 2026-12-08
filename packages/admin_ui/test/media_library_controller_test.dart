@@ -4,12 +4,12 @@
 // keeps what is shown.
 
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:admin_ui/src/assets/asset_library_controller.dart';
 import 'package:admin_ui/src/assets/asset_source.dart';
 import 'package:admin_ui/src/assets/ui/asset_library.dart';
 import 'package:admin_ui/src/collection/filter.dart';
+import 'package:admin_ui/src/files/file.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 typedef _Call = ({
@@ -52,9 +52,8 @@ class _Source implements AssetSource {
 
   @override
   Future<Asset?> upload(
-    Uint8List bytes, {
+    WebFile file, {
     required String mime,
-    String? filename,
     void Function(double progress)? onProgress,
     Future<void>? cancelled,
   }) async => null;

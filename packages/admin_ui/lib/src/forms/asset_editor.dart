@@ -198,11 +198,7 @@ class _AssetEditorDialogState extends State<_AssetEditorDialog> {
     Object? error;
     String? id;
     try {
-      final asset = await source.upload(
-        file.bytes,
-        mime: file.mime,
-        filename: file.name,
-      );
+      final asset = await source.upload(file.file, mime: file.mime);
       id = asset?.id;
     } catch (e) {
       error = e;

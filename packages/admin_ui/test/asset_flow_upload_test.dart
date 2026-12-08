@@ -30,13 +30,12 @@ class _Source implements AssetSource {
 
   @override
   Future<Asset?> upload(
-    Uint8List bytes, {
+    WebFile file, {
     required String mime,
-    String? filename,
     void Function(double progress)? onProgress,
     Future<void>? cancelled,
   }) {
-    names.add(filename);
+    names.add(file.name);
     cancels.add(cancelled);
     final done = Completer<Asset?>();
     pending.add(done);
@@ -50,11 +49,8 @@ class _Source implements AssetSource {
 WebFile _file(String name) =>
     WebFile.fromBytes(name, Uint8List.fromList([1, 2, 3]));
 
-DroppedAsset _dropped(String name) => DroppedAsset(
-  name: name,
-  mime: 'image/png',
-  bytes: Uint8List.fromList([1, 2, 3]),
-);
+DroppedAsset _dropped(String name) =>
+    DroppedAsset(name: name, mime: 'image/png', file: _file(name));
 
 /// A button opening the picker over [source]; the returned getter reads what
 /// it resolved with.

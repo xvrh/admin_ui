@@ -33,6 +33,10 @@ class AssetsMessagesZh extends AssetsMessages {
       '已显示 ${number(shown)} 个，共 ${assetCount(total)}';
 
   @override
+  String useCount(int count) =>
+      plural(count, zero: '未使用', other: '${number(count)} 处使用');
+
+  @override
   String get searchAssets => '搜索素材';
 
   @override

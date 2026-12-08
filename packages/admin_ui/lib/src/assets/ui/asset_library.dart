@@ -36,8 +36,7 @@ enum AssetSelectionMode { none, single, multiple }
 enum AssetView { grid, list }
 
 /// One library asset. View-only: [thumbnail] is the real preview when present,
-/// else [swatch] stands one in for demos. [usageCount] is how many entries
-/// reference it (0 = orphan, safe to delete).
+/// else [swatch] stands one in for demos.
 class Asset {
   final String id;
   final String name;
@@ -52,7 +51,11 @@ class Asset {
   final Color? swatch;
   final int? width;
   final int? height;
-  final int usageCount;
+
+  /// How many pieces of content use this asset, which the library's tiles
+  /// show: 0 for one nothing uses. Null when the host does not count uses,
+  /// and the tiles then say nothing of them.
+  final int? usageCount;
 
   /// Library-level default alt text by language code; a usage's `AssetRef.alt`
   /// overrides it per reference.
@@ -68,7 +71,7 @@ class Asset {
     this.swatch,
     this.width,
     this.height,
-    this.usageCount = 0,
+    this.usageCount,
     this.alt = const {},
   });
 
@@ -78,7 +81,8 @@ class Asset {
   ///
   /// A field that can be null takes a function, so that it can be made
   /// null: `copyWith(thumbnail: () => null)` drops the preview, where a
-  /// null argument leaves the field as it was.
+  /// null argument leaves the field as it was. [usageCount] takes the count
+  /// itself: a count is replaced by another, never by null.
   Asset copyWith({
     String? id,
     String? name,
@@ -478,7 +482,10 @@ class AssetLibrary extends StatelessWidget {
           focusNode: focusNode,
           thumbnail: _thumb(context, asset),
           title: asset.name,
-          subtitle: asset.dimsOf(context) ?? asset.sizeOf(context),
+          subtitle: [
+            asset.dimsOf(context) ?? asset.sizeOf(context),
+            ?_uses(context, asset),
+          ].join(' · '),
           selected: _picker ? selected.contains(asset.id) : null,
           check: _check,
           onTap: () => _onTap(asset),
@@ -505,6 +512,7 @@ class AssetLibrary extends StatelessWidget {
           subtitle: [
             asset.sizeOf(context),
             ?asset.dimsOf(context),
+            ?_uses(context, asset),
           ].where((s) => s.isNotEmpty).join(' · '),
           selected: _picker ? selected.contains(asset.id) : null,
           check: _check,
@@ -513,6 +521,11 @@ class AssetLibrary extends StatelessWidget {
         );
       },
     );
+  }
+
+  static String? _uses(BuildContext context, Asset asset) {
+    final count = asset.usageCount;
+    return count == null ? null : context.adminL10n.assets.useCount(count);
   }
 
   static Widget _thumb(BuildContext context, Asset asset, {double? iconSize}) {
