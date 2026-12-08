@@ -11,6 +11,58 @@
   Now a cell watches its own row and its own cell, and a move of the
   pointer, the menu or the focus reaches only the cells it changes. Nothing
   changes on screen. To time it: `example/benchmark/table_fit_benchmark.dart`.
+- `SliverCollectionTable` is a `CollectionTable` that is a sliver of the
+  page's `CustomScrollView`: it builds and lays out only the rows near the
+  screen, however long the table, and its header sticks to the top while its
+  rows pass under it. Write it among the page's slivers where a long table
+  in a page that scrolls was a `CollectionTable(shrinkWrap: true)`, which
+  builds, lays out and paints every cell before the page shows:
+
+  ```dart
+  CustomScrollView(
+    slivers: [
+      SliverToBoxAdapter(child: summary),
+      SliverCollectionTable<Order>(
+        rows: orders,
+        columns: columns,
+        rowKey: (o) => o.id,
+        rowsFitContent: true,
+      ),
+      SliverToBoxAdapter(child: notes),
+    ],
+  )
+  ```
+
+  It takes `CollectionTable`'s parameters but `shrinkWrap`.
+  - With `rowsFitContent`, a row is as tall as its content, measured as it
+    comes into view. The rows not seen yet are estimated from those that
+    were, so a jump anywhere lays out one screen of rows, and the page's
+    scrollbar moves the rows at the pointer's pace while the estimate
+    settles. Without it, every row is the standard height and the extent is
+    exact.
+  - The rows in sight stay where they are, by `rowKey`, whatever came,
+    went, grew or shrank above them, through a refresh, a slow one's veil
+    or content that loads; at the table's top, a new row pushes the others
+    down.
+  - `initialPosition` and `onLeave` count how far the page has scrolled
+    into the rows, under the header: the opened row comes back exactly, an
+    offset where the heights then known put it. `scrollToTopOn` scrolls a
+    page that has gone past the table's top back to it.
+  - The keyboard grid, editing, selection, groups, row details, hover, the
+    row menu (a right click, a long press, Shift+F10), columns that scroll
+    sideways under the pinned ones with their edge shadows, right to left,
+    and the loading, empty and error states behave as in `CollectionTable`.
+    The keyboard brings its row in from wherever the page stands, the
+    table above the screen, below it or scrolled past; an edit in place
+    stays open while the page scrolls it away; and assistive technology
+    scrolls the columns sideways and brings back a cell scrolled away.
+    A cursor moved onto a row never built scrolls the page to it and shows
+    it whole.
+  - It needs a vertical page that grows downwards.
+
+  Nothing is replaced: `shrinkWrap` stays for a short table in a box
+  layout, a card in a `Column`, and the filling `CollectionTable` for a
+  table that fills its box.
 - An `Accordion` lets through a key it has no use for: Arrow Up/Down,
   Home and End on a lone section, Home on the first header and End on the
   last reach what is around it, where they scroll a page, instead of

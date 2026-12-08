@@ -47,8 +47,8 @@ List<TableColumn<_Product>> _columns(BuildContext context) => [
 ];
 
 /// The table's exhibits: a striped, sorted, selectable table with a
-/// selection on a plain and on a striped row, and a filtered one with no
-/// rows.
+/// selection on a plain and on a striped row, the same as a sliver of a
+/// page, and a filtered one with no rows.
 final _exhibits = <String, Widget Function(BuildContext)>{
   'rows': (context) => CollectionTable<_Product>(
     rows: _products,
@@ -62,6 +62,24 @@ final _exhibits = <String, Widget Function(BuildContext)>{
     selected: {_products[0], _products[1]},
     onSelectionChanged: (_) {},
     columns: _columns(context),
+  ),
+  'rows in a page': (context) => CustomScrollView(
+    slivers: [
+      SliverCollectionTable<_Product>(
+        rows: _products,
+        rowKey: (p) => p.id,
+        rowsFitContent: true,
+        striped: true,
+        sort: const TableSort('price', ascending: false),
+        onSort: (_, _) {},
+        onClearSort: () {},
+        onRowTap: (_) {},
+        onHideColumn: (_) {},
+        selected: {_products[0], _products[1]},
+        onSelectionChanged: (_) {},
+        columns: _columns(context),
+      ),
+    ],
   ),
   'no results': (context) => CollectionTable<_Product>(
     rows: const [],
