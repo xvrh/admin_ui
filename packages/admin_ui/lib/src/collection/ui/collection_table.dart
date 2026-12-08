@@ -736,6 +736,11 @@ class CollectionTable<T> extends StatefulWidget {
 /// give, the rows do not. Rows of one height, which [rowsFitContent] leaves
 /// out, need no estimate.
 ///
+/// **A refresh.** Once the page has scrolled into the rows, the rows in
+/// sight stay where they are, whatever came or went above them, known by
+/// [rowKey]. With the table's top in sight, rows that come above push the
+/// others down.
+///
 /// Everything else is a [CollectionTable]'s: the columns and their widths,
 /// sorting, selection, inline editing, the row menu, the states, and the
 /// keyboard grid, whose cursor scrolls the page to a row never built.
