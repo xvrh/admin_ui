@@ -40,9 +40,10 @@
     scrollbar moves the rows at the pointer's pace while the estimate
     settles. Without it, every row is the standard height and the extent is
     exact.
-  - A refresh keeps the rows in sight where they are, by `rowKey`, whatever
-    came or went above them; at the table's top, a new row pushes the
-    others down.
+  - The rows in sight stay where they are, by `rowKey`, whatever came,
+    went, grew or shrank above them, through a refresh, a slow one's veil
+    or content that loads; at the table's top, a new row pushes the others
+    down.
   - `initialPosition` and `onLeave` count how far the page has scrolled
     into the rows, under the header: the opened row comes back exactly, an
     offset where the heights then known put it. `scrollToTopOn` scrolls a
@@ -51,6 +52,10 @@
     row menu (a right click, a long press, Shift+F10), columns that scroll
     sideways under the pinned ones with their edge shadows, right to left,
     and the loading, empty and error states behave as in `CollectionTable`.
+    The keyboard brings its row in from wherever the page stands, the
+    table above the screen, below it or scrolled past; an edit in place
+    stays open while the page scrolls it away; and assistive technology
+    scrolls the columns sideways and brings back a cell scrolled away.
     A cursor moved onto a row never built scrolls the page to it and shows
     it whole.
   - It needs a vertical page that grows downwards.

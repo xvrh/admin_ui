@@ -1,6 +1,6 @@
 part of 'collection_table.dart';
 
-// SPIKE: CollectionTable as a sliver ([CollectionTable.sliver]).
+// [SliverCollectionTable]'s body.
 //
 // TableView is a box viewport with no sliver form, so a sliver table cannot
 // reuse it. What it reuses is everything above the viewport: the state, the
@@ -8,6 +8,13 @@ part of 'collection_table.dart';
 // replaces is the viewport: a row is a [_TableRow], which lays its cells out
 // across the columns, and the rows are an [_EstimatedSliverList], which
 // builds them as they come into view.
+//
+// Every subtree here keeps its shape whatever the table's state: the header
+// is a [Stack] with or without a progress bar, the rows are veiled or not
+// under the same slivers, and a row follows the sideways scroll or not
+// through the same widget. A subtree whose shape changed would be built
+// anew, and with it the header's scroll position, the rows laid out and an
+// edit in progress.
 
 extension _SliverTable<T> on _CollectionTableState<T> {
   Widget _sliverTable(BuildContext context) => _SliverWidthBuilder(
@@ -85,36 +92,70 @@ extension _SliverTable<T> on _CollectionTableState<T> {
         childCount: bodyRows,
         findChildIndexCallback: (key) =>
             key is ValueKey<Object?> ? _sliverHeights.indexOf(key.value) : null,
-        addAutomaticKeepAlives: false,
+        // A row whose editor holds focus is kept when it scrolls away, as
+        // the grid keeps its cell.
+        addAutomaticKeepAlives: true,
         addSemanticIndexes: false,
       ),
     );
-    if (_stale) {
-      // Dims the rows, not the header, and keeps them from taking taps
-      // until the new ones land.
-      body = SliverIgnorePointer(
-        sliver: DecoratedSliver(
-          position: DecorationPosition.foreground,
-          decoration: BoxDecoration(
-            // token-literal: the veil over stale rows
-            color: colors.surface.withValues(alpha: 0.45),
-          ),
-          sliver: body,
-        ),
-      );
-    }
+    // Dims the rows, not the header, and keeps them from taking taps until
+    // the new ones land.
+    body = SliverIgnorePointer(
+      ignoring: _stale,
+      sliver: DecoratedSliver(
+        position: DecorationPosition.foreground,
+        decoration: _stale
+            ? BoxDecoration(
+                // token-literal: the veil over stale rows
+                color: colors.surface.withValues(alpha: 0.45),
+              )
+            : const BoxDecoration(),
+        sliver: body,
+      ),
+    );
 
     if (widget.rowMenu == null) {
       _rowMenu = null;
       _browserMenu.over = false;
     }
+    final pinnedRoom = width - (_pinnedCount == 0 ? 0 : pinnedWidth);
+    final sideways = math.max(0.0, _widths.fold(0.0, (a, w) => a + w) - width);
     return SliverMainAxisGroup(
       slivers: [
-        SliverSemantics(
-          container: true,
-          explicitChildNodes: true,
-          role: SemanticsRole.table,
-          sliver: SliverMainAxisGroup(
+        ListenableBuilder(
+          listenable: _horizontal,
+          builder: (context, rows) {
+            // The columns' sideways scroll, for assistive technology, as a
+            // horizontal Scrollable offers it: by most of the room past the
+            // pinned columns, each way it can still go.
+            final pixels = _horizontal.lastPixels;
+            final forward = overflows && pixels < sideways - 0.5;
+            final back = overflows && pixels > 0.5;
+            final rtl = Directionality.of(context) == TextDirection.rtl;
+            void scroll(double by) {
+              if (!_horizontal.hasClients) return;
+              final position = _horizontal.position;
+              final target = (position.pixels + by * pinnedRoom * 0.8).clamp(
+                position.minScrollExtent,
+                position.maxScrollExtent,
+              );
+              if (target != position.pixels) position.jumpTo(target);
+            }
+
+            return SliverSemantics(
+              container: true,
+              explicitChildNodes: true,
+              role: SemanticsRole.table,
+              onScrollLeft: (rtl ? back : forward)
+                  ? () => scroll(rtl ? -1 : 1)
+                  : null,
+              onScrollRight: (rtl ? forward : back)
+                  ? () => scroll(rtl ? 1 : -1)
+                  : null,
+              sliver: rows!,
+            );
+          },
+          child: SliverMainAxisGroup(
             slivers: [
               SliverPersistentHeader(
                 pinned: true,
@@ -196,18 +237,19 @@ extension _SliverTable<T> on _CollectionTableState<T> {
         ),
       ),
     );
-    final hasRowMenu = widget.rowMenu != null;
-    if (!showLoading && !hasRowMenu) return header;
+    // A Stack whatever lies over the header: the header's Scrollable built
+    // anew would start the columns again from their start.
     return Stack(
       children: [
         header,
-        if (hasRowMenu)
+        if (widget.rowMenu != null)
           // The row menu opens at a point, so its anchor need only be on
           // screen while a row is: over the header, which sticks, keeping
           // its pointers as the grid's anchor does. It has nothing to
           // announce, and the table's children are all rows; the menu's
           // content lies in the overlay.
           Positioned.fill(
+            key: const ValueKey('rowMenu'),
             child: ExcludeSemantics(
               child: Menu.region(
                 entries: _menuEntries,
@@ -223,6 +265,7 @@ extension _SliverTable<T> on _CollectionTableState<T> {
           ),
         if (showLoading)
           const Positioned(
+            key: ValueKey('loading'),
             top: 0,
             left: 0,
             right: 0,
@@ -298,25 +341,28 @@ extension _SliverTable<T> on _CollectionTableState<T> {
       children: slots,
     );
     if (!skeleton && group == null && detail == null) {
-      child = MouseRegion(
+      child = _RowHover(
+        row: row,
         // Guarded: the mouse tracker can deliver a hover callback in the
         // frame after this table is disposed (a row tap navigates away).
-        onEnter: (_) {
+        onEnter: (hovered) {
           if (!mounted) return;
-          _signals.hoveredRow = row;
+          _signals.hoveredRow = hovered;
           if (widget.rowMenu != null) _browserMenu.over = true;
         },
-        onExit: (_) {
+        onExit: (hovered) {
           if (!mounted) return;
-          if (_signals.hoveredRow == row) _signals.hoveredRow = null;
+          if (_signals.hoveredRow == hovered) _signals.hoveredRow = null;
           _browserMenu.over = false;
         },
         child: child,
       );
     }
-    if (overflows) {
-      child = _FollowHorizontal(controller: _horizontal, child: child);
-    }
+    child = _FollowHorizontal(
+      controller: _horizontal,
+      enabled: overflows,
+      child: child,
+    );
     return Listener(
       key: ValueKey<Object?>(id),
       onPointerDown: _onPointerDown,
@@ -341,14 +387,19 @@ extension _SliverTable<T> on _CollectionTableState<T> {
     if (position == null || !position.hasPixels) return;
     final rows = _sliverRows.render;
     final laidOut = rows != null && rows.laidOut;
+    void again() {
+      if (attempt >= 8) return;
+      SchedulerBinding.instance
+        ..addPostFrameCallback((_) {
+          if (mounted) _showInSliver(row, top: top, attempt: attempt + 1);
+        })
+        ..ensureVisualUpdate();
+    }
+
     if (laidOut &&
         (position.pixels - rows.laidAt).abs() > precisionErrorTolerance) {
       // The page moved since the rows were laid out: shown once they are.
-      if (attempt < 8) {
-        SchedulerBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _showInSliver(row, top: top, attempt: attempt + 1);
-        });
-      }
+      again();
       return;
     }
     void jumpBy(double delta) {
@@ -383,7 +434,7 @@ extension _SliverTable<T> on _CollectionTableState<T> {
     final rowTop =
         (laid?.top ?? _sliverHeights.offsetOf(index)) - rows.hidden + ahead;
     final extent = laid?.extent ?? _sliverHeights.estimate(index);
-    final room = rows.window + ahead;
+    final room = _sliverRoom(rows, position, ahead);
     if (top != null) {
       jumpBy(rowTop - top);
     } else {
@@ -395,10 +446,22 @@ extension _SliverTable<T> on _CollectionTableState<T> {
         jumpBy(math.min(rowTop + extent - room, rowTop - lead));
       }
     }
-    if (laid != null || attempt >= 8) return;
-    SchedulerBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _showInSliver(row, top: top, attempt: attempt + 1);
-    });
+    if (laid == null) again();
+  }
+
+  /// The room the rows show in, under what sticks over them: the window
+  /// they have, or, while the page has not scrolled into them, the one they
+  /// will have once it has, though some of it lies below the screen now.
+  double _sliverRoom(
+    _RenderEstimatedSliverList rows,
+    ScrollPosition position,
+    double ahead,
+  ) {
+    if (rows.hidden > precisionErrorTolerance) return rows.window;
+    // How far below the screen's top the rows start, of which [ahead] is
+    // what the page scrolls past to them; the rest sticks above them.
+    final start = rows.constraints.precedingScrollExtent - position.pixels;
+    return position.viewportDimension - (start - ahead);
   }
 
   /// How far the rows start below the room they show in, under the header
@@ -798,6 +861,13 @@ class _EstimatedSliverList extends SliverMultiBoxAdaptorWidget {
 /// to the way the page goes there, so the rows' pace changes smoothly rather
 /// than jumping. Once the page is at rest the rows go back where the heights
 /// say, as above: the thumb may move, the rows do not.
+///
+/// **The rows in sight hold still.** Once the page has scrolled into the
+/// rows, the row at the top of those in sight is kept by its id. Rows that
+/// came, went, grew or shrank above it, whether a refresh or their content
+/// did it, scroll the page by as much, so it stays where it was. With the
+/// rows' start in sight, they push the rows below down instead, as the page
+/// above the table would move with them.
 class _RenderEstimatedSliverList extends RenderSliverMultiBoxAdaptor {
   _RenderEstimatedSliverList({
     required super.childManager,
@@ -858,10 +928,10 @@ class _RenderEstimatedSliverList extends RenderSliverMultiBoxAdaptor {
   double _heldAt = 0;
 
   /// The row at the top of the rows in sight at the last layout, by its id
-  /// and index, and how far below the scroll offset it lay.
+  /// and index, and where it lay.
   Object? _anchor;
   int _anchorIndex = -1;
-  double _anchorTop = 0;
+  double _anchorAt = 0;
 
   @override
   void attach(PipelineOwner owner) {
@@ -888,19 +958,23 @@ class _RenderEstimatedSliverList extends RenderSliverMultiBoxAdaptor {
     if (!(_position?.isScrollingNotifier.value ?? false)) markNeedsLayout();
   }
 
+  /// Whether the page is scrolled into the rows, so the row at the top of
+  /// those in sight holds still: with the rows' start in sight, rows that
+  /// came or grew above push the others down, as the page above the table
+  /// would move with them.
+  bool get _anchored => constraints.scrollOffset > precisionErrorTolerance;
+
   /// Rows came or went above the row at the top of those in sight: while
   /// the page is scrolled into the rows, the rows go where the heights say
   /// and the page scrolls by what keeps that row where it was. Returns that
-  /// scroll, or null when nothing moved or the rows start in sight, where
-  /// rows that came above push the others down.
+  /// scroll, or null when nothing moved or the rows start in sight.
   double? _reanchor() {
     final anchor = _anchor;
     if (anchor == null || firstChild == null) return null;
     if (_heights.idAt(_anchorIndex) == anchor) return null;
     final index = _heights.indexOf(anchor);
     _anchor = null;
-    final scrollOffset = constraints.scrollOffset;
-    if (index == null || scrollOffset <= precisionErrorTolerance) return null;
+    if (index == null || !_anchored) return null;
     // The rows before it are laid out again from it, backwards, so a row
     // that came above and turns out taller than estimated does not push it.
     var leading = 0;
@@ -923,8 +997,30 @@ class _RenderEstimatedSliverList extends RenderSliverMultiBoxAdaptor {
     // Held while the page scrolls, the extent starts again from the heights.
     _held = null;
     _reported = null;
-    final correction = math.max(0.0, top - _anchorTop) - scrollOffset;
+    final correction = math.max(top - _anchorAt, -constraints.scrollOffset);
     return correction.abs() > precisionErrorTolerance ? correction : null;
+  }
+
+  /// How far the row at the top of those in sight moved in this layout, as
+  /// a row above it, laid out in the room kept on either side of the
+  /// screen, grew or shrank: the page scrolls by as much, so the rows in
+  /// sight hold still. Null when it did not move, or is not laid out.
+  double? _anchorMoved() {
+    final anchor = _anchor;
+    if (anchor == null || !_anchored) return null;
+    final index = _heights.indexOf(anchor);
+    if (index == null) return null;
+    for (var child = firstChild; child != null; child = childAfter(child)) {
+      if (indexOf(child) != index) continue;
+      final moved = math.max(
+        childScrollOffset(child)! - _anchorAt,
+        -constraints.scrollOffset,
+      );
+      if (moved.abs() <= precisionErrorTolerance) return null;
+      _anchorAt += moved;
+      return moved;
+    }
+    return null;
   }
 
   void _anchorRows() {
@@ -936,7 +1032,7 @@ class _RenderEstimatedSliverList extends RenderSliverMultiBoxAdaptor {
       }
       _anchorIndex = indexOf(child);
       _anchor = _heights.idAt(_anchorIndex);
-      _anchorTop = at - constraints.scrollOffset;
+      _anchorAt = at;
       return;
     }
     _anchor = null;
@@ -947,6 +1043,16 @@ class _RenderEstimatedSliverList extends RenderSliverMultiBoxAdaptor {
       final data = child.parentData! as SliverMultiBoxAdaptorParentData;
       data.layoutOffset = data.layoutOffset! + by;
     }
+    _anchorAt += by;
+  }
+
+  /// The rows are laid out, the page past them or not: they keep where the
+  /// page stood, for a reveal to go by, and the row at the top of those in
+  /// sight, for the next layout to hold still.
+  void _laidOut() {
+    laidOut = true;
+    laidAt = _position?.pixels ?? double.nan;
+    _anchorRows();
   }
 
   /// Lays out the first row, at [scrollOffset]: where the heights put it at
@@ -1028,25 +1134,23 @@ class _RenderEstimatedSliverList extends RenderSliverMultiBoxAdaptor {
       }
     }
 
-    // Far from the rows laid out, start where the heights say.
-    final last = lastChild!;
-    final lastOffset = childScrollOffset(last);
-    if (lastOffset != null && last.hasSize) {
-      final leading = childScrollOffset(firstChild!)!;
-      final trailing = lastOffset + paintExtentOf(last);
-      final reach = math.max(
-        constraints.viewportMainAxisExtent,
-        remainingExtent,
-      );
-      if (scrollOffset > trailing + reach ||
-          targetEndScrollOffset < leading - reach) {
-        collectGarbage(childCount, 0);
-        if (!_startAt(scrollOffset)) {
-          geometry = SliverGeometry.zero;
-          _reported = 0;
-          childManager.didFinishLayout();
-          return;
-        }
+    // Far from the rows laid out, start where the heights say. They are
+    // laid out again one after the other from the first, wherever a refresh
+    // that moved them left their offsets, so that is how far they reach.
+    final leading = childScrollOffset(firstChild!)!;
+    var trailing = leading;
+    for (var c = firstChild; c != null; c = childAfter(c)) {
+      trailing += c.hasSize ? paintExtentOf(c) : _heights.estimate(indexOf(c));
+    }
+    final reach = math.max(constraints.viewportMainAxisExtent, remainingExtent);
+    if (scrollOffset > trailing + reach ||
+        targetEndScrollOffset < leading - reach) {
+      collectGarbage(childCount, 0);
+      if (!_startAt(scrollOffset)) {
+        geometry = SliverGeometry.zero;
+        _reported = 0;
+        childManager.didFinishLayout();
+        return;
       }
     }
 
@@ -1084,6 +1188,8 @@ class _RenderEstimatedSliverList extends RenderSliverMultiBoxAdaptor {
         final childParentData =
             firstChild!.parentData! as SliverMultiBoxAdaptorParentData;
         childParentData.layoutOffset = 0.0;
+        // The rows after it follow it there, and the page with them.
+        _anchorAt -= firstChildScrollOffset;
         return;
       }
       final childParentData =
@@ -1155,6 +1261,8 @@ class _RenderEstimatedSliverList extends RenderSliverMultiBoxAdaptor {
         geometry = SliverGeometry(scrollExtent: extent, maxPaintExtent: extent);
         _reported = extent;
         if (_held != null) _held = extent;
+        _laidOut();
+        childManager.didFinishLayout();
         return;
       }
     }
@@ -1180,6 +1288,15 @@ class _RenderEstimatedSliverList extends RenderSliverMultiBoxAdaptor {
       _heights.record(indexOf(c), paintExtentOf(c));
     }
     assert(debugAssertChildListIsNonEmptyAndContiguous());
+
+    if (_anchorMoved() case final moved?) {
+      if (_held case final held?) {
+        _held = held + moved;
+        _heldAt += moved;
+      }
+      geometry = SliverGeometry(scrollOffsetCorrection: moved);
+      return;
+    }
 
     final firstIndex = indexOf(firstChild!);
     final lead = childScrollOffset(firstChild!)!;
@@ -1244,9 +1361,7 @@ class _RenderEstimatedSliverList extends RenderSliverMultiBoxAdaptor {
           constraints.scrollOffset > 0.0,
     );
     _reported = extent;
-    laidOut = true;
-    laidAt = _position?.pixels ?? double.nan;
-    _anchorRows();
+    _laidOut();
     if (reachedEnd || indexOf(lastChild!) == childManager.childCount - 1) {
       childManager.setDidUnderflow(true);
     }
@@ -1431,7 +1546,7 @@ class _RenderTableRow extends RenderBox
     if (attached) _horizontal?.removeListener(_scrolled);
     _horizontal = value;
     if (attached) value?.addListener(_scrolled);
-    markNeedsPaint();
+    _scrolled();
   }
 
   double? _height;
@@ -1581,9 +1696,20 @@ class _RenderTableRow extends RenderBox
   }
 
   @override
-  Size computeDryLayout(BoxConstraints constraints) => constraints.constrain(
-    Size(constraints.maxWidth, _height ?? _laidOut ?? _minimum),
-  );
+  Size computeDryLayout(BoxConstraints constraints) {
+    final height = _height;
+    if (height == null) {
+      assert(
+        debugCannotComputeDryLayout(
+          reason:
+              'A row as tall as its cells measures them as it lays them '
+              'out.',
+        ),
+      );
+      return Size.zero;
+    }
+    return constraints.constrain(Size(constraints.maxWidth, height));
+  }
 
   void _layCells(double height) {
     for (var child = firstChild; child != null; child = childAfter(child)) {
@@ -1787,9 +1913,86 @@ class _RenderTableRow extends RenderBox
     return false;
   }
 
+  /// What scrolls the cells past the pinned columns: the header's own
+  /// offset, or the header's position the body rows follow.
+  ViewportOffset? get _scroller {
+    if (_offset case final offset?) return offset;
+    final horizontal = _horizontal;
+    return horizontal != null && horizontal.hasClients
+        ? horizontal.position
+        : null;
+  }
+
+  /// Brings a cell scrolled away sideways back past the pinned columns, by
+  /// as little as shows it, as the grid's viewport does, then asks the page
+  /// for the row.
+  @override
+  void showOnScreen({
+    RenderObject? descendant,
+    Rect? rect,
+    Duration duration = Duration.zero,
+    // token-literal: RenderObject.showOnScreen's own default
+    Curve curve = Curves.ease,
+  }) {
+    var shown = rect;
+    var target = descendant;
+    final scroller = _scroller;
+    if (descendant != null && hasSize && _overflows && scroller != null) {
+      RenderObject cell = descendant;
+      while (cell.parent != null && cell.parent != this) {
+        cell = cell.parent!;
+      }
+      if (cell.parent == this && _scrolls(cell as RenderBox)) {
+        var at = MatrixUtils.transformRect(
+          descendant.getTransformTo(this),
+          rect ?? descendant.paintBounds,
+        );
+        final room = _scrolledRect;
+        final delta = at.left < room.left
+            ? at.left - room.left
+            : at.right > room.right
+            ? math.min(at.right - room.right, at.left - room.left)
+            : 0.0;
+        if (delta != 0) {
+          final rtl = _textDirection == TextDirection.rtl;
+          var to = scroller.pixels + (rtl ? -delta : delta);
+          if (scroller case final ScrollPosition position) {
+            to = to.clamp(position.minScrollExtent, position.maxScrollExtent);
+          }
+          final moved = to - scroller.pixels;
+          if (moved != 0) {
+            if (duration == Duration.zero) {
+              scroller.jumpTo(to);
+            } else {
+              scroller.animateTo(to, duration: duration, curve: curve);
+            }
+            at = at.translate(rtl ? moved : -moved, 0);
+          }
+        }
+        shown = at;
+        target = this;
+      }
+    }
+    super.showOnScreen(
+      descendant: target,
+      rect: shown,
+      duration: duration,
+      curve: curve,
+    );
+  }
+
   @override
   Rect? describeApproximatePaintClip(RenderObject child) =>
       _overflows && _scrolls(child as RenderBox) ? _scrolledRect : null;
+
+  /// The whole row, as a viewport keeps what it built past its edges: the
+  /// cells scrolled away sideways stay in the semantics tree, hidden, for
+  /// assistive technology to bring back.
+  @override
+  Rect? describeSemanticsClip(RenderObject? child) =>
+      _overflows && child is RenderBox && _scrolls(child)
+      ? Rect.fromLTRB(-_total, 0, size.width + _total, size.height)
+      : null;
 
   @override
   void describeSemanticsConfiguration(SemanticsConfiguration config) {
@@ -1802,13 +2005,66 @@ class _RenderTableRow extends RenderBox
   }
 }
 
-/// A body row of a table wider than its sliver: a horizontal drag or wheel
-/// on it scrolls the columns, as on the header, which drives them.
-class _FollowHorizontal extends StatefulWidget {
-  final ScrollController controller;
+/// The hover of a body row, by the grid row it is now: a refresh that
+/// renumbers the row under a still pointer moves the hover with it, as the
+/// pointer enters nothing new.
+class _RowHover extends StatefulWidget {
+  final int row;
+  final ValueChanged<int> onEnter;
+  final ValueChanged<int> onExit;
   final Widget child;
 
-  const _FollowHorizontal({required this.controller, required this.child});
+  const _RowHover({
+    required this.row,
+    required this.onEnter,
+    required this.onExit,
+    required this.child,
+  });
+
+  @override
+  State<_RowHover> createState() => _RowHoverState();
+}
+
+class _RowHoverState extends State<_RowHover> {
+  bool _inside = false;
+
+  @override
+  void didUpdateWidget(_RowHover old) {
+    super.didUpdateWidget(old);
+    if (!_inside || old.row == widget.row) return;
+    // The rows change in a build, where a cell cannot be told to rebuild.
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _inside) widget.onEnter(widget.row);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => MouseRegion(
+    onEnter: (_) {
+      _inside = true;
+      widget.onEnter(widget.row);
+    },
+    onExit: (_) {
+      _inside = false;
+      widget.onExit(widget.row);
+    },
+    child: widget.child,
+  );
+}
+
+/// A body row of a sliver table: while the table is wider than its sliver
+/// ([enabled]), a horizontal drag or wheel on it scrolls the columns, as on
+/// the header, which drives them.
+class _FollowHorizontal extends StatefulWidget {
+  final ScrollController controller;
+  final bool enabled;
+  final Widget child;
+
+  const _FollowHorizontal({
+    required this.controller,
+    required this.enabled,
+    required this.child,
+  });
 
   @override
   State<_FollowHorizontal> createState() => _FollowHorizontalState();
@@ -1818,21 +2074,46 @@ class _FollowHorizontalState extends State<_FollowHorizontal> {
   Drag? _drag;
 
   ScrollPosition? get _position =>
-      widget.controller.hasClients ? widget.controller.position : null;
+      widget.enabled && widget.controller.hasClients
+      ? widget.controller.position
+      : null;
 
+  /// A sideways wheel or trackpad scroll, taken as the header's Scrollable
+  /// takes one: only where it moves the columns, so one at their end goes
+  /// on to whatever lies under the table.
   void _onPointerSignal(PointerSignalEvent event) {
     final position = _position;
     if (event is! PointerScrollEvent || position == null) return;
     var dx = event.scrollDelta.dx;
-    if (dx == 0 && HardwareKeyboard.instance.isShiftPressed) {
+    if (dx == 0 &&
+        event.kind == PointerDeviceKind.mouse &&
+        HardwareKeyboard.instance.isShiftPressed) {
       dx = event.scrollDelta.dy;
     }
     if (dx == 0 || event.scrollDelta.dy.abs() > dx.abs()) return;
     final delta = position.axisDirection == AxisDirection.left ? -dx : dx;
+    final target = (position.pixels + delta).clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
+    if (target == position.pixels) return;
     GestureBinding.instance.pointerSignalResolver.register(
       event,
       (_) => position.pointerScroll(delta),
     );
+  }
+
+  @override
+  void didUpdateWidget(_FollowHorizontal old) {
+    super.didUpdateWidget(old);
+    if (!widget.enabled) _drag?.cancel();
+  }
+
+  @override
+  void dispose() {
+    // A drag the row's going leaves unfinished would hold the columns.
+    _drag?.cancel();
+    super.dispose();
   }
 
   @override
@@ -1843,28 +2124,31 @@ class _FollowHorizontalState extends State<_FollowHorizontal> {
       child: RawGestureDetector(
         excludeFromSemantics: true,
         gestures: {
-          HorizontalDragGestureRecognizer:
-              GestureRecognizerFactoryWithHandlers<
-                HorizontalDragGestureRecognizer
-              >(
-                () =>
-                    HorizontalDragGestureRecognizer(supportedDevices: devices),
-                (recognizer) {
-                  recognizer
-                    ..onStart = (details) {
-                      _drag = _position?.drag(details, () => _drag = null);
-                    }
-                    ..onUpdate = (details) {
-                      _drag?.update(details);
-                    }
-                    ..onEnd = (details) {
-                      _drag?.end(details);
-                    }
-                    ..onCancel = () {
-                      _drag?.cancel();
-                    };
-                },
-              ),
+          if (widget.enabled)
+            HorizontalDragGestureRecognizer:
+                GestureRecognizerFactoryWithHandlers<
+                  HorizontalDragGestureRecognizer
+                >(
+                  () => HorizontalDragGestureRecognizer(
+                    supportedDevices: devices,
+                  ),
+                  (recognizer) {
+                    recognizer
+                      ..supportedDevices = devices
+                      ..onStart = (details) {
+                        _drag = _position?.drag(details, () => _drag = null);
+                      }
+                      ..onUpdate = (details) {
+                        _drag?.update(details);
+                      }
+                      ..onEnd = (details) {
+                        _drag?.end(details);
+                      }
+                      ..onCancel = () {
+                        _drag?.cancel();
+                      };
+                  },
+                ),
         },
         child: widget.child,
       ),

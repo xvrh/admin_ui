@@ -58,12 +58,14 @@ Widget _sliverPage(
   bool loading = false,
   Widget? error,
   bool scrollbar = false,
+  double above = 120,
+  double below = 80,
 }) {
   Widget page = CustomScrollView(
     controller: _page,
     slivers: [
-      const SliverToBoxAdapter(
-        child: SizedBox(height: 120, child: Text('Summary')),
+      SliverToBoxAdapter(
+        child: SizedBox(height: above, child: const Text('Summary')),
       ),
       SliverCollectionTable<_Row>(
         rows: rows,
@@ -84,8 +86,8 @@ Widget _sliverPage(
         loading: loading,
         error: error,
       ),
-      const SliverToBoxAdapter(
-        child: SizedBox(height: 80, child: Text('Below')),
+      SliverToBoxAdapter(
+        child: SizedBox(height: below, child: const Text('Below')),
       ),
     ],
   );
@@ -136,6 +138,15 @@ Map<String, double> _tops(WidgetTester tester) => {
     (e.widget as Text).data!: tester.getTopLeft(find.byWidget(e.widget)).dy,
 };
 
+/// Where each row wholly under the header is, by its name.
+Map<String, double> _inRoom(WidgetTester tester) {
+  final top = _viewport(tester).top + 40;
+  return {
+    for (final MapEntry(:key, :value) in _tops(tester).entries)
+      if (value >= top - 0.5) key: value,
+  };
+}
+
 /// How far the rows on screen in both [before] and [after] moved up it.
 double? _moved(Map<String, double> before, Map<String, double> after) {
   for (final name in before.keys) {
@@ -176,6 +187,101 @@ bool _shown(WidgetTester tester, Finder finder, {double header = 40}) {
   final viewport = tester.getRect(find.byType(CustomScrollView));
   return rect.top >= viewport.top + header - 0.5 &&
       rect.bottom <= viewport.bottom + 0.5;
+}
+
+/// Columns whose name edits in place, its draft committed nowhere.
+List<TableColumn<_Row>> _editable({double noteMin = 200}) => [
+  TableColumn<_Row>(
+    id: 'name',
+    label: 'Name',
+    fixed: 160,
+    cell: (r) => Text(r.name),
+    editBuilder: (r, session) =>
+        TableTextEditor(session: session, value: r.name, onCommit: (_) {}),
+  ),
+  TableColumn<_Row>(
+    id: 'note',
+    label: 'Note',
+    minWidth: noteMin,
+    cell: (r) => Text(r.note),
+  ),
+];
+
+/// The text in the open editor, wherever it is.
+String? _draft(WidgetTester tester) {
+  final fields = find.byType(EditableText, skipOffstage: false);
+  if (fields.evaluate().isEmpty) return null;
+  return tester.widget<EditableText>(fields).controller.text;
+}
+
+/// The rows the hover wash lies on, by their tops.
+Set<double> _washed(WidgetTester tester) => {
+  for (final e in find.byType(ColoredBox).evaluate())
+    if ((e.widget as ColoredBox).color == irisPalette.tableRowHover)
+      tester.getRect(find.byWidget(e.widget)).top,
+};
+
+/// The table's node, which assistive technology reads the rows under.
+SemanticsNode _tableNode(WidgetTester tester) {
+  SemanticsNode? table;
+  bool visit(SemanticsNode node) {
+    if (node.role == SemanticsRole.table) {
+      table = node;
+      return false;
+    }
+    node.visitChildren(visit);
+    return table == null;
+  }
+
+  tester
+      .renderObject(find.byType(CustomScrollView))
+      .owner!
+      .semanticsOwner!
+      .rootSemanticsNode!
+      .visitChildren(visit);
+  return table ?? (throw StateError('No table node'));
+}
+
+/// The id of the last row built above the screen, in the room the list
+/// keeps on either side of it.
+int _builtAbove(WidgetTester tester) {
+  final top = _viewport(tester).top + 40;
+  final above = find
+      .textContaining('Item ', skipOffstage: false)
+      .evaluate()
+      .map((e) => (e.widget as Text).data!)
+      .where(
+        (name) =>
+            tester.getRect(find.text(name, skipOffstage: false)).bottom < top,
+      )
+      .last;
+  return int.parse(above.substring(5));
+}
+
+/// A cell that grows once it has been on screen a while, as content that
+/// loads.
+class _Later extends StatefulWidget {
+  final String label;
+  const _Later(this.label);
+
+  @override
+  State<_Later> createState() => _LaterState();
+}
+
+class _LaterState extends State<_Later> {
+  var _grown = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Future<void>.delayed(const Duration(milliseconds: 100), () {
+      if (mounted) setState(() => _grown = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      SizedBox(height: _grown ? 200 : 20, child: Text(widget.label));
 }
 
 void main() {
@@ -1023,5 +1129,368 @@ void main() {
     await tester.sendEventToBinding(pointer.scroll(const Offset(2000, 0)));
     await tester.pump();
     expect(viewport, isNot(paints..something(shadow(592))));
+  });
+
+  testWidgets('a slow refresh keeps the header, and the columns where they '
+      'were scrolled sideways', (tester) async {
+    Widget page({bool loading = false, int shift = 0}) => _sliverPage(
+      _rows(40 - shift, shift: shift),
+      columns: _columns(noteMin: 700),
+      loading: loading,
+    );
+    await _pump(tester, page(), size: const Size(600, 600));
+    final pointer = TestPointer(1, PointerDeviceKind.mouse);
+    await tester.sendEventToBinding(
+      pointer.hover(tester.getCenter(find.text('Item 1'))),
+    );
+    await tester.sendEventToBinding(pointer.scroll(const Offset(120, 0)));
+    await tester.pump();
+    final note = tester.getTopLeft(find.text('Note')).dx;
+    final row = tester.getTopLeft(find.text(_long).first).dx;
+    await tester.pumpWidget(_app(page(loading: true)));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.byType(TopProgressBar), findsOneWidget);
+    expect(tester.getTopLeft(find.text('Note')).dx, note);
+    await tester.pumpWidget(_app(page(shift: 1)));
+    await tester.pump();
+    expect(find.byType(TopProgressBar), findsNothing);
+    expect(tester.getTopLeft(find.text('Note')).dx, note);
+    expect(tester.getTopLeft(find.text(_long).first).dx, row);
+  });
+
+  testWidgets('the keyboard brings back a row the page has scrolled past', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _sliverPage(_rows(20), fit: false, above: 1500, below: 3000),
+    );
+    _page.jumpTo(1450);
+    await tester.pump();
+    await tester.tap(find.text('Item 3'));
+    await tester.pump();
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+    expect(_shown(tester, find.text('Item 4')), isTrue);
+    _page.jumpTo(4000);
+    await tester.pump();
+    expect(find.text('Item 4'), findsNothing);
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+    await tester.pump();
+    expect(_shown(tester, find.text('Item 5')), isTrue);
+    expect(_ring, findsOneWidget);
+  });
+
+  testWidgets('the keyboard brings a row in whole from below the screen', (
+    tester,
+  ) async {
+    await _pump(tester, _sliverPage(_rows(40), fit: false, above: 1000));
+    _page.jumpTo(1000);
+    await tester.pump();
+    await tester.tap(find.text('Item 0'));
+    await tester.pump();
+    // The rows start well below the screen.
+    _page.jumpTo(0);
+    await tester.pump();
+    expect(find.text('Item 0'), findsNothing);
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+    await tester.pump();
+    final item = tester.getRect(find.text('Item 1'));
+    expect(_shown(tester, find.text('Item 1')), isTrue);
+    // By as little as shows it: its row's bottom at the screen's.
+    expect(item.bottom, closeTo(_viewport(tester).bottom - 10, 2));
+  });
+
+  testWidgets('a slow refresh that adds a row above keeps the rows in sight '
+      'still', (tester) async {
+    await _pump(tester, _sliverPage(_rows(400)));
+    _page.jumpTo(3000);
+    await tester.pump();
+    final before = _tops(tester);
+    await tester.pumpWidget(_app(_sliverPage(_rows(400), loading: true)));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(_moved(before, _tops(tester)), closeTo(0, 0.5));
+    await tester.pumpWidget(_app(_sliverPage(_rows(401, shift: -1))));
+    await tester.pump();
+    expect(_moved(before, _tops(tester)), closeTo(0, 0.5));
+  });
+
+  testWidgets('an edit in place outlasts a slow refresh', (tester) async {
+    Widget page({bool loading = false}) =>
+        _sliverPage(_rows(40), columns: _editable(), loading: loading);
+    await _pump(tester, page());
+    await tester.tap(find.text('Item 2'));
+    await tester.pump();
+    await _key(tester, LogicalKeyboardKey.f2);
+    await tester.enterText(find.byType(TextField), 'Draft');
+    await tester.pumpWidget(_app(page(loading: true)));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpWidget(_app(page()));
+    await tester.pump();
+    expect(_draft(tester), 'Draft');
+    expect(find.byType(TextField), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('an edit in place outlasts the page scrolling it away', (
+    tester,
+  ) async {
+    await _pump(tester, _sliverPage(_rows(400), columns: _editable()));
+    await tester.tap(find.text('Item 2'));
+    await tester.pump();
+    await _key(tester, LogicalKeyboardKey.f2);
+    await tester.enterText(find.byType(TextField), 'Draft');
+    await tester.pump();
+    _page.jumpTo(6000);
+    await tester.pump();
+    await tester.pump();
+    // The page stays where it went, by the heights there, rather than
+    // scrolling back to the edit.
+    expect(_page.offset, greaterThan(5000));
+    expect(_draft(tester), 'Draft');
+    _page.jumpTo(0);
+    await tester.pump();
+    expect(find.byType(TextField), findsOneWidget);
+    expect(_draft(tester), 'Draft');
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('an edit in place outlasts the table growing narrower than its '
+      'columns', (tester) async {
+    await _pump(
+      tester,
+      _sliverPage(_rows(40), columns: _editable(noteMin: 400)),
+    );
+    await tester.tap(find.text('Item 2'));
+    await tester.pump();
+    await _key(tester, LogicalKeyboardKey.f2);
+    await tester.enterText(find.byType(TextField), 'Draft');
+    await tester.pump();
+    tester.view.physicalSize = const Size(500, 600);
+    await tester.pump();
+    await tester.pump();
+    expect(_draft(tester), 'Draft');
+    expect(find.byType(TextField), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('assistive technology scrolls the columns sideways and brings '
+      'a cell scrolled away back in', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await _pump(
+      tester,
+      _sliverPage(_rows(40), columns: _columns(noteMin: 700)),
+      size: const Size(600, 600),
+    );
+    void perform(SemanticsNode node, SemanticsAction action) =>
+        node.owner!.performAction(node.id, action);
+    bool offers(SemanticsAction action) =>
+        _tableNode(tester).getSemanticsData().hasAction(action);
+
+    expect(offers(SemanticsAction.scrollLeft), isTrue);
+    expect(offers(SemanticsAction.scrollRight), isFalse);
+    final note = tester.getTopLeft(find.text('Note')).dx;
+    perform(_tableNode(tester), SemanticsAction.scrollLeft);
+    await tester.pump();
+    expect(tester.getTopLeft(find.text('Note')).dx, lessThan(note));
+    perform(_tableNode(tester), SemanticsAction.scrollLeft);
+    await tester.pump();
+    expect(offers(SemanticsAction.scrollLeft), isFalse);
+    expect(offers(SemanticsAction.scrollRight), isTrue);
+    // The names have gone past the left edge.
+    expect(tester.getRect(find.text('Item 1')).right, lessThan(0));
+    perform(
+      tester.getSemantics(find.text('Item 1')),
+      SemanticsAction.showOnScreen,
+    );
+    await tester.pump();
+    expect(tester.getRect(find.text('Item 1')).left, greaterThanOrEqualTo(0));
+    semantics.dispose();
+  });
+
+  testWidgets('the hover wash stays on the row under the pointer across a '
+      'refresh', (tester) async {
+    await _pump(tester, _sliverPage(_rows(400)));
+    _page.jumpTo(3000);
+    await tester.pump();
+    final name = _tops(tester).keys.elementAt(4);
+    final at = tester.getCenter(find.text(name));
+    final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await gesture.addPointer(location: at);
+    addTearDown(gesture.removePointer);
+    await tester.pump();
+    final washed = _washed(tester);
+    expect(washed, hasLength(1));
+    await tester.pumpWidget(_app(_sliverPage(_rows(401, shift: -1))));
+    await tester.pump();
+    await tester.pump();
+    expect(tester.getCenter(find.text(name)), at);
+    expect(_washed(tester), washed);
+  });
+
+  testWidgets('a row above the screen that grows keeps the rows in sight '
+      'still', (tester) async {
+    var rows = _rows(400);
+    await _pump(tester, _sliverPage(rows));
+    _page.jumpTo(3000);
+    await tester.pump();
+    final id = _builtAbove(tester);
+    final before = _inRoom(tester);
+    rows = [
+      for (final r in rows)
+        r.id == id ? _Row(r.id, r.name, '$_long $_long $_long') : r,
+    ];
+    await tester.pumpWidget(_app(_sliverPage(rows)));
+    await tester.pump();
+    expect(_moved(before, _inRoom(tester)), closeTo(0, 0.5));
+  });
+
+  testWidgets('a row above the screen whose content grows later keeps the '
+      'rows in sight still', (tester) async {
+    int? later;
+    Widget page() => _sliverPage(
+      _rows(400),
+      columns: [
+        TableColumn<_Row>(
+          id: 'name',
+          label: 'Name',
+          fixed: 160,
+          cell: (r) => r.id == later ? _Later(r.name) : Text(r.name),
+        ),
+      ],
+    );
+    await _pump(tester, page());
+    _page.jumpTo(3000);
+    await tester.pump();
+    later = _builtAbove(tester);
+    await tester.pumpWidget(_app(page()));
+    await tester.pump();
+    final before = _inRoom(tester);
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pump();
+    expect(_moved(before, _inRoom(tester)), closeTo(0, 0.5));
+  });
+
+  testWidgets('a sideways scroll past the end of the columns goes on to '
+      'what lies under the table', (tester) async {
+    var passed = 0;
+    await _pump(
+      tester,
+      Listener(
+        onPointerSignal: (event) => GestureBinding
+            .instance
+            .pointerSignalResolver
+            .register(event, (_) => passed++),
+        child: _sliverPage(_rows(40), columns: _columns(noteMin: 700)),
+      ),
+      size: const Size(600, 600),
+    );
+    final pointer = TestPointer(1, PointerDeviceKind.mouse);
+    await tester.sendEventToBinding(
+      pointer.hover(tester.getCenter(find.text('Item 1'))),
+    );
+    await tester.sendEventToBinding(pointer.scroll(const Offset(120, 0)));
+    await tester.pump();
+    expect(passed, 0, reason: 'the columns took it');
+    await tester.sendEventToBinding(pointer.scroll(const Offset(2000, 0)));
+    await tester.pump();
+    await tester.sendEventToBinding(pointer.scroll(const Offset(120, 0)));
+    await tester.pump();
+    expect(passed, 1, reason: 'at their end, the columns let it go');
+  });
+
+  testWidgets('a sideways drag on a row a refresh takes away ends', (
+    tester,
+  ) async {
+    Widget page(int shift) => _sliverPage(
+      _rows(40 - shift, shift: shift),
+      columns: _columns(noteMin: 700),
+    );
+    await _pump(tester, page(0), size: const Size(600, 600));
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('Item 1')),
+    );
+    await gesture.moveBy(const Offset(-40, 0));
+    await tester.pump();
+    await gesture.moveBy(const Offset(-40, 0));
+    await tester.pump();
+    final columns = Scrollable.of(tester.element(find.text('Note'))).position;
+    expect(columns.isScrollingNotifier.value, isTrue);
+    await tester.pumpWidget(_app(page(2)));
+    await tester.pump();
+    expect(find.text('Item 1'), findsNothing);
+    expect(columns.isScrollingNotifier.value, isFalse);
+    await gesture.up();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a refresh that drops the row at the top of the screen builds '
+      'only the rows near it', (tester) async {
+    var built = 0;
+    Widget page(List<_Row> rows) => _sliverPage(
+      rows,
+      columns: [
+        TableColumn<_Row>(
+          id: 'name',
+          label: 'Name',
+          fixed: 160,
+          cell: (r) {
+            built++;
+            return Text(r.name);
+          },
+        ),
+      ],
+    );
+    final rows = _rows(400);
+    await _pump(tester, page(rows));
+    _page.jumpTo(8000);
+    await tester.pump();
+    final inSight = _inRoom(tester).keys.toList();
+    final anchor = int.parse(inSight.first.substring(5));
+    final moved = int.parse(inSight[3].substring(5));
+    built = 0;
+    await tester.pumpWidget(
+      _app(
+        page([
+          rows[moved],
+          for (final r in rows)
+            if (r.id != anchor && r.id != moved) r,
+        ]),
+      ),
+    );
+    await tester.pump();
+    expect(built, lessThan(60), reason: '$built rows built');
+  });
+
+  testWidgets('the keyboard shows a row taller than the screen from its top', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _sliverPage(
+        _rows(40),
+        columns: [
+          TableColumn<_Row>(
+            id: 'name',
+            label: 'Name',
+            fixed: 160,
+            cell: (r) => r.id == 10
+                ? SizedBox(height: 900, child: Text(r.name))
+                : Text(r.name),
+          ),
+        ],
+      ),
+    );
+    await tester.tap(find.text('Item 2'));
+    await tester.pump();
+    final room = _viewport(tester).top + 40;
+    for (var i = 0; i < 8; i++) {
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+    }
+    // Its top under the header, its cell's padding above its name.
+    final top = tester.getRect(find.text('Item 10')).top;
+    expect(top, inInclusiveRange(room, room + 12));
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+    await _key(tester, LogicalKeyboardKey.arrowUp);
+    expect(tester.getRect(find.text('Item 10')).top, top);
   });
 }
