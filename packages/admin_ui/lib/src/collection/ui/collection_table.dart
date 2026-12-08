@@ -1215,10 +1215,6 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
   /// A sliver table's rows laid out, by grid row.
   final _rowBoxes = <int, _RenderTableRow>{};
 
-  /// A sliver table's body rows by their identity, for a refresh that moves
-  /// them.
-  Map<Object?, int> _sliverIndexByKey = const {};
-
   /// A sliver table's rows, as laid out last.
   final _sliverRows = _SliverRows();
 

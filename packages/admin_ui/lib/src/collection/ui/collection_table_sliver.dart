@@ -52,7 +52,6 @@ extension _SliverTable<T> on _CollectionTableState<T> {
       for (var row = 1; row <= bodyRows; row++)
         _sliverIdOf(row, skeleton: skeleton),
     ];
-    _sliverIndexByKey = {for (var i = 0; i < ids.length; i++) ids[i]: i};
     _sliverHeights.configure(
       ids: ids,
       fixed: [
@@ -85,7 +84,7 @@ extension _SliverTable<T> on _CollectionTableState<T> {
         ),
         childCount: bodyRows,
         findChildIndexCallback: (key) =>
-            key is ValueKey<Object?> ? _sliverIndexByKey[key.value] : null,
+            key is ValueKey<Object?> ? _sliverHeights.indexOf(key.value) : null,
         addAutomaticKeepAlives: false,
         addSemanticIndexes: false,
       ),
@@ -340,6 +339,18 @@ extension _SliverTable<T> on _CollectionTableState<T> {
   void _showInSliver(int row, {double? top, int attempt = 0}) {
     final position = Scrollable.maybeOf(context)?.position;
     if (position == null || !position.hasPixels) return;
+    final rows = _sliverRows.render;
+    final laidOut = rows != null && rows.laidOut;
+    if (laidOut &&
+        (position.pixels - rows.laidAt).abs() > precisionErrorTolerance) {
+      // The page moved since the rows were laid out: shown once they are.
+      if (attempt < 8) {
+        SchedulerBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _showInSliver(row, top: top, attempt: attempt + 1);
+        });
+      }
+      return;
+    }
     void jumpBy(double delta) {
       final target = (position.pixels + delta).clamp(
         position.minScrollExtent,
@@ -365,13 +376,14 @@ extension _SliverTable<T> on _CollectionTableState<T> {
       }
       return;
     }
-    final rows = _sliverRows.render;
-    if (rows == null || !rows.laidOut) return;
+    if (!laidOut) return;
     final index = row - 1;
     final laid = rows.laidOutRow(index);
-    final rowTop = (laid?.top ?? _sliverHeights.offsetOf(index)) - rows.hidden;
+    final ahead = _sliverAhead(rows, position);
+    final rowTop =
+        (laid?.top ?? _sliverHeights.offsetOf(index)) - rows.hidden + ahead;
     final extent = laid?.extent ?? _sliverHeights.estimate(index);
-    final room = rows.window;
+    final room = rows.window + ahead;
     if (top != null) {
       jumpBy(rowTop - top);
     } else {
@@ -383,10 +395,24 @@ extension _SliverTable<T> on _CollectionTableState<T> {
         jumpBy(math.min(rowTop + extent - room, rowTop - lead));
       }
     }
-    if (laid != null || attempt >= 4) return;
+    if (laid != null || attempt >= 8) return;
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (mounted) _showInSliver(row, top: top, attempt: attempt + 1);
     });
+  }
+
+  /// How far the rows start below the room they show in, under the header
+  /// that sticks over them, while the page has not scrolled into them: what
+  /// a jump into the rows from here scrolls past first.
+  double _sliverAhead(
+    _RenderEstimatedSliverList rows,
+    ScrollPosition position,
+  ) {
+    if (rows.hidden > precisionErrorTolerance) return 0;
+    final viewport = RenderAbstractViewport.maybeOf(rows);
+    if (viewport == null) return 0;
+    final start = viewport.getOffsetToReveal(rows, 0).offset;
+    return math.max(0.0, start - position.pixels);
   }
 
   /// Where the page stands in a sliver table, as [CollectionTable.onLeave]
@@ -445,7 +471,9 @@ extension _SliverTable<T> on _CollectionTableState<T> {
       final page = Scrollable.maybeOf(context)?.position;
       final rows = _sliverRows.render;
       if (page == null || rows == null || !rows.laidOut) return;
-      final target = (page.pixels + start.offset - rows.hidden).clamp(
+      if (start.offset <= 0) return;
+      final ahead = _sliverAhead(rows, page);
+      final target = (page.pixels + start.offset - rows.hidden + ahead).clamp(
         page.minScrollExtent,
         page.maxScrollExtent,
       );
@@ -577,6 +605,7 @@ class _RenderSliverWidthBuilder extends RenderSliver
 class _SliverHeights {
   var _measured = <Object?, double>{};
   List<Object?> _ids = const [];
+  var _indexOf = <Object?, int>{};
   List<double?> _fixed = const [];
   double _fallback = 0;
 
@@ -605,6 +634,7 @@ class _SliverHeights {
     _fixed = fixed;
     _fallback = fallback;
     final n = ids.length;
+    _indexOf = {for (var i = 0; i < n; i++) ids[i]: i};
     final measured = <Object?, double>{};
     _knownSums = Float64List(n + 1);
     _knownCounts = Int32List(n + 1);
@@ -639,6 +669,10 @@ class _SliverHeights {
   double get average => _count == 0 ? _fallback : _sum / _count;
 
   double? known(int index) => _fixed[index] ?? _measured[_ids[index]];
+
+  Object? idAt(int index) => index >= 0 && index < length ? _ids[index] : null;
+
+  int? indexOf(Object? id) => _indexOf[id];
 
   double estimate(int index) =>
       index < 0 || index >= length ? _fallback : known(index) ?? average;
@@ -781,6 +815,9 @@ class _RenderEstimatedSliverList extends RenderSliverMultiBoxAdaptor {
   /// and what the page pins above the table.
   double get hidden => constraints.scrollOffset + constraints.overlap;
 
+  /// The page's scroll offset when the rows were laid out last.
+  double laidAt = double.nan;
+
   /// The room the rows show in, under what sticks over them.
   double get window => constraints.remainingPaintExtent - constraints.overlap;
 
@@ -820,6 +857,12 @@ class _RenderEstimatedSliverList extends RenderSliverMultiBoxAdaptor {
   /// The scroll offset of the last layout while the extent is held.
   double _heldAt = 0;
 
+  /// The row at the top of the rows in sight at the last layout, by its id
+  /// and index, and how far below the scroll offset it lay.
+  Object? _anchor;
+  int _anchorIndex = -1;
+  double _anchorTop = 0;
+
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
@@ -843,6 +886,60 @@ class _RenderEstimatedSliverList extends RenderSliverMultiBoxAdaptor {
   /// The page stopped scrolling: the rows go back where the heights say.
   void _onScrolling() {
     if (!(_position?.isScrollingNotifier.value ?? false)) markNeedsLayout();
+  }
+
+  /// Rows came or went above the row at the top of those in sight: while
+  /// the page is scrolled into the rows, the rows go where the heights say
+  /// and the page scrolls by what keeps that row where it was. Returns that
+  /// scroll, or null when nothing moved or the rows start in sight, where
+  /// rows that came above push the others down.
+  double? _reanchor() {
+    final anchor = _anchor;
+    if (anchor == null || firstChild == null) return null;
+    if (_heights.idAt(_anchorIndex) == anchor) return null;
+    final index = _heights.indexOf(anchor);
+    _anchor = null;
+    final scrollOffset = constraints.scrollOffset;
+    if (index == null || scrollOffset <= precisionErrorTolerance) return null;
+    // The rows before it are laid out again from it, backwards, so a row
+    // that came above and turns out taller than estimated does not push it.
+    var leading = 0;
+    for (
+      var c = firstChild;
+      c != null && indexOf(c) < index;
+      c = childAfter(c)
+    ) {
+      leading++;
+    }
+    if (leading == childCount) return null;
+    collectGarbage(leading, 0);
+    if (indexOf(firstChild!) != index) return null;
+    final top = _heights.offsetOf(index);
+    var at = top;
+    for (var c = firstChild; c != null; c = childAfter(c)) {
+      (c.parentData! as SliverMultiBoxAdaptorParentData).layoutOffset = at;
+      at += c.hasSize ? paintExtentOf(c) : _heights.estimate(indexOf(c));
+    }
+    // Held while the page scrolls, the extent starts again from the heights.
+    _held = null;
+    _reported = null;
+    final correction = math.max(0.0, top - _anchorTop) - scrollOffset;
+    return correction.abs() > precisionErrorTolerance ? correction : null;
+  }
+
+  void _anchorRows() {
+    final top = constraints.scrollOffset + constraints.overlap;
+    for (var child = firstChild; child != null; child = childAfter(child)) {
+      final at = childScrollOffset(child)!;
+      if (at + paintExtentOf(child) <= top && childAfter(child) != null) {
+        continue;
+      }
+      _anchorIndex = indexOf(child);
+      _anchor = _heights.idAt(_anchorIndex);
+      _anchorTop = at - constraints.scrollOffset;
+      return;
+    }
+    _anchor = null;
   }
 
   void _shift(double by) {
@@ -884,6 +981,11 @@ class _RenderEstimatedSliverList extends RenderSliverMultiBoxAdaptor {
       }
     } else {
       _held = null;
+    }
+
+    if (_reanchor() case final correction?) {
+      geometry = SliverGeometry(scrollOffsetCorrection: correction);
+      return;
     }
 
     final scrollOffset = constraints.scrollOffset + constraints.cacheOrigin;
@@ -992,23 +1094,17 @@ class _RenderEstimatedSliverList extends RenderSliverMultiBoxAdaptor {
     }
 
     if (scrollOffset < precisionErrorTolerance) {
+      // At the top of the rows, rows that came above the first push it down
+      // rather than scroll the page, as the page above the table would
+      // move with it.
       while (indexOf(firstChild!) > 0) {
-        final earliestScrollOffset = childScrollOffset(firstChild!)!;
         earliestUsefulChild = insertAndLayoutLeadingChild(
           childConstraints,
           parentUsesSize: true,
         );
-        final firstChildScrollOffset =
-            earliestScrollOffset - paintExtentOf(firstChild!);
         final childParentData =
             firstChild!.parentData! as SliverMultiBoxAdaptorParentData;
         childParentData.layoutOffset = 0.0;
-        if (firstChildScrollOffset < -precisionErrorTolerance) {
-          geometry = SliverGeometry(
-            scrollOffsetCorrection: -firstChildScrollOffset,
-          );
-          return;
-        }
       }
     }
 
@@ -1119,8 +1215,7 @@ class _RenderEstimatedSliverList extends RenderSliverMultiBoxAdaptor {
       if (reachedEnd || lastIndex == _heights.length - 1) {
         below = 0;
       } else if (moved > 0) {
-        final estimated =
-            _heights.extent - _heights.offsetOf(lastIndex + 1);
+        final estimated = _heights.extent - _heights.offsetOf(lastIndex + 1);
         below += (estimated - below) * math.min(1.0, moved / (below + moved));
       }
       extent = endScrollOffset + math.max(0.0, below);
@@ -1150,6 +1245,8 @@ class _RenderEstimatedSliverList extends RenderSliverMultiBoxAdaptor {
     );
     _reported = extent;
     laidOut = true;
+    laidAt = _position?.pixels ?? double.nan;
+    _anchorRows();
     if (reachedEnd || indexOf(lastChild!) == childManager.childCount - 1) {
       childManager.setDidUnderflow(true);
     }

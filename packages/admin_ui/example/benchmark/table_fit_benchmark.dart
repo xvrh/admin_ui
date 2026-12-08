@@ -180,8 +180,7 @@ class _App extends StatelessWidget {
                     builder: (context, state, _) {
                       final rows = _entries(_rows, shift: state.shift);
                       if (state.show == _Show.sliver) {
-                        return CollectionTable<_Entry>(
-                          sliver: true,
+                        return SliverCollectionTable<_Entry>(
                           rows: rows,
                           columns: _columns,
                           rowKey: (e) => e.id,
@@ -460,6 +459,8 @@ Future<void> _dragTheThumb() async {
     var worstJump = 0.0;
     var minEnd = start;
     var maxEnd = start;
+    // The rows' pace against the pointer's, frame by frame, on the way down.
+    final paces = <double>[];
     for (final direction in [1, -1]) {
       while (true) {
         final before = _rowsOnScreen();
@@ -490,6 +491,7 @@ Future<void> _dragTheThumb() async {
             ? null
             : before[shared.first]! - after[shared.first]!;
         if (seen != null) {
+          if (direction > 0 && asked.abs() > 1) paces.add(seen / asked);
           if (seen * direction < -0.5) backwards++;
           worstJump = [
             worstJump,
@@ -513,10 +515,22 @@ Future<void> _dragTheThumb() async {
         );
       }
     }
+    final held = thumbTop();
     await send(
       PointerUpEvent(pointer: pointer, position: Offset(x, origin.dy + y)),
     );
     await _idle();
+    paces.sort();
+    String pace(double at) => paces.isEmpty
+        ? '-'
+        : paces[((paces.length - 1) * at).round()].toStringAsFixed(2);
+    stdout.writeln(
+      'DRAG $name pace of the rows against the pointer, down: '
+      'min ${pace(0)}, 5% ${pace(0.05)}, median ${pace(0.5)}, '
+      '95% ${pace(0.95)}, max ${pace(1)}; '
+      'the thumb moved ${(thumbTop() - held).toStringAsFixed(1)} px '
+      'as the pointer let go',
+    );
     stdout.writeln(
       'DRAG $name summary: $frames frames, end of the page '
       '${start.toStringAsFixed(0)} at the start, '

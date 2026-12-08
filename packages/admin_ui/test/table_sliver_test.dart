@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-
 class _Row {
   final int id;
   final String name;
@@ -46,54 +45,109 @@ final _page = ScrollController();
 Widget _sliverPage(
   List<_Row> rows, {
   List<TableColumn<_Row>>? columns,
+  bool fit = true,
   String? Function(_Row)? groupOf,
   List<MenuEntry> Function(_Row)? rowMenu,
   TableRowDetail? Function(_Row)? rowDetail,
-}) => CustomScrollView(
-  controller: _page,
-  slivers: [
-    const SliverToBoxAdapter(
-      child: SizedBox(height: 120, child: Text('Summary')),
-    ),
-    SliverCollectionTable<_Row>(
-      rows: rows,
-      columns: columns ?? _columns(),
-      rowKey: (r) => r.id,
-      rowsFitContent: true,
-      rowHeight: 40,
-      headerHeight: 40,
-      groupOf: groupOf,
-      rowMenu: rowMenu,
-      rowDetail: rowDetail,
-    ),
-    const SliverToBoxAdapter(child: SizedBox(height: 80, child: Text('Below'))),
-  ],
-);
+  void Function(_Row)? onRowTap,
+  Set<_Row>? selected,
+  ValueChanged<Set<_Row>>? onSelectionChanged,
+  CollectionPosition? initialPosition,
+  ValueChanged<CollectionPosition>? onLeave,
+  Object? scrollToTopOn,
+  bool loading = false,
+  Widget? error,
+  bool scrollbar = false,
+}) {
+  Widget page = CustomScrollView(
+    controller: _page,
+    slivers: [
+      const SliverToBoxAdapter(
+        child: SizedBox(height: 120, child: Text('Summary')),
+      ),
+      SliverCollectionTable<_Row>(
+        rows: rows,
+        columns: columns ?? _columns(),
+        rowKey: (r) => r.id,
+        rowsFitContent: fit,
+        rowHeight: 40,
+        headerHeight: 40,
+        groupOf: groupOf,
+        rowMenu: rowMenu,
+        rowDetail: rowDetail,
+        onRowTap: onRowTap,
+        selected: selected,
+        onSelectionChanged: onSelectionChanged,
+        initialPosition: initialPosition,
+        onLeave: onLeave,
+        scrollToTopOn: scrollToTopOn,
+        loading: loading,
+        error: error,
+      ),
+      const SliverToBoxAdapter(
+        child: SizedBox(height: 80, child: Text('Below')),
+      ),
+    ],
+  );
+  if (scrollbar) {
+    page = RawScrollbar(
+      controller: _page,
+      thumbVisibility: true,
+      interactive: true,
+      child: page,
+    );
+  }
+  return page;
+}
+
+Widget _app(Widget body, {TextDirection direction = TextDirection.ltr}) =>
+    MaterialApp(
+      theme: buildAppTheme(defaultTokens),
+      home: Directionality(
+        textDirection: direction,
+        child: Scaffold(
+          body: Column(
+            children: [
+              ElevatedButton(onPressed: () {}, child: const Text('Before')),
+              Expanded(child: body),
+            ],
+          ),
+        ),
+      ),
+    );
 
 Future<void> _pump(
   WidgetTester tester,
   Widget body, {
   Size size = const Size(800, 600),
+  TextDirection direction = TextDirection.ltr,
 }) async {
   tester.view
     ..physicalSize = size
     ..devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(
-    MaterialApp(
-      theme: buildAppTheme(defaultTokens),
-      home: Scaffold(
-        body: Column(
-          children: [
-            ElevatedButton(onPressed: () {}, child: const Text('Before')),
-            Expanded(child: body),
-          ],
-        ),
-      ),
-    ),
-  );
+  await tester.pumpWidget(_app(body, direction: direction));
   await tester.pump();
 }
+
+/// Where each row on screen is, by its name.
+Map<String, double> _tops(WidgetTester tester) => {
+  for (final e in find.textContaining('Item ').evaluate())
+    (e.widget as Text).data!: tester.getTopLeft(find.byWidget(e.widget)).dy,
+};
+
+/// How far the rows on screen in both [before] and [after] moved up it.
+double? _moved(Map<String, double> before, Map<String, double> after) {
+  for (final name in before.keys) {
+    if (after[name] case final top?) return before[name]! - top;
+  }
+  return null;
+}
+
+Rect _viewport(WidgetTester tester) =>
+    tester.getRect(find.byType(CustomScrollView));
+
+Finder get _ring => find.byWidgetPredicate((w) => w is FocusRing && w.focused);
 
 Future<void> _key(WidgetTester tester, LogicalKeyboardKey key) async {
   await tester.sendKeyEvent(key);
@@ -283,35 +337,46 @@ void main() {
     expect(_shown(tester, ring), isTrue);
   });
 
-  testWidgets('a refresh that moves the rows keeps their place', (
+  for (final (what, shift) in [
+    ('a row added above', -1),
+    ('three rows added above, one tall', -3),
+    ('two rows gone from above', 2),
+  ]) {
+    testWidgets('a refresh with $what keeps the rows in sight still', (
+      tester,
+    ) async {
+      await _pump(tester, _sliverPage(_rows(400)));
+      final header = tester.getTopLeft(find.text('Name')).dy;
+      _page.jumpTo(3000);
+      await tester.pump();
+      final before = _tops(tester);
+      await tester.pumpWidget(
+        _app(_sliverPage(_rows(400 - shift, shift: shift))),
+      );
+      expect(_moved(before, _tops(tester)), closeTo(0, 0.5));
+      await tester.pump();
+      expect(_moved(before, _tops(tester)), closeTo(0, 0.5));
+      // And the first row is where the heights put it, back at the top.
+      _page.jumpTo(0);
+      await tester.pump();
+      expect(tester.getTopLeft(find.text('Name')).dy, header);
+    });
+  }
+
+  testWidgets('at the top, a row added above pushes the others down', (
     tester,
   ) async {
-    await _pump(tester, _sliverPage(_rows(400)));
-    _page.jumpTo(3000);
+    await _pump(tester, _sliverPage(_rows(40)));
+    final first = tester.getTopLeft(find.text('Item 0')).dy;
+    await tester.pumpWidget(_app(_sliverPage(_rows(41, shift: -1))));
     await tester.pump();
-    final anchor =
-        (find.textContaining('Item ').evaluate().elementAt(5).widget as Text)
-            .data!;
-    final before = tester.getTopLeft(find.text(anchor)).dy;
-    // A row more at the top: every record one row down.
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: buildAppTheme(defaultTokens),
-        home: Scaffold(
-          body: Column(
-            children: [
-              ElevatedButton(onPressed: () {}, child: const Text('Before')),
-              Expanded(child: _sliverPage(_rows(401, shift: -1))),
-            ],
-          ),
-        ),
-      ),
+    expect(_page.offset, 0);
+    // Item 0 holds a long note, its name centred in a taller row.
+    expect(
+      tester.getTopLeft(find.text('Item -1')).dy,
+      closeTo(_viewport(tester).top + 120 + 40 + 10, 10),
     );
-    await tester.pump();
-    final after = tester.getTopLeft(find.text(anchor)).dy;
-    // The list keeps its offset, so the records move down by the new row
-    // at most.
-    expect(after - before, inInclusiveRange(-0.5, 41));
+    expect(tester.getTopLeft(find.text('Item 0')).dy, greaterThan(first + 30));
   });
 
   testWidgets('hover washes the row under the pointer', (tester) async {
@@ -464,5 +529,499 @@ void main() {
     );
     // Lined up under its column.
     expect(detail.left, tester.getTopLeft(find.text('Note')).dx);
+  });
+
+  testWidgets('a drag moves the rows at its own pace over rows never '
+      'measured, and they stay put as it lets go', (tester) async {
+    await _pump(tester, _sliverPage(_rows(400)));
+    final header = tester.getTopLeft(find.text('Name')).dy;
+    final drag = _page.position.drag(DragStartDetails(), () {});
+    Future<void> move(double by) async {
+      final before = _tops(tester);
+      drag.update(
+        DragUpdateDetails(
+          globalPosition: Offset.zero,
+          delta: Offset(0, -by),
+          primaryDelta: -by,
+        ),
+      );
+      await tester.pump();
+      if (_page.offset > 0) {
+        expect(_moved(before, _tops(tester)), closeTo(by, 0.5));
+      }
+    }
+
+    for (var i = 0; i < 60; i++) {
+      await move(90);
+    }
+    for (var i = 0; i < 20; i++) {
+      await move(-90);
+    }
+    final held = _tops(tester);
+    drag.end(DragEndDetails(primaryVelocity: 0));
+    await tester.pump();
+    await tester.pump();
+    expect(_moved(held, _tops(tester)), closeTo(0, 0.5));
+
+    // Dragged back to the top, the rows come back where they started.
+    final again = _page.position.drag(DragStartDetails(), () {});
+    for (var i = 0; i < 200 && _page.offset > 0; i++) {
+      final before = _tops(tester);
+      again.update(
+        DragUpdateDetails(
+          globalPosition: Offset.zero,
+          delta: const Offset(0, 90),
+          primaryDelta: 90,
+        ),
+      );
+      await tester.pump();
+      if (_page.offset > 0) {
+        expect(_moved(before, _tops(tester)), closeTo(-90, 0.5));
+      }
+    }
+    expect(_page.offset, 0);
+    expect(tester.getTopLeft(find.text('Name')).dy, header);
+    again.end(DragEndDetails(primaryVelocity: 0));
+    await tester.pump();
+    expect(tester.getTopLeft(find.text('Name')).dy, header);
+  });
+
+  testWidgets('the scrollbar thumb drags the rows at the pointer\'s pace '
+      'over rows never measured', (tester) async {
+    await _pump(tester, _sliverPage(_rows(400), scrollbar: true));
+    // The thumb fades in.
+    await tester.pump(const Duration(milliseconds: 500));
+    final viewport = _viewport(tester);
+    final position = _page.position;
+    double thumb() {
+      final fraction =
+          position.viewportDimension /
+          (position.maxScrollExtent + position.viewportDimension);
+      return (viewport.height * fraction).clamp(18.0, viewport.height);
+    }
+
+    double thumbTop() =>
+        (viewport.height - thumb()) *
+        position.pixels /
+        position.maxScrollExtent;
+    var y = viewport.top + 5;
+    final gesture = await tester.startGesture(
+      Offset(viewport.right - 3, y),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pump();
+    // Past the drag's slop, the thumb follows from where the pointer holds it.
+    y += 10;
+    await gesture.moveTo(Offset(viewport.right - 3, y));
+    await tester.pump();
+    final grip = y - viewport.top - thumbTop();
+    final paces = <double>[];
+    for (var i = 0; i < 150; i++) {
+      final before = _tops(tester);
+      final asked = 2 * position.maxScrollExtent / (viewport.height - thumb());
+      y += 2;
+      await gesture.moveTo(Offset(viewport.right - 3, y));
+      await tester.pump();
+      expect(y - viewport.top - thumbTop(), closeTo(grip, 0.5));
+      if (_moved(before, _tops(tester)) case final seen?) {
+        paces.add(seen / asked);
+      }
+    }
+    await gesture.up();
+    await tester.pump();
+    paces.sort();
+    expect(paces, hasLength(greaterThan(100)));
+    expect(paces.first, greaterThan(0.95), reason: '$paces');
+    expect(paces.last, lessThan(1.05), reason: '$paces');
+    expect(paces[paces.length ~/ 2], closeTo(1, 0.02));
+  });
+
+  testWidgets('Ctrl+End shows the last row whole at the bottom, the arrows '
+      'one more row at a time', (tester) async {
+    await _pump(tester, _sliverPage(_rows(400)));
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    await _chord(
+      tester,
+      LogicalKeyboardKey.controlLeft,
+      LogicalKeyboardKey.end,
+    );
+    // The last row ends at the bottom: what follows the table starts there.
+    expect(
+      tester.getTopLeft(find.text('Below', skipOffstage: false)).dy,
+      closeTo(_viewport(tester).bottom, 0.5),
+    );
+    // From the top, the arrows bring each row in at the bottom, whole.
+    await _chord(
+      tester,
+      LogicalKeyboardKey.controlLeft,
+      LogicalKeyboardKey.home,
+    );
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+    double? bottom;
+    for (var i = 0; i < 30; i++) {
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+      final ring = tester.getRect(_ring);
+      expect(ring.bottom, lessThanOrEqualTo(_viewport(tester).bottom + 0.5));
+      if (bottom != null) expect(ring.bottom, closeTo(bottom, 0.5));
+      if (ring.bottom > _viewport(tester).bottom - 20) bottom = ring.bottom;
+    }
+    expect(bottom, isNotNull);
+    // And back up, each row comes in at the top, under the header.
+    double? top;
+    for (var i = 0; i < 30; i++) {
+      await _key(tester, LogicalKeyboardKey.arrowUp);
+      final ring = tester.getRect(_ring);
+      expect(_shown(tester, _ring), isTrue);
+      if (top != null && _page.offset > 120) {
+        expect(ring.top, closeTo(top, 0.5));
+      }
+      if (ring.top < _viewport(tester).top + 60) top = ring.top;
+    }
+  });
+
+  testWidgets('back from a row\'s page, the row it opened is where it was, '
+      'ringed, though rows came above it meanwhile', (tester) async {
+    CollectionPosition? saved;
+    var rows = _rows(400);
+    var away = false;
+    late StateSetter host;
+    await _pump(
+      tester,
+      StatefulBuilder(
+        builder: (context, setState) {
+          host = setState;
+          if (away) return const Text("a row's page");
+          return _sliverPage(
+            rows,
+            initialPosition: saved,
+            onLeave: (position) => saved = position,
+            onRowTap: (_) => setState(() => away = true),
+          );
+        },
+      ),
+    );
+    _page.jumpTo(3000);
+    await tester.pump();
+    final name =
+        (find.textContaining('Item ').evaluate().elementAt(4).widget as Text)
+            .data!;
+    final before = tester.getTopLeft(find.text(name)).dy;
+    await tester.tap(find.text(name));
+    await tester.pump();
+    expect(find.text("a row's page"), findsOneWidget);
+    expect(saved?.opened, int.parse(name.split(' ').last));
+
+    host(() {
+      rows = _rows(403, shift: -3);
+      away = false;
+    });
+    for (var i = 0; i < 4; i++) {
+      await tester.pump();
+    }
+    expect(tester.getTopLeft(find.text(name)).dy, closeTo(before, 0.5));
+    expect(FocusManager.instance.primaryFocus?.debugLabel, 'CollectionTable');
+    expect(
+      tester
+          .getRect(_ring)
+          .inflate(8)
+          .contains(tester.getCenter(find.text(name))),
+      isTrue,
+    );
+  });
+
+  testWidgets('back without a row opened, rows of one height are as far '
+      'into the rows as they were', (tester) async {
+    CollectionPosition? saved;
+    var away = false;
+    late StateSetter host;
+    await _pump(
+      tester,
+      StatefulBuilder(
+        builder: (context, setState) {
+          host = setState;
+          if (away) return const Text('elsewhere');
+          return _sliverPage(
+            _rows(400),
+            fit: false,
+            initialPosition: saved,
+            onLeave: (position) => saved = position,
+          );
+        },
+      ),
+    );
+    _page.jumpTo(3000);
+    await tester.pump();
+    final offset = _page.offset;
+    host(() => away = true);
+    await tester.pump();
+    // Under the 120 of the page above the table, the header sticks.
+    expect(saved?.offset, closeTo(offset - 120, 0.5));
+    expect(saved?.opened, isNull);
+    host(() => away = false);
+    for (var i = 0; i < 3; i++) {
+      await tester.pump();
+    }
+    expect(_page.offset, closeTo(offset, 0.5));
+  });
+
+  testWidgets('scrollToTopOn brings the table\'s top back under the page\'s '
+      'top', (tester) async {
+    Widget page(Object query) => _sliverPage(_rows(400), scrollToTopOn: query);
+    await _pump(tester, page('a'));
+    _page.jumpTo(5000);
+    await tester.pump();
+    await tester.pumpWidget(_app(page('b')));
+    await tester.pump();
+    expect(_page.offset, closeTo(120, 0.5));
+    expect(
+      tester.getTopLeft(find.text('Name')).dy,
+      lessThan(_viewport(tester).top + 40),
+    );
+    expect(_shown(tester, find.text('Item 0')), isTrue);
+    // A table whose top is in sight stays where it is.
+    _page.jumpTo(60);
+    await tester.pump();
+    await tester.pumpWidget(_app(page('c')));
+    await tester.pump();
+    expect(_page.offset, 60);
+  });
+
+  testWidgets('rows of one height know the whole extent from the start', (
+    tester,
+  ) async {
+    await _pump(tester, _sliverPage(_rows(400), fit: false));
+    final first = tester.getRect(find.text('Item 0'));
+    final second = tester.getRect(find.text('Item 1'));
+    expect(second.top - first.top, 40, reason: 'long notes do not grow it');
+    final end = _page.position.maxScrollExtent;
+    expect(end, 120 + 40 + 400 * 40 + 80 - _viewport(tester).height);
+    _page.jumpTo(end);
+    await tester.pump();
+    expect(_page.position.maxScrollExtent, end);
+    expect(find.text('Item 399'), findsOneWidget);
+  });
+
+  testWidgets('a cell edits in place', (tester) async {
+    final rows = _rows(40);
+    final names = {for (final r in rows) r.id: r.name};
+    late StateSetter host;
+    await _pump(
+      tester,
+      StatefulBuilder(
+        builder: (context, setState) {
+          host = setState;
+          return _sliverPage(
+            rows,
+            columns: [
+              TableColumn<_Row>(
+                id: 'name',
+                label: 'Name',
+                fixed: 160,
+                cell: (r) => Text(names[r.id]!),
+                editBuilder: (r, session) => TableTextEditor(
+                  session: session,
+                  value: names[r.id]!,
+                  onCommit: (v) => host(() => names[r.id] = v),
+                ),
+              ),
+              TableColumn<_Row>(
+                id: 'note',
+                label: 'Note',
+                minWidth: 200,
+                cell: (r) => Text(r.note),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    await tester.tap(find.text('Item 2'));
+    await tester.pump();
+    await _key(tester, LogicalKeyboardKey.f2);
+    expect(find.byType(TextField), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'Renamed');
+    await _key(tester, LogicalKeyboardKey.enter);
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text('Renamed'), findsOneWidget);
+    expect(find.text('Item 2'), findsNothing);
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('a row is selected by its box, every row by the header\'s', (
+    tester,
+  ) async {
+    final rows = _rows(400);
+    var selected = <_Row>{};
+    await _pump(
+      tester,
+      StatefulBuilder(
+        builder: (context, setState) => _sliverPage(
+          rows,
+          selected: selected,
+          onSelectionChanged: (s) => setState(() => selected = s),
+        ),
+      ),
+    );
+    await tester.tap(find.bySemanticsLabel('Select row 3'));
+    await tester.pump();
+    expect(selected.map((r) => r.id), [2]);
+    await tester.tap(find.bySemanticsLabel('Select all on page'));
+    await tester.pump();
+    expect(selected, hasLength(400));
+  });
+
+  testWidgets('Shift+F10 and a long press open the row menu', (tester) async {
+    final chosen = <int>[];
+    await _pump(
+      tester,
+      _sliverPage(
+        _rows(400),
+        rowMenu: (r) => [
+          MenuItem('Open ${r.name}', onSelect: () => chosen.add(r.id)),
+        ],
+      ),
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    // From the first row to one built only on the way down.
+    for (var i = 0; i < 24; i++) {
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+    }
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.f10);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pumpAndSettle();
+    // Under the row it is for.
+    expect(
+      tester.getRect(find.text('Open Item 24')).top,
+      greaterThan(tester.getRect(find.text('Item 24')).top),
+    );
+    await tester.tap(find.text('Open Item 24'));
+    await tester.pumpAndSettle();
+    expect(chosen, [24]);
+
+    await tester.longPressAt(tester.getCenter(find.text('Item 22')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open Item 22'));
+    await tester.pumpAndSettle();
+    expect(chosen, [24, 22]);
+  });
+
+  testWidgets('right to left, the columns run from the right and scroll '
+      'sideways the other way', (tester) async {
+    await _pump(
+      tester,
+      _sliverPage(_rows(40), columns: _columns(noteMin: 700, pinName: true)),
+      size: const Size(600, 600),
+      direction: TextDirection.rtl,
+    );
+    final name = tester.getRect(find.text('Name'));
+    final note = tester.getRect(find.text('Note'));
+    expect(name.left, greaterThan(note.right), reason: 'Name first, right');
+    final item = tester.getTopRight(find.text('Item 1')).dx;
+    final pointer = TestPointer(1, PointerDeviceKind.mouse);
+    await tester.sendEventToBinding(
+      pointer.hover(tester.getCenter(find.text('Item 1'))),
+    );
+    await tester.sendEventToBinding(pointer.scroll(const Offset(-120, 0)));
+    await tester.pump();
+    // The pinned name stays; the note moves away from it, rightwards.
+    expect(tester.getTopRight(find.text('Item 1')).dx, item);
+    expect(tester.getTopLeft(find.text('Note')).dx, note.left + 120);
+  });
+
+  testWidgets('a first load shows skeleton rows under the header', (
+    tester,
+  ) async {
+    await _pump(tester, _sliverPage(const [], loading: true));
+    expect(find.byType(Skeleton), findsNothing, reason: 'not before 150ms');
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('Name'), findsOneWidget);
+    expect(find.byType(TopProgressBar), findsOneWidget);
+    expect(find.byType(Skeleton), findsWidgets);
+    expect(
+      tester.getRect(find.byType(Skeleton).first).top,
+      greaterThan(tester.getRect(find.text('Name')).bottom),
+    );
+    expect(find.text('Below'), findsOneWidget);
+  });
+
+  testWidgets('a refetch veils the rows, not the header, and holds taps', (
+    tester,
+  ) async {
+    final taps = <int>[];
+    Widget page(bool loading) => _sliverPage(
+      _rows(40),
+      loading: loading,
+      onRowTap: (r) => taps.add(r.id),
+    );
+    await _pump(tester, page(true));
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.text('Item 1'), warnIfMissed: false);
+    await tester.pump();
+    expect(taps, isEmpty);
+    await tester.pumpWidget(_app(page(false)));
+    await tester.tap(find.text('Item 1'));
+    await tester.pump();
+    expect(taps, [1]);
+  });
+
+  testWidgets('no rows show the empty state, an error the error, under the '
+      'header', (tester) async {
+    await _pump(tester, _sliverPage(const []));
+    expect(find.text('Nothing here yet'), findsOneWidget);
+    expect(
+      tester.getRect(find.text('Nothing here yet')).top,
+      greaterThan(tester.getRect(find.text('Name')).bottom),
+    );
+    expect(find.text('Below'), findsOneWidget);
+    await tester.pumpWidget(
+      _app(_sliverPage(_rows(40), error: const Text("Couldn't load"))),
+    );
+    await tester.pump();
+    expect(find.text("Couldn't load"), findsOneWidget);
+    expect(find.text('Item 1'), findsNothing);
+  });
+
+  testWidgets('a table that scrolls sideways shades the edge it hides '
+      'columns past', (tester) async {
+    await _pump(
+      tester,
+      _sliverPage(_rows(40), columns: _columns(noteMin: 700, pinName: true)),
+      size: const Size(600, 600),
+    );
+    final border = defaultTokens.palette.border;
+    final viewport = tester.renderObject(find.byType(CustomScrollView));
+    // A row's rule after its pinned column, 1px wide at its last pixel.
+    bool rule(Symbol method, List<dynamic> arguments) =>
+        method == #drawRect &&
+        (arguments[0] as Rect).left == 159 &&
+        (arguments[0] as Rect).width == 1 &&
+        (arguments[1] as Paint).color.toARGB32() == border.toARGB32();
+    // A shadow, drawn with a gradient, [from] its left edge.
+    bool Function(Symbol, List<dynamic>) shadow(double from) =>
+        (method, arguments) =>
+            method == #drawRect &&
+            (arguments[0] as Rect).left == from &&
+            (arguments[0] as Rect).width == 8 &&
+            (arguments[1] as Paint).shader != null;
+    expect(viewport, isNot(paints..something(rule)));
+    expect(viewport, isNot(paints..something(shadow(160))));
+    expect(viewport, paints..something(shadow(592)));
+    final pointer = TestPointer(1, PointerDeviceKind.mouse);
+    await tester.sendEventToBinding(
+      pointer.hover(tester.getCenter(find.text('Item 1'))),
+    );
+    await tester.sendEventToBinding(pointer.scroll(const Offset(120, 0)));
+    await tester.pump();
+    expect(viewport, paints..something(rule));
+    expect(viewport, paints..something(shadow(160)));
+    // Scrolled to the end, no shadow there.
+    await tester.sendEventToBinding(pointer.scroll(const Offset(2000, 0)));
+    await tester.pump();
+    expect(viewport, isNot(paints..something(shadow(592))));
   });
 }
