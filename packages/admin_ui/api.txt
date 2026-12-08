@@ -763,6 +763,7 @@ widgets.dart SideSheetSide
 widgets.dart Skeleton
 widgets.dart SkeletonGroup
 widgets.dart SkeletonText
+widgets.dart SliverPanel
 widgets.dart Sparkline
 widgets.dart Spinner
 widgets.dart SplitAxis

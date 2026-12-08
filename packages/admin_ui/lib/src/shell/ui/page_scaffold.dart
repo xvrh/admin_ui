@@ -1,6 +1,8 @@
 /// @docImport '../../common/ui/tabs.dart';
 library;
 
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/spacing.dart';
@@ -26,6 +28,11 @@ import 'shell.dart';
 /// [scrollable] wraps the body in a scroll view (the default). Set it false when
 /// the [body] manages its own scrolling (e.g. a `Collection`); the body then
 /// fills the remaining height inside the gutter.
+///
+/// [PageScaffold.slivers] takes the body as the page's slivers instead, for
+/// a body holding a sliver such as a `SliverCollectionTable`: they scroll in
+/// the gutter as a [body] does, under the same header and over the same
+/// footer.
 ///
 /// [tabs] puts a tab strip under the header, typically a [Tabs] whose
 /// selection picks the [body]. It stays put while the body scrolls.
@@ -56,7 +63,12 @@ class PageScaffold extends StatelessWidget {
   final Widget? tabs;
 
   final bool scrollable;
-  final Widget body;
+  final Widget? body;
+
+  /// The body as the page's slivers, in [PageScaffold.slivers]'s place of
+  /// [body].
+  final List<Widget>? slivers;
+
   final Widget? bottomBar;
 
   const PageScaffold({
@@ -72,9 +84,29 @@ class PageScaffold extends StatelessWidget {
     this.headerMaxWidth,
     this.tabs,
     this.scrollable = true,
-    required this.body,
+    required Widget this.body,
     this.bottomBar,
-  });
+  }) : slivers = null;
+
+  /// A page whose body is [slivers], laid out one after the other in the
+  /// gutter and scrolled together, [maxWidth] narrowing and centering them
+  /// as it does a [body].
+  const PageScaffold.slivers({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.breadcrumb,
+    this.leading,
+    this.titleTrailing,
+    this.titleLoading = false,
+    this.actions = const [],
+    this.maxWidth,
+    this.headerMaxWidth,
+    this.tabs,
+    required List<Widget> this.slivers,
+    this.bottomBar,
+  }) : body = null,
+       scrollable = true;
 
   @override
   Widget build(BuildContext context) {
@@ -89,15 +121,32 @@ class PageScaffold extends StatelessWidget {
       AdminSpacing.xxl,
     );
 
-    Widget content = body;
-    if (maxWidth != null) {
+    final maxWidth = this.maxWidth;
+    final slivers = this.slivers;
+    final Widget content;
+    if (slivers != null) {
+      final group = SliverMainAxisGroup(slivers: slivers);
+      content = maxWidth == null
+          ? group
+          : SliverLayoutBuilder(
+              builder: (context, constraints) => SliverPadding(
+                padding: EdgeInsets.symmetric(
+                  horizontal:
+                      math.max(0, constraints.crossAxisExtent - maxWidth) / 2,
+                ),
+                sliver: group,
+              ),
+            );
+    } else if (maxWidth != null) {
       content = Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: maxWidth!),
-          child: content,
+          constraints: BoxConstraints(maxWidth: maxWidth),
+          child: body,
         ),
       );
+    } else {
+      content = body!;
     }
 
     final footer = switch (Shell.footerOf(context)) {
@@ -106,18 +155,21 @@ class PageScaffold extends StatelessWidget {
     };
 
     final Widget bodyArea;
-    if (scrollable && footer != null) {
+    if (slivers != null || (scrollable && footer != null)) {
       bodyArea = Expanded(
         child: CustomScrollView(
           slivers: [
             SliverPadding(
               padding: gutter,
-              sliver: SliverToBoxAdapter(child: content),
+              sliver: slivers != null
+                  ? content
+                  : SliverToBoxAdapter(child: content),
             ),
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: Align(alignment: Alignment.bottomCenter, child: footer),
-            ),
+            if (footer != null)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Align(alignment: Alignment.bottomCenter, child: footer),
+              ),
           ],
         ),
       );

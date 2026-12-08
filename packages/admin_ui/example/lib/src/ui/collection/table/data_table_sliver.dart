@@ -5,10 +5,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../../preview_shell.dart';
 import '../sample.dart';
 
-/// A long stock log in a page that scrolls: a [SliverCollectionTable] among
-/// the page's slivers, under a summary and over the page's notes. It builds
-/// only the rows near the screen, each as tall as its content, and its
-/// header sticks while the rows pass under it.
+/// A long stock log in a page that scrolls: a [SliverCollectionTable] in a
+/// [SliverPanel], among the slivers of a [PageScaffold.slivers], under a
+/// summary and over the page's notes. It builds only the rows near the
+/// screen, each as tall as its content, and its header sticks while the rows
+/// pass under it.
 /// [DataTableSliverDemo.scrolled] opens the page in the rows;
 /// [DataTableSliverDemo.narrow] in a window narrower than the columns, which
 /// scroll sideways past the pinned product.
@@ -34,29 +35,20 @@ class DataTableSliverDemo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final page = CustomScrollView(
+    final page = PageScaffold.slivers(
+      title: 'Stock log',
       slivers: [
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, AdminSpacing.lg),
-          sliver: SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('Stock log', style: context.type.heading),
-                const Gap(AdminSpacing.lg),
-                const StatGrid(
-                  children: [
-                    StatCard(label: 'Entries', value: '400'),
-                    StatCard(label: 'Received', value: '+2,140'),
-                    StatCard(label: 'Written off', value: '−86'),
-                  ],
-                ),
-              ],
-            ),
+        const SliverToBoxAdapter(
+          child: StatGrid(
+            children: [
+              StatCard(label: 'Entries', value: '400'),
+              StatCard(label: 'Received', value: '+2,140'),
+              StatCard(label: 'Written off', value: '−86'),
+            ],
           ),
         ),
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
+        const SliverToBoxAdapter(child: Gap(AdminSpacing.lg)),
+        SliverPanel(
           sliver: SliverCollectionTable<_LogEntry>(
             rows: _entries,
             rowKey: (e) => e.id,
@@ -105,17 +97,15 @@ class DataTableSliverDemo extends StatelessWidget {
             ],
           ),
         ),
-        SliverPadding(
-          padding: const EdgeInsets.all(24),
-          sliver: SliverToBoxAdapter(
-            child: Panel(
-              padding: const EdgeInsets.all(AdminSpacing.xl),
-              child: Text(
-                'Counts are taken on arrival and again at the end of the '
-                'month. A write-off over ten units is checked by a second '
-                'person before it is entered.',
-                style: context.type.body,
-              ),
+        const SliverToBoxAdapter(child: Gap(AdminSpacing.xl)),
+        SliverToBoxAdapter(
+          child: Panel(
+            padding: const EdgeInsets.all(AdminSpacing.xl),
+            child: Text(
+              'Counts are taken on arrival and again at the end of the '
+              'month. A write-off over ten units is checked by a second '
+              'person before it is entered.',
+              style: context.type.body,
             ),
           ),
         ),

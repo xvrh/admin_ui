@@ -343,3 +343,133 @@ class _RenderPanelLayout extends RenderBox
     return false;
   }
 }
+
+/// A [Panel] around a sliver: its fill, its border and its rounded corners
+/// around the whole extent [sliver] takes in the page, which it clips to
+/// them, so a `SliverCollectionTable` is framed as a table in a [Panel] is.
+///
+/// Scrolled into, the corners and the edge it scrolled past leave with it,
+/// and what [sliver] keeps in sight, such as the table's header, stays
+/// inside the sides.
+class SliverPanel extends StatelessWidget {
+  final Widget sliver;
+  final Color? color;
+  final double? radius;
+
+  const SliverPanel({super.key, required this.sliver, this.color, this.radius});
+
+  @override
+  Widget build(BuildContext context) => _SliverPanel(
+    fill: color ?? context.colors.surface,
+    border: context.colors.border,
+    radius: radius ?? context.radii.radiusLarge,
+    sliver: sliver,
+  );
+}
+
+class _SliverPanel extends SingleChildRenderObjectWidget {
+  final Color fill;
+  final Color border;
+  final double radius;
+
+  const _SliverPanel({
+    required this.fill,
+    required this.border,
+    required this.radius,
+    required Widget sliver,
+  }) : super(child: sliver);
+
+  @override
+  _RenderSliverPanel createRenderObject(BuildContext context) =>
+      _RenderSliverPanel(fill: fill, border: border, radius: radius);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderSliverPanel renderObject,
+  ) => renderObject
+    ..fill = fill
+    ..border = border
+    ..radius = radius;
+}
+
+class _RenderSliverPanel extends RenderProxySliver {
+  _RenderSliverPanel({
+    required this._fill,
+    required this._border,
+    required this._radius,
+  });
+
+  Color get fill => _fill;
+  Color _fill;
+  set fill(Color value) {
+    if (value == _fill) return;
+    _fill = value;
+    markNeedsPaint();
+  }
+
+  Color get border => _border;
+  Color _border;
+  set border(Color value) {
+    if (value == _border) return;
+    _border = value;
+    markNeedsPaint();
+  }
+
+  double get radius => _radius;
+  double _radius;
+  set radius(double value) {
+    if (value == _radius) return;
+    _radius = value;
+    markNeedsPaint();
+  }
+
+  final _clip = LayerHandle<ClipRRectLayer>();
+
+  /// The panel's whole extent, where it lies from the part of the page in
+  /// view: above it, below it, or both, as far as the page scrolled.
+  Rect get _frame {
+    final geometry = this.geometry!;
+    final extent = geometry.scrollExtent;
+    final across = geometry.crossAxisExtent ?? constraints.crossAxisExtent;
+    final into = constraints.scrollOffset;
+    final from = geometry.paintExtent + into - extent;
+    return switch (applyGrowthDirectionToAxisDirection(
+      constraints.axisDirection,
+      constraints.growthDirection,
+    )) {
+      AxisDirection.down => Rect.fromLTWH(0, -into, across, extent),
+      AxisDirection.up => Rect.fromLTWH(0, from, across, extent),
+      AxisDirection.right => Rect.fromLTWH(-into, 0, extent, across),
+      AxisDirection.left => Rect.fromLTWH(from, 0, extent, across),
+    };
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final child = this.child;
+    if (child == null || !child.geometry!.visible) {
+      _clip.layer = null;
+      return;
+    }
+    final frame = RRect.fromRectAndRadius(_frame, Radius.circular(radius));
+    context.canvas.drawRRect(frame.shift(offset), Paint()..color = fill);
+    _clip.layer = context.pushClipRRect(
+      needsCompositing,
+      offset,
+      frame.outerRect,
+      frame,
+      (context, offset) => context.paintChild(child, offset),
+      oldLayer: _clip.layer,
+    );
+    // Panel's Border.all, 1 wide inside the edge, over what it clipped
+    final edge = frame.shift(offset);
+    context.canvas.drawDRRect(edge, edge.deflate(1), Paint()..color = border);
+  }
+
+  @override
+  void dispose() {
+    _clip.layer = null;
+    super.dispose();
+  }
+}

@@ -102,6 +102,35 @@
   Nothing is replaced: `shrinkWrap` stays for a short table in a box
   layout, a card in a `Column`, and the filling `CollectionTable` for a
   table that fills its box.
+- `SliverPanel` is a `Panel` around a sliver, for a `SliverCollectionTable`
+  framed as a table in a `Panel` is: the same fill, border and corners,
+  drawn around the whole extent the sliver takes in the page and clipping
+  it to them. Scrolled into, the edge and corners it scrolled past leave
+  with it, and what the sliver keeps in sight, such as the table's header,
+  stays between its sides. It takes a `color` and a `radius`, as a `Panel`
+  does, and no strips.
+- `PageScaffold.slivers` is a page whose body is slivers, where a
+  `SliverCollectionTable` can go: they scroll in the gutter where a `body`
+  would, under the same header and tabs, narrowed and centered by
+  `maxWidth`, and the shell's footer ends them. `PageScaffold.body` is
+  null on such a page.
+
+  ```dart
+  PageScaffold.slivers(
+    title: 'Orders',
+    slivers: [
+      SliverToBoxAdapter(child: summary),
+      SliverPanel(
+        sliver: SliverCollectionTable<Order>(
+          rows: orders,
+          columns: columns,
+          rowKey: (o) => o.id,
+          rowsFitContent: true,
+        ),
+      ),
+    ],
+  )
+  ```
 - An `Accordion` lets through a key it has no use for: Arrow Up/Down,
   Home and End on a lone section, Home on the first header and End on the
   last reach what is around it, where they scroll a page, instead of

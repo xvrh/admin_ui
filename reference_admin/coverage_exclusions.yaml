@@ -480,6 +480,7 @@ not_needed:
     - SidebarAction
     - SidebarActions
     - SliverCollectionTable
+    - SliverPanel
     - StatCount
     - StatusDot
     - StillLinearProgress

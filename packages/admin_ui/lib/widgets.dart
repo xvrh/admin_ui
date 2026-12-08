@@ -139,7 +139,7 @@ export 'src/common/ui/notification_center.dart'
         NotificationItem,
         NotificationSection;
 export 'src/common/ui/pagination.dart' show Pagination;
-export 'src/common/ui/panel.dart' show Panel;
+export 'src/common/ui/panel.dart' show Panel, SliverPanel;
 export 'src/common/ui/password_field.dart' show PasswordField;
 export 'src/common/ui/popover.dart'
     show
