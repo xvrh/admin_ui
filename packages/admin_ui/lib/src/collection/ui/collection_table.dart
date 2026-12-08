@@ -24,6 +24,7 @@ import '../../common/ui/tip.dart';
 import '../../l10n/admin_ui_localizations.dart';
 import '../../l10n/sections/collection_messages.dart';
 import '../../theme/spacing.dart';
+import '../../theme/palette.dart';
 import '../../theme/table_metrics.dart';
 import '../../theme/tokens.dart';
 import '../collection_position.dart';
@@ -308,7 +309,9 @@ class TableSort {
 /// [density], or [rowHeight], taller by as much as a line of text grows at a
 /// large text size — so cells truncate rather than wrap. A [shrinkWrap]
 /// table can instead make each row as tall as its tallest cell
-/// ([rowsFitContent]).
+/// ([rowsFitContent]). For a long list in a page that scrolls, a
+/// [SliverCollectionTable] is this table as a sliver of the page, building
+/// only the rows in view.
 ///
 /// **Groups.** With [groupOf], a row heads each run of rows that share a
 /// group, drawn as [groupStyle] says: a band with the group's label, or the
@@ -500,15 +503,17 @@ class CollectionTable<T> extends StatefulWidget {
   ///
   /// An empty or failed table is its header over the empty or error body,
   /// at that body's height, and a first load shows three skeleton rows.
-  /// Every row is built, as the page shows them all: for a long list, give
-  /// the table a height of its own and leave this false.
+  /// Every row is built, as the page shows them all: for a long list in a
+  /// page that scrolls, a [SliverCollectionTable] builds only the rows in
+  /// view, and a table given a height of its own leaves this false.
   final bool shrinkWrap;
 
   /// Whether each row is as tall as its tallest cell, rather than one height
   /// for all: for cells of several lines, such as a name over a muted line,
   /// pills that wrap, or a note. Only a [shrinkWrap] table, which builds
   /// every row, can: a table that builds its rows as they scroll into view
-  /// needs their heights before it builds them.
+  /// needs their heights before it builds them. A [SliverCollectionTable]
+  /// measures its rows as they come into view instead.
   ///
   /// A row is never shorter than the standard one ([density], or
   /// [rowHeight]); a taller row is its tallest cell with `cellPaddingY` of
@@ -565,7 +570,8 @@ class CollectionTable<T> extends StatefulWidget {
   /// table, under the row and before the next. The app keeps which rows have
   /// theirs open, toggled by a control in the row, and rebuilds the table
   /// when that changes. Only a [shrinkWrap] table, which builds every row,
-  /// opens one, since a detail is as tall as its content.
+  /// or a [SliverCollectionTable] opens one, since a detail is as tall as
+  /// its content.
   ///
   /// [TableRowDetail.builder] is given the columns' geometry, to line its
   /// content up with them; [TableColumnGeometry.span] sets a widget under a
@@ -588,15 +594,9 @@ class CollectionTable<T> extends StatefulWidget {
   /// which builds no cell anew.
   final TableRowDetail? Function(T row)? rowDetail;
 
-  /// SPIKE: whether the table is a sliver, for a [CustomScrollView]'s
-  /// slivers, rather than a box. Its header sticks to the top of the
-  /// viewport while its rows pass under it, and its rows are built and laid
-  /// out only as they come into view, each as tall as its content with
-  /// [rowsFitContent]. The scroll extent past the rows built is estimated
-  /// from the heights of the rows measured so far, and corrected, as a
-  /// [SliverList] corrects it, as rows above the viewport turn out taller or
-  /// shorter than estimated.
-  final bool sliver;
+  /// Whether this is a [SliverCollectionTable]'s: a sliver of the page
+  /// rather than a box.
+  final bool _sliver;
 
   const CollectionTable({
     super.key,
@@ -638,21 +638,333 @@ class CollectionTable<T> extends StatefulWidget {
     this.rowAccent,
     this.rowFill,
     this.rowDetail,
-    this.sliver = false,
-  }) : assert(
-         !rowsFitContent || shrinkWrap || sliver,
-         'rowsFitContent needs shrinkWrap: a table that builds its rows as '
-         'they scroll into view needs their heights before it builds them.',
-       ),
-       assert(!(sliver && shrinkWrap), 'A sliver table is not shrinkWrap'),
+  }) : _sliver = false,
        assert(
-         rowDetail == null || shrinkWrap || sliver,
-         'rowDetail needs shrinkWrap: a table that builds its rows as they '
-         'scroll into view needs a detail\'s height before it builds it.',
+         !rowsFitContent || shrinkWrap,
+         'rowsFitContent needs shrinkWrap, or a SliverCollectionTable: a '
+         'table that builds its rows as they scroll into view in a height of '
+         'its own needs their heights before it builds them.',
+       ),
+       assert(
+         rowDetail == null || shrinkWrap,
+         'rowDetail needs shrinkWrap, or a SliverCollectionTable: a table '
+         'that builds its rows as they scroll into view in a height of its '
+         'own needs a detail\'s height before it builds it.',
        );
+
+  const CollectionTable._sliver({
+    super.key,
+    required this.rows,
+    required this.columns,
+    required this.sort,
+    required this.onSort,
+    required this.onRowTap,
+    required this.canOpen,
+    required this.editTrigger,
+    required this.selected,
+    required this.onSelectionChanged,
+    required this.columnWidths,
+    required this.onColumnResize,
+    required this.onHideColumn,
+    required this.onPinColumn,
+    required this.onManageColumns,
+    required this.loading,
+    required this.empty,
+    required this.error,
+    required this.rowKey,
+    required this.density,
+    required this.striped,
+    required this.filtered,
+    required this.onClearFilters,
+    required this.onClearSort,
+    required this.onColumnResizeEnd,
+    required this.rowHeight,
+    required this.headerHeight,
+    required this.rowMenu,
+    required this.initialPosition,
+    required this.onLeave,
+    required this.ringOnReturn,
+    required this.scrollToTopOn,
+    required this.rowsFitContent,
+    required this.groupOf,
+    required this.groupStyle,
+    required this.rowAccent,
+    required this.rowFill,
+    required this.rowDetail,
+  }) : shrinkWrap = false,
+       _sliver = true;
 
   @override
   State<CollectionTable<T>> createState() => _CollectionTableState<T>();
+}
+
+/// A [CollectionTable] that is a sliver of a page that scrolls, for a long
+/// list in a [CustomScrollView] beside the page's other slivers: it builds
+/// and lays out only the rows that come into view, where a shrink-wrapped
+/// table builds them all.
+///
+/// ```dart
+/// CustomScrollView(
+///   slivers: [
+///     const SliverToBoxAdapter(child: OrderSummary()),
+///     SliverCollectionTable<Order>(
+///       rows: orders,
+///       columns: columns,
+///       rowKey: (o) => o.id,
+///       rowsFitContent: true,
+///     ),
+///   ],
+/// )
+/// ```
+///
+/// Its header sticks to the top of the page's viewport while its rows pass
+/// under it, and leaves with the last of them. Its rows are one height, or
+/// each as tall as its content with [rowsFitContent], and may be headed by
+/// group rows ([groupOf]) and open a detail under them ([rowDetail]), at the
+/// detail's own height.
+///
+/// **The page's extent.** A row's height is known once it has been laid
+/// out, and kept by [rowKey] across a refresh. The rows never laid out are
+/// counted at the average of the ones that were, so the page's scroll extent
+/// is an estimate until every row has been seen, and a jump to any place in
+/// it lays out only the rows there. The rows on screen do not move as the
+/// estimate is corrected: the page's scroll offset moves with them. While
+/// the page scrolls, the extent holds, so a scrollbar's thumb dragged down
+/// the table keeps the rows moving at its pace, and the rows above and below
+/// come back to their measured heights as the page nears either end. Once
+/// the page is at rest, the thumb may move to the place the heights now
+/// give, the rows do not. Rows of one height, which [rowsFitContent] leaves
+/// out, need no estimate.
+///
+/// Everything else is a [CollectionTable]'s: the columns and their widths,
+/// sorting, selection, inline editing, the row menu, the states, and the
+/// keyboard grid, whose cursor scrolls the page to a row never built.
+/// Columns wider than the page scroll sideways under the pinned ones, with
+/// the header, by a trackpad, the wheel with Shift, or a drag on the header
+/// or a row. Assistive technology reads it as a table.
+///
+/// The table measures its rows for the page's width: a row's height follows
+/// its width, so a page that changes width measures its rows anew.
+class SliverCollectionTable<T> extends StatelessWidget {
+  /// See [CollectionTable.rows].
+  final List<T> rows;
+
+  /// See [CollectionTable.columns].
+  final List<TableColumn<T>> columns;
+
+  /// See [CollectionTable.sort].
+  final TableSort? sort;
+
+  /// See [CollectionTable.onSort].
+  final void Function(FieldId key, bool ascending)? onSort;
+
+  /// See [CollectionTable.onRowTap].
+  final void Function(T row)? onRowTap;
+
+  /// See [CollectionTable.canOpen].
+  final bool Function(T row)? canOpen;
+
+  /// See [CollectionTable.editTrigger].
+  final TableEditTrigger editTrigger;
+
+  /// See [CollectionTable.selected].
+  final Set<T>? selected;
+
+  /// See [CollectionTable.onSelectionChanged].
+  final ValueChanged<Set<T>>? onSelectionChanged;
+
+  /// See [CollectionTable.columnWidths].
+  final Map<String, double>? columnWidths;
+
+  /// See [CollectionTable.onColumnResize].
+  final void Function(String key, double width)? onColumnResize;
+
+  /// See [CollectionTable.onHideColumn].
+  final void Function(String key)? onHideColumn;
+
+  /// See [CollectionTable.onPinColumn].
+  final void Function(String key, bool pinned)? onPinColumn;
+
+  /// See [CollectionTable.onManageColumns].
+  final VoidCallback? onManageColumns;
+
+  /// Dims the rows under a top progress bar on the header, or shows three
+  /// skeleton rows when there are none yet. See [CollectionTable.loading].
+  final bool loading;
+
+  /// Shown under the header, at its own height, when [rows] is empty and
+  /// not [loading] or [error]. See [CollectionTable.empty].
+  final Widget? empty;
+
+  /// Shown under the header, at its own height. See [CollectionTable.error].
+  final Widget? error;
+
+  /// See [CollectionTable.rowKey]. A sliver table also keeps its rows'
+  /// heights by it, so a refresh that brings fresh objects, or moves the
+  /// rows, keeps the page where it stood: give it for any list that
+  /// refreshes.
+  final Object Function(T row)? rowKey;
+
+  /// See [CollectionTable.density].
+  final TableDensity density;
+
+  /// See [CollectionTable.striped].
+  final bool striped;
+
+  /// See [CollectionTable.filtered].
+  final bool filtered;
+
+  /// See [CollectionTable.onClearFilters].
+  final VoidCallback? onClearFilters;
+
+  /// See [CollectionTable.onClearSort].
+  final VoidCallback? onClearSort;
+
+  /// See [CollectionTable.onColumnResizeEnd].
+  final void Function(String key, double width)? onColumnResizeEnd;
+
+  /// See [CollectionTable.rowHeight]: the height of every row, or with
+  /// [rowsFitContent] the least height of one.
+  final double? rowHeight;
+
+  /// See [CollectionTable.headerHeight].
+  final double? headerHeight;
+
+  /// See [CollectionTable.rowMenu].
+  final List<MenuEntry> Function(T row)? rowMenu;
+
+  /// Where the page starts in the table, once it has rows: it scrolls the
+  /// row [CollectionPosition.opened] to [CollectionPosition.openedTop]
+  /// under the header, and focuses it unless another control holds the
+  /// focus; or else it scrolls [CollectionPosition.offset] into the rows,
+  /// by their heights known or estimated. Read once, as the table is first
+  /// built.
+  final CollectionPosition? initialPosition;
+
+  /// Called as the table leaves the screen, with where the page stood in
+  /// it: how far it had scrolled into the rows, and the opened row while
+  /// some of it was in sight, at its height under the header. For the table
+  /// built in its place to start there through [initialPosition]: the
+  /// opened row lands where it was, whatever the heights of the rows above
+  /// it, where an offset restored by the page lands on the row the heights
+  /// known then put there.
+  final ValueChanged<CollectionPosition>? onLeave;
+
+  /// See [CollectionTable.ringOnReturn].
+  final bool ringOnReturn;
+
+  /// What names the rows asked for, as [CollectionTable.scrollToTopOn]:
+  /// when it changes, a page scrolled past the table's top scrolls back to
+  /// it.
+  final Object? scrollToTopOn;
+
+  /// Whether each row is as tall as its tallest cell, as
+  /// [CollectionTable.rowsFitContent] makes them: a row is measured as it
+  /// comes into view, and the rows never laid out are estimated. Without
+  /// it, every row is the standard height and the extent is exact.
+  ///
+  /// Only the columns' cells of the rows in view are built, the ones
+  /// scrolled out of sight sideways included, so a row keeps its height as
+  /// the table scrolls sideways.
+  final bool rowsFitContent;
+
+  /// See [CollectionTable.groupOf].
+  final String? Function(T row)? groupOf;
+
+  /// See [CollectionTable.groupStyle].
+  final TableGroupStyle groupStyle;
+
+  /// See [CollectionTable.rowAccent].
+  final Color? Function(T row)? rowAccent;
+
+  /// See [CollectionTable.rowFill].
+  final Color? Function(T row)? rowFill;
+
+  /// See [CollectionTable.rowDetail]: a detail is measured as it comes into
+  /// view, as a row that fits its content is, whether or not the rows do.
+  final TableRowDetail? Function(T row)? rowDetail;
+
+  const SliverCollectionTable({
+    super.key,
+    required this.rows,
+    required this.columns,
+    this.sort,
+    this.onSort,
+    this.onRowTap,
+    this.canOpen,
+    this.editTrigger = TableEditTrigger.auto,
+    this.selected,
+    this.onSelectionChanged,
+    this.columnWidths,
+    this.onColumnResize,
+    this.onHideColumn,
+    this.onPinColumn,
+    this.onManageColumns,
+    this.loading = false,
+    this.empty,
+    this.error,
+    this.rowKey,
+    this.density = TableDensity.standard,
+    this.striped = false,
+    this.filtered = false,
+    this.onClearFilters,
+    this.onClearSort,
+    this.onColumnResizeEnd,
+    this.rowHeight,
+    this.headerHeight,
+    this.rowMenu,
+    this.initialPosition,
+    this.onLeave,
+    this.ringOnReturn = true,
+    this.scrollToTopOn,
+    this.rowsFitContent = false,
+    this.groupOf,
+    this.groupStyle = TableGroupStyle.band,
+    this.rowAccent,
+    this.rowFill,
+    this.rowDetail,
+  });
+
+  @override
+  Widget build(BuildContext context) => CollectionTable<T>._sliver(
+    rows: rows,
+    columns: columns,
+    sort: sort,
+    onSort: onSort,
+    onRowTap: onRowTap,
+    canOpen: canOpen,
+    editTrigger: editTrigger,
+    selected: selected,
+    onSelectionChanged: onSelectionChanged,
+    columnWidths: columnWidths,
+    onColumnResize: onColumnResize,
+    onHideColumn: onHideColumn,
+    onPinColumn: onPinColumn,
+    onManageColumns: onManageColumns,
+    loading: loading,
+    empty: empty,
+    error: error,
+    rowKey: rowKey,
+    density: density,
+    striped: striped,
+    filtered: filtered,
+    onClearFilters: onClearFilters,
+    onClearSort: onClearSort,
+    onColumnResizeEnd: onColumnResizeEnd,
+    rowHeight: rowHeight,
+    headerHeight: headerHeight,
+    rowMenu: rowMenu,
+    initialPosition: initialPosition,
+    onLeave: onLeave,
+    ringOnReturn: ringOnReturn,
+    scrollToTopOn: scrollToTopOn,
+    rowsFitContent: rowsFitContent,
+    groupOf: groupOf,
+    groupStyle: groupStyle,
+    rowAccent: rowAccent,
+    rowFill: rowFill,
+    rowDetail: rowDetail,
+  );
 }
 
 /// A grid position: row 0 is the header, rows 1… the data rows.
@@ -667,8 +979,8 @@ typedef _CellKit = ({
   TableViewCell Function(BuildContext context, TableVicinity v) cellAt,
 });
 
-/// The skeleton rows of a shrink-wrapped table's first load, which has no
-/// height to fill.
+/// The skeleton rows of a first load in a table that has no height to fill:
+/// a shrink-wrapped one, or a sliver.
 const _shrinkWrapSkeletonRows = 3;
 
 /// The table's live pointer and focus state, read by the cells that paint
@@ -893,9 +1205,9 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
 
   /// Whether each row is as tall as its content.
   bool get _fits =>
-      widget.rowsFitContent && (widget.shrinkWrap || widget.sliver);
+      widget.rowsFitContent && (widget.shrinkWrap || widget._sliver);
 
-  // ── sliver (spike) ──
+  // ── sliver ──
 
   /// A sliver table's rows' heights, measured and estimated.
   final _sliverHeights = _SliverHeights();
@@ -906,6 +1218,9 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
   /// A sliver table's body rows by their identity, for a refresh that moves
   /// them.
   Map<Object?, int> _sliverIndexByKey = const {};
+
+  /// A sliver table's rows, as laid out last.
+  final _sliverRows = _SliverRows();
 
   /// The data rows the grid shows: none while an error stands in.
   int get _rowCount => widget.error != null ? 0 : widget.rows.length;
@@ -922,13 +1237,13 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
   /// The height of grid row [row]: the header, a group's row or a data row.
   double _extentOf(int row) => row == 0
       ? _headerHeight
-      : widget.sliver
+      : widget._sliver
       ? _sliverHeights.estimate(row - 1)
       : _extents.extentOf(row);
 
   /// How far body row [row] lies below the first.
   double _topOf(int row) {
-    if (widget.sliver) return _sliverHeights.offsetOf(row - 1);
+    if (widget._sliver) return _sliverHeights.offsetOf(row - 1);
     var top = 0.0;
     for (var r = 1; r < row; r++) {
       top += _extents.extentOf(r);
@@ -959,7 +1274,11 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
     if (!identical(widget.columnWidths, old.columnWidths)) _resized.clear();
     if (widget.scrollToTopOn != old.scrollToTopOn) {
       _start = null;
-      _vertical.toTopAfterFrame();
+      if (widget._sliver) {
+        _sliverToTopAfterFrame();
+      } else {
+        _vertical.toTopAfterFrame();
+      }
     }
     final editing = _editing;
     if (editing != null &&
@@ -995,7 +1314,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
     final groups = <int, String>{};
     final details = <int, ({int index, TableRowDetail detail})>{};
     final groupOf = widget.groupOf;
-    final detailOf = widget.shrinkWrap || widget.sliver
+    final detailOf = widget.shrinkWrap || widget._sliver
         ? widget.rowDetail
         : null;
     String? previous;
@@ -1385,7 +1704,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
       if (offset != position.pixels) _horizontal.jumpTo(offset);
     }
     if (widget.shrinkWrap) _revealInPage(cell);
-    if (widget.sliver) _revealInSliver(cell);
+    if (widget._sliver) _revealInSliver(cell);
   }
 
   /// Scrolls the page a shrink-wrapped table stands in to show [cell]'s row.
@@ -1404,7 +1723,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
   /// The height of one screen of the body: of the page's screen for a
   /// shrink-wrapped table its page scrolls.
   double get _pageHeight {
-    if (widget.sliver) {
+    if (widget._sliver) {
       final page = Scrollable.maybeOf(context)?.position;
       return page == null || !page.hasViewportDimension
           ? 10 * _rowHeight
@@ -1623,6 +1942,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
   /// a row scrolled away from would scroll back to it.
   CollectionPosition _position() {
     if (_start case final start?) return start;
+    if (widget._sliver) return _sliverPosition();
     final offset = _vertical.lastPixels;
     final crossOffset = _horizontal.lastPixels;
     final opened = _opened;
@@ -1826,7 +2146,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
     _groupHeight =
         (lineHeightOf(context, context.type.caption) + 2 * metrics.cellPaddingY)
             .ceilToDouble();
-    if (widget.sliver) {
+    if (widget._sliver) {
       return Focus(
         focusNode: _grid,
         onKeyEvent: _onKey,
@@ -3283,13 +3603,17 @@ class _ScrollEdges extends StatelessWidget {
 
   static const _shadowWidth = 8.0;
 
+  /// The colour the edges' shadows start from.
+  static Color shadeOf(AdminPalette colors) =>
+      // token-literal: the pinned columns' scroll shadow
+      colors.shadow.withValues(
+        alpha: colors.brightness == Brightness.dark ? 0.4 : 0.1,
+      );
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    // token-literal: the pinned columns' scroll shadow
-    final shade = colors.shadow.withValues(
-      alpha: colors.brightness == Brightness.dark ? 0.4 : 0.1,
-    );
+    final shade = shadeOf(colors);
     Widget shadow({required bool fromStart}) => DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(

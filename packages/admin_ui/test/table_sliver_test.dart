@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-// SPIKE: a CollectionTable that is a sliver, in a page's CustomScrollView.
 
 class _Row {
   final int id;
@@ -56,8 +55,7 @@ Widget _sliverPage(
     const SliverToBoxAdapter(
       child: SizedBox(height: 120, child: Text('Summary')),
     ),
-    CollectionTable<_Row>(
-      sliver: true,
+    SliverCollectionTable<_Row>(
       rows: rows,
       columns: columns ?? _columns(),
       rowKey: (r) => r.id,
