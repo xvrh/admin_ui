@@ -1,8 +1,9 @@
 // Times a shrink-wrapped CollectionTable whose rows fit their content,
 // grouped by day — 400 rows of 7 text columns — beside the same table filling
 // a window-tall box, which builds only the rows in view and keeps them to one
-// line, and beside the same rows drawn as a Column of Rows. Run it in profile
-// mode, from packages/admin_ui/example:
+// line, beside the same table as a sliver of the page, which builds only the
+// rows in view and fits them to their content, and beside the same rows drawn
+// as a Column of Rows. Run it in profile mode, from packages/admin_ui/example:
 //
 //   fvm flutter run --profile -d macos -t benchmark/table_fit_benchmark.dart
 //
@@ -14,21 +15,28 @@
 // - rebuild, rows shifted: a refresh with a row more at the top, so every
 //   row moves down one and the groups' rows move with them;
 // - scroll a page: a jump down by the height of the window, or of the box;
+// - jump to the end: a jump to the end of the page, or of the box;
 // - teardown: the frame that takes the rows away.
 //
 // --dart-define=LOOP=first or LOOP=shifted repeats one of them until killed,
 // for a CPU profile in DevTools.
+//
+// --dart-define=DRAG=true instead drags the page's scrollbar thumb, over the
+// sliver table, to the end and back, slowly and then fast, and prints where
+// the thumb, the pointer and the rows were on each frame.
 
 import 'dart:async';
 import 'dart:io';
 
 import 'package:admin_ui/admin_ui.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _rows = int.fromEnvironment('ROWS', defaultValue: 400);
 const _runs = int.fromEnvironment('RUNS', defaultValue: 25);
 const _loop = String.fromEnvironment('LOOP');
+const _drag = bool.fromEnvironment('DRAG');
 
 class _Entry {
   final int id;
@@ -128,7 +136,7 @@ final _columns = <TableColumn<_Entry>>[
   ),
 ];
 
-enum _Show { nothing, table, filling, column }
+enum _Show { nothing, table, filling, column, sliver }
 
 /// What the page shows; [tick] rebuilds it with new row objects.
 final _state = ValueNotifier((show: _Show.nothing, shift: 0, tick: 0));
@@ -156,48 +164,78 @@ class _App extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(defaultTokens),
       home: Scaffold(
-        body: SingleChildScrollView(
-          controller: _page,
-          padding: const EdgeInsets.all(24),
-          child: ValueListenableBuilder(
-            valueListenable: _state,
-            builder: (context, state, _) {
-              final rows = _entries(_rows, shift: state.shift);
-              return switch (state.show) {
-                _Show.nothing => const SizedBox(height: 10),
-                _Show.table => CollectionTable<_Entry>(
-                  rows: rows,
-                  columns: _columns,
-                  shrinkWrap: true,
-                  rowsFitContent: true,
-                  rowHeight: 36,
-                  headerHeight: 36,
-                  groupOf: (e) => e.day,
-                ),
-                _Show.filling => SizedBox(
-                  height: MediaQuery.sizeOf(context).height - 48,
-                  child: NotificationListener<ScrollMetricsNotification>(
-                    onNotification: (n) {
-                      if (n.metrics.axis == Axis.vertical) {
-                        _fillingScroll = Scrollable.of(
-                          n.context,
-                          axis: Axis.vertical,
-                        ).position;
+        body: ScrollConfiguration(
+          behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+          // Always shown, so the drag finds its thumb.
+          child: Scrollbar(
+            controller: _page,
+            thumbVisibility: true,
+            child: CustomScrollView(
+              controller: _page,
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.all(24),
+                  sliver: ValueListenableBuilder(
+                    valueListenable: _state,
+                    builder: (context, state, _) {
+                      final rows = _entries(_rows, shift: state.shift);
+                      if (state.show == _Show.sliver) {
+                        return CollectionTable<_Entry>(
+                          sliver: true,
+                          rows: rows,
+                          columns: _columns,
+                          rowKey: (e) => e.id,
+                          rowsFitContent: true,
+                          rowHeight: 36,
+                          headerHeight: 36,
+                          groupOf: (e) => e.day,
+                        );
                       }
-                      return false;
+                      return SliverToBoxAdapter(
+                        child: switch (state.show) {
+                          _Show.nothing ||
+                          _Show.sliver => const SizedBox(height: 10),
+                          _Show.table => CollectionTable<_Entry>(
+                            rows: rows,
+                            columns: _columns,
+                            rowKey: (e) => e.id,
+                            shrinkWrap: true,
+                            rowsFitContent: true,
+                            rowHeight: 36,
+                            headerHeight: 36,
+                            groupOf: (e) => e.day,
+                          ),
+                          _Show.filling => SizedBox(
+                            height: MediaQuery.sizeOf(context).height - 48,
+                            child:
+                                NotificationListener<ScrollMetricsNotification>(
+                                  onNotification: (n) {
+                                    if (n.metrics.axis == Axis.vertical) {
+                                      _fillingScroll = Scrollable.of(
+                                        n.context,
+                                        axis: Axis.vertical,
+                                      ).position;
+                                    }
+                                    return false;
+                                  },
+                                  child: CollectionTable<_Entry>(
+                                    rows: rows,
+                                    columns: _columns,
+                                    rowKey: (e) => e.id,
+                                    rowHeight: 36,
+                                    headerHeight: 36,
+                                    groupOf: (e) => e.day,
+                                  ),
+                                ),
+                          ),
+                          _Show.column => _Column(rows),
+                        },
+                      );
                     },
-                    child: CollectionTable<_Entry>(
-                      rows: rows,
-                      columns: _columns,
-                      rowHeight: 36,
-                      headerHeight: 36,
-                      groupOf: (e) => e.day,
-                    ),
                   ),
                 ),
-                _Show.column => _Column(rows),
-              };
-            },
+              ],
+            ),
           ),
         ),
       ),
@@ -279,13 +317,22 @@ Future<double> _frame(void Function() change) {
 
 Future<void> _idle() => Future<void>.delayed(const Duration(milliseconds: 150));
 
+ScrollPosition _scrolling(_Show show) =>
+    show == _Show.filling ? _fillingScroll! : _page.position;
+
 void _scrollAPage(_Show show) {
-  final position = show == _Show.filling ? _fillingScroll! : _page.position;
+  final position = _scrolling(show);
   position.jumpTo(position.pixels + position.viewportDimension);
+}
+
+void _jumpToTheEnd(_Show show) {
+  final position = _scrolling(show);
+  position.jumpTo(position.maxScrollExtent);
 }
 
 Future<void> _run() async {
   await _idle();
+  if (_drag) return _dragTheThumb();
   if (_loop.isNotEmpty) {
     for (var i = 0; ; i++) {
       if (_loop == 'first') {
@@ -304,12 +351,18 @@ Future<void> _run() async {
 
   // The table and the column take turns, so a busy machine slows both alike.
   for (var run = 0; run < _runs; run++) {
-    for (final show in [_Show.table, _Show.filling, _Show.column]) {
+    for (final show in [
+      _Show.table,
+      _Show.filling,
+      _Show.sliver,
+      _Show.column,
+    ]) {
       final name = show.name;
       await measure('$name first build', () => _set(show));
       await measure('$name rebuild, same rows', () => _set(show));
       await measure('$name rebuild, rows shifted', () => _set(show, shift: 1));
       await measure('$name scroll a page', () => _scrollAPage(show));
+      await measure('$name jump to the end', () => _jumpToTheEnd(show));
       await measure('$name teardown', () => _set(_Show.nothing));
     }
   }
@@ -323,5 +376,166 @@ Future<void> _run() async {
       '${sorted.first.toStringAsFixed(1)}',
     );
   }
+  exit(0);
+}
+
+/// The sliver table's rows on screen, by id, with their top edge in the
+/// viewport; read from the keys the sliver gives its rows.
+Map<int, double> _rowsOnScreen() {
+  final viewport =
+      _page.position.context.notificationContext!.findRenderObject()!
+          as RenderBox;
+  final found = <int, double>{};
+  void visit(Element element) {
+    if (element.widget.key case ValueKey<Object?>(
+      value: ('row', final int id),
+    )) {
+      final box = element.findRenderObject();
+      if (box is RenderBox && box.attached && box.hasSize) {
+        final top = box.localToGlobal(Offset.zero, ancestor: viewport).dy;
+        if (top + box.size.height > 0 && top < viewport.size.height) {
+          found[id] = top;
+        }
+      }
+      return;
+    }
+    element.visitChildren(visit);
+  }
+
+  WidgetsBinding.instance.rootElement!.visitChildren(visit);
+  return found;
+}
+
+/// Drags the page's scrollbar thumb over the sliver table to the end and
+/// back, [step] pixels a frame, and prints a line a frame: the pointer, the
+/// thumb's top worked out from the metrics as the scrollbar paints it, the
+/// scroll offset and its estimated end, and how far the rows on screen moved
+/// against how far the pointer asked them to.
+Future<void> _dragTheThumb() async {
+  _set(_Show.sliver);
+  await _idle();
+  await _idle();
+  final viewport =
+      _page.position.context.notificationContext!.findRenderObject()!
+          as RenderBox;
+  final origin = viewport.localToGlobal(Offset.zero);
+  final track = viewport.size.height;
+  final x = origin.dx + viewport.size.width - 6;
+  const minThumb = 48.0;
+  double thumbExtent() {
+    final p = _page.position;
+    final fraction =
+        p.viewportDimension / (p.maxScrollExtent + p.viewportDimension);
+    return (track * fraction).clamp(minThumb, track);
+  }
+
+  double thumbTop() {
+    final p = _page.position;
+    return (track - thumbExtent()) * (p.pixels / p.maxScrollExtent);
+  }
+
+  var pointer = 0;
+  Future<void> send(PointerEvent event) async {
+    GestureBinding.instance.handlePointerEvent(event);
+    await _frame(() {});
+  }
+
+  Future<void> drag(String name, double step) async {
+    final start = _page.position.maxScrollExtent;
+    var y = thumbTop() + 20;
+    final grip = y - thumbTop();
+    pointer++;
+    await send(PointerHoverEvent(position: Offset(x, origin.dy + y)));
+    await send(
+      PointerDownEvent(
+        pointer: pointer,
+        position: Offset(x, origin.dy + y),
+        buttons: kPrimaryMouseButton,
+      ),
+    );
+    await _idle();
+    var frames = 0;
+    var backwards = 0;
+    var worstDrift = 0.0;
+    var worstJump = 0.0;
+    var minEnd = start;
+    var maxEnd = start;
+    for (final direction in [1, -1]) {
+      while (true) {
+        final before = _rowsOnScreen();
+        final pixels = _page.position.pixels;
+        final perPixel =
+            _page.position.maxScrollExtent / (track - thumbExtent());
+        final next = (y + direction * step).clamp(
+          grip,
+          track - thumbExtent() + grip,
+        );
+        final moved = next - y;
+        if (moved == 0) break;
+        y = next;
+        await send(
+          PointerMoveEvent(
+            pointer: pointer,
+            position: Offset(x, origin.dy + y),
+            delta: Offset(0, moved),
+            buttons: kPrimaryMouseButton,
+          ),
+        );
+        frames++;
+        final after = _rowsOnScreen();
+        final shared = before.keys.where(after.containsKey);
+        final asked = moved * perPixel;
+        // How far the rows moved up the screen, when a row stayed on it.
+        final seen = shared.isEmpty
+            ? null
+            : before[shared.first]! - after[shared.first]!;
+        if (seen != null) {
+          if (seen * direction < -0.5) backwards++;
+          worstJump = [
+            worstJump,
+            (seen - asked).abs(),
+          ].reduce((a, b) => a > b ? a : b);
+        }
+        final drift = (y - thumbTop()) - grip;
+        if (drift.abs() > worstDrift.abs()) worstDrift = drift;
+        final end = _page.position.maxScrollExtent;
+        if (end < minEnd) minEnd = end;
+        if (end > maxEnd) maxEnd = end;
+        stdout.writeln(
+          'DRAG $name ${direction > 0 ? 'down' : 'up'} '
+          'pointer ${y.toStringAsFixed(1)} '
+          'thumb ${thumbTop().toStringAsFixed(1)} '
+          'pixels ${pixels.toStringAsFixed(0)}->'
+          '${_page.position.pixels.toStringAsFixed(0)} '
+          'end ${end.toStringAsFixed(0)} '
+          'asked ${asked.toStringAsFixed(0)} '
+          'seen ${seen?.toStringAsFixed(0) ?? '-'}',
+        );
+      }
+    }
+    await send(
+      PointerUpEvent(pointer: pointer, position: Offset(x, origin.dy + y)),
+    );
+    await _idle();
+    stdout.writeln(
+      'DRAG $name summary: $frames frames, end of the page '
+      '${start.toStringAsFixed(0)} at the start, '
+      '${minEnd.toStringAsFixed(0)}..${maxEnd.toStringAsFixed(0)} on the way, '
+      '${_page.position.maxScrollExtent.toStringAsFixed(0)} after; '
+      'the thumb drifted from under the pointer by at most '
+      '${worstDrift.toStringAsFixed(1)} px; rows moved against the drag on '
+      '$backwards frames; the largest miss of where the pointer asked the rows '
+      'to be: ${worstJump.toStringAsFixed(0)} px',
+    );
+  }
+
+  await drag('slow', 2);
+  _set(_Show.nothing);
+  await _idle();
+  _set(_Show.sliver);
+  await _idle();
+  _page.jumpTo(0);
+  await _idle();
+  await drag('fast', 30);
   exit(0);
 }

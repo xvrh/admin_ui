@@ -33,6 +33,8 @@ import 'start_scroll_controller.dart';
 import 'table_edit_session.dart';
 import 'view_support.dart';
 
+part 'collection_table_sliver.dart';
+
 /// A column in a [CollectionTable].
 ///
 /// Two kinds, distinguished by [sortKey]: an *accessor* column has a sort key
@@ -586,6 +588,16 @@ class CollectionTable<T> extends StatefulWidget {
   /// which builds no cell anew.
   final TableRowDetail? Function(T row)? rowDetail;
 
+  /// SPIKE: whether the table is a sliver, for a [CustomScrollView]'s
+  /// slivers, rather than a box. Its header sticks to the top of the
+  /// viewport while its rows pass under it, and its rows are built and laid
+  /// out only as they come into view, each as tall as its content with
+  /// [rowsFitContent]. The scroll extent past the rows built is estimated
+  /// from the heights of the rows measured so far, and corrected, as a
+  /// [SliverList] corrects it, as rows above the viewport turn out taller or
+  /// shorter than estimated.
+  final bool sliver;
+
   const CollectionTable({
     super.key,
     required this.rows,
@@ -626,13 +638,15 @@ class CollectionTable<T> extends StatefulWidget {
     this.rowAccent,
     this.rowFill,
     this.rowDetail,
+    this.sliver = false,
   }) : assert(
-         !rowsFitContent || shrinkWrap,
+         !rowsFitContent || shrinkWrap || sliver,
          'rowsFitContent needs shrinkWrap: a table that builds its rows as '
          'they scroll into view needs their heights before it builds them.',
        ),
+       assert(!(sliver && shrinkWrap), 'A sliver table is not shrinkWrap'),
        assert(
-         rowDetail == null || shrinkWrap,
+         rowDetail == null || shrinkWrap || sliver,
          'rowDetail needs shrinkWrap: a table that builds its rows as they '
          'scroll into view needs a detail\'s height before it builds it.',
        );
@@ -643,6 +657,15 @@ class CollectionTable<T> extends StatefulWidget {
 
 /// A grid position: row 0 is the header, rows 1… the data rows.
 typedef _Cell = ({int row, int col});
+
+/// What builds a table's cells and paints its rows: see
+/// [_CollectionTableState._cellKit].
+typedef _CellKit = ({
+  Color Function(int index) fill,
+  Color? Function(int index) accentOf,
+  Key? Function(TableVicinity v) keyOf,
+  TableViewCell Function(BuildContext context, TableVicinity v) cellAt,
+});
 
 /// The skeleton rows of a shrink-wrapped table's first load, which has no
 /// height to fill.
@@ -869,7 +892,20 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
   bool get _resizable => widget.onColumnResize != null;
 
   /// Whether each row is as tall as its content.
-  bool get _fits => widget.rowsFitContent && widget.shrinkWrap;
+  bool get _fits =>
+      widget.rowsFitContent && (widget.shrinkWrap || widget.sliver);
+
+  // ── sliver (spike) ──
+
+  /// A sliver table's rows' heights, measured and estimated.
+  final _sliverHeights = _SliverHeights();
+
+  /// A sliver table's rows laid out, by grid row.
+  final _rowBoxes = <int, _RenderTableRow>{};
+
+  /// A sliver table's body rows by their identity, for a refresh that moves
+  /// them.
+  Map<Object?, int> _sliverIndexByKey = const {};
 
   /// The data rows the grid shows: none while an error stands in.
   int get _rowCount => widget.error != null ? 0 : widget.rows.length;
@@ -884,11 +920,15 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
       row < 1 || row > _lines.length ? null : _lines[row - 1];
 
   /// The height of grid row [row]: the header, a group's row or a data row.
-  double _extentOf(int row) =>
-      row == 0 ? _headerHeight : _extents.extentOf(row);
+  double _extentOf(int row) => row == 0
+      ? _headerHeight
+      : widget.sliver
+      ? _sliverHeights.estimate(row - 1)
+      : _extents.extentOf(row);
 
   /// How far body row [row] lies below the first.
   double _topOf(int row) {
+    if (widget.sliver) return _sliverHeights.offsetOf(row - 1);
     var top = 0.0;
     for (var r = 1; r < row; r++) {
       top += _extents.extentOf(r);
@@ -955,7 +995,9 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
     final groups = <int, String>{};
     final details = <int, ({int index, TableRowDetail detail})>{};
     final groupOf = widget.groupOf;
-    final detailOf = widget.shrinkWrap ? widget.rowDetail : null;
+    final detailOf = widget.shrinkWrap || widget.sliver
+        ? widget.rowDetail
+        : null;
     String? previous;
     for (var i = 0; i < _rowCount; i++) {
       final group = groupOf?.call(rows[i]);
@@ -1343,6 +1385,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
       if (offset != position.pixels) _horizontal.jumpTo(offset);
     }
     if (widget.shrinkWrap) _revealInPage(cell);
+    if (widget.sliver) _revealInSliver(cell);
   }
 
   /// Scrolls the page a shrink-wrapped table stands in to show [cell]'s row.
@@ -1361,6 +1404,12 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
   /// The height of one screen of the body: of the page's screen for a
   /// shrink-wrapped table its page scrolls.
   double get _pageHeight {
+    if (widget.sliver) {
+      final page = Scrollable.maybeOf(context)?.position;
+      return page == null || !page.hasViewportDimension
+          ? 10 * _rowHeight
+          : page.viewportDimension - _headerHeight;
+    }
     if (!_vertical.hasClients) return 10 * _rowHeight;
     var screen = _vertical.position.viewportDimension;
     if (widget.shrinkWrap && _vertical.position.maxScrollExtent == 0) {
@@ -1777,6 +1826,16 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
     _groupHeight =
         (lineHeightOf(context, context.type.caption) + 2 * metrics.cellPaddingY)
             .ceilToDouble();
+    if (widget.sliver) {
+      return Focus(
+        focusNode: _grid,
+        onKeyEvent: _onKey,
+        includeSemantics: false,
+        child: _cols.isEmpty
+            ? const SliverToBoxAdapter(child: SizedBox.shrink())
+            : _sliverTable(context),
+      );
+    }
     if (_cols.isEmpty) return const SizedBox.shrink();
 
     return Focus(
@@ -1963,11 +2022,14 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
     return false;
   }
 
-  Widget _table(
-    BuildContext context,
-    int bodyRows, {
+  /// What builds a table's cells: the grid's, and a sliver table's rows'.
+  /// A cell that fits its content reports its height to [sink], or, with
+  /// none, to the row it lies in.
+  _CellKit _cellKit(
+    BuildContext context, {
     required bool skeleton,
     required bool fits,
+    required _FitSink? sink,
   }) {
     final colors = context.colors;
     final rows = widget.rows;
@@ -2039,7 +2101,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
     // content, it is measured, and aligned between the row's paddings.
     Widget place(TableVicinity v, AlignmentGeometry align, Widget child) => fits
         ? _FitCell(
-            extents: _extents,
+            extents: sink,
             cell: (row: v.row, col: v.column),
             alignment: align,
             child: child,
@@ -2172,6 +2234,80 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
       );
     }
 
+    TableViewCell cellAt(BuildContext context, TableVicinity v) {
+      final group = skeleton ? null : _groups[v.row];
+      if (group != null) return _groupCell(v, group);
+      final detail = skeleton ? null : _details[v.row];
+      if (detail != null) {
+        final first = _detailColumn;
+        final accent = detail.detail.accent ? accentOf(detail.index) : null;
+        if (v.column < first) {
+          // The selection column's cell beside the detail, which the
+          // table pins: it carries the edge.
+          return TableViewCell(
+            child: accent == null
+                ? const SizedBox.shrink()
+                : Stack(children: [_AccentEdge(color: accent)]),
+          );
+        }
+        final cell = (row: v.row, col: first);
+        return TableViewCell(
+          columnMergeStart: first,
+          columnMergeSpan: _cols.length - first,
+          child: _GridCell(
+            signals: _signals,
+            cell: cell,
+            onFocus: _focusCell,
+            child: _DetailCell(
+              signals: _signals,
+              registry: _detailCells,
+              cell: cell,
+              onPointerDown: () => _pointAt(cell),
+              accent: first == 0 ? accent : null,
+              child: _FitCell(
+                extents: sink,
+                cell: cell,
+                alignment: AlignmentDirectional.topStart,
+                bare: true,
+                child: Builder(
+                  builder: (context) =>
+                      detail.detail.builder(context, geometry!),
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+      return TableViewCell(
+        child: _GridCell(
+          signals: _signals,
+          cell: (row: v.row, col: v.column),
+          onFocus: _focusCell,
+          child: cellContent(context, v),
+        ),
+      );
+    }
+
+    return (fill: fill, accentOf: accentOf, keyOf: keyOf, cellAt: cellAt);
+  }
+
+  Widget _table(
+    BuildContext context,
+    int bodyRows, {
+    required bool skeleton,
+    required bool fits,
+  }) {
+    final colors = context.colors;
+    final widths = _widths;
+    final metrics = context.tableMetrics;
+    final kit = _cellKit(
+      context,
+      skeleton: skeleton,
+      fits: fits,
+      sink: _extents,
+    );
+    final fill = kit.fill;
+
     return _GridView(
       verticalDetails: ScrollableDetails.vertical(controller: _vertical),
       // Reversed right to left, so the first and the pinned columns sit on
@@ -2181,7 +2317,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
         reverse: Directionality.of(context) == TextDirection.rtl,
       ),
       delegate: _KeyedCellDelegate(
-        keyOf: keyOf,
+        keyOf: kit.keyOf,
         pinnedRowCount: 1,
         pinnedColumnCount: _pinnedCount,
         columnCount: _cols.length,
@@ -2253,59 +2389,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
             ),
           );
         },
-        cellBuilder: (context, v) {
-          final group = skeleton ? null : _groups[v.row];
-          if (group != null) return _groupCell(v, group);
-          final detail = skeleton ? null : _details[v.row];
-          if (detail != null) {
-            final first = _detailColumn;
-            final accent = detail.detail.accent ? accentOf(detail.index) : null;
-            if (v.column < first) {
-              // The selection column's cell beside the detail, which the
-              // table pins: it carries the edge.
-              return TableViewCell(
-                child: accent == null
-                    ? const SizedBox.shrink()
-                    : Stack(children: [_AccentEdge(color: accent)]),
-              );
-            }
-            final cell = (row: v.row, col: first);
-            return TableViewCell(
-              columnMergeStart: first,
-              columnMergeSpan: _cols.length - first,
-              child: _GridCell(
-                signals: _signals,
-                cell: cell,
-                onFocus: _focusCell,
-                child: _DetailCell(
-                  signals: _signals,
-                  registry: _detailCells,
-                  cell: cell,
-                  onPointerDown: () => _pointAt(cell),
-                  accent: first == 0 ? accent : null,
-                  child: _FitCell(
-                    extents: _extents,
-                    cell: cell,
-                    alignment: AlignmentDirectional.topStart,
-                    bare: true,
-                    child: Builder(
-                      builder: (context) =>
-                          detail.detail.builder(context, geometry!),
-                    ),
-                  ),
-                ),
-              ),
-            );
-          }
-          return TableViewCell(
-            child: _GridCell(
-              signals: _signals,
-              cell: (row: v.row, col: v.column),
-              onFocus: _focusCell,
-              child: cellContent(context, v),
-            ),
-          );
-        },
+        cellBuilder: kit.cellAt,
       ),
       extents: widget.shrinkWrap ? _extents : null,
       everyCell: fits,
@@ -4208,10 +4292,21 @@ class _KeyedCellDelegate extends TableCellBuilderDelegate {
   }
 }
 
+/// What a [_FitCell] reports its content's height to: the grid's
+/// [_RowExtents], or the sliver table's row it lies in.
+abstract interface class _FitSink {
+  /// The room above and below a measured row's tallest cell.
+  double get padding;
+
+  void report(_RenderFitCell box, _Cell cell, double height);
+
+  void forget(_RenderFitCell box, _Cell cell);
+}
+
 /// The heights of a table's body rows, by grid row: each one's own, or, for
 /// a row that fits its content, its tallest cell's, as [_FitCell] measures
 /// the cells while the grid lays them out.
-class _RowExtents {
+class _RowExtents implements _FitSink {
   double _header = 0;
 
   /// Each body row's height, from grid row 1; null for a row measured.
@@ -4224,7 +4319,7 @@ class _RowExtents {
   /// The least height of a measured row.
   double minimum = 0;
 
-  /// The room above and below a measured row's tallest cell.
+  @override
   double padding = 0;
 
   /// The height of each measured cell's content, by grid row and column,
@@ -4296,6 +4391,7 @@ class _RowExtents {
     return false;
   }
 
+  @override
   void report(_RenderFitCell box, _Cell cell, double height) {
     final row = _cells[cell.row] ??= {};
     final before = row[cell.col];
@@ -4303,6 +4399,7 @@ class _RowExtents {
     if (before == null || before.$2 != height) _changed();
   }
 
+  @override
   void forget(_RenderFitCell box, _Cell cell) {
     final row = _cells[cell.row];
     final entry = row?[cell.col];
@@ -4352,7 +4449,9 @@ class _MeasuredExtent extends TableSpanExtent {
 /// its height reported to [extents], and placed as [alignment] says between
 /// the row's `padding` above and below.
 class _FitCell extends SingleChildRenderObjectWidget {
-  final _RowExtents extents;
+  /// Where the height goes; null for the sliver table's row the cell lies
+  /// in.
+  final _FitSink? extents;
   final _Cell cell;
   final AlignmentGeometry alignment;
 
@@ -4404,18 +4503,31 @@ class _RenderFitCell extends RenderShiftedBox {
     markNeedsLayout();
   }
 
-  _RowExtents _extents;
-  set extents(_RowExtents value) {
+  _FitSink? _extents;
+  set extents(_FitSink? value) {
     if (identical(value, _extents)) return;
-    _extents.forget(this, _cell);
+    _sink?.forget(this, _cell);
     _extents = value;
+    _row = value == null && attached ? _rowAbove() : null;
     markNeedsLayout();
+  }
+
+  /// The sliver table's row this cell lies in, when it has no [_extents].
+  _RenderTableRow? _row;
+
+  _FitSink? get _sink => _extents ?? _row;
+
+  _RenderTableRow? _rowAbove() {
+    for (var node = parent; node != null; node = node.parent) {
+      if (node is _RenderTableRow) return node;
+    }
+    return null;
   }
 
   _Cell _cell;
   set cell(_Cell value) {
     if (value == _cell) return;
-    _extents.forget(this, _cell);
+    _sink?.forget(this, _cell);
     _cell = value;
     markNeedsLayout();
   }
@@ -4437,8 +4549,15 @@ class _RenderFitCell extends RenderShiftedBox {
   final _clip = LayerHandle<ClipRectLayer>();
 
   @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    if (_extents == null) _row = _rowAbove();
+  }
+
+  @override
   void detach() {
-    _extents.forget(this, _cell);
+    _sink?.forget(this, _cell);
+    _row = null;
     super.detach();
   }
 
@@ -4455,8 +4574,9 @@ class _RenderFitCell extends RenderShiftedBox {
   void performLayout() {
     size = constraints.biggest;
     final child = this.child;
-    if (child == null) {
-      _extents.forget(this, _cell);
+    final sink = _sink;
+    if (child == null || sink == null) {
+      sink?.forget(this, _cell);
       return;
     }
     if (_bare) {
@@ -4464,17 +4584,17 @@ class _RenderFitCell extends RenderShiftedBox {
         BoxConstraints.tightFor(width: size.width),
         parentUsesSize: true,
       );
-      _extents.report(this, _cell, child.size.height);
+      sink.report(this, _cell, child.size.height);
       (child.parentData! as BoxParentData).offset = Offset.zero;
       return;
     }
     child.layout(BoxConstraints(maxWidth: size.width), parentUsesSize: true);
-    _extents.report(this, _cell, child.size.height);
+    sink.report(this, _cell, child.size.height);
     final align = _alignment.resolve(_textDirection);
     final free = size - child.size as Offset;
     // Taller than its row for a frame, until the row takes its height: at
     // the row's top, overflowing below only.
-    final inset = math.min(_extents.padding, math.max(0.0, free.dy / 2));
+    final inset = math.min(sink.padding, math.max(0.0, free.dy / 2));
     final dy = inset + (free.dy - 2 * inset) * (align.y + 1) / 2;
     (child.parentData! as BoxParentData).offset = Offset(
       free.dx * (align.x + 1) / 2,
