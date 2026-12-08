@@ -45,6 +45,7 @@ export 'src/collection/ui/collection_header.dart' show CollectionHeader;
 export 'src/collection/ui/collection_table.dart'
     show
         CollectionTable,
+        SliverCollectionTable,
         TableColumn,
         TableColumnGeometry,
         TableEditTrigger,

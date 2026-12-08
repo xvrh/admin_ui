@@ -123,6 +123,7 @@ collection.dart SavedViewsBar
 collection.dart SavedViewsController
 collection.dart SavedViewsLayout
 collection.dart SavedViewsStore
+collection.dart SliverCollectionTable
 collection.dart TableColumn
 collection.dart TableColumnGeometry
 collection.dart TableEditTrigger
