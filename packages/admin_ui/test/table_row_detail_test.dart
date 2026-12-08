@@ -54,6 +54,8 @@ class _HarnessState extends State<_Harness> {
   final pressed = <String>[];
   final geometry = <int, TableColumnGeometry>{};
 
+  void openDetail(int id) => setState(() => open.add(id));
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -593,6 +595,37 @@ void main() {
       await _key(tester, LogicalKeyboardKey.arrowUp);
       await _key(tester, LogicalKeyboardKey.arrowUp);
       expect(ringOn('Alder'), isTrue);
+    });
+
+    testWidgets('moved down a row by a detail opening above it, it still '
+        'takes the ring when the keyboard steps onto it', (tester) async {
+      await _pump(tester, const _Harness(open: {1}));
+      await _key(tester, LogicalKeyboardKey.tab);
+      await _key(tester, LogicalKeyboardKey.tab);
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+      Rect detail() => tester.getRect(find.byKey(const ValueKey('detail 1')));
+      expect(
+        tester.getRect(_ring).inflate(8).contains(detail().center),
+        isTrue,
+      );
+
+      // Alder's detail opens above it: Birch's moves down a grid row, and
+      // the focused cell, which stays on its grid row, is now Birch's.
+      _state(tester).openDetail(0);
+      await tester.pump();
+      await _key(tester, LogicalKeyboardKey.arrowRight);
+      expect(
+        tester.getRect(_ring).contains(tester.getCenter(find.text('Birch'))),
+        isTrue,
+      );
+
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+      expect(_ring, findsOneWidget);
+      expect(
+        tester.getRect(_ring).inflate(8).contains(detail().center),
+        isTrue,
+      );
     });
 
     testWidgets('Tab and Shift+Tab go through its controls, and out of the '
