@@ -1732,15 +1732,16 @@ class _RenderTableRow extends RenderBox
       size.height,
     ).shift(offset);
     void shadow(Rect rect, {required bool fromStart}) {
-      final left = fromStart != rtl;
+      const start = AlignmentDirectional.centerStart;
+      const end = AlignmentDirectional.centerEnd;
       canvas.drawRect(
         rect,
         Paint()
           ..shader = LinearGradient(
-            begin: left ? Alignment.centerLeft : Alignment.centerRight,
-            end: left ? Alignment.centerRight : Alignment.centerLeft,
+            begin: fromStart ? start : end,
+            end: fromStart ? end : start,
             colors: [edges.shade, edges.shade.withValues(alpha: 0)],
-          ).createShader(rect),
+          ).createShader(rect, textDirection: _textDirection),
       );
     }
 

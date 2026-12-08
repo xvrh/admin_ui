@@ -150,6 +150,7 @@ const components = [
   Component('TreeEditor'),
   Component('KanbanBoard'),
   Component('CollectionTable'),
+  Component('SliverCollectionTable'),
   Component('ColumnChooser'),
   Component('NotificationCenter'),
   Component('UploadZone'),

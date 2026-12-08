@@ -479,6 +479,7 @@ not_needed:
     - SidebarAccount
     - SidebarAction
     - SidebarActions
+    - SliverCollectionTable
     - StatCount
     - StatusDot
     - StillLinearProgress

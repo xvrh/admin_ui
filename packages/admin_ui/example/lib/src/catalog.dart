@@ -27,6 +27,7 @@ import 'ui/collection/table/data_table_paged.dart';
 import 'ui/collection/table/data_table_resize.dart';
 import 'ui/collection/table/data_table_row_detail.dart';
 import 'ui/collection/table/data_table_selection.dart';
+import 'ui/collection/table/data_table_sliver.dart';
 import 'ui/collection/table/data_table_states.dart';
 import 'ui/fields/basic/boolean_field_view.dart';
 import 'ui/fields/basic/color_field_view.dart';
@@ -313,6 +314,10 @@ Map<String, dynamic> genericCatalog() => {
       'Rows that fit their content': const DataTableContentRowsDemo(),
       'Rows that fit their content / separators':
           const DataTableContentRowsDemo.separators(),
+      'A long table in a page': const DataTableSliverDemo(),
+      'A long table in a page / scrolled into it':
+          const DataTableSliverDemo.scrolled(),
+      'A long table in a page / narrow': const DataTableSliverDemo.narrow(),
       'Row accents, fills and details': const DataTableRowDetailDemo(),
       'Resizable columns': const DataTableResizeDemo(),
       'Column header menu': const DataTableHeaderMenuDemo(),
