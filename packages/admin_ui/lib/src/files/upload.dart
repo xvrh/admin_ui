@@ -2,7 +2,8 @@ import 'browser_upload.dart'
     if (dart.library.js_interop) 'browser_upload_web.dart';
 import 'file.dart';
 
-/// What the server answered an upload.
+/// What the server answered an upload: its [statusCode], and the [headers]
+/// and [body] that came with it.
 class const FileUploadResponse({
   /// Its HTTP status.
   required final int statusCode,
@@ -24,7 +25,8 @@ class const FileUploadCancelled() implements Exception {
   String toString() => 'FileUploadCancelled';
 }
 
-/// An upload the network failed before the server answered.
+/// An upload the network failed before the server answered, as [message]
+/// describes it.
 class const FileUploadException(
   /// What failed.
   final String message, {

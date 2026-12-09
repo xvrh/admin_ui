@@ -26,6 +26,7 @@ dependencies:
   two_dimensional_scrollables:
 
 dev_dependencies:
+  analyzer:
   flutter_lints:
   flutter_test:
     sdk: flutter

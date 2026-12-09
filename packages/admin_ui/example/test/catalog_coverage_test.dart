@@ -1,5 +1,8 @@
 import 'dart:io';
 
+import 'package:analyzer/dart/analysis/features.dart';
+import 'package:analyzer/dart/analysis/utilities.dart';
+import 'package:analyzer/dart/ast/ast.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // The catalog is where a widget is looked at and where the sweeps pump it:
@@ -84,26 +87,40 @@ Set<String> _publicNames() => {
       name,
 };
 
+/// The Dart files under [dir].
+Iterable<File> _dartFiles(String dir) => [
+  for (final file in Directory(dir).listSync(recursive: true))
+    if (file is File && file.path.endsWith('.dart')) file,
+];
+
 /// The Dart under [dir], comments left out, as one text.
 String _code(String dir) => [
-  for (final file in Directory(dir).listSync(recursive: true))
-    if (file is File && file.path.endsWith('.dart'))
-      for (final line in file.readAsLinesSync()) line.split('//').first,
+  for (final file in _dartFiles(dir))
+    for (final line in file.readAsLinesSync()) line.split('//').first,
 ].join('\n');
 
+/// The classes under [dir] that extend StatelessWidget or StatefulWidget,
+/// read from their syntax: a file that does not parse throws.
+Set<String> _widgetClasses(String dir) => {
+  for (final file in _dartFiles(dir))
+    for (final declaration in parseString(
+      content: file.readAsStringSync(),
+      path: file.path,
+      featureSet: FeatureSet.latestLanguageVersion(),
+    ).unit.declarations.whereType<ClassDeclaration>())
+      if (declaration.extendsClause?.superclass.name.lexeme
+          case 'StatelessWidget' || 'StatefulWidget')
+        declaration.namePart.typeName.lexeme,
+};
+
 void main() {
-  final kit = _code('../lib/src');
+  final kit = _widgetClasses('../lib/src');
   final catalog = _code('lib');
   // A widget a page can build: a class of the kit's public surface that
-  // extends StatelessWidget or StatefulWidget, after its primary
-  // constructor's parameters if it has one.
+  // extends StatelessWidget or StatefulWidget.
   final widgets = [
     for (final name in _publicNames().toList()..sort())
-      if (RegExp(
-        'class (?:const )?${RegExp.escape(name)}(?:<[^>{]*>)?'
-        r'(?:\([^;]*?\))?\s+extends\s+(?:StatelessWidget|StatefulWidget)\b',
-      ).hasMatch(kit))
-        name,
+      if (kit.contains(name)) name,
   ];
   // Built by a page: constructed, plainly or with type arguments, or
   // reached through a named constructor or a static.

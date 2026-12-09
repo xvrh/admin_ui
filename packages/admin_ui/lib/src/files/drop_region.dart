@@ -5,9 +5,9 @@ import 'browser_drops.dart'
     if (dart.library.js_interop) 'browser_drops_web.dart';
 import 'file.dart';
 
-/// Files being dragged over a [FileDropRegion]: where, in its own space,
-/// and their MIME types as far as the browser tells while they are dragged
-/// (an empty string for one it does not know).
+/// Files being dragged over a [FileDropRegion]: at [position], in its own
+/// space, and of [types], their MIME types as far as the browser tells while
+/// they are dragged (an empty string for one it does not know).
 @immutable
 class const FileDrag({
   /// The pointer, in the region's coordinates.
@@ -17,7 +17,8 @@ class const FileDrag({
   required final List<String> types,
 });
 
-/// Files dropped on a [FileDropRegion], and where, in its own space.
+/// The [files] dropped on a [FileDropRegion], at [position] in its own
+/// space.
 @immutable
 class const FileDrop({
   /// The pointer, in the region's coordinates.
