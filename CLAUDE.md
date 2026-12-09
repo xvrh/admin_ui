@@ -27,6 +27,24 @@ needs per-language menus") and invent neutral example data.
 - `main` takes a change only as a squashed pull request whose checks pass;
   nothing pushes to it directly. `AGENTS.md` is this file, for other agents.
 
+## What consumers inherit
+
+Apps follow this repository's default branch by git, with no `ref:`, and the
+commit sits in their lockfile. So what is written here reaches them with their
+next upgrade, and three things must never need a change on their side:
+
+- **No `dependency_overrides` a consumer would have to copy.** Overrides do not
+  propagate: one that a package here needs to resolve or to compile leaves
+  every app broken until it copies it. An override for this repository's own
+  tooling may sit at the root, with a comment that says when it goes.
+- **No `implements` of a third-party interface.** A minor release that adds a
+  member to that interface breaks the class, and every app with it. Wrap the
+  object and delegate to it, or extend what the package offers for it.
+- **One URL.** Apps depend on this repository as
+  `https://github.com/xvrh/admin_ui.git`. Every other spelling
+  (another owner, no `.git`, ssh) is a second source of the same package to
+  pub, and two apps that disagree cannot share a lockfile's view of it.
+
 ## Material comes from material_ui
 
 Import `package:material_ui/material_ui.dart` and
