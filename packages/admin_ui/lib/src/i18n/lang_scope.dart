@@ -7,31 +7,23 @@ import 'locale_status.dart';
 /// [visibleLocales] in view, and the [sourceLocale] and [activeLocale],
 /// adapted from the app's own language settings. Locale status is
 /// presentation-only here.
-class LangScope extends InheritedWidget {
-  final List<LocaleInfo> locales;
+class const LangScope({
+  super.key,
+  required final List<LocaleInfo> locales,
 
   /// The codes of the locales in view.
-  final Set<String> visibleLocales;
+  required final Set<String> visibleLocales,
 
   /// The code of the locale the others translate from.
-  final String sourceLocale;
+  required final String sourceLocale,
 
   /// The code of the locale being edited.
-  final String activeLocale;
+  required final String activeLocale,
 
   /// Reports a new set of locales in view, picked in a language pill.
-  final ValueChanged<Set<String>> onVisibleLocalesChanged;
-
-  const LangScope({
-    super.key,
-    required this.locales,
-    required this.visibleLocales,
-    required this.sourceLocale,
-    required this.activeLocale,
-    required this.onVisibleLocalesChanged,
-    required super.child,
-  });
-
+  required final ValueChanged<Set<String>> onVisibleLocalesChanged,
+  required super.child,
+}) extends InheritedWidget {
   /// The nearest scope; throws when there is none. Translatable fields read
   /// it, so a form with translatable fields mounts one above them.
   static LangScope of(BuildContext c) {

@@ -54,26 +54,19 @@ abstract class PopoverController {
 /// its [align], and where its arrow stands. Read through
 /// [Popover.placementOf].
 @immutable
-class PopoverPlacement {
+class const PopoverPlacement({
   /// The side of the anchor the popover is on: the one it was given, or the
   /// opposite one where it flipped for room.
-  final PopoverSide side;
-
-  final PopoverAlign align;
+  required final PopoverSide side,
+  required final PopoverAlign align,
 
   /// The middle of the arrow along the popover's edge that faces the anchor,
   /// from that edge's top or left end, in either text direction. It is
   /// across from the anchor's middle, or from the point the popover opened
   /// at, but kept clear of the popover's rounded corners. Null when the
   /// popover has no arrow.
-  final double? arrowOffset;
-
-  const PopoverPlacement({
-    required this.side,
-    required this.align,
-    this.arrowOffset,
-  });
-
+  final double? arrowOffset,
+}) {
   @override
   bool operator ==(Object other) =>
       other is PopoverPlacement &&
@@ -141,61 +134,54 @@ class PopoverPlacement {
 /// semantics, and opening it again in that time brings it back from where
 /// it had got to. Escape pressed on its trigger in that time is taken and
 /// does nothing: the menu anchor under it still counts it open.
-class Popover extends StatefulWidget {
-  final Widget Function(BuildContext context, PopoverController controller)
-  anchor;
-  final Widget Function(BuildContext context, PopoverController controller)
-  content;
-  final PopoverSide side;
-  final PopoverAlign align;
+class const Popover({
+  super.key,
+  required final Widget Function(
+    BuildContext context,
+    PopoverController controller,
+  )
+  anchor,
+  required final Widget Function(
+    BuildContext context,
+    PopoverController controller,
+  )
+  content,
+  final PopoverSide side = PopoverSide.bottom,
+  final PopoverAlign align = PopoverAlign.start,
 
   /// Shifts the popover along its [align] axis, away from the edge it lines
   /// up, as Radix's `alignOffset`: toward the end for [PopoverAlign.start]
   /// and [PopoverAlign.center], toward the start for [PopoverAlign.end].
   /// Above or below the anchor, start and end follow the text direction, so
   /// the shift mirrors in a right-to-left app; beside it, start is the top.
-  final double alignOffset;
+  final double alignOffset = 0,
 
   /// Gap between the anchor and the popover; with [showArrow], between the
   /// anchor and the arrow's tip.
-  final double gap;
+  final double gap = 6,
 
   /// Whether the popover points at its anchor with an arrow, sized by the
   /// theme's `context.overlayStyle`. A [PopoverMenuSurface] draws it, on its
   /// edge that faces the anchor; the popover stands off by the arrow's
   /// height to make room for it. Other content can read [placementOf] to
   /// draw its own.
-  final bool showArrow;
+  final bool showArrow = false,
 
   /// Whether opening moves focus into the popover when nothing else holds it.
   /// Interactive content wants this; a read-only tip should pass false to
   /// keep the caller's focus.
-  final bool autofocus;
+  final bool autofocus = true,
 
   /// Whether focus leaving the open popover — Tab past its last field, a
   /// shortcut focusing a field elsewhere — closes it. Focus returning to the
   /// anchor, falling back to an enclosing scope or leaving the app keeps it
   /// open. [Menu] turns this on.
-  final bool closeOnFocusOut;
+  final bool closeOnFocusOut = false,
 
   /// Called as the popover opens (true) and closes (false), whatever did it:
   /// the controller, Escape, a tap outside, focus leaving.
-  final ValueChanged<bool>? onOpenChanged;
-
-  const Popover({
-    super.key,
-    required this.anchor,
-    required this.content,
-    this.side = PopoverSide.bottom,
-    this.align = PopoverAlign.start,
-    this.alignOffset = 0,
-    this.gap = 6,
-    this.showArrow = false,
-    this.autofocus = true,
-    this.closeOnFocusOut = false,
-    this.onOpenChanged,
-  });
-
+  final ValueChanged<bool>? onOpenChanged,
+}) extends StatefulWidget {
   /// The room the open popover around [context] has to grow into without
   /// covering its anchor, as Radix's `--radix-popper-available-width` and
   /// `-height`. Along the axis it opens on, it is the room between the
@@ -663,11 +649,10 @@ class _PopoverState extends State<Popover> implements PopoverController {
 
 /// Hands [onReveal] each reveal asked for inside a popover's anchor
 /// ([RenderObject.showOnScreen]), to make.
-class _AnchorReveal extends SingleChildRenderObjectWidget {
-  final ValueChanged<VoidCallback> onReveal;
-
-  const _AnchorReveal({required this.onReveal, required super.child});
-
+class const _AnchorReveal({
+  required final ValueChanged<VoidCallback> onReveal,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
   @override
   _RenderAnchorReveal createRenderObject(BuildContext context) =>
       _RenderAnchorReveal(onReveal);
@@ -681,11 +666,8 @@ class _AnchorReveal extends SingleChildRenderObjectWidget {
   }
 }
 
-class _RenderAnchorReveal extends RenderProxyBox {
-  _RenderAnchorReveal(this.onReveal);
-
-  ValueChanged<VoidCallback> onReveal;
-
+class _RenderAnchorReveal(var ValueChanged<VoidCallback> onReveal)
+    extends RenderProxyBox {
   @override
   void showOnScreen({
     RenderObject? descendant,
@@ -715,19 +697,12 @@ class _RenderAnchorReveal extends RenderProxyBox {
 /// The widgets it builds are the same with a motion and without, and at
 /// rest they change nothing, so a theme changing under an open popover
 /// keeps the content's state.
-class _PopoverArrival extends StatefulWidget {
-  final bool leaving;
-  final VoidCallback onLeft;
-  final _PlacementNotifier placement;
-  final Widget child;
-
-  const _PopoverArrival({
-    required this.leaving,
-    required this.onLeft,
-    required this.placement,
-    required this.child,
-  });
-
+class const _PopoverArrival({
+  required final bool leaving,
+  required final VoidCallback onLeft,
+  required final _PlacementNotifier placement,
+  required final Widget child,
+}) extends StatefulWidget {
   @override
   State<_PopoverArrival> createState() => _PopoverArrivalState();
 }
@@ -866,20 +841,13 @@ class _PopoverArrivalState extends State<_PopoverArrival>
 /// its arrow stands, which its layout decides after this widget is built:
 /// the transform is worked out as it paints, from [placement], so a popover
 /// that flips is right in its first frame.
-class _PopoverMoved extends SingleChildRenderObjectWidget {
-  final Animation<double> animation;
-  final _PlacementNotifier placement;
-  final AdminOverlayMotion? look;
-  final TextDirection textDirection;
-
-  const _PopoverMoved({
-    required this.animation,
-    required this.placement,
-    required this.look,
-    required this.textDirection,
-    required super.child,
-  });
-
+class const _PopoverMoved({
+  required final Animation<double> animation,
+  required final _PlacementNotifier placement,
+  required final AdminOverlayMotion? look,
+  required final TextDirection textDirection,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
   @override
   _RenderPopoverMoved createRenderObject(BuildContext context) =>
       _RenderPopoverMoved(animation, placement, look, textDirection);
@@ -897,15 +865,12 @@ class _PopoverMoved extends SingleChildRenderObjectWidget {
   }
 }
 
-class _RenderPopoverMoved extends RenderProxyBox {
-  _RenderPopoverMoved(
-    this._animation,
-    this._placement,
-    this._look,
-    this._textDirection,
-  );
-
-  Animation<double> _animation;
+class _RenderPopoverMoved(
+  var Animation<double> _animation,
+  var _PlacementNotifier _placement,
+  var AdminOverlayMotion? _look,
+  var TextDirection _textDirection,
+) extends RenderProxyBox {
   set animation(Animation<double> value) {
     if (identical(value, _animation)) return;
     if (attached) _animation.removeListener(_moved);
@@ -914,7 +879,6 @@ class _RenderPopoverMoved extends RenderProxyBox {
     _moved();
   }
 
-  _PlacementNotifier _placement;
   set placement(_PlacementNotifier value) {
     if (identical(value, _placement)) return;
     if (attached) _placement.repaint.removeListener(_moved);
@@ -923,14 +887,12 @@ class _RenderPopoverMoved extends RenderProxyBox {
     _moved();
   }
 
-  AdminOverlayMotion? _look;
   set look(AdminOverlayMotion? value) {
     if (value == _look) return;
     _look = value;
     _moved();
   }
 
-  TextDirection _textDirection;
   set textDirection(TextDirection value) {
     if (value == _textDirection) return;
     _textDirection = value;
@@ -1088,16 +1050,11 @@ final _modifiers = {
   LogicalKeyboardKey.fn,
 };
 
-class _PopoverScope extends InheritedWidget {
-  final _PopoverState state;
-  final Size availableSize;
-
-  const _PopoverScope({
-    required this.state,
-    required this.availableSize,
-    required super.child,
-  });
-
+class const _PopoverScope({
+  required final _PopoverState state,
+  required final Size availableSize,
+  required super.child,
+}) extends InheritedWidget {
   @override
   bool updateShouldNotify(_PopoverScope old) =>
       old.state != state || old.availableSize != availableSize;
@@ -1105,31 +1062,18 @@ class _PopoverScope extends InheritedWidget {
 
 /// Lays the content out with [placePopover], on the side [kept] holds for
 /// this layout if any, and publishes where it went to [placement].
-class _PopoverLayout extends SingleChildLayoutDelegate {
-  final Rect anchor;
-  final PopoverSide side;
-  final PopoverAlign align;
-  final double gap;
-  final double alignOffset;
-  final double arrowHeight;
-  final double arrowPadding;
-  final TextDirection textDirection;
-  final _PlacementNotifier placement;
-  final _KeptSide kept;
-
-  _PopoverLayout({
-    required this.anchor,
-    required this.side,
-    required this.align,
-    required this.gap,
-    required this.alignOffset,
-    required this.arrowHeight,
-    required this.arrowPadding,
-    required this.textDirection,
-    required this.placement,
-    required this.kept,
-  });
-
+class _PopoverLayout({
+  required final Rect anchor,
+  required final PopoverSide side,
+  required final PopoverAlign align,
+  required final double gap,
+  required final double alignOffset,
+  required final double arrowHeight,
+  required final double arrowPadding,
+  required final TextDirection textDirection,
+  required final _PlacementNotifier placement,
+  required final _KeptSide kept,
+}) extends SingleChildLayoutDelegate {
   /// Everything the side is chosen from but the content's size.
   Object _layoutIn(Size viewport) =>
       (anchor, viewport, side, gap + arrowHeight, textDirection);
@@ -1222,13 +1166,10 @@ mixin _NotifiesAfterFrame on ChangeNotifier {
 /// listeners once it is done. [PopoverArrowPainter] repaints on [repaint]
 /// instead, which hears of it at once, so the arrow moves in the frame that
 /// moved the popover.
-class _PlacementNotifier extends ChangeNotifier
+class _PlacementNotifier(var PopoverPlacement _value)
+    extends ChangeNotifier
     with _NotifiesAfterFrame
     implements ValueListenable<PopoverPlacement> {
-  _PlacementNotifier(this._value);
-
-  PopoverPlacement _value;
-
   /// Bumped as soon as [value] changes, during layout too.
   final repaint = ValueNotifier(0);
 

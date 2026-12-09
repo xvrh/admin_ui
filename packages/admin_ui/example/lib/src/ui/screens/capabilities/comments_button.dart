@@ -99,9 +99,7 @@ class CommentsDemo extends StatelessWidget {
   }
 }
 
-class _LiveComments extends StatefulWidget {
-  const _LiveComments();
-
+class const _LiveComments() extends StatefulWidget {
   @override
   State<_LiveComments> createState() => _LiveCommentsState();
 }

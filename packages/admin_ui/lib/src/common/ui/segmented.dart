@@ -21,34 +21,25 @@ import 'tappable.dart';
 import 'tip.dart';
 
 /// One choice in a [Segmented] control.
-class SegmentOption<T> {
-  final T value;
+class const SegmentOption<T>(
+  final T value,
 
   /// The segment's name: shown beside [icon], and always its accessible name.
-  final String label;
-  final IconData? icon;
+  final String label, {
+
+  /// The key of the segment built for this option, to find it by in a test.
+  final Key? key,
+  final IconData? icon,
 
   /// Draws [label] beside [icon]. False makes an icon-only segment that still
   /// announces [label] and shows it as a tooltip. A segment with an [icon]
   /// and an empty [label] is icon-only too, but nameless: give it a label.
-  final bool showLabel;
+  final bool showLabel = true,
 
   /// Reports, and can seed, the segment's hovered, pressed and focused states
   /// — e.g. to pin a state in a catalog. Created internally when null.
-  final WidgetStatesController? statesController;
-
-  /// The key of the segment built for this option, to find it by in a test.
-  final Key? key;
-
-  const SegmentOption(
-    this.value,
-    this.label, {
-    this.key,
-    this.icon,
-    this.showLabel = true,
-    this.statesController,
-  });
-
+  final WidgetStatesController? statesController,
+}) {
   bool get _iconOnly => icon != null && (!showLabel || label.isEmpty);
 }
 
@@ -84,36 +75,26 @@ class SegmentOption<T> {
 /// focus rings the whole control. Announced as a radio group, like `Choice`:
 /// each segment is a radio with its checked state, and the group is named
 /// [semanticLabel].
-class Segmented<T> extends StatefulWidget {
-  final List<SegmentOption<T>> segments;
-  final T value;
-  final ValueChanged<T>? onChanged;
+class const Segmented<T>({
+  super.key,
+  required final List<SegmentOption<T>> segments,
+  required final T value,
+  final ValueChanged<T>? onChanged,
 
   /// The control height, from the theme's [ControlSize]s: small, with the
   /// small body text and tighter padding, for tight chrome such as a
   /// toolbar.
-  final ControlSize size;
+  final ControlSize size = ControlSize.medium,
 
   /// Fills a bounded width with equal segments, like Ant's `block`.
-  final bool expand;
+  final bool expand = false,
 
   /// The group's accessible name — the question the segments answer.
-  final String? semanticLabel;
+  final String? semanticLabel,
 
   /// Shows [value] at full contrast, taking no input; see [Segmented].
-  final bool readOnly;
-
-  const Segmented({
-    super.key,
-    required this.segments,
-    required this.value,
-    this.onChanged,
-    this.size = ControlSize.medium,
-    this.expand = false,
-    this.semanticLabel,
-    this.readOnly = false,
-  });
-
+  final bool readOnly = false,
+}) extends StatefulWidget {
   @override
   State<Segmented<T>> createState() => _SegmentedState<T>();
 }
@@ -647,20 +628,13 @@ BorderSide _joinedOutline(BuildContext context, {required bool live}) {
 /// otherwise an unselected one. Announced as a button with its selected
 /// state.
 @internal
-class SegmentToggle extends StatelessWidget {
-  final String label;
-  final IconData? icon;
-  final bool active;
-  final VoidCallback onTap;
-
-  const SegmentToggle({
-    super.key,
-    required this.label,
-    required this.active,
-    required this.onTap,
-    this.icon,
-  });
-
+class const SegmentToggle({
+  super.key,
+  required final String label,
+  required final bool active,
+  required final VoidCallback onTap,
+  final IconData? icon,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = context.segmentedStyle;
@@ -765,28 +739,19 @@ class SegmentToggle extends StatelessWidget {
 /// takes the small body text, the small glyph and tighter padding, medium and
 /// large the body text and the control glyph. On a track the segments pad
 /// their labels less, the knob's [inset] making up the difference.
-class _Metrics {
+class const _Metrics(
   /// The segments' height: the control's, less a track's outline above and
   /// below.
-  final double height;
+  final double height,
 
   /// How far in from a track's edge a segment draws its wash and the knob
   /// sits; zero in joined segments.
-  final double inset;
-  final double icon;
-  final double gap;
-  final double _padX;
-  final bool _small;
-
-  const _Metrics(
-    this.height,
-    this.inset,
-    this.icon,
-    this.gap,
-    this._padX,
-    this._small,
-  );
-
+  final double inset,
+  final double icon,
+  final double gap,
+  final double _padX,
+  final bool _small,
+) {
   /// The control height is taller by as much as the labels grow at a large
   /// text size.
   static _Metrics of(
@@ -846,26 +811,16 @@ class _Metrics {
 /// With a [knob], the first child is the knob: laid out behind the segments
 /// over the one the knob's value indexes, or between two while the value is
 /// a fraction, [inset] in from the strip's edges.
-class _SegmentStrip extends MultiChildRenderObjectWidget {
-  final double height;
-  final bool expand;
-  final double gap;
-  final List<Color> dividers;
-  final List<double> floors;
-  final Animation<double>? knob;
-  final double inset;
-
-  const _SegmentStrip({
-    required this.height,
-    required this.expand,
-    required this.gap,
-    required this.dividers,
-    required this.floors,
-    this.knob,
-    this.inset = 0,
-    required super.children,
-  });
-
+class const _SegmentStrip({
+  required final double height,
+  required final bool expand,
+  required final double gap,
+  required final List<Color> dividers,
+  required final List<double> floors,
+  final Animation<double>? knob,
+  final double inset = 0,
+  required super.children,
+}) extends MultiChildRenderObjectWidget {
   @override
   _RenderSegmentStrip createRenderObject(BuildContext context) =>
       _RenderSegmentStrip(
@@ -898,58 +853,51 @@ class _SegmentStrip extends MultiChildRenderObjectWidget {
 
 class _StripParentData extends ContainerBoxParentData<RenderBox> {}
 
-class _RenderSegmentStrip extends RenderBox
+class _RenderSegmentStrip({
+  required var double _height,
+  required var bool _expand,
+  required var double _gap,
+  required var List<Color> _dividers,
+  required var List<double> _floors,
+
+  /// The knob's place, which moves it without touching the segments.
+  required var Animation<double>? _knob,
+  required var double _inset,
+  required var TextDirection _textDirection,
+}) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _StripParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _StripParentData> {
-  _RenderSegmentStrip({
-    required this._height,
-    required this._expand,
-    required this._gap,
-    required this._dividers,
-    required this._floors,
-    required this._knob,
-    required this._inset,
-    required this._textDirection,
-  });
-
-  double _height;
   set height(double value) {
     if (value == _height) return;
     _height = value;
     markNeedsLayout();
   }
 
-  bool _expand;
   set expand(bool value) {
     if (value == _expand) return;
     _expand = value;
     markNeedsLayout();
   }
 
-  double _gap;
   set gap(double value) {
     if (value == _gap) return;
     _gap = value;
     markNeedsLayout();
   }
 
-  List<Color> _dividers;
   set dividers(List<Color> value) {
     if (listEquals(value, _dividers)) return;
     _dividers = value;
     markNeedsPaint();
   }
 
-  List<double> _floors;
   set floors(List<double> value) {
     if (listEquals(value, _floors)) return;
     _floors = value;
     markNeedsLayout();
   }
 
-  /// The knob's place, which moves it without touching the segments.
-  Animation<double>? _knob;
   set knob(Animation<double>? value) {
     if (value == _knob) return;
     if (attached) _knob?.removeListener(markNeedsLayout);
@@ -958,14 +906,12 @@ class _RenderSegmentStrip extends RenderBox
     markNeedsLayout();
   }
 
-  double _inset;
   set inset(double value) {
     if (value == _inset) return;
     _inset = value;
     markNeedsLayout();
   }
 
-  TextDirection _textDirection;
   set textDirection(TextDirection value) {
     if (value == _textDirection) return;
     _textDirection = value;

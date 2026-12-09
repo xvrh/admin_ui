@@ -20,27 +20,17 @@ import 'latest_load.dart';
 ///
 /// [sortKey] is a [FieldId] the fetcher reads, like a filter's field.
 @immutable
-class CollectionQuery {
-  final FieldId? sortKey;
-  final bool ascending;
+class const CollectionQuery({
+  final FieldId? sortKey,
+  final bool ascending = true,
 
   /// Zero-based page index.
-  final int pageIndex;
-  final int pageSize;
-  final String search;
-  final List<FilterCondition> filters;
-  final Object? advanced;
-
-  const CollectionQuery({
-    this.sortKey,
-    this.ascending = true,
-    this.pageIndex = 0,
-    this.pageSize = 25,
-    this.search = '',
-    this.filters = const [],
-    this.advanced,
-  });
-
+  final int pageIndex = 0,
+  final int pageSize = 25,
+  final String search = '',
+  final List<FilterCondition> filters = const [],
+  final Object? advanced,
+}) {
   CollectionQuery copyWith({
     FieldId? sortKey,
     bool? ascending,
@@ -680,14 +670,12 @@ class CollectionController<T> extends ChangeNotifier with LatestLoad {
 }
 
 /// A local change awaiting its commit: see [CollectionController.optimistic].
-class _LocalChange<T> {
-  final List<T> Function(List<T> items) update;
+class _LocalChange<T>(
+  final List<T> Function(List<T> items) update,
 
   /// The selection's epoch when it was applied.
-  final int selectionEpoch;
-
+  final int selectionEpoch,
+) {
   /// The rows it took out of the selection, by key.
   final deselected = <Object?, T>{};
-
-  _LocalChange(this.update, this.selectionEpoch);
 }

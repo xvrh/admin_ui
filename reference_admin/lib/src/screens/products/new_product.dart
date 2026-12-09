@@ -49,9 +49,7 @@ extension type DraftCells(FormScope _s) {
 }
 
 /// `/products/new`: the essentials of a product, then its editor.
-class NewProductScreen extends StatefulWidget {
-  const NewProductScreen({super.key});
-
+class const NewProductScreen({super.key}) extends StatefulWidget {
   @override
   State<NewProductScreen> createState() => _NewProductScreenState();
 }

@@ -365,13 +365,9 @@ void main() {
   });
 }
 
-class _AppInputs extends InputsMessagesEn {
-  const _AppInputs();
-}
+class const _AppInputs() extends InputsMessagesEn;
 
-class _AppL10n extends AdminLocalizationsEn {
-  const _AppL10n();
-
+class const _AppL10n() extends AdminLocalizationsEn {
   @override
   String get apply => 'Go';
 
@@ -379,9 +375,8 @@ class _AppL10n extends AdminLocalizationsEn {
   InputsMessages get inputs => const _AppInputs();
 }
 
-class _AppL10nDelegate extends LocalizationsDelegate<AdminLocalizations> {
-  const _AppL10nDelegate();
-
+class const _AppL10nDelegate()
+    extends LocalizationsDelegate<AdminLocalizations> {
   @override
   bool isSupported(Locale locale) => true;
 

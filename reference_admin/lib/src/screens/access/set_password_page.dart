@@ -13,11 +13,8 @@ import 'auth_chrome.dart';
 
 /// `/set-password?token=`: an invited teammate chooses a first password,
 /// which accepts the invitation and signs them in.
-class SetPasswordPage extends StatefulWidget {
-  final SetPassword route;
-
-  const SetPasswordPage({super.key, required this.route});
-
+class const SetPasswordPage({super.key, required final SetPassword route})
+    extends StatefulWidget {
   @override
   State<SetPasswordPage> createState() => _SetPasswordPageState();
 }
@@ -122,10 +119,7 @@ class _SetPasswordPageState extends State<SetPasswordPage> {
 }
 
 /// Whose account the password is for: the invited address, not editable.
-class _Account extends StatelessWidget {
-  final String email;
-  const _Account(this.email);
-
+class const _Account(final String email) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => InputField(
     value: email,
@@ -137,12 +131,10 @@ class _Account extends StatelessWidget {
 }
 
 /// An invitation that cannot be accepted, and the way back.
-class _InviteProblem extends StatelessWidget {
-  final ShopError problem;
-  final VoidCallback onRetry;
-
-  const _InviteProblem(this.problem, {required this.onRetry});
-
+class const _InviteProblem(
+  final ShopError problem, {
+  required final VoidCallback onRetry,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings;

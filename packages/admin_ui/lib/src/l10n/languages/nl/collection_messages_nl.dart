@@ -1,9 +1,8 @@
 import '../../sections/collection_messages.dart';
 
 /// Dutch [CollectionMessages].
-class CollectionMessagesNl extends CollectionMessages {
-  const CollectionMessagesNl([super.localeName = 'nl']);
-
+class const CollectionMessagesNl([super.localeName = 'nl'])
+    extends CollectionMessages {
   @override
   String get nothingHereYet => 'Nog niets hier';
 

@@ -366,12 +366,11 @@ List<String> _scan(
 
 /// Every construction of a widget in [names] whose named arguments [flag]
 /// accepts.
-class _Constructions extends RecursiveAstVisitor<void> {
-  final List<String> names;
-  final bool Function(Iterable<NamedArgument> arguments) flag;
+class _Constructions(
+  final List<String> names,
+  final bool Function(Iterable<NamedArgument> arguments) flag,
+) extends RecursiveAstVisitor<void> {
   final found = <AstNode>[];
-
-  _Constructions(this.names, this.flag);
 
   @override
   void visitInstanceCreationExpression(InstanceCreationExpression node) {

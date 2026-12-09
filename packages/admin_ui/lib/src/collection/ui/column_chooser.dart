@@ -22,17 +22,11 @@ import 'collection_table.dart';
 /// One selectable column in a [ColumnChooser]. [locked] columns can't be hidden
 /// (the visibility box is fixed on) — for a table's anchor column.
 @immutable
-class ColumnChoice {
-  final String key;
-  final String label;
-  final bool locked;
-
-  const ColumnChoice({
-    required this.key,
-    required this.label,
-    this.locked = false,
-  });
-
+class const ColumnChoice({
+  required final String key,
+  required final String label,
+  final bool locked = false,
+}) {
   /// One choice per table column, in order: its [TableColumn.key] and
   /// [TableColumn.label], locked when it isn't [TableColumn.hideable] — so the
   /// chooser never restates what the table already declares.
@@ -55,26 +49,18 @@ class ColumnChoice {
 /// Pair it with a [CollectionTable] by feeding `layout.apply(allColumns)` as the
 /// table's columns, and [ColumnChoice.fromColumns] as [columns].
 /// [ColumnChooserButton] wraps this in a toolbar popover.
-class ColumnChooser extends StatefulWidget {
-  final List<ColumnChoice> columns;
-  final ColumnLayout layout;
-  final ValueChanged<ColumnLayout> onChanged;
+class const ColumnChooser({
+  super.key,
+  required final List<ColumnChoice> columns,
+  required final ColumnLayout layout,
+  required final ValueChanged<ColumnLayout> onChanged,
 
   /// Shows a "Reset" affordance in the header when set.
-  final VoidCallback? onReset;
+  final VoidCallback? onReset,
 
   /// More columns than this add the search box and Show all / Hide all.
-  final int searchThreshold;
-
-  const ColumnChooser({
-    super.key,
-    required this.columns,
-    required this.layout,
-    required this.onChanged,
-    this.onReset,
-    this.searchThreshold = 8,
-  });
-
+  final int searchThreshold = 8,
+}) extends StatefulWidget {
   @override
   State<ColumnChooser> createState() => _ColumnChooserState();
 }
@@ -288,26 +274,16 @@ class _ColumnChooserState extends State<ColumnChooser> {
   }
 }
 
-class _Row extends StatefulWidget {
-  final int index;
-  final ColumnChoice choice;
-  final bool visible;
-  final ValueChanged<bool>? onToggle;
-  final VoidCallback? onMoveUp;
-  final VoidCallback? onMoveDown;
-  final bool draggable;
-
-  const _Row({
-    super.key,
-    required this.index,
-    required this.choice,
-    required this.visible,
-    required this.onToggle,
-    required this.onMoveUp,
-    required this.onMoveDown,
-    required this.draggable,
-  });
-
+class const _Row({
+  super.key,
+  required final int index,
+  required final ColumnChoice choice,
+  required final bool visible,
+  required final ValueChanged<bool>? onToggle,
+  required final VoidCallback? onMoveUp,
+  required final VoidCallback? onMoveDown,
+  required final bool draggable,
+}) extends StatefulWidget {
   @override
   State<_Row> createState() => _RowState();
 }
@@ -452,31 +428,22 @@ class _RowState extends State<_Row> {
 
 /// A toolbar button that opens a [ColumnChooser] in a popover. Drop it into
 /// [CollectionToolbar.trailing]; feed the same [columns] / [layout] / [onChanged].
-class ColumnChooserButton extends StatelessWidget {
-  final List<ColumnChoice> columns;
-  final ColumnLayout layout;
-  final ValueChanged<ColumnLayout> onChanged;
-  final VoidCallback? onReset;
+class const ColumnChooserButton({
+  super.key,
+  required final List<ColumnChoice> columns,
+  required final ColumnLayout layout,
+  required final ValueChanged<ColumnLayout> onChanged,
+  final VoidCallback? onReset,
 
   /// The button's name; "Columns" in the app's language by default.
-  final String? label;
+  final String? label,
 
   /// The trigger's size. [ControlSize.small] is a discreet icon-only
   /// trigger (with a dot when columns are hidden) — for living quietly in a
   /// toolbar alongside per-column header menus; [ControlSize.medium] (the
   /// default) and [ControlSize.large] are the labelled button at that size.
-  final ControlSize size;
-
-  const ColumnChooserButton({
-    super.key,
-    required this.columns,
-    required this.layout,
-    required this.onChanged,
-    this.onReset,
-    this.label,
-    this.size = ControlSize.medium,
-  });
-
+  final ControlSize size = ControlSize.medium,
+}) extends StatelessWidget {
   /// The hidden-columns dot: even, so it sits on whole pixels.
   static const _dot = 8.0;
 

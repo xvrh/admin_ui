@@ -19,19 +19,18 @@ import 'text_diff.dart';
 /// section per changed lane (or per changed record), word-diffed where the
 /// value is text. A popover-sized digest of the full diff view — reviewing
 /// everything at once stays with the publish sheet.
-class FieldQuickDiff extends StatelessWidget {
-  final FieldDiff diff;
+class const FieldQuickDiff(
+  final FieldDiff diff, {
+  super.key,
 
   /// Lane labels ("EN", "Shared") default to the locale code, and to the
   /// localized "Shared" for the lane that is not per language; override to
   /// humanize. An empty label shows none, as for a diff of one language.
-  final String Function(String locale)? laneLabel;
+  final String Function(String locale)? laneLabel,
 
   /// Rewinds the whole field to its published value. Null hides the action.
-  final VoidCallback? onRevert;
-
-  const FieldQuickDiff(this.diff, {super.key, this.laneLabel, this.onRevert});
-
+  final VoidCallback? onRevert,
+}) extends StatelessWidget {
   String _lane(BuildContext context, String locale) =>
       laneLabel?.call(locale) ??
       (locale.isEmpty ? context.adminL10n.display.sharedLane : locale);
@@ -167,17 +166,16 @@ class FieldQuickDiff extends StatelessWidget {
 /// One block's compact draft-vs-live comparison: the op tag plus a word diff
 /// (or the non-text summary). Shared by the field popover and the gutter-bar
 /// popover; [onRevert] adds the per-block restore action.
-class BlockQuickDiff extends StatelessWidget {
-  final BlockChange change;
-  final VoidCallback? onRevert;
+class const BlockQuickDiff(
+  final BlockChange change, {
+  super.key,
+  final VoidCallback? onRevert,
 
   /// The language the block is written in, such as 'ar' or 'pt-BR': its text
   /// takes that language's direction ([TextDiff.language]). Null or empty
   /// keeps the ambient direction.
-  final String? language;
-
-  const BlockQuickDiff(this.change, {super.key, this.onRevert, this.language});
-
+  final String? language,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final body = change.summary != null
@@ -221,12 +219,11 @@ class BlockQuickDiff extends StatelessWidget {
 /// [PopoverMenuSurface] — its menu radius, shadow and hairline edge — capped
 /// in width and height, scrolling past a screenful and, in a [Popover], past
 /// the room beside its anchor.
-class QuickDiffSurface extends StatelessWidget {
-  final String? title;
-  final Widget child;
-
-  const QuickDiffSurface({super.key, this.title, required this.child});
-
+class const QuickDiffSurface({
+  super.key,
+  final String? title,
+  required final Widget child,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PopoverMenuSurface(
@@ -276,11 +273,7 @@ Widget _moveHint(BuildContext context, int from, int to) => Padding(
   ),
 );
 
-class _LaneChip extends StatelessWidget {
-  final String label;
-
-  const _LaneChip(this.label);
-
+class const _LaneChip(final String label) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Text(
@@ -294,11 +287,7 @@ class _LaneChip extends StatelessWidget {
 
 /// The colored one-word op label — Added, Changed, Moved, Removed — in the
 /// op's [DiffOpStyle] tone.
-class DiffOpTag extends StatelessWidget {
-  final DiffOp op;
-
-  const DiffOpTag(this.op, {super.key});
-
+class const DiffOpTag(final DiffOp op, {super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = DiffOpStyle.of(context, op);
@@ -323,16 +312,11 @@ class DiffOpTag extends StatelessWidget {
 
 /// The diff views' one revert verb: a quiet "Restore", whose [tooltip] names
 /// what it rewinds — this field, this item, this block.
-class DiffRestoreButton extends StatelessWidget {
-  final String tooltip;
-  final VoidCallback onPressed;
-
-  const DiffRestoreButton({
-    super.key,
-    required this.tooltip,
-    required this.onPressed,
-  });
-
+class const DiffRestoreButton({
+  super.key,
+  required final String tooltip,
+  required final VoidCallback onPressed,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;

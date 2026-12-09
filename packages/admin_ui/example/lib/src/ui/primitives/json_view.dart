@@ -125,11 +125,7 @@ const _account = {
 /// Clicks open the first long value below it once mounted — the one line
 /// that announces itself as folded without being a container — so a static
 /// preview shows it wrapped.
-class _PinnedWrap extends StatefulWidget {
-  final Widget child;
-
-  const _PinnedWrap({required this.child});
-
+class const _PinnedWrap({required final Widget child}) extends StatefulWidget {
   @override
   State<_PinnedWrap> createState() => _PinnedWrapState();
 }

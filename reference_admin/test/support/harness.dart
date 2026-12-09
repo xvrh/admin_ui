@@ -25,11 +25,7 @@ export 'package:reference_admin/src/routing/routes.dart';
 
 /// One scenario's shop: the app's services over a fresh fake, and the
 /// handles a scenario arms and asserts on.
-class Shop {
-  final AppServices services;
-
-  Shop(this.services);
-
+class Shop(final AppServices services) {
   FakeShopApi get api => services.fake!;
   FakeShopDb get db => api.db;
   FaultPlan get faults => api.faults;

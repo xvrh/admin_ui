@@ -1,9 +1,7 @@
 import '../../sections/shell_messages.dart';
 
 /// Turkish [ShellMessages].
-class ShellMessagesTr extends ShellMessages {
-  const ShellMessagesTr([super.localeName = 'tr']);
-
+class const ShellMessagesTr([super.localeName = 'tr']) extends ShellMessages {
   @override
   String get navigation => 'Gezinme';
 

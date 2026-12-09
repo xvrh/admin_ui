@@ -21,38 +21,29 @@ import 'collection_toolbar.dart';
 /// contents or the [bulkActions] — those stay the Screen's to define, and every
 /// primitive ([CollectionToolbar], [BulkActionBar]) is still usable directly
 /// without this. It's a convenience over composition, never a gate.
-class CollectionHeader<T> extends StatelessWidget {
-  final CollectionController<T> controller;
+class const CollectionHeader<T>({
+  super.key,
+  required final CollectionController<T> controller,
 
   /// The no-selection header — typically a `CollectionToolbar`.
-  final Widget toolbar;
+  required final Widget toolbar,
 
   /// Actions offered while rows are selected.
-  final List<BulkAction> bulkActions;
+  final List<BulkAction> bulkActions = const [],
 
   /// Overrides the bulk bar's "{count} selected" label; see
   /// [BulkActionBar.selectedLabel].
-  final String Function(int count)? selectedLabel;
+  final String Function(int count)? selectedLabel,
 
   /// Overrides the bulk bar's "All {total} selected" label; see
   /// [BulkActionBar.allSelectedLabel].
-  final String Function(int total)? allSelectedLabel;
+  final String Function(int total)? allSelectedLabel,
 
   /// Selects every row matching the query, across pages. When set, the bar
   /// offers "Select all {total}" once the whole page is selected, and says
   /// so when all of them are.
-  final VoidCallback? onSelectAllMatching;
-
-  const CollectionHeader({
-    super.key,
-    required this.controller,
-    required this.toolbar,
-    this.bulkActions = const [],
-    this.selectedLabel,
-    this.allSelectedLabel,
-    this.onSelectAllMatching,
-  });
-
+  final VoidCallback? onSelectAllMatching,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final line = CollectionToolbar.heightOf(context);
@@ -109,11 +100,8 @@ class CollectionHeader<T> extends StatelessWidget {
 /// Lays [child] out at its own height, but takes no more than [extent] of
 /// it when one is set: the hidden toolbar under the bar keeps its layout
 /// without holding the page open.
-class _HeightCap extends SingleChildRenderObjectWidget {
-  final double? extent;
-
-  const _HeightCap({required this.extent, required super.child});
-
+class const _HeightCap({required final double? extent, required super.child})
+    extends SingleChildRenderObjectWidget {
   @override
   _RenderHeightCap createRenderObject(BuildContext context) =>
       _RenderHeightCap(extent);
@@ -124,10 +112,7 @@ class _HeightCap extends SingleChildRenderObjectWidget {
   }
 }
 
-class _RenderHeightCap extends RenderProxyBox {
-  _RenderHeightCap(this._extent);
-
-  double? _extent;
+class _RenderHeightCap(var double? _extent) extends RenderProxyBox {
   set extent(double? value) {
     if (value == _extent) return;
     _extent = value;

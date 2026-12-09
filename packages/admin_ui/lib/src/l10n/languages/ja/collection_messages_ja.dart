@@ -1,9 +1,8 @@
 import '../../sections/collection_messages.dart';
 
 /// Japanese [CollectionMessages].
-class CollectionMessagesJa extends CollectionMessages {
-  const CollectionMessagesJa([super.localeName = 'ja']);
-
+class const CollectionMessagesJa([super.localeName = 'ja'])
+    extends CollectionMessages {
   @override
   String get nothingHereYet => 'まだ何もありません';
 

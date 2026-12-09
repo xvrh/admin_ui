@@ -22,58 +22,41 @@ import 'tree.dart';
 /// title, host or path, say) and a status, so a tree's health reads at a
 /// glance before anything is opened.
 @immutable
-class TreeEntryBadge {
-  final IconData icon;
-  final String label;
+class const TreeEntryBadge({
+  required final IconData icon,
+  required final String label,
 
   /// The status the badge reports, in its severity colours. Null draws a
   /// neutral badge.
-  final Severity? tone;
+  final Severity? tone,
 
   /// Draws an untoned badge in the primary colour, to set an entry apart (a
   /// link to live content, say). Ignored when [tone] is set.
-  final bool emphasised;
-
-  const TreeEntryBadge({
-    required this.icon,
-    required this.label,
-    this.tone,
-    this.emphasised = false,
-  });
-}
+  final bool emphasised = false,
+});
 
 /// A presentational view of one entry: the flat shape [TreeEditor]
 /// reconstructs the tree from. [parentId] is the parent entry's id (null at
 /// the root); sibling order is the order entries appear in
 /// [TreeEditor.entries].
 @immutable
-class TreeEditorEntry {
-  final String id;
-  final String? parentId;
+class const TreeEditorEntry({
+  required final String id,
+  final String? parentId,
 
   /// The entry's title for the active locale (empty renders as the localized
   /// "Untitled").
-  final String title;
+  required final String title,
 
   /// A header that groups its children and points nowhere itself: shown
   /// muted, and tagged [TreeEditor.headerLabel] when it has no [badge].
-  final bool isHeader;
-  final bool visible;
-  final TreeEntryBadge? badge;
+  final bool isHeader = false,
+  final bool visible = true,
+  final TreeEntryBadge? badge,
 
   /// This entry differs from what's live — renders the standard amber dot.
-  final bool modified;
-
-  const TreeEditorEntry({
-    required this.id,
-    this.parentId,
-    required this.title,
-    this.isHeader = false,
-    this.visible = true,
-    this.badge,
-    this.modified = false,
-  });
-}
+  final bool modified = false,
+});
 
 /// Where the selected entry's editor (built by [TreeEditor.detailBuilder])
 /// appears:
@@ -101,65 +84,45 @@ enum TreeEditorLayout { inline, focusCard }
 /// including Move up / Move down / Indent / Outdent, which Alt+↑ / ↓ / → / ←
 /// also run on a focused row: reordering never needs a drag. Right to left the
 /// tree mirrors, and Indent takes Alt+← instead, toward the end edge.
-class TreeEditor extends StatelessWidget {
-  final List<TreeEditorEntry> entries;
+class const TreeEditor({
+  super.key,
+  required final List<TreeEditorEntry> entries,
 
   /// Deepest nesting in *levels* (1 = flat, 2 = one level of children).
   /// Converted to the [Tree]'s 0-based depth cap.
-  final int maxDepth;
-
-  final String? selectedId;
-  final ValueChanged<String>? onSelect;
+  final int maxDepth = 1,
+  final String? selectedId,
+  final ValueChanged<String>? onSelect,
 
   /// Move `id` under `newParentId` (null = root) at `index` among that
   /// parent's children. Null makes the tree read-only (no drag handles).
-  final void Function(String id, String? newParentId, int index)? onMove;
-
-  final ValueChanged<String>? onToggleVisible;
-  final ValueChanged<String>? onAddChild;
-  final ValueChanged<String>? onDelete;
-  final VoidCallback? onAddRoot;
+  final void Function(String id, String? newParentId, int index)? onMove,
+  final ValueChanged<String>? onToggleVisible,
+  final ValueChanged<String>? onAddChild,
+  final ValueChanged<String>? onDelete,
+  final VoidCallback? onAddRoot,
 
   /// Builds the selected entry's editor, presented per [layout]. Null shows no
   /// detail pane (the host edits elsewhere, or the tree is a read-only
   /// preview).
-  final Widget Function(BuildContext context, String id)? detailBuilder;
+  final Widget Function(BuildContext context, String id)? detailBuilder,
 
   /// Where the [detailBuilder] editor is shown for the selected entry.
-  final TreeEditorLayout layout;
+  final TreeEditorLayout layout = TreeEditorLayout.inline,
 
   /// Shown when [entries] is empty.
-  final Widget? empty;
+  final Widget? empty,
 
   /// Caps the tree height (it scrolls internally past this). Null shrink-wraps.
-  final double? maxHeight;
+  final double? maxHeight,
 
   /// The add button's label; the localized "Add item" when null.
-  final String? addLabel;
+  final String? addLabel,
 
   /// The tag on a [TreeEditorEntry.isHeader] row; the localized "Group" when
   /// null.
-  final String? headerLabel;
-
-  const TreeEditor({
-    super.key,
-    required this.entries,
-    this.maxDepth = 1,
-    this.selectedId,
-    this.onSelect,
-    this.onMove,
-    this.onToggleVisible,
-    this.onAddChild,
-    this.onDelete,
-    this.onAddRoot,
-    this.detailBuilder,
-    this.layout = TreeEditorLayout.inline,
-    this.empty,
-    this.maxHeight,
-    this.addLabel,
-    this.headerLabel,
-  });
-
+  final String? headerLabel,
+}) extends StatelessWidget {
   bool get _focus =>
       layout == TreeEditorLayout.focusCard && detailBuilder != null;
 
@@ -274,17 +237,11 @@ const _treeIndent = 28.0;
 /// and bottom borders and rounded bottom meet the header's borders to form
 /// one outlined, lifted card; [depth] indents it from the start edge to line
 /// up under the row's content. Escape closes (deselects via [onDismiss]).
-class _FocusCardBody extends StatelessWidget {
-  final int depth;
-  final VoidCallback onDismiss;
-  final Widget child;
-
-  const _FocusCardBody({
-    required this.depth,
-    required this.onDismiss,
-    required this.child,
-  });
-
+class const _FocusCardBody({
+  required final int depth,
+  required final VoidCallback onDismiss,
+  required final Widget child,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -323,11 +280,8 @@ class _FocusCardBody extends StatelessWidget {
 /// The inline editor card that hangs beneath the selected row — a faintly
 /// primary-tinted, indented panel so it reads as the row's own expanded detail
 /// rather than a detached section.
-class _ExpansionCard extends StatelessWidget {
-  final Widget child;
-
-  const _ExpansionCard({required this.child});
-
+class const _ExpansionCard({required final Widget child})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -354,45 +308,30 @@ class _ExpansionCard extends StatelessWidget {
   }
 }
 
-class _TreeEntryRow extends StatefulWidget {
-  final TreeEditorEntry entry;
-  final bool selected;
-  final bool canAddChild;
+class const _TreeEntryRow({
+  required final TreeEditorEntry entry,
+  required final bool selected,
+  required final bool canAddChild,
 
   /// [TreeEditor.headerLabel].
-  final String? headerLabel;
+  final String? headerLabel,
 
   /// Focus-card layout: the selected row is the *header* of the editor card —
   /// accent fill, rounded top, borders on top/left/right, open at the bottom so
   /// it meets the [_FocusCardBody] below it.
-  final bool cardHeader;
+  final bool cardHeader = false,
 
   /// Focus-card layout: a non-selected row while something else is open —
   /// dimmed back so the open card holds focus.
-  final bool recede;
+  final bool recede = false,
 
   /// Null when the tree is read-only.
-  final TreeRowMoves? moves;
-
-  final VoidCallback? onSelect;
-  final VoidCallback? onToggleVisible;
-  final VoidCallback? onAddChild;
-  final VoidCallback? onDelete;
-
-  const _TreeEntryRow({
-    required this.entry,
-    required this.selected,
-    required this.canAddChild,
-    this.headerLabel,
-    this.cardHeader = false,
-    this.recede = false,
-    this.moves,
-    this.onSelect,
-    this.onToggleVisible,
-    this.onAddChild,
-    this.onDelete,
-  });
-
+  final TreeRowMoves? moves,
+  final VoidCallback? onSelect,
+  final VoidCallback? onToggleVisible,
+  final VoidCallback? onAddChild,
+  final VoidCallback? onDelete,
+}) extends StatefulWidget {
   @override
   State<_TreeEntryRow> createState() => _TreeEntryRowState();
 }

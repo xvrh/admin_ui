@@ -24,57 +24,43 @@ import 'icon_action.dart';
 /// [copiedLabel] and [failedLabel], so the outcome never moves what follows
 /// it.
 /// [onCopied] fires after the copy so a caller can also raise a toast.
-class CopyButton extends StatefulWidget {
-  final String text;
+class const CopyButton(
+  final String text, {
+  super.key,
 
   /// Optional visible label; null renders an icon-only button.
-  final String? label;
+  final String? label,
 
   /// Hover tooltip and accessible name (icon-only mode). The localized
   /// "Copy" when null.
-  final String? tooltip;
+  final String? tooltip,
 
   /// Confirmation shown and announced after a copy. The localized "Copied"
   /// when null.
-  final String? copiedLabel;
+  final String? copiedLabel,
 
   /// Shown and announced when the copy fails. The localized "Copy failed"
   /// when null.
-  final String? failedLabel;
+  final String? failedLabel,
 
   /// The icon-only glyph's size; `context.iconSizes.sm` when null. A
   /// labelled button's glyph is a small [Button]'s.
-  final double? iconSize;
+  final double? iconSize,
 
   /// How long the confirmation (or the failure) lingers.
-  final Duration revertAfter;
+  final Duration revertAfter = const Duration(milliseconds: 1500),
 
   /// Lines a labelled button's glyph up with the content edge it sits under
   /// (see `Button.flush`).
-  final bool flush;
-
-  final VoidCallback? onCopied;
+  final bool flush = false,
+  final VoidCallback? onCopied,
 
   /// Puts the text on the clipboard: [Clipboard.setData] when null. One
   /// given instead completes once the text is there and throws when it
   /// could not put it there — a plugin that writes a richer format, or a
   /// catalog pinning either outcome.
-  final Future<void> Function(String text)? write;
-
-  const CopyButton(
-    this.text, {
-    super.key,
-    this.label,
-    this.tooltip,
-    this.copiedLabel,
-    this.failedLabel,
-    this.iconSize,
-    this.revertAfter = const Duration(milliseconds: 1500),
-    this.flush = false,
-    this.onCopied,
-    this.write,
-  });
-
+  final Future<void> Function(String text)? write,
+}) extends StatefulWidget {
   @override
   State<CopyButton> createState() => _CopyButtonState();
 }

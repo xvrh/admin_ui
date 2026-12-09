@@ -41,22 +41,15 @@ import 'ui/filter_bar.dart' show FilterOption;
 ///   rowKey: (p) => p.id,
 /// );
 /// ```
-class LocalCollectionSource<T> {
-  final List<T> rows;
-  final Map<FieldId, Object? Function(T row)> fields;
-  final Set<FieldId>? searchFields;
+class LocalCollectionSource<T>(
+  final List<T> rows, {
+  required final Map<FieldId, Object? Function(T row)> fields,
+  final Set<FieldId>? searchFields,
 
   /// How two texts sort, for a language's own order; null folds case and
   /// Latin accents away, the same in every locale.
-  final int Function(String a, String b)? compareText;
-
-  LocalCollectionSource(
-    this.rows, {
-    required this.fields,
-    this.searchFields,
-    this.compareText,
-  });
-
+  final int Function(String a, String b)? compareText,
+}) {
   int _compare(Object a, Object b) => switch ((a, b)) {
     (String a, String b) => (compareText ?? _compareText)(a, b),
     _ => _compareValues(a, b),

@@ -5,10 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-class _Image extends ImageProvider<_Image> {
-  final Future<ImageInfo> info;
-  const _Image(this.info);
-
+class const _Image(final Future<ImageInfo> info) extends ImageProvider<_Image> {
   @override
   Future<_Image> obtainKey(ImageConfiguration configuration) =>
       SynchronousFuture(this);

@@ -228,9 +228,7 @@ const languages = AdminLanguages([adminEn, adminFr, adminEs]);
 
 void main() => runApp(const MyAdmin());
 
-class MyAdmin extends StatelessWidget {
-  const MyAdmin({super.key});
-
+class const MyAdmin({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = adminThemes.first; // Iris
@@ -250,9 +248,7 @@ class MyAdmin extends StatelessWidget {
   }
 }
 
-class HomePage extends StatelessWidget {
-  const HomePage({super.key});
-
+class const HomePage({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Shell(
@@ -482,9 +478,7 @@ const languages = AdminLanguages([adminEn]);
 
 void main() => runApp(const MyAdmin());
 
-class MyAdmin extends StatelessWidget {
-  const MyAdmin({super.key});
-
+class const MyAdmin({super.key}) extends StatelessWidget {
   // The root reads and writes the browser's URL; outlets below match it.
   @override
   Widget build(BuildContext context) => RouterOutlet.root(
@@ -499,9 +493,7 @@ class MyAdmin extends StatelessWidget {
 }
 
 /// The one frame: its body is the outlet, which follows the URL.
-class Frame extends StatelessWidget {
-  const Frame({super.key});
-
+class const Frame({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final router = context.router;
@@ -534,9 +526,7 @@ class Frame extends StatelessWidget {
 
 /// The orders and one order: an outlet of its own, matching what follows
 /// /orders in the URL.
-class OrdersPage extends StatelessWidget {
-  const OrdersPage({super.key});
-
+class const OrdersPage({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => RouterOutlet({
     '': (_) => PageScaffold(
@@ -595,23 +585,19 @@ void main() => runApp(const MyAdmin());
 enum Section { home, orders }
 
 /// Every page: its URL, and the destination the sidebar lights for it.
-sealed class AppRoute {
-  const AppRoute();
+sealed class const AppRoute() {
   Uri get uri;
   Section get section;
 }
 
-class HomeRoute extends AppRoute {
-  const HomeRoute();
+class const HomeRoute() extends AppRoute {
   @override
   Uri get uri => Uri(path: '/');
   @override
   Section get section => Section.home;
 }
 
-class OrderRoute extends AppRoute {
-  final int? number;
-  const OrderRoute([this.number]);
+class const OrderRoute([final int? number]) extends AppRoute {
   @override
   Uri get uri => Uri(path: number == null ? '/orders' : '/orders/$number');
   @override
@@ -676,12 +662,11 @@ class AppRouter extends RouterDelegate<AppRoute>
   );
 }
 
-class Frame extends StatelessWidget {
-  final AppRoute route;
-  final AppRouter router;
-
-  const Frame({super.key, required this.route, required this.router});
-
+class const Frame({
+  super.key,
+  required final AppRoute route,
+  required final AppRouter router,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Shell(
@@ -714,9 +699,7 @@ class Frame extends StatelessWidget {
   }
 }
 
-class MyAdmin extends StatefulWidget {
-  const MyAdmin({super.key});
-
+class const MyAdmin({super.key}) extends StatefulWidget {
   @override
   State<MyAdmin> createState() => _MyAdminState();
 }
@@ -852,9 +835,7 @@ app's language; theme names stay as they are. Where the mode or density
 segments would cut a label, they turn into a radio list.
 
 ```dart
-class MyAdmin extends StatefulWidget {
-  const MyAdmin({super.key});
-
+class const MyAdmin({super.key}) extends StatefulWidget {
   @override
   State<MyAdmin> createState() => _MyAdminState();
 }
@@ -1687,9 +1668,7 @@ take a label parameter that overrides the string. To change strings for the
 whole app, subclass the language's class and give it to that language:
 
 ```dart
-class ShopStringsEs extends AdminLocalizationsEs {
-  const ShopStringsEs();
-
+class const ShopStringsEs() extends AdminLocalizationsEs {
   @override
   String get searchPlaceholder => 'Buscar pedidos…';
 }
@@ -1868,11 +1847,10 @@ ValueFormController<Contact> contactForm(Future<void> Function(Contact) save) =>
       },
     );
 
-class ContactEditor extends StatelessWidget {
-  final ValueFormController<Contact> form;
-
-  const ContactEditor({super.key, required this.form});
-
+class const ContactEditor({
+  super.key,
+  required final ValueFormController<Contact> form,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final f = ContactFields(form.scope);
@@ -1983,11 +1961,8 @@ keyboard.
 /// A media page over [source], below the app's `LangScope`: search, the
 /// type filter and an "Unused" filter of the app's, a page at a time, and
 /// each asset's details with a Crop of the app's.
-class MediaPage extends StatefulWidget {
-  const MediaPage({super.key, required this.source});
-
-  final AssetSource source;
-
+class const MediaPage({super.key, required final AssetSource source})
+    extends StatefulWidget {
   @override
   State<MediaPage> createState() => _MediaPageState();
 }
@@ -2143,18 +2118,12 @@ send button beside it tokenizes the text itself with `tokenizeMentions`.
 colour, resolving the names as it renders:
 
 ```dart
-class NoteBox extends StatefulWidget {
-  final List<MentionCandidate> team;
-  final String Function(String id) nameOf;
-  final ValueChanged<String> onSend;
-
-  const NoteBox({
-    super.key,
-    required this.team,
-    required this.nameOf,
-    required this.onSend,
-  });
-
+class const NoteBox({
+  super.key,
+  required final List<MentionCandidate> team,
+  required final String Function(String id) nameOf,
+  required final ValueChanged<String> onSend,
+}) extends StatefulWidget {
   @override
   State<NoteBox> createState() => _NoteBoxState();
 }

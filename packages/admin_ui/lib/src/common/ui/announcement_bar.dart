@@ -178,19 +178,12 @@ class _AnnouncementBarState extends State<AnnouncementBar> {
 /// The "Show more" toggle after a clipped message: a [TextLink]'s label in
 /// the severity's text colour, which reads on the bar's tint where the
 /// primary one may not, in a target at least 24px tall centred on it.
-class _MoreToggle extends StatelessWidget {
-  final String label;
-  final bool expanded;
-  final Color color;
-  final VoidCallback onPressed;
-
-  const _MoreToggle({
-    required this.label,
-    required this.expanded,
-    required this.color,
-    required this.onPressed,
-  });
-
+class const _MoreToggle({
+  required final String label,
+  required final bool expanded,
+  required final Color color,
+  required final VoidCallback onPressed,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Tappable.states(

@@ -159,24 +159,16 @@ Color _gold(Color warning) {
 /// "⇅ 5 → 3": where a moved block or record sat, and sits now. The arrow
 /// points along the reading direction, and a screen reader hears "from
 /// position 5 to 3".
-class DiffMoveHint extends StatelessWidget {
+class const DiffMoveHint(
   /// The 0-based positions before and after the move.
-  final int from;
-  final int to;
-
-  final TextStyle style;
+  final int from,
+  final int to, {
+  super.key,
+  required final TextStyle style,
 
   /// The glyphs' size; the theme's extra-small icon when null.
-  final double? iconSize;
-
-  const DiffMoveHint(
-    this.from,
-    this.to, {
-    super.key,
-    required this.style,
-    this.iconSize,
-  });
-
+  final double? iconSize,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final formats = context.adminFormats;

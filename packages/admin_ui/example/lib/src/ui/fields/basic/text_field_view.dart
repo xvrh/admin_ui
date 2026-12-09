@@ -97,9 +97,7 @@ void _ignore(String _) {}
 
 /// The optional text field with [Field]'s text options: a counted text area
 /// and a fixed prefix.
-class _OptionalText extends StatefulWidget {
-  const _OptionalText();
-
+class const _OptionalText() extends StatefulWidget {
   @override
   State<_OptionalText> createState() => _OptionalTextState();
 }

@@ -138,9 +138,7 @@ class SplitViewDemo extends StatelessWidget {
   }
 }
 
-class _PersistedDemo extends StatefulWidget {
-  const _PersistedDemo();
-
+class const _PersistedDemo() extends StatefulWidget {
   @override
   State<_PersistedDemo> createState() => _PersistedDemoState();
 }
@@ -169,12 +167,8 @@ class _PersistedDemoState extends State<_PersistedDemo> {
   }
 }
 
-class _Frame extends StatelessWidget {
-  final double height;
-  final Widget child;
-
-  const _Frame({required this.height, required this.child});
-
+class const _Frame({required final double height, required final Widget child})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
@@ -184,12 +178,8 @@ class _Frame extends StatelessWidget {
   }
 }
 
-class _Pane extends StatelessWidget {
-  final String label;
-  final int tone;
-
-  const _Pane(this.label, {this.tone = 0});
-
+class const _Pane(final String label, {final int tone = 0})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;

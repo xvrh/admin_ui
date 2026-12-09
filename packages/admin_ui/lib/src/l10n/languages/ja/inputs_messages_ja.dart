@@ -2,9 +2,7 @@ import '../../../theme/table_metrics.dart';
 import '../../sections/inputs_messages.dart';
 
 /// Japanese [InputsMessages].
-class InputsMessagesJa extends InputsMessages {
-  const InputsMessagesJa([super.localeName = 'ja']);
-
+class const InputsMessagesJa([super.localeName = 'ja']) extends InputsMessages {
   @override
   String get confirm => 'OK';
 

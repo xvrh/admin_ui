@@ -74,9 +74,7 @@ class HoverCardDemo extends StatelessWidget {
 }
 
 /// A person: avatar, name and role, a two-line bio, and when they joined.
-class _Person extends StatelessWidget {
-  const _Person();
-
+class const _Person() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final type = context.type;
@@ -119,9 +117,7 @@ class _Person extends StatelessWidget {
 }
 
 /// A record: its title and status, what it is, and when it last changed.
-class _Record extends StatelessWidget {
-  const _Record();
-
+class const _Record() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final type = context.type;
@@ -148,12 +144,8 @@ class _Record extends StatelessWidget {
   }
 }
 
-class _Meta extends StatelessWidget {
-  final IconData icon;
-  final String label;
-
-  const _Meta({required this.icon, required this.label});
-
+class const _Meta({required final IconData icon, required final String label})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final muted = context.colors.foregroundMuted;

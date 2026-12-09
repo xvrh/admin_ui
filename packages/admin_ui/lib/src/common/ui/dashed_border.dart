@@ -10,24 +10,15 @@ import '../../theme/tokens.dart';
 /// Painted over the child, inside its edge: the stroke is inset by half its
 /// width, so a child that fills the same rounded rect never covers half of it,
 /// and a whole-pixel [strokeWidth] lands on whole pixels.
-class DashedBorder extends StatelessWidget {
-  final Color color;
-  final double radius;
-  final double strokeWidth;
-  final double dash;
-  final double gap;
-  final Widget child;
-
-  const DashedBorder({
-    super.key,
-    required this.color,
-    required this.radius,
-    this.strokeWidth = 1,
-    this.dash = 5,
-    this.gap = 4,
-    required this.child,
-  });
-
+class const DashedBorder({
+  super.key,
+  required final Color color,
+  required final double radius,
+  final double strokeWidth = 1,
+  final double dash = 5,
+  final double gap = 4,
+  required final Widget child,
+}) extends StatelessWidget {
   /// The dashes of a zone at rest: the control border, standing 3:1 off every
   /// surface a zone sits on, so the target reads as one before it is hovered.
   static Color restingColor(BuildContext context) {
@@ -54,21 +45,13 @@ class DashedBorder extends StatelessWidget {
   }
 }
 
-class _DashedBorderPainter extends CustomPainter {
-  final Color color;
-  final double radius;
-  final double strokeWidth;
-  final double dash;
-  final double gap;
-
-  _DashedBorderPainter({
-    required this.color,
-    required this.radius,
-    required this.strokeWidth,
-    required this.dash,
-    required this.gap,
-  });
-
+class _DashedBorderPainter({
+  required final Color color,
+  required final double radius,
+  required final double strokeWidth,
+  required final double dash,
+  required final double gap,
+}) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     var paint = Paint()

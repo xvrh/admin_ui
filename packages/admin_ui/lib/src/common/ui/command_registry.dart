@@ -55,10 +55,7 @@ class CommandRegistry extends ChangeNotifier {
   }
 }
 
-class _Contributor {
-  final List<PaletteItem> Function() builder;
-  _Contributor(this.builder);
-}
+class _Contributor(final List<PaletteItem> Function() builder);
 
 /// Handle to a contribution; call [dispose] to withdraw it from the registry.
 class CommandSubscription {

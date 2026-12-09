@@ -45,9 +45,7 @@ Future<Uint8List> _png(int size) async {
 }
 
 /// A provider whose load fails, as a dead URL would.
-class _BrokenImage extends ImageProvider<_BrokenImage> {
-  const _BrokenImage();
-
+class const _BrokenImage() extends ImageProvider<_BrokenImage> {
   @override
   Future<_BrokenImage> obtainKey(ImageConfiguration configuration) =>
       SynchronousFuture(this);

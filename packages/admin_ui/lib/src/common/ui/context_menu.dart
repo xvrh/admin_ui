@@ -23,37 +23,27 @@ import 'popover.dart';
 /// On the web the browser's own context menu is turned off while the
 /// pointer is over an [enabled] region, and back on as it leaves, so it
 /// still opens everywhere else.
-class ContextMenuRegion extends StatefulWidget {
+class const ContextMenuRegion({
+  super.key,
+
   /// Builds the menu's entries each time it opens, below the region: a
   /// region per row of a long list costs nothing until its menu opens, and
   /// the entries can reflect the state at that moment.
-  final List<MenuEntry> Function(BuildContext context) entries;
-
-  final Widget child;
+  required final List<MenuEntry> Function(BuildContext context) entries,
+  required final Widget child,
 
   /// Whether the region opens its menu. A disabled one leaves the pointer
   /// and the keys to [child], and the browser's context menu too.
-  final bool enabled;
-
-  final double minWidth;
-  final double maxWidth;
+  final bool enabled = true,
+  final double minWidth = 180,
+  final double maxWidth = 320,
 
   /// Called as the menu opens (true) and closes (false), so the host can
   /// mark what it acts on while it is open — the row a table's menu was
   /// opened on, tinted as selected — as Radix's `data-state="open"` on the
   /// trigger.
-  final ValueChanged<bool>? onOpenChanged;
-
-  const ContextMenuRegion({
-    super.key,
-    required this.entries,
-    required this.child,
-    this.enabled = true,
-    this.minWidth = 180,
-    this.maxWidth = 320,
-    this.onOpenChanged,
-  });
-
+  final ValueChanged<bool>? onOpenChanged,
+}) extends StatefulWidget {
   @override
   State<ContextMenuRegion> createState() => _ContextMenuRegionState();
 }

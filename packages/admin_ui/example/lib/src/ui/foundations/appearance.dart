@@ -46,11 +46,7 @@ class AppearanceDemo extends StatelessWidget {
 }
 
 /// A few parts drawn in [appearance]'s tokens.
-class _Sample extends StatelessWidget {
-  final AdminAppearance appearance;
-
-  const _Sample(this.appearance);
-
+class const _Sample(final AdminAppearance appearance) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final brightness = appearance.resolveBrightness(

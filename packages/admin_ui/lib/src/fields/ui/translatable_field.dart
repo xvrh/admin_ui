@@ -15,82 +15,59 @@ import 'language_pill.dart';
 /// With no [laneBuilder] the lanes are the built-in text input, driven by
 /// [values]/[onChanged]; supply [laneBuilder] to host any other body per lane
 /// (a boolean, a select…) — making the field a `Translated<T>` editor.
-class TranslatableField extends StatefulWidget {
-  final String label;
+class const TranslatableField({
+  super.key,
+  required final String label,
 
   /// Every locale the picker offers.
-  final List<LocaleInfo> locales;
+  required final List<LocaleInfo> locales,
 
   /// Locale codes currently in view (at least one).
-  final Set<String> visibleLocales;
+  required final Set<String> visibleLocales,
 
   /// The code of the locale the others translate from, its lane first.
-  final String sourceLocale;
+  required final String sourceLocale,
 
   /// The code of the locale being edited.
-  final String activeLocale;
+  required final String activeLocale,
 
   /// Current text per locale code (built-in text path).
-  final Map<String, String> values;
-
-  /// Locale codes whose draft differs from the baseline.
-  final Set<String> modifiedLanes;
-
-  /// Show the per-lane translation status pill. Off where status is meaningless.
-  final bool showLaneStatus;
-
-  /// Line bounds for the built-in text input (ignored when [laneBuilder] is set).
-  final int? minLines;
-  final int? maxLines;
+  required final Map<String, String> values,
 
   /// Reports a new set of locales in view, picked in the language pill.
-  final ValueChanged<Set<String>> onVisibleLocalesChanged;
+  required final ValueChanged<Set<String>> onVisibleLocalesChanged,
 
   /// Reports the locale whose lane took focus.
-  final ValueChanged<String>? onActiveLocaleChanged;
+  final ValueChanged<String>? onActiveLocaleChanged,
+  final void Function(String code, String value)? onChanged,
 
-  final void Function(String code, String value)? onChanged;
+  /// Locale codes whose draft differs from the baseline.
+  final Set<String> modifiedLanes = const {},
+
+  /// Show the per-lane translation status pill. Off where status is meaningless.
+  final bool showLaneStatus = true,
+
+  /// Line bounds for the built-in text input (ignored when [laneBuilder] is set).
+  final int? minLines,
+  final int? maxLines,
 
   /// Field-level capabilities (help, field-level comments) shown by the label.
-  final Widget? headerTrailing;
+  final Widget? headerTrailing,
 
   /// Per-locale capability cluster for a lane (its comments, history).
-  final Widget? Function(LocaleInfo lane)? laneTrailing;
+  final Widget? Function(LocaleInfo lane)? laneTrailing,
 
   /// The control for one lane; null = built-in text input.
-  final Widget Function(LocaleInfo lane)? laneBuilder;
+  final Widget Function(LocaleInfo lane)? laneBuilder,
 
   /// The re-translate action of an outdated lane; see
   /// [LaneStack.retranslate].
-  final VoidCallback? Function(LocaleInfo lane)? retranslate;
+  final VoidCallback? Function(LocaleInfo lane)? retranslate,
 
   /// Field-level validation line under the lanes ([FieldShell.errorText]).
-  final String? errorText;
-  final String? warning;
-
-  const TranslatableField({
-    super.key,
-    required this.label,
-    required this.locales,
-    required this.visibleLocales,
-    required this.sourceLocale,
-    required this.activeLocale,
-    required this.values,
-    required this.onVisibleLocalesChanged,
-    this.onActiveLocaleChanged,
-    this.onChanged,
-    this.modifiedLanes = const {},
-    this.showLaneStatus = true,
-    this.minLines,
-    this.maxLines,
-    this.headerTrailing,
-    this.laneTrailing,
-    this.laneBuilder,
-    this.retranslate,
-    this.errorText,
-    this.warning,
-  });
-
+  final String? errorText,
+  final String? warning,
+}) extends StatefulWidget {
   @override
   State<TranslatableField> createState() => _TranslatableFieldState();
 }

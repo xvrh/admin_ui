@@ -1,9 +1,7 @@
 import '../../sections/fields_messages.dart';
 
 /// Dutch [FieldsMessages].
-class FieldsMessagesNl extends FieldsMessages {
-  const FieldsMessagesNl([super.localeName = 'nl']);
-
+class const FieldsMessagesNl([super.localeName = 'nl']) extends FieldsMessages {
   /// Dutch's single quotation marks.
   @override
   String quoted(String text) => '‘$text’';

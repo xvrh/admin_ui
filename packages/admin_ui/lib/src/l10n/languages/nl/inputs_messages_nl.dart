@@ -2,9 +2,7 @@ import '../../../theme/table_metrics.dart';
 import '../../sections/inputs_messages.dart';
 
 /// Dutch [InputsMessages].
-class InputsMessagesNl extends InputsMessages {
-  const InputsMessagesNl([super.localeName = 'nl']);
-
+class const InputsMessagesNl([super.localeName = 'nl']) extends InputsMessages {
   @override
   String get confirm => 'Bevestigen';
 

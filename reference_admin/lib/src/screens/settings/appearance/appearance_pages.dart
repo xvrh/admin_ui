@@ -15,9 +15,7 @@ Widget appearancePage(BuildContext context, SettingsAppearance route) =>
 /// Theme, mode, accent, density, language and motion, each applied as it is
 /// picked and saved to the staff member's prefs by the appearance
 /// controller, so it follows them to any device.
-class AppearanceScreen extends StatefulWidget {
-  const AppearanceScreen({super.key});
-
+class const AppearanceScreen({super.key}) extends StatefulWidget {
   @override
   State<AppearanceScreen> createState() => _AppearanceScreenState();
 }

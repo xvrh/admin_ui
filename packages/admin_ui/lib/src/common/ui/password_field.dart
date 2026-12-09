@@ -19,66 +19,43 @@ const _themeLock = IconData(0);
 /// rule for [value]: controlled unless a [controller] is passed. Reused by
 /// every auth form and by the settings change-password flow, so the reveal
 /// affordance and autofill wiring live in one place.
-class PasswordField extends StatefulWidget {
-  final String value;
-  final ValueChanged<String>? onChanged;
-  final ValueChanged<String>? onSubmitted;
+class const PasswordField({
+  super.key,
+  final String value = '',
+  final ValueChanged<String>? onChanged,
+  final ValueChanged<String>? onSubmitted,
 
   /// Label above the input; null renders the bare control.
-  final String? label;
+  final String? label,
 
   /// Shown at the far end of the label row — a "forgot password?" link.
-  final Widget? labelTrailing;
+  final Widget? labelTrailing,
 
   /// Muted line between the label and the input — the password rules.
-  final String? description;
+  final String? description,
 
   /// Placeholder; none by default, since a placeholder that repeats the label
   /// only adds noise.
-  final String? hint;
+  final String? hint,
 
   /// Validation message under the input; also turns its border red.
-  final String? errorText;
+  final String? errorText,
 
   /// Leading glyph; the theme's `context.icons.lock` unless given. Pass null
   /// to drop it.
-  final IconData? icon;
-
-  final ControlSize size;
-
-  final TextEditingController? controller;
-  final FocusNode? focusNode;
-  final bool autofocus;
-  final bool enabled;
-  final bool readOnly;
+  final IconData? icon = _themeLock,
+  final ControlSize size = ControlSize.medium,
+  final TextEditingController? controller,
+  final FocusNode? focusNode,
+  final bool autofocus = false,
+  final bool enabled = true,
+  final bool readOnly = false,
 
   /// Autofill hints — pass [AutofillHints.password] for sign-in and
   /// [AutofillHints.newPassword] for set / change so password managers behave.
-  final Iterable<String>? autofillHints;
-
-  final TextInputAction? textInputAction;
-
-  const PasswordField({
-    super.key,
-    this.value = '',
-    this.onChanged,
-    this.onSubmitted,
-    this.label,
-    this.labelTrailing,
-    this.description,
-    this.hint,
-    this.errorText,
-    this.icon = _themeLock,
-    this.size = ControlSize.medium,
-    this.controller,
-    this.focusNode,
-    this.autofocus = false,
-    this.enabled = true,
-    this.readOnly = false,
-    this.autofillHints,
-    this.textInputAction,
-  });
-
+  final Iterable<String>? autofillHints,
+  final TextInputAction? textInputAction,
+}) extends StatefulWidget {
   @override
   State<PasswordField> createState() => _PasswordFieldState();
 }

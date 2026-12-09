@@ -12,47 +12,35 @@ import '../../theme/tokens.dart';
 /// than over the icon — or pass no child for a standalone inline bubble. With
 /// [dot] it's a bare status dot. A null or zero [count] hides the bubble
 /// unless [showZero] is set.
-class CountBadge extends StatelessWidget {
-  final int? count;
+class const CountBadge({
+  super.key,
+  final int? count,
 
   /// Show a bare dot instead of a number.
-  final bool dot;
+  final bool dot = false,
 
   /// Counts above this render as `max+` (e.g. `99+`). Digits are the app
   /// locale's (see [AdminFormats.integer]).
-  final int max;
+  final int max = 99,
 
   /// Bubble colour. Defaults to the danger red. The count is drawn in white or
   /// near-black, whichever reads better on it.
-  final Color? color;
+  final Color? color,
 
   /// The surface the overlaid bubble sits on: a ring of it around the bubble
   /// cuts it out of the [child]. Defaults to the nearest opaque surface above
   /// it — a [Material], a [ColoredBox] or a filled box decoration, such as a
   /// panel's — else the page colour.
-  final Color? ringColor;
+  final Color? ringColor,
 
   /// Read instead of the bare number (or, for a [dot], instead of nothing) —
   /// e.g. "3 unread notifications".
-  final String? semanticLabel;
+  final String? semanticLabel,
 
   /// Overlay the bubble on this widget. Null renders the bubble on its own.
-  final Widget? child;
-
-  final bool showZero;
-
-  const CountBadge({
-    super.key,
-    this.count,
-    this.dot = false,
-    this.max = 99,
-    this.color,
-    this.ringColor,
-    this.semanticLabel,
-    this.child,
-    this.showZero = false,
-  });
-
+  final Widget? child,
+  final bool showZero = false,
+}) extends StatelessWidget {
   bool get _visible => dot || (count != null && (count! > 0 || showZero));
 
   @override

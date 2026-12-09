@@ -7,11 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-class _Row {
-  final int id;
-  final String name;
-  _Row(this.id, this.name);
-}
+class _Row(final int id, final String name);
 
 Widget _host(Widget child) => MaterialApp(
   theme: buildAppTheme(defaultTokens),

@@ -2,9 +2,7 @@ import '../../../theme/table_metrics.dart';
 import '../../sections/inputs_messages.dart';
 
 /// Simplified Chinese [InputsMessages].
-class InputsMessagesZh extends InputsMessages {
-  const InputsMessagesZh([super.localeName = 'zh']);
-
+class const InputsMessagesZh([super.localeName = 'zh']) extends InputsMessages {
   @override
   String get confirm => '确认';
 

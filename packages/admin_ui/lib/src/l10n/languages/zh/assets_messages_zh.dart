@@ -1,9 +1,7 @@
 import '../../sections/assets_messages.dart';
 
 /// Simplified Chinese [AssetsMessages].
-class AssetsMessagesZh extends AssetsMessages {
-  const AssetsMessagesZh([super.localeName = 'zh']);
-
+class const AssetsMessagesZh([super.localeName = 'zh']) extends AssetsMessages {
   @override
   String get assets => '素材';
 

@@ -374,9 +374,7 @@ final _deleteOptions = <MenuEntry>[
   const MenuItem('Delete forever', danger: true, onSelect: _noop),
 ];
 
-class _Counter extends StatefulWidget {
-  const _Counter();
-
+class const _Counter() extends StatefulWidget {
   @override
   State<_Counter> createState() => _CounterState();
 }
@@ -406,11 +404,8 @@ class _CounterState extends State<_Counter> {
 }
 
 /// Each button at rest beside its loading self.
-class _Pairs extends StatelessWidget {
-  final List<(Button, Button)> pairs;
-
-  const _Pairs({required this.pairs});
-
+class const _Pairs({required final List<(Button, Button)> pairs})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -428,9 +423,7 @@ class _Pairs extends StatelessWidget {
 
 /// The keyboard focus ring, pinned through the states controller with the
 /// keyboard highlight forced on.
-class _Focused extends StatefulWidget {
-  const _Focused();
-
+class const _Focused() extends StatefulWidget {
   @override
   State<_Focused> createState() => _FocusedState();
 }

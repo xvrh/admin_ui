@@ -334,11 +334,8 @@ class _MenuHighlightDemoState extends State<MenuHighlightDemo> {
 }
 
 /// [entries] on a menu surface, as an open menu lays them out.
-class _StaticMenu extends StatelessWidget {
-  final List<MenuEntry> entries;
-
-  const _StaticMenu({required this.entries});
-
+class const _StaticMenu({required final List<MenuEntry> entries})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // As a menu lines its labels up where a row has an icon.

@@ -26,12 +26,11 @@ import 'product_history.dart';
 ///
 /// The page loads the product once and keeps its form across the two tabs,
 /// so edits made on Details survive a look at History.
-class ProductEditorScreen extends StatefulWidget {
-  final String id;
-  final ProductTab tab;
-
-  const ProductEditorScreen({super.key, required this.id, required this.tab});
-
+class const ProductEditorScreen({
+  super.key,
+  required final String id,
+  required final ProductTab tab,
+}) extends StatefulWidget {
   @override
   State<ProductEditorScreen> createState() => _ProductEditorScreenState();
 }
@@ -337,25 +336,15 @@ class _ProductEditorScreenState extends State<ProductEditorScreen> {
 }
 
 /// The Details tab: the product's fields in six groups.
-class _DetailsView extends StatelessWidget {
-  final ValueFormController<Product> form;
-  final Product product;
-  final CatalogueLookups lookups;
-  final String language;
-  final bool readOnly;
-  final List<ProductRevision>? revisions;
-  final ValueChanged<String> onLanguage;
-
-  const _DetailsView({
-    required this.form,
-    required this.product,
-    required this.lookups,
-    required this.language,
-    required this.readOnly,
-    required this.revisions,
-    required this.onLanguage,
-  });
-
+class const _DetailsView({
+  required final ValueFormController<Product> form,
+  required final Product product,
+  required final CatalogueLookups lookups,
+  required final String language,
+  required final bool readOnly,
+  required final List<ProductRevision>? revisions,
+  required final ValueChanged<String> onLanguage,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings.catalogue;
@@ -622,11 +611,8 @@ class _DetailsView extends StatelessWidget {
 /// Who else has this product open, following the channel.
 // FRICTION(F-305): PresenceAvatars takes a fixed list of peers; following
 // the channel is the page's job.
-class _PresencePile extends StatefulWidget {
-  final PresenceChannel channel;
-
-  const _PresencePile({super.key, required this.channel});
-
+class const _PresencePile({super.key, required final PresenceChannel channel})
+    extends StatefulWidget {
   @override
   State<_PresencePile> createState() => _PresencePileState();
 }
@@ -654,9 +640,7 @@ class _PresencePileState extends State<_PresencePile> {
 }
 
 /// The editor's shape while the product loads.
-class _EditorSkeleton extends StatelessWidget {
-  const _EditorSkeleton();
-
+class const _EditorSkeleton() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget field() => const Column(

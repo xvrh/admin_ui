@@ -7,9 +7,8 @@ import '../messages.dart';
 /// the others in `lib/src/l10n/languages/`. A member added here without
 /// its text in every language fails to compile, so add a message to
 /// every language in the same edit.
-abstract class CollectionMessages extends AdminMessages {
-  const CollectionMessages(super.localeName);
-
+abstract class const CollectionMessages(super.localeName)
+    extends AdminMessages {
   // ── table and cards ──
 
   /// The title of an empty collection that no filter narrowed.
@@ -253,9 +252,8 @@ abstract class CollectionMessages extends AdminMessages {
 }
 
 /// English [CollectionMessages]. Subclass it to override a few strings.
-class CollectionMessagesEn extends CollectionMessages {
-  const CollectionMessagesEn([super.localeName = 'en']);
-
+class const CollectionMessagesEn([super.localeName = 'en'])
+    extends CollectionMessages {
   @override
   String get nothingHereYet => 'Nothing here yet';
 

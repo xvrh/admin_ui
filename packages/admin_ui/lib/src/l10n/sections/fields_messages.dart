@@ -7,9 +7,7 @@ import '../messages.dart';
 /// the others in `lib/src/l10n/languages/`. A member added here without
 /// its text in every language fails to compile, so add a message to
 /// every language in the same edit.
-abstract class FieldsMessages extends AdminMessages {
-  const FieldsMessages(super.localeName);
-
+abstract class const FieldsMessages(super.localeName) extends AdminMessages {
   /// [text] in the language's quotation marks: “text” in English, « text »
   /// in French.
   String quoted(String text);
@@ -338,9 +336,7 @@ abstract class FieldsMessages extends AdminMessages {
 }
 
 /// English [FieldsMessages]. Subclass it to override a few strings.
-class FieldsMessagesEn extends FieldsMessages {
-  const FieldsMessagesEn([super.localeName = 'en']);
-
+class const FieldsMessagesEn([super.localeName = 'en']) extends FieldsMessages {
   @override
   String quoted(String text) => '“$text”';
 

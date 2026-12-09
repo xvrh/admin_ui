@@ -95,12 +95,10 @@ class NotificationItem {
 
 /// A group of [NotificationInbox] rows under a caption, such as "Today" and
 /// "Earlier".
-class NotificationSection {
-  final String title;
-  final List<NotificationItem> items;
-
-  const NotificationSection({required this.title, required this.items});
-}
+class const NotificationSection({
+  required final String title,
+  required final List<NotificationItem> items,
+});
 
 /// A bell button with an unread [CountBadge] that opens a [NotificationInbox]
 /// of [items], or of [sections], in a dropdown. View-pure: the host supplies
@@ -122,76 +120,58 @@ class NotificationSection {
 ///
 /// For the inbox elsewhere (a full-width sheet on a phone, a page), place a
 /// [NotificationInbox] there, opened from a [NotificationBell].
-class NotificationCenter extends StatefulWidget {
+class const NotificationCenter({
+  super.key,
+
   /// The rows, ungrouped. Pass either these or [sections].
-  final List<NotificationItem> items;
+  final List<NotificationItem> items = const [],
 
   /// The rows in captioned groups, in order. Pass either these or [items].
-  final List<NotificationSection> sections;
+  final List<NotificationSection> sections = const [],
 
   /// Overrides the badge count; defaults to the number of unread rows, in
   /// [items] or across [sections].
-  final int? unreadCount;
-  final VoidCallback? onMarkAllRead;
+  final int? unreadCount,
+  final VoidCallback? onMarkAllRead,
 
   /// "Mark all read"'s label, such as "Mark all as read"; the localized
   /// "Mark all read" when null.
-  final String? markAllReadLabel;
+  final String? markAllReadLabel,
 
   /// The inbox's title; the localized "Notifications" when null.
-  final String? title;
+  final String? title,
 
   /// Shown in place of an empty inbox; the localized "You’re all caught up"
   /// when null.
-  final String? emptyText;
-  final double width;
+  final String? emptyText,
+  final double width = 340,
 
   /// Closes the panel under a hairline: a link to the notifications page, a
   /// "Clear all". Wins over [onViewAll].
-  final Widget? footer;
+  final Widget? footer,
 
   /// Shows a full-width "View all" button as the [footer], which closes the
   /// inbox and calls this.
-  final VoidCallback? onViewAll;
+  final VoidCallback? onViewAll,
 
   /// The rows are loading: three skeleton rows stand in for an empty list,
   /// and the "Load more" button of a list with rows turns busy.
-  final bool loading;
+  final bool loading = false,
 
   /// The load failed: the panel says "Couldn’t load notifications", with
   /// this below it when it is not empty, and a retry when [onRetry] is set.
-  final String? errorText;
-  final VoidCallback? onRetry;
+  final String? errorText,
+  final VoidCallback? onRetry,
 
   /// More rows follow: the list ends in a "Load more" row that calls
   /// [onLoadMore].
-  final bool hasMore;
-  final VoidCallback? onLoadMore;
+  final bool hasMore = false,
+  final VoidCallback? onLoadMore,
 
   /// Shows an All / Unread choice under the header, which filters the rows
   /// here, without asking the host.
-  final bool showUnreadFilter;
-
-  const NotificationCenter({
-    super.key,
-    this.items = const [],
-    this.sections = const [],
-    this.unreadCount,
-    this.onMarkAllRead,
-    this.markAllReadLabel,
-    this.title,
-    this.emptyText,
-    this.width = 340,
-    this.footer,
-    this.onViewAll,
-    this.loading = false,
-    this.errorText,
-    this.onRetry,
-    this.hasMore = false,
-    this.onLoadMore,
-    this.showUnreadFilter = false,
-  });
-
+  final bool showUnreadFilter = false,
+}) extends StatefulWidget {
   @override
   State<NotificationCenter> createState() => _NotificationCenterState();
 }
@@ -265,29 +245,22 @@ int _unreadCountOf(
 /// unread") since the badge is not read out. What a [NotificationCenter]
 /// opens its dropdown from; on its own, it opens a [NotificationInbox]
 /// wherever [onPressed] puts it, such as a full-width sheet on a phone.
-class NotificationBell extends StatelessWidget {
+class const NotificationBell({
+  super.key,
+
   /// The count on the badge; none shows at zero.
-  final int unreadCount;
+  final int unreadCount = 0,
 
   /// The accessible name and tooltip; the localized "Notifications" when
   /// null.
-  final String? title;
+  final String? title,
 
   /// Whether the inbox it opens is open: the bell keeps its hover fill, and
   /// says so to assistive technology. Null for a bell whose inbox is not
   /// tracked.
-  final bool? expanded;
-
-  final VoidCallback? onPressed;
-
-  const NotificationBell({
-    super.key,
-    this.unreadCount = 0,
-    this.title,
-    this.expanded,
-    this.onPressed,
-  });
-
+  final bool? expanded,
+  final VoidCallback? onPressed,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.adminL10n.inputs;
@@ -722,9 +695,7 @@ class _NotificationInboxState extends State<NotificationInbox> {
 const _maxHeight = 480.0;
 
 /// The hairline between the inbox's header, list and footer.
-class _Hairline extends StatelessWidget {
-  const _Hairline();
-
+class const _Hairline() extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Divider(
     height: context.stroke.hairline,
@@ -734,11 +705,7 @@ class _Hairline extends StatelessWidget {
 }
 
 /// The row of a full-width button: the footer's "View all", "Load more".
-class _Strip extends StatelessWidget {
-  final Widget child;
-
-  const _Strip({required this.child});
-
+class const _Strip({required final Widget child}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       Padding(padding: const EdgeInsets.all(AdminSpacing.xs), child: child);
@@ -759,13 +726,11 @@ enum _Fit {
 }
 
 /// The inbox rows: after a keyboard open, focus starts on the first.
-class _RowList extends StatefulWidget {
+class const _RowList({
   /// Whether the rows scroll in a view of their own.
-  final bool scrolls;
-  final List<Widget> children;
-
-  const _RowList({required this.scrolls, required this.children});
-
+  required final bool scrolls,
+  required final List<Widget> children,
+}) extends StatefulWidget {
   @override
   State<_RowList> createState() => _RowListState();
 }
@@ -809,11 +774,7 @@ class _RowListState extends State<_RowList> {
 }
 
 /// A section's caption, in the theme's label case.
-class _SectionCaption extends StatelessWidget {
-  final String title;
-
-  const _SectionCaption(this.title);
-
+class const _SectionCaption(final String title) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
@@ -840,22 +801,15 @@ class _SectionCaption extends StatelessWidget {
   }
 }
 
-class _Row extends StatefulWidget {
-  final NotificationItem item;
+class const _Row({
+  required final NotificationItem item,
 
   /// Keeps the menu's slot at the end even when this row has no menu, so the
   /// unread dots of a list line up.
-  final bool reserveMenu;
-  final VoidCallback onTap;
-  final VoidCallback? onAction;
-
-  const _Row({
-    required this.item,
-    required this.reserveMenu,
-    required this.onTap,
-    required this.onAction,
-  });
-
+  required final bool reserveMenu,
+  required final VoidCallback onTap,
+  required final VoidCallback? onAction,
+}) extends StatefulWidget {
   @override
   State<_Row> createState() => _RowState();
 }
@@ -1208,9 +1162,7 @@ class _RowState extends State<_Row> {
 }
 
 /// Three rows' skeletons, while the first rows load.
-class _SkeletonRows extends StatelessWidget {
-  const _SkeletonRows();
-
+class const _SkeletonRows() extends StatelessWidget {
   /// Each row's title and body bars, as fractions of the text column.
   static const _widths = [(0.72, 0.9), (0.56, 0.7), (0.64, 0.8)];
 
@@ -1281,12 +1233,10 @@ class _SkeletonRows extends StatelessWidget {
 }
 
 /// A failed load of more rows, below the ones shown.
-class _ErrorRow extends StatelessWidget {
-  final String errorText;
-  final VoidCallback? onRetry;
-
-  const _ErrorRow({required this.errorText, required this.onRetry});
-
+class const _ErrorRow({
+  required final String errorText,
+  required final VoidCallback? onRetry,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -1335,9 +1285,8 @@ class _ErrorRow extends StatelessWidget {
 
 /// Lays [child] out as it is and rounds its height up to the 4px grid, so a
 /// row keeps the rhythm whatever the theme's line heights add up to.
-class _OnGrid extends SingleChildRenderObjectWidget {
-  const _OnGrid({required super.child});
-
+class const _OnGrid({required super.child})
+    extends SingleChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) => _RenderOnGrid();
 }
@@ -1417,26 +1366,22 @@ typedef _TimeAtEndLayout = ({
   Offset? actionAt,
 });
 
-class _RenderTimeAtEnd extends RenderBox
+class _RenderTimeAtEnd(var TextDirection _textDirection, var double _actionGap)
+    extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _TimeAtEndParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _TimeAtEndParentData> {
-  _RenderTimeAtEnd(this._textDirection, this._actionGap);
-
   /// Between the words and the time beside them.
   static const _beside = AdminSpacing.md;
 
   /// Between the words and the time under them, as below the text.
   static const _below = AdminSpacing.xs;
-
-  TextDirection _textDirection;
   set textDirection(TextDirection value) {
     if (value == _textDirection) return;
     _textDirection = value;
     markNeedsLayout();
   }
 
-  double _actionGap;
   set actionGap(double value) {
     if (value == _actionGap) return;
     _actionGap = value;

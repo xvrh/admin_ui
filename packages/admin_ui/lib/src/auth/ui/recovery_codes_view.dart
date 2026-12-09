@@ -27,54 +27,42 @@ import '../../theme/tokens.dart';
 /// or in a modal's body alike.
 ///
 /// Each label, when null, reads the kit's own in the app's language.
-class RecoveryCodesView extends StatefulWidget {
+class const RecoveryCodesView({
+  super.key,
+
   /// The codes, in the order the server gave them.
-  final List<String> codes;
+  required final List<String> codes,
 
   /// Leaves the page, once the codes are saved.
-  final VoidCallback onDone;
+  required final VoidCallback onDone,
 
   /// A line above the codes, saying what they are for ("Each code signs
   /// you in once if you lose your phone"). Null shows none.
-  final String? description;
+  final String? description,
 
   /// The copy button's label; "Copy all" in the app's language when null.
-  final String? copyLabel;
+  final String? copyLabel,
 
   /// The checkbox's text; "I have saved these codes" in the app's language
   /// when null.
-  final String? savedLabel;
+  final String? savedLabel,
 
   /// The done button's label; Material's "Continue" in the app's language
   /// when null.
-  final String? doneLabel;
+  final String? doneLabel,
 
   /// The key of the panel of codes, to find it by in a test.
-  final Key? codesKey;
+  final Key? codesKey,
 
   /// The key of the copy button, to find it by in a test.
-  final Key? copyKey;
+  final Key? copyKey,
 
   /// The key of the checkbox, to find it by in a test.
-  final Key? savedKey;
+  final Key? savedKey,
 
   /// The key of the done button, to find it by in a test.
-  final Key? doneKey;
-
-  const RecoveryCodesView({
-    super.key,
-    required this.codes,
-    required this.onDone,
-    this.description,
-    this.copyLabel,
-    this.savedLabel,
-    this.doneLabel,
-    this.codesKey,
-    this.copyKey,
-    this.savedKey,
-    this.doneKey,
-  });
-
+  final Key? doneKey,
+}) extends StatefulWidget {
   @override
   State<RecoveryCodesView> createState() => _RecoveryCodesViewState();
 }

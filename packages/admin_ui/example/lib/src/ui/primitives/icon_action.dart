@@ -222,9 +222,7 @@ class _IconActionDemoState extends State<IconActionDemo> {
 }
 
 /// A dialog's title row with its close action, the way overlays use it.
-class _DialogHeader extends StatelessWidget {
-  const _DialogHeader();
-
+class const _DialogHeader() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -253,12 +251,10 @@ class _DialogHeader extends StatelessWidget {
 }
 
 /// A caption row over rows of actions, one per column.
-class _Grid extends StatelessWidget {
-  final List<String> columns;
-  final List<List<Widget>> rows;
-
-  const _Grid({required this.columns, required this.rows});
-
+class const _Grid({
+  required final List<String> columns,
+  required final List<List<Widget>> rows,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget cell(Widget child) => Padding(

@@ -1,9 +1,7 @@
 import '../../sections/shell_messages.dart';
 
 /// Brazilian Portuguese [ShellMessages].
-class ShellMessagesPt extends ShellMessages {
-  const ShellMessagesPt([super.localeName = 'pt']);
-
+class const ShellMessagesPt([super.localeName = 'pt']) extends ShellMessages {
   @override
   String get navigation => 'Navegação';
 

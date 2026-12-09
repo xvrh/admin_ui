@@ -8,9 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 /// Never resolves — the cropper shows its loading placeholder, so widget tests
 /// don't depend on decoding a real bitmap.
-class _PendingImage extends ImageProvider<_PendingImage> {
-  const _PendingImage();
-
+class const _PendingImage() extends ImageProvider<_PendingImage> {
   @override
   Future<_PendingImage> obtainKey(ImageConfiguration configuration) =>
       SynchronousFuture(this);

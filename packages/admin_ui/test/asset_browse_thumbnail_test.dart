@@ -12,9 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A provider whose load fails, as a dead URL would.
-class _Broken extends ImageProvider<_Broken> {
-  const _Broken();
-
+class const _Broken() extends ImageProvider<_Broken> {
   @override
   Future<_Broken> obtainKey(ImageConfiguration configuration) =>
       SynchronousFuture(this);

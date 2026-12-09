@@ -86,9 +86,7 @@ const _googleRed = Color(0xFFE94235);
 
 /// Google's "G", in the 20 × 20 box and the four colours of Google's sign-in
 /// button assets, whatever the theme's.
-class _GoogleG extends CustomPainter {
-  const _GoogleG();
-
+class const _GoogleG() extends CustomPainter {
   static const _box = 20.0;
 
   static final _parts = [

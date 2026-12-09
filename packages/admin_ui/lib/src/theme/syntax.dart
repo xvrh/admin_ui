@@ -6,34 +6,25 @@ import 'package:flutter/painting.dart';
 /// palette's `surface` and `background`, so views don't reuse raw status
 /// accents as text.
 @immutable
-class AdminSyntaxColors {
+class const AdminSyntaxColors({
   /// Object keys and property names.
-  final Color key;
+  required final Color key,
 
   /// String literals.
-  final Color string;
+  required final Color string,
 
   /// Numeric literals.
-  final Color number;
+  required final Color number,
 
   /// `true`, `false` and `null` — a neutral hue, so they never read as errors.
-  final Color literal;
+  required final Color literal,
 
   /// Brackets, commas, colons.
-  final Color punctuation;
+  required final Color punctuation,
 
   /// Comments and elided values.
-  final Color comment;
-
-  const AdminSyntaxColors({
-    required this.key,
-    required this.string,
-    required this.number,
-    required this.literal,
-    required this.punctuation,
-    required this.comment,
-  });
-
+  required final Color comment,
+}) {
   static AdminSyntaxColors lerp(
     AdminSyntaxColors a,
     AdminSyntaxColors b,

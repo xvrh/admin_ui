@@ -8,11 +8,7 @@ import 'package:two_dimensional_scrollables/two_dimensional_scrollables.dart';
 // A table's rows of their own: an accent edge, a background, and a detail
 // opened under a row.
 
-class _Line {
-  final int id;
-  final String name;
-  const _Line(this.id, this.name);
-}
+class const _Line(final int id, final String name);
 
 const _lines = [_Line(0, 'Alder'), _Line(1, 'Birch'), _Line(2, 'Cedar')];
 
@@ -25,25 +21,15 @@ const _row = 52.0;
 const _header = 44.0;
 const _padX = 12.0;
 
-class _Harness extends StatefulWidget {
-  final Set<int> open;
-  final bool accents;
-  final bool fills;
-  final bool selectable;
-  final bool detailAccent;
-  final Color? detailFill;
-  final void Function(_Line row)? onRowTap;
-
-  const _Harness({
-    this.open = const {},
-    this.accents = false,
-    this.fills = false,
-    this.selectable = false,
-    this.detailAccent = true,
-    this.detailFill,
-    this.onRowTap,
-  });
-
+class const _Harness({
+  final Set<int> open = const {},
+  final bool accents = false,
+  final bool fills = false,
+  final bool selectable = false,
+  final bool detailAccent = true,
+  final Color? detailFill,
+  final void Function(_Line row)? onRowTap,
+}) extends StatefulWidget {
   @override
   State<_Harness> createState() => _HarnessState();
 }
@@ -136,10 +122,7 @@ class _HarnessState extends State<_Harness> {
 }
 
 /// A detail's own state: how often it was pressed.
-class _Counter extends StatefulWidget {
-  final int id;
-  const _Counter({required this.id});
-
+class const _Counter({required final int id}) extends StatefulWidget {
   @override
   State<_Counter> createState() => _CounterState();
 }
@@ -155,10 +138,8 @@ class _CounterState extends State<_Counter> {
 }
 
 /// An editor that counts the states made of it.
-class _Probe extends StatefulWidget {
-  final VoidCallback onInit;
-  const _Probe({required this.onInit});
-
+class const _Probe({required final VoidCallback onInit})
+    extends StatefulWidget {
   @override
   State<_Probe> createState() => _ProbeState();
 }

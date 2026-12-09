@@ -34,12 +34,10 @@ Widget _host(AdminTokens tokens, Widget child, {bool reduced = false}) =>
     );
 
 /// A Segmented that keeps its own value.
-class _Live extends StatefulWidget {
-  final List<SegmentOption<String>> segments;
-  final String initial;
-
-  const _Live(this.segments, this.initial);
-
+class const _Live(
+  final List<SegmentOption<String>> segments,
+  final String initial,
+) extends StatefulWidget {
   @override
   State<_Live> createState() => _LiveState();
 }

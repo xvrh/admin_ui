@@ -25,12 +25,7 @@ const _brands = <String, Color?>{
   'Amber': Color(0xFFD97706),
 };
 
-class _Item {
-  final int id;
-  final String name;
-  final String brand;
-  const _Item(this.id, this.name, this.brand);
-}
+class const _Item(final int id, final String name, final String brand);
 
 final _items = [for (var i = 0; i < 6; i++) _Item(i, 'Item $i', 'Maker $i')];
 
@@ -49,13 +44,11 @@ Future<void> _pump(WidgetTester tester, AdminTokens tokens, Widget child) {
 }
 
 /// A selectable table between two buttons, 800 × 400.
-class _Harness extends StatefulWidget {
-  final void Function(_Item row)? onRowTap;
-  final void Function(_Item row)? onChipTap;
-  final bool selectable;
-
-  const _Harness({this.onRowTap, this.onChipTap, this.selectable = true});
-
+class const _Harness({
+  final void Function(_Item row)? onRowTap,
+  final void Function(_Item row)? onChipTap,
+  final bool selectable = true,
+}) extends StatefulWidget {
   @override
   State<_Harness> createState() => _HarnessState();
 }

@@ -10,15 +10,14 @@ import '../../demo_kit.dart';
 
 // ── a mock domain type + fake data layer (the "Screen" half) ────────────────
 
-class _Article {
-  final int id; // a serial primary key — the field is keyed on int, not String
-  final String title;
-  final String author;
-  final String section;
-  final Color color;
-
-  const _Article(this.id, this.title, this.author, this.section, this.color);
-}
+class const _Article(
+  /// A serial primary key: the field is keyed on int, not String.
+  final int id,
+  final String title,
+  final String author,
+  final String section,
+  final Color color,
+);
 
 final List<_Article> _articles = _makeArticles();
 
@@ -320,46 +319,25 @@ class ReferenceFieldDemo extends StatelessWidget {
 
 /// A reference field with local id state, parameterised so one widget drives
 /// every demo variant.
-class _Live extends StatefulWidget {
-  final String label;
-  final int? maxItems;
-  final List<int> initial;
-  final List<_Article>? seed;
-  final ReferenceTile<_Article>? tile;
-  final bool readOnly;
-  final bool enabled;
-  final String? warning;
-  final String? error;
-
-  final Duration resolveDelay;
-  final Set<int> drop;
-  final Set<int> failIds;
-  final bool resolveFail;
-  final bool searchEmpty;
-  final bool searchFail;
-  final bool searchBlankIdle;
-  final Duration searchDelay;
-
-  const _Live({
-    required this.label,
-    this.maxItems,
-    this.initial = const [],
-    this.seed,
-    this.tile,
-    this.readOnly = false,
-    this.enabled = true,
-    this.warning,
-    this.error,
-    this.resolveDelay = const Duration(milliseconds: 650),
-    this.drop = const {},
-    this.failIds = const {},
-    this.resolveFail = false,
-    this.searchEmpty = false,
-    this.searchFail = false,
-    this.searchBlankIdle = false,
-    this.searchDelay = _searchDelay,
-  });
-
+class const _Live({
+  required final String label,
+  final int? maxItems,
+  final List<int> initial = const [],
+  final List<_Article>? seed,
+  final ReferenceTile<_Article>? tile,
+  final bool readOnly = false,
+  final bool enabled = true,
+  final String? warning,
+  final String? error,
+  final Duration resolveDelay = const Duration(milliseconds: 650),
+  final Set<int> drop = const {},
+  final Set<int> failIds = const {},
+  final bool resolveFail = false,
+  final bool searchEmpty = false,
+  final bool searchFail = false,
+  final bool searchBlankIdle = false,
+  final Duration searchDelay = _searchDelay,
+}) extends StatefulWidget {
   @override
   State<_Live> createState() => _LiveState();
 }
@@ -443,9 +421,7 @@ const _versions = [
 
 /// One field wired with every capability slot; the modified fill stays on
 /// while the selection differs from the published two.
-class _FullyLoaded extends StatefulWidget {
-  const _FullyLoaded();
-
+class const _FullyLoaded() extends StatefulWidget {
   @override
   State<_FullyLoaded> createState() => _FullyLoadedState();
 }

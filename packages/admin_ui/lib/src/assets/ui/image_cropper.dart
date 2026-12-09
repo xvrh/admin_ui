@@ -48,29 +48,20 @@ extension CropHandleX on CropHandle {
 /// aspect ratios keep it in frame — the Sanity/Contentful model. [focal] is
 /// always inside [rect].
 @immutable
-class CropValue {
-  final Rect rect;
-  final Offset? focal;
+class const CropValue({
+  final Rect rect = const Rect.fromLTRB(0, 0, 1, 1),
+  final Offset? focal,
 
   /// Clockwise 90° turns (0..3) applied to the source before [rect]. [rect] and
   /// [focal] are expressed in the post-transform (on-screen) frame.
-  final int quarterTurns;
-  final bool flipH;
-  final bool flipV;
+  final int quarterTurns = 0,
+  final bool flipH = false,
+  final bool flipV = false,
 
   /// Fine straighten angle in degrees (clockwise), applied on top of
   /// [quarterTurns]. The image auto-scales to keep the crop filled.
-  final double angle;
-
-  const CropValue({
-    this.rect = const Rect.fromLTRB(0, 0, 1, 1),
-    this.focal,
-    this.quarterTurns = 0,
-    this.flipH = false,
-    this.flipV = false,
-    this.angle = 0,
-  });
-
+  final double angle = 0,
+}) {
   /// The whole image, no crop or transform.
   static const full = CropValue();
 
@@ -150,14 +141,12 @@ class CropValue {
 /// A selectable aspect ratio for the preset bar. [ratio] is width / height in
 /// pixels; `null` means freeform.
 @immutable
-class AspectPreset {
+class const AspectPreset(
   /// The chip's text, such as '16:9'; null for [free]'s, which is "Free" in
   /// the app's language ([labelOf]).
-  final String? label;
-  final double? ratio;
-
-  const AspectPreset(this.label, this.ratio);
-
+  final String? label,
+  final double? ratio,
+) {
   static const free = AspectPreset(null, null);
 
   /// [label], or "Free" in [context]'s language.
@@ -1087,17 +1076,11 @@ class _ImageCropperState extends State<ImageCropper> {
   }
 }
 
-class _ZoomSlider extends StatelessWidget {
-  final double zoom;
-  final double maxZoom;
-  final ValueChanged<double> onChanged;
-
-  const _ZoomSlider({
-    required this.zoom,
-    required this.maxZoom,
-    required this.onChanged,
-  });
-
+class const _ZoomSlider({
+  required final double zoom,
+  required final double maxZoom,
+  required final ValueChanged<double> onChanged,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
@@ -1137,23 +1120,15 @@ class _ZoomSlider extends StatelessWidget {
   }
 }
 
-class _FrameOverlayPainter extends CustomPainter {
-  final Rect frame;
-  final Color accent;
+class _FrameOverlayPainter({
+  required final Rect frame,
+  required final Color accent,
 
   /// Guides drawn over the photo.
-  final Color onImage;
-  final bool showThirds;
-  final bool focused;
-
-  _FrameOverlayPainter({
-    required this.frame,
-    required this.accent,
-    required this.onImage,
-    required this.showThirds,
-    required this.focused,
-  });
-
+  required final Color onImage,
+  required final bool showThirds,
+  required final bool focused,
+}) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (focused) {
@@ -1196,17 +1171,11 @@ class _FrameOverlayPainter extends CustomPainter {
       old.focused != focused;
 }
 
-class _StraightenSlider extends StatelessWidget {
-  final double angle;
-  final double max;
-  final ValueChanged<double> onChanged;
-
-  const _StraightenSlider({
-    required this.angle,
-    required this.max,
-    required this.onChanged,
-  });
-
+class const _StraightenSlider({
+  required final double angle,
+  required final double max,
+  required final ValueChanged<double> onChanged,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
@@ -1250,17 +1219,11 @@ class _StraightenSlider extends StatelessWidget {
   }
 }
 
-class _AspectBar extends StatelessWidget {
-  final List<AspectPreset> presets;
-  final double? selected;
-  final ValueChanged<AspectPreset>? onChanged;
-
-  const _AspectBar({
-    required this.presets,
-    required this.selected,
-    required this.onChanged,
-  });
-
+class const _AspectBar({
+  required final List<AspectPreset> presets,
+  required final double? selected,
+  required final ValueChanged<AspectPreset>? onChanged,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Wrap(
@@ -1280,17 +1243,11 @@ class _AspectBar extends StatelessWidget {
 
 /// One ratio of the bar: a toggle, filled in the primary while chosen, and
 /// greyed out with the rest of the bar while the cropper is read-only.
-class _AspectChip extends StatelessWidget {
-  final String label;
-  final bool active;
-  final VoidCallback? onTap;
-
-  const _AspectChip({
-    required this.label,
-    required this.active,
-    required this.onTap,
-  });
-
+class const _AspectChip({
+  required final String label,
+  required final bool active,
+  required final VoidCallback? onTap,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -1350,12 +1307,8 @@ class _AspectChip extends StatelessWidget {
   }
 }
 
-class _ImageStatus extends StatelessWidget {
-  final IconData? icon;
-  final String? label;
-
-  const _ImageStatus({this.icon, this.label});
-
+class const _ImageStatus({final IconData? icon, final String? label})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -1384,25 +1337,15 @@ class _ImageStatus extends StatelessWidget {
   }
 }
 
-class _TransformBar extends StatelessWidget {
-  final bool allowRotate;
-  final bool allowFlip;
-  final bool allowReset;
-  final bool canReset;
-  final ValueChanged<int> onRotate;
-  final ValueChanged<Axis> onFlip;
-  final VoidCallback onReset;
-
-  const _TransformBar({
-    required this.allowRotate,
-    required this.allowFlip,
-    required this.allowReset,
-    required this.canReset,
-    required this.onRotate,
-    required this.onFlip,
-    required this.onReset,
-  });
-
+class const _TransformBar({
+  required final bool allowRotate,
+  required final bool allowFlip,
+  required final bool allowReset,
+  required final bool canReset,
+  required final ValueChanged<int> onRotate,
+  required final ValueChanged<Axis> onFlip,
+  required final VoidCallback onReset,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.adminL10n.assets;
@@ -1445,19 +1388,12 @@ class _TransformBar extends StatelessWidget {
   }
 }
 
-class _ToolButton extends StatelessWidget {
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback? onTap;
-  final int iconQuarterTurns;
-
-  const _ToolButton({
-    required this.icon,
-    required this.tooltip,
-    required this.onTap,
-    this.iconQuarterTurns = 0,
-  });
-
+class const _ToolButton({
+  required final IconData icon,
+  required final String tooltip,
+  required final VoidCallback? onTap,
+  final int iconQuarterTurns = 0,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final button = Button.icon(
@@ -1473,41 +1409,26 @@ class _ToolButton extends StatelessWidget {
   }
 }
 
-class _CropPainter extends CustomPainter {
-  final Rect display;
-  final CropValue value;
-  final Color accent;
+class _CropPainter({
+  required final Rect display,
+  required final CropValue value,
+  required final Color accent,
 
   /// Handles, guides and the focal marker's halo, drawn over the photo.
-  final Color onImage;
+  required final Color onImage,
 
   /// The wash dimming the photo outside the crop.
-  final Color scrim;
+  required final Color scrim,
 
   /// The corner of the square drag handles.
-  final double handleRadius;
-  final bool locked;
-  final bool showThirds;
-  final bool showHandles;
-  final bool showFocal;
-  final Offset? focalPx;
-  final bool focused;
-
-  _CropPainter({
-    required this.display,
-    required this.value,
-    required this.accent,
-    required this.onImage,
-    required this.scrim,
-    required this.handleRadius,
-    required this.locked,
-    required this.showThirds,
-    required this.showHandles,
-    required this.showFocal,
-    required this.focalPx,
-    required this.focused,
-  });
-
+  required final double handleRadius,
+  required final bool locked,
+  required final bool showThirds,
+  required final bool showHandles,
+  required final bool showFocal,
+  required final Offset? focalPx,
+  required final bool focused,
+}) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final crop = cropToPixels(value.rect, display);

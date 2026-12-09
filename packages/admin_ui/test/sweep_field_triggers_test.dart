@@ -577,9 +577,7 @@ void main() {
 }
 
 /// A focusable after the widget under test, where Tab lands on leaving it.
-class _After extends StatelessWidget {
-  const _After();
-
+class const _After() extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       TextButton(onPressed: () {}, child: const Text('after'));

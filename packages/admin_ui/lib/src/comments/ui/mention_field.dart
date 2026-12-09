@@ -48,63 +48,43 @@ import '../mentions.dart';
 /// It takes [label], [description] and [errorText] as an `InputField` does,
 /// and is disabled or read-only by [enabled], [readOnly] or an enclosing
 /// [FieldStateScope]; it then opens no list.
-class MentionField extends StatefulWidget {
+class const MentionField({
+  super.key,
+
   /// The text, with mentions in their `@Name` form; the field keeps its own
   /// when null. The host clears it once a body it was sent has landed.
-  final TextEditingController? controller;
+  final TextEditingController? controller,
 
   /// Who can be mentioned, in the order the list offers them.
-  final List<MentionCandidate> candidates;
+  required final List<MentionCandidate> candidates,
 
   /// Sends the body, mentions tokenized; see [MentionField]. The text stays.
-  final ValueChanged<String>? onSubmit;
+  final ValueChanged<String>? onSubmit,
 
   /// Label above the field; null renders the bare field.
-  final String? label;
+  final String? label,
 
   /// Muted line between the label and the field.
-  final String? description;
-
-  final String? hint;
+  final String? description,
+  final String? hint,
 
   /// Validation message under the field; also turns its border red.
-  final String? errorText;
+  final String? errorText,
 
   /// Shown in the list when no candidate matches; the localized "No matches"
   /// when null.
-  final String? emptyText;
-
-  final ControlSize size;
+  final String? emptyText,
+  final ControlSize size = ControlSize.medium,
 
   /// 1 for a single line (the default); higher, or null to grow without
   /// bound, for a multi-line box.
-  final int? maxLines;
-  final int? minLines;
-
-  final FocusNode? focusNode;
-  final bool autofocus;
-  final bool enabled;
-  final bool readOnly;
-
-  const MentionField({
-    super.key,
-    this.controller,
-    required this.candidates,
-    this.onSubmit,
-    this.label,
-    this.description,
-    this.hint,
-    this.errorText,
-    this.emptyText,
-    this.size = ControlSize.medium,
-    this.maxLines = 1,
-    this.minLines,
-    this.focusNode,
-    this.autofocus = false,
-    this.enabled = true,
-    this.readOnly = false,
-  });
-
+  final int? maxLines = 1,
+  final int? minLines,
+  final FocusNode? focusNode,
+  final bool autofocus = false,
+  final bool enabled = true,
+  final bool readOnly = false,
+}) extends StatefulWidget {
   @override
   State<MentionField> createState() => _MentionFieldState();
 }
@@ -582,11 +562,7 @@ const _listMaxHeight = 280.0;
 /// with the name's line at a larger text size.
 const _avatarSize = 24.0;
 
-class _NoMatch extends StatelessWidget {
-  final String text;
-
-  const _NoMatch(this.text);
-
+class const _NoMatch(final String text) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sizes = context.sizes;

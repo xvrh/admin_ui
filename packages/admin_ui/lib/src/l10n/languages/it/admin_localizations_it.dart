@@ -13,9 +13,8 @@ import 'inputs_messages_it.dart';
 import 'shell_messages_it.dart';
 
 /// Italian [AdminLocalizations].
-class AdminLocalizationsIt extends AdminLocalizations {
-  const AdminLocalizationsIt([super.localeName = 'it']);
-
+class const AdminLocalizationsIt([super.localeName = 'it'])
+    extends AdminLocalizations {
   @override
   InputsMessages get inputs => const InputsMessagesIt();
 

@@ -62,17 +62,11 @@ class ChromelessFieldScope extends InheritedWidget {
 ///
 /// [invalid] reddens the outline in either case.
 @immutable
-class FieldState {
-  final bool enabled;
-  final bool readOnly;
-  final bool invalid;
-
-  const FieldState({
-    this.enabled = true,
-    this.readOnly = false,
-    this.invalid = false,
-  });
-
+class const FieldState({
+  final bool enabled = true,
+  final bool readOnly = false,
+  final bool invalid = false,
+}) {
   /// This state with a widget's own flags folded in: a false [enabled]
   /// disables, a true [readOnly] or [invalid] adds.
   FieldState merge({
@@ -185,20 +179,13 @@ class FieldState {
 /// are, [readOnly] while either is, and [invalid] is the inner scope's own —
 /// a validation error belongs to the field that owns it, not to the fields
 /// nested inside it.
-class FieldStateScope extends StatelessWidget {
-  final bool enabled;
-  final bool readOnly;
-  final bool invalid;
-  final Widget child;
-
-  const FieldStateScope({
-    super.key,
-    this.enabled = true,
-    this.readOnly = false,
-    this.invalid = false,
-    required this.child,
-  });
-
+class const FieldStateScope({
+  super.key,
+  final bool enabled = true,
+  final bool readOnly = false,
+  final bool invalid = false,
+  required final Widget child,
+}) extends StatelessWidget {
   /// The nearest scope's state combined with the scopes above it, or the
   /// default (enabled, editable, valid) outside any.
   static FieldState of(BuildContext context) =>
@@ -219,11 +206,10 @@ class FieldStateScope extends StatelessWidget {
   }
 }
 
-class _FieldStateMarker extends InheritedWidget {
-  final FieldState state;
-
-  const _FieldStateMarker({required this.state, required super.child});
-
+class const _FieldStateMarker({
+  required final FieldState state,
+  required super.child,
+}) extends InheritedWidget {
   @override
   bool updateShouldNotify(_FieldStateMarker old) => state != old.state;
 }
@@ -330,60 +316,46 @@ EdgeInsets _defaultPadding(BuildContext context, ControlSize size) {
 /// Pure chrome: it owns the decoration + padding only. For a trigger that
 /// opens a popover use [FieldTrigger]; otherwise wrap it in a [Tappable] for
 /// tap behaviour and put the trigger's content in [child].
-class FieldChrome extends StatelessWidget {
-  /// Open or focused — draws the theme's focus indicator (the whole edge, or
-  /// the bottom rule of an underline-focused field) [AdminStroke.fieldFocus]
-  /// wide, and the theme's [fieldFocusHalo] around it.
-  final bool active;
-
-  /// False draws the disabled fill and outline.
-  final bool enabled;
-
-  /// Drops the hover state; the box otherwise looks editable.
-  final bool readOnly;
-
-  /// Draws the danger edge, [AdminStroke.fieldError] wide (the wider of it
-  /// and [AdminStroke.fieldFocus] while [active]).
-  final bool invalid;
-
-  /// Under the pointer — a step stronger edge (and a filled box's hover
-  /// fill). Also pins the state in a catalog.
-  final bool hovered;
-
-  final ControlSize size;
+class const FieldChrome({
+  super.key,
+  required final Widget child,
 
   /// Resting padding inside a control-wide edge ([AdminStroke.control]),
   /// whichever edges the theme's anatomy draws; the compensation for a wider
   /// active or error edge is applied on top so the content never shifts.
   /// Defaults to content `context.sizes.fieldPaddingX` from the outer edge
   /// either side, and room for a 24px row above and below.
-  final EdgeInsetsGeometry? padding;
+  final EdgeInsetsGeometry? padding,
+
+  /// Open or focused — draws the theme's focus indicator (the whole edge, or
+  /// the bottom rule of an underline-focused field) [AdminStroke.fieldFocus]
+  /// wide, and the theme's [fieldFocusHalo] around it.
+  final bool active = false,
+
+  /// False draws the disabled fill and outline.
+  final bool enabled = true,
+
+  /// Drops the hover state; the box otherwise looks editable.
+  final bool readOnly = false,
+
+  /// Draws the danger edge, [AdminStroke.fieldError] wide (the wider of it
+  /// and [AdminStroke.fieldFocus] while [active]).
+  final bool invalid = false,
+
+  /// Under the pointer — a step stronger edge (and a filled box's hover
+  /// fill). Also pins the state in a catalog.
+  final bool hovered = false,
+  final ControlSize size = ControlSize.medium,
 
   /// Corner radius; defaults to the token [AdminRadii.radiusField]. A filled
   /// box keeps its bottom corners square.
-  final double? radius;
+  final double? radius,
 
   /// A box drawn around inline content rather than as a control — an
   /// editable chip in a row of chips: as tall as its [padding] and content,
   /// with no control-height floor.
-  final bool inline;
-
-  final Widget child;
-
-  const FieldChrome({
-    super.key,
-    required this.child,
-    this.padding,
-    this.active = false,
-    this.enabled = true,
-    this.readOnly = false,
-    this.invalid = false,
-    this.hovered = false,
-    this.size = ControlSize.medium,
-    this.radius,
-    this.inline = false,
-  });
-
+  final bool inline = false,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = FieldStateScope.of(context)
@@ -437,65 +409,44 @@ class FieldChrome extends StatelessWidget {
 /// Read-only (here or from the [FieldStateScope]) keeps the box at full
 /// contrast and in the Tab order, announces its value as read-only, opens
 /// nothing, and drops the chevron and [trailing]. Disabled takes no input.
-class FieldTrigger extends StatefulWidget {
-  final PopoverController controller;
-
-  /// False renders the disabled chrome and takes no input.
-  final bool enabled;
-
-  /// Shows the value without opening; see [FieldTrigger].
-  final bool readOnly;
-
-  /// Draws the error border, as [FieldChrome.invalid].
-  final bool invalid;
-
-  final ControlSize size;
+class const FieldTrigger({
+  super.key,
+  required final PopoverController controller,
+  required final Widget child,
 
   /// Defaults as [FieldChrome.padding].
-  final EdgeInsetsGeometry? padding;
+  final EdgeInsetsGeometry? padding,
+
+  /// False renders the disabled chrome and takes no input.
+  final bool enabled = true,
+
+  /// Shows the value without opening; see [FieldTrigger].
+  final bool readOnly = false,
+
+  /// Draws the error border, as [FieldChrome.invalid].
+  final bool invalid = false,
+  final ControlSize size = ControlSize.medium,
 
   /// Draws the [FieldChevron] at the end of the box.
-  final bool chevron;
+  final bool chevron = false,
 
   /// Announced ahead of [child]'s own text.
-  final String? semanticLabel;
+  final String? semanticLabel,
 
   /// Called the frame after a keyboard activation opens the popover, to move
   /// focus into it: the selected option, a filter box, the first cell.
-  final VoidCallback? onKeyboardOpen;
-
-  final Widget? trailing;
+  final VoidCallback? onKeyboardOpen,
+  final Widget? trailing,
 
   /// Reports, and can seed, the hovered and focused states of an editable
   /// trigger, as [Tappable.statesController] does — e.g. to pin one in a
   /// catalog without a pointer or keyboard.
-  final WidgetStatesController? statesController;
+  final WidgetStatesController? statesController,
 
   /// The trigger's own focus; it keeps one of its own when null.
-  final FocusNode? focusNode;
-
-  final bool autofocus;
-
-  final Widget child;
-
-  const FieldTrigger({
-    super.key,
-    required this.controller,
-    required this.child,
-    this.padding,
-    this.enabled = true,
-    this.readOnly = false,
-    this.invalid = false,
-    this.size = ControlSize.medium,
-    this.chevron = false,
-    this.semanticLabel,
-    this.onKeyboardOpen,
-    this.trailing,
-    this.statesController,
-    this.focusNode,
-    this.autofocus = false,
-  });
-
+  final FocusNode? focusNode,
+  final bool autofocus = false,
+}) extends StatefulWidget {
   @override
   State<FieldTrigger> createState() => _FieldTriggerState();
 }
@@ -667,12 +618,11 @@ class _FieldTriggerState extends State<FieldTrigger> {
 /// [FieldTrigger] places it with `chevron: true`; an input takes it as
 /// `fieldInputDecoration(suffix: const FieldChevron())`. Both slots line its
 /// glyph up with `fieldPaddingX`.
-class FieldChevron extends StatelessWidget {
-  final bool enabled;
-  final bool readOnly;
-
-  const FieldChevron({super.key, this.enabled = true, this.readOnly = false});
-
+class const FieldChevron({
+  super.key,
+  final bool enabled = true,
+  final bool readOnly = false,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = FieldStateScope.of(context)

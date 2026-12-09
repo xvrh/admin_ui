@@ -16,15 +16,14 @@ import 'ui/asset_drop_target.dart' show DroppedAsset;
 /// worded in the app's language when shown.
 const _incomplete = _Incomplete();
 
-class _Incomplete {
-  const _Incomplete();
-}
+class const _Incomplete();
 
-class _Upload {
-  final String localId;
-  final WebFile file;
-  final String mime;
-  final String name;
+class _Upload({
+  required final String localId,
+  required final WebFile file,
+  required final String mime,
+  required final String name,
+}) {
   double progress = 0;
   MediaStatus status = MediaStatus.uploading;
 
@@ -33,13 +32,6 @@ class _Upload {
 
   /// Completes when the upload is removed, so the source can abort it.
   final cancel = Completer<void>();
-
-  _Upload({
-    required this.localId,
-    required this.file,
-    required this.mime,
-    required this.name,
-  });
 
   bool get cancelled => cancel.isCompleted;
 }

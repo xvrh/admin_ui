@@ -23,21 +23,13 @@ typedef _Editor = Widget Function(EditSession session);
 /// A table whose "Value" column edits with [editor], and whose "Other" column
 /// edits with [other] when given. [valueLast] puts "Value" after a wide
 /// read-only column, by the window's far edge.
-class _Sheet extends StatelessWidget {
-  final _Editor editor;
-  final _Editor? other;
-  final bool numeric;
-  final int rows;
-  final bool valueLast;
-
-  const _Sheet(
-    this.editor, {
-    this.other,
-    this.numeric = true,
-    this.rows = 4,
-    this.valueLast = false,
-  });
-
+class const _Sheet(
+  final _Editor editor, {
+  final _Editor? other,
+  final bool numeric = true,
+  final int rows = 4,
+  final bool valueLast = false,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final value = TableColumn<int>(

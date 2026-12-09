@@ -46,20 +46,13 @@ double? spinnerValue(BuildContext context) =>
 /// the track, which reads as work under way without claiming how much is
 /// done. Sized and announced as a `LinearProgressIndicator` given the same
 /// arguments.
-class StillLinearProgress extends StatelessWidget {
-  final double minHeight;
-  final Color backgroundColor;
-  final Color color;
-  final String? semanticsLabel;
-
-  const StillLinearProgress({
-    super.key,
-    required this.minHeight,
-    required this.backgroundColor,
-    required this.color,
-    this.semanticsLabel,
-  });
-
+class const StillLinearProgress({
+  super.key,
+  required final double minHeight,
+  required final Color backgroundColor,
+  required final Color color,
+  final String? semanticsLabel,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(

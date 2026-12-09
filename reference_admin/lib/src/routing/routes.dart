@@ -4,9 +4,7 @@ import '../keys/shell_keys.dart';
 /// Every page of the app, typed. A route knows its URL, the navigation item
 /// it lights, and the permission it needs; `AppRouteParser` reads one back
 /// from a URL.
-sealed class AppRoute {
-  const AppRoute();
-
+sealed class const AppRoute() {
   /// The URL shown in the browser and parsed back on a deep link.
   Uri get uri;
 
@@ -38,35 +36,31 @@ sealed class AppRoute {
   String toString() => '$runtimeType($uri)';
 }
 
-class SignIn extends AppRoute {
+class const SignIn({
   /// Where to go once signed in.
-  final AppRoute? next;
-  const SignIn({this.next});
+  final AppRoute? next,
+}) extends AppRoute {
   @override
   Uri get uri => AppRoute._uri('/sign-in', {'next': next?.uri.toString()});
   @override
   bool get isPublic => true;
 }
 
-class SetPassword extends AppRoute {
-  final String token;
-  const SetPassword(this.token);
+class const SetPassword(final String token) extends AppRoute {
   @override
   Uri get uri => AppRoute._uri('/set-password', {'token': token});
   @override
   bool get isPublic => true;
 }
 
-class Dashboard extends AppRoute {
-  const Dashboard();
+class const Dashboard() extends AppRoute {
   @override
   Uri get uri => AppRoute._uri('/');
   @override
   Nav get nav => Nav.dashboard;
 }
 
-class Setup extends AppRoute {
-  const Setup();
+class const Setup() extends AppRoute {
   @override
   Uri get uri => AppRoute._uri('/setup');
   @override
@@ -77,12 +71,12 @@ class Setup extends AppRoute {
 
 enum OrdersView { list, board }
 
-class Orders extends AppRoute {
-  final OrdersView view;
+class const Orders({
+  final OrdersView view = OrdersView.list,
 
   /// A saved view's id.
-  final String? savedView;
-  const Orders({this.view = OrdersView.list, this.savedView});
+  final String? savedView,
+}) extends AppRoute {
   @override
   Uri get uri => AppRoute._uri('/orders', {
     'view': view == OrdersView.board ? 'board' : null,
@@ -92,36 +86,31 @@ class Orders extends AppRoute {
   Nav get nav => Nav.orders;
 }
 
-class OrderDetail extends AppRoute {
-  final int number;
-  const OrderDetail(this.number);
+class const OrderDetail(final int number) extends AppRoute {
   @override
   Uri get uri => AppRoute._uri('/orders/$number');
   @override
   Nav get nav => Nav.orders;
 }
 
-class Customers extends AppRoute {
+class const Customers({
   /// The customer whose quick view is open.
-  final String? selected;
-  const Customers({this.selected});
+  final String? selected,
+}) extends AppRoute {
   @override
   Uri get uri => AppRoute._uri('/customers', {'selected': selected});
   @override
   Nav get nav => Nav.customers;
 }
 
-class Products extends AppRoute {
-  final String? savedView;
-  const Products({this.savedView});
+class const Products({final String? savedView}) extends AppRoute {
   @override
   Uri get uri => AppRoute._uri('/products', {'saved': savedView});
   @override
   Nav get nav => Nav.products;
 }
 
-class NewProduct extends AppRoute {
-  const NewProduct();
+class const NewProduct() extends AppRoute {
   @override
   Uri get uri => AppRoute._uri('/products/new');
   @override
@@ -132,10 +121,10 @@ class NewProduct extends AppRoute {
 
 enum ProductTab { details, history }
 
-class ProductDetail extends AppRoute {
-  final String id;
-  final ProductTab tab;
-  const ProductDetail(this.id, {this.tab = ProductTab.details});
+class const ProductDetail(
+  final String id, {
+  final ProductTab tab = ProductTab.details,
+}) extends AppRoute {
   @override
   Uri get uri => AppRoute._uri('/products/$id', {
     'tab': tab == ProductTab.history ? 'history' : null,
@@ -144,16 +133,14 @@ class ProductDetail extends AppRoute {
   Nav get nav => Nav.products;
 }
 
-class Media extends AppRoute {
-  const Media();
+class const Media() extends AppRoute {
   @override
   Uri get uri => AppRoute._uri('/media');
   @override
   Nav get nav => Nav.media;
 }
 
-class Team extends AppRoute {
-  const Team();
+class const Team() extends AppRoute {
   @override
   Uri get uri => AppRoute._uri('/team');
   @override
@@ -162,24 +149,21 @@ class Team extends AppRoute {
   Permission get permission => Permission.manageTeam;
 }
 
-class SettingsAppearance extends AppRoute {
-  const SettingsAppearance();
+class const SettingsAppearance() extends AppRoute {
   @override
   Uri get uri => AppRoute._uri('/settings/appearance');
   @override
   Nav get nav => Nav.settings;
 }
 
-class SettingsProfile extends AppRoute {
-  const SettingsProfile();
+class const SettingsProfile() extends AppRoute {
   @override
   Uri get uri => AppRoute._uri('/settings/profile');
   @override
   Nav get nav => Nav.settings;
 }
 
-class SettingsShop extends AppRoute {
-  const SettingsShop();
+class const SettingsShop() extends AppRoute {
   @override
   Uri get uri => AppRoute._uri('/settings/shop');
   @override
@@ -189,18 +173,14 @@ class SettingsShop extends AppRoute {
 }
 
 /// A page the signed-in role may not open. The URL stays the one asked for.
-class Forbidden extends AppRoute {
-  final AppRoute from;
-  const Forbidden(this.from);
+class const Forbidden(final AppRoute from) extends AppRoute {
   @override
   Uri get uri => from.uri;
   @override
   Nav? get nav => from.nav;
 }
 
-class NotFound extends AppRoute {
-  final String path;
-  const NotFound(this.path);
+class const NotFound(final String path) extends AppRoute {
   @override
   Uri get uri => Uri.parse(path);
 }

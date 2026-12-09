@@ -11,12 +11,8 @@ const _wrong = 'That is not your current password';
 const _weak = 'Too easy to guess';
 
 /// The form, with what its host knows of the last submit.
-class _Host extends StatefulWidget {
-  final String? current;
-  final String? next;
-
-  const _Host({super.key, this.current, this.next});
-
+class const _Host({super.key, final String? current, final String? next})
+    extends StatefulWidget {
   @override
   State<_Host> createState() => _HostState();
 }

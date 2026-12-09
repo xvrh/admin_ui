@@ -6,18 +6,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Stands in for `package:http`'s ClientException, which reads the same.
-class ClientException implements Exception {
-  final String message;
-  final Uri? uri;
-  ClientException(this.message, [this.uri]);
+class ClientException(final String message, [final Uri? uri])
+    implements Exception {
   @override
   String toString() => 'ClientException: $message, uri=$uri';
 }
 
 /// An app's own API error that names its status in its text.
-class _ApiError implements Exception {
-  final int status;
-  _ApiError(this.status);
+class _ApiError(final int status) implements Exception {
   @override
   String toString() => 'ApiError(statusCode: $status, body: {"detail": "x"})';
 }

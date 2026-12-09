@@ -22,17 +22,16 @@ import '../../theme/spacing.dart';
 ///
 /// A session ends once: after [commit] succeeds or [cancel] runs, both are
 /// no-ops and [isActive] is false.
-class EditSession {
+///
+/// The table creates one per edit — build one directly only to host an
+/// editor elsewhere, such as a test.
+class EditSession({
   /// The column's label, for the editor's accessible name.
-  final String label;
+  required final String label,
 
-  final void Function(bool committed) _onEnd;
-
-  /// Opens a session for the column [label]; `onEnd` runs once, with whether
-  /// it committed. The table creates one per edit — build one directly only
-  /// to host an editor elsewhere, such as a test.
-  EditSession({required this.label, required this._onEnd});
-
+  /// Runs once, with whether the session committed.
+  required final void Function(bool committed) _onEnd,
+}) {
   /// Saves the draft through the caller's closures. Returns false to keep
   /// the editor open — a draft that doesn't parse, say — and true once it is
   /// saved. Set by the editor, typically from `initState`; with none,
@@ -326,21 +325,14 @@ class _TableTextEditorState extends State<TableTextEditor> {
 /// kept inside the window. It is tied to the editor's layer, so it moves
 /// with the cell as the table scrolls. It takes no pointer: a tap on it
 /// lands on what is under it, as a tap outside the editor.
-class _Refusal extends StatelessWidget {
-  final LayerLink link;
+class const _Refusal({
+  required final LayerLink link,
 
   /// The editor: where the card stands is read from its box.
-  final BuildContext field;
-  final String message;
-  final bool numeric;
-
-  const _Refusal({
-    required this.link,
-    required this.field,
-    required this.message,
-    required this.numeric,
-  });
-
+  required final BuildContext field,
+  required final String message,
+  required final bool numeric,
+}) extends StatelessWidget {
   /// The widest a card gets; a longer message wraps.
   static const _maxWidth = 280.0;
 
@@ -385,17 +377,11 @@ class _Refusal extends StatelessWidget {
 
 /// Places a refusal's card beside [cell], the editor's box in the overlay,
 /// and answers where that is from the editor's corner.
-class _BesideCell extends SingleChildLayoutDelegate {
-  final Rect cell;
-  final bool numeric;
-  final TextDirection textDirection;
-
-  const _BesideCell({
-    required this.cell,
-    required this.numeric,
-    required this.textDirection,
-  });
-
+class const _BesideCell({
+  required final Rect cell,
+  required final bool numeric,
+  required final TextDirection textDirection,
+}) extends SingleChildLayoutDelegate {
   /// Between the editor and the card.
   static const _gap = AdminSpacing.xs;
 

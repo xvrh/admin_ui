@@ -40,15 +40,13 @@ import 'tappable.dart';
 /// other jump to the option whose label starts with them — Radix's typeahead,
 /// also outside a text field only. Options that [reset]'s `enabledOf` rules
 /// out are skipped.
-class ListboxController extends ChangeNotifier {
-  ListboxController({this.onActivate, this.pageSize = 10});
-
+class ListboxController({
   /// Called with the highlighted option's index on Enter, or Space.
-  ValueChanged<int>? onActivate;
+  var ValueChanged<int>? onActivate,
 
   /// How far PageDown and PageUp move the highlight.
-  final int pageSize;
-
+  final int pageSize = 10,
+}) extends ChangeNotifier {
   static const _typeaheadWindow = Duration(seconds: 1);
 
   int _count = 0;
@@ -311,20 +309,21 @@ class ListboxController extends ChangeNotifier {
 /// give the surface a width, the trigger's or the widest row's from
 /// [ListboxOption.widthOf], as [ListboxMenu] does. A surface left to size
 /// itself to the list is an error, which says so.
-class Listbox extends StatefulWidget {
-  final ListboxController controller;
-  final int itemCount;
-  final IndexedWidgetBuilder itemBuilder;
-  final EdgeInsetsGeometry padding;
+class const Listbox({
+  super.key,
+  required final ListboxController controller,
+  required final int itemCount,
+  required final IndexedWidgetBuilder itemBuilder,
+  final EdgeInsetsGeometry padding = const EdgeInsets.all(AdminSpacing.xs),
 
   /// Makes the list the focus target; see [Listbox].
-  final FocusNode? focusNode;
+  final FocusNode? focusNode,
 
   /// Sees the list's keys first, when it has a [focusNode].
-  final FocusOnKeyEventCallback? onKeyEvent;
+  final FocusOnKeyEventCallback? onKeyEvent,
 
   /// Names the list for assistive technology.
-  final String? semanticLabel;
+  final String? semanticLabel,
 
   /// The group option `index` is listed under, or null for none. A heading
   /// with the group's label, styled as a [MenuHeader], is drawn above each
@@ -336,20 +335,8 @@ class Listbox extends StatefulWidget {
   /// the options only, so the keys, the typeahead and "n of m" never reach
   /// it, and it takes neither the pointer's highlight nor a tap. Screen
   /// readers hear it as a heading.
-  final String? Function(int index)? groupOf;
-
-  const Listbox({
-    super.key,
-    required this.controller,
-    required this.itemCount,
-    required this.itemBuilder,
-    this.padding = const EdgeInsets.all(AdminSpacing.xs),
-    this.focusNode,
-    this.onKeyEvent,
-    this.semanticLabel,
-    this.groupOf,
-  });
-
+  final String? Function(int index)? groupOf,
+}) extends StatefulWidget {
   @override
   State<Listbox> createState() => _ListboxState();
 }
@@ -515,11 +502,7 @@ class _ListboxState extends State<Listbox> {
   }
 }
 
-class _GroupHeading extends StatelessWidget {
-  final String label;
-
-  const _GroupHeading(this.label);
-
+class const _GroupHeading(final String label) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
@@ -534,9 +517,8 @@ class _GroupHeading extends StatelessWidget {
 ///
 /// The viewport under it refuses in words that name neither the [Listbox] nor
 /// what asked. This names both, and says what to pass instead.
-class _WidthIsGiven extends SingleChildRenderObjectWidget {
-  const _WidthIsGiven({required super.child});
-
+class const _WidthIsGiven({required super.child})
+    extends SingleChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
       _RenderWidthIsGiven();
@@ -589,38 +571,24 @@ class _RenderWidthIsGiven extends RenderProxyBox {
 /// its hint, and as focused while highlighted, since focus itself stays in
 /// the control that drives the list. A disabled row takes neither the
 /// highlight nor taps.
-class ListboxOption extends StatelessWidget {
-  final ListboxController controller;
-  final int index;
-  final String label;
-  final String? description;
-  final Widget? leading;
-  final bool selected;
-  final bool enabled;
+class const ListboxOption({
+  super.key,
+  required final ListboxController controller,
+  required final int index,
+  required final String label,
+  final String? description,
+  final Widget? leading,
+  final bool selected = false,
+  final bool enabled = true,
 
   /// A multi-select row: [leading] shows the check, announced as checked.
-  final bool checkbox;
+  final bool checkbox = false,
 
   /// Replaces [label]'s text — styled content such as a "Create …" row — while
   /// [label] still names the row.
-  final Widget? title;
-
-  final VoidCallback? onTap;
-
-  const ListboxOption({
-    super.key,
-    required this.controller,
-    required this.index,
-    required this.label,
-    this.description,
-    this.leading,
-    this.selected = false,
-    this.enabled = true,
-    this.checkbox = false,
-    this.title,
-    this.onTap,
-  });
-
+  final Widget? title,
+  final VoidCallback? onTap,
+}) extends StatelessWidget {
   /// The inset a row's content keeps from its highlight's edge, so under a
   /// [Listbox]'s default padding its text lines up with a field trigger's —
   /// the popover's hairline border, where it has one, is painted over its
@@ -786,26 +754,16 @@ class ListboxOption extends StatelessWidget {
 /// it says "Couldn’t create “text”" over "Retry", in the danger ink, and
 /// picking it tries again.
 @internal
-class ListboxCreateOption extends StatelessWidget {
-  final ListboxController controller;
-  final int index;
-  final String text;
-  final String? label;
-  final bool busy;
-  final bool failed;
-  final VoidCallback onTap;
-
-  const ListboxCreateOption({
-    super.key,
-    required this.controller,
-    required this.index,
-    required this.text,
-    this.label,
-    this.busy = false,
-    this.failed = false,
-    required this.onTap,
-  });
-
+class const ListboxCreateOption({
+  super.key,
+  required final ListboxController controller,
+  required final int index,
+  required final String text,
+  final String? label,
+  final bool busy = false,
+  final bool failed = false,
+  required final VoidCallback onTap,
+}) extends StatelessWidget {
   /// The row's name for assistive technology and type-ahead.
   static String labelOf(
     BuildContext context,
@@ -898,93 +856,71 @@ class ListboxCreateOption extends StatelessWidget {
 /// itself, which also takes Space and typeahead. Tab closes the popover and
 /// moves on from its trigger (Shift+Tab back), and Escape returns focus to
 /// the trigger. [onKeyEvent] sees those keys first.
-class ListboxMenu extends StatefulWidget {
-  /// The narrowest the menu gets, beside a narrower trigger.
-  static const minWidth = 200.0;
-
-  /// The widest the menu grows to hold its options, beside a narrower
-  /// trigger.
-  static const maxWidth = 480.0;
-
-  final ListboxController controller;
-  final int itemCount;
-  final IndexedWidgetBuilder itemBuilder;
+class const ListboxMenu({
+  super.key,
+  required final ListboxController controller,
+  required final int itemCount,
+  required final IndexedWidgetBuilder itemBuilder,
 
   /// The trigger's width, from [PopoverController.anchorWidth].
-  final double? anchorWidth;
-  final double maxHeight;
+  required final double? anchorWidth,
+
+  /// Called with the option Enter (or Space) activates. With [closeOnSelect]
+  /// the popover then closes and hands focus back to its trigger.
+  required final ValueChanged<int> onSelect,
+  final bool closeOnSelect = true,
+  final double maxHeight = 360,
 
   /// The width the widest option needs, from [ListboxOption.widthOf]. The
   /// menu grows past its trigger to hold it, up to [maxWidth] and the width
   /// of the screen, and a longer option wraps onto a second line. Asked as
   /// the menu opens, and again when the theme or the text size changes; the
   /// menu stays the trigger's width when null.
-  final double Function(BuildContext context)? optionsWidth;
-
-  /// Called with the option Enter (or Space) activates. With [closeOnSelect]
-  /// the popover then closes and hands focus back to its trigger.
-  final ValueChanged<int> onSelect;
-  final bool closeOnSelect;
+  final double Function(BuildContext context)? optionsWidth,
 
   /// Shows the filter box and reports its text as it changes.
-  final ValueChanged<String>? onFilterChanged;
+  final ValueChanged<String>? onFilterChanged,
 
   /// The filter box's text, for a host that clears it itself; the menu keeps
   /// its own, fresh on every open, when null.
-  final TextEditingController? filterController;
+  final TextEditingController? filterController,
 
   /// The filter box's placeholder; the localized "Filter…" when null.
-  final String? filterHint;
+  final String? filterHint,
 
   /// Shown at the end of the filter box, such as a spinner while a search
   /// runs.
-  final Widget? filterSuffix;
+  final Widget? filterSuffix,
 
   /// Shown in place of the list while [itemCount] is 0; the localized "No
   /// matches" when null.
-  final String? emptyText;
+  final String? emptyText,
 
   /// Shown in place of the list while [itemCount] is 0, instead of
   /// [emptyText]: a search still running, or one that failed.
-  final Widget? message;
+  final Widget? message,
 
   /// Lists the options under headings; see [Listbox.groupOf].
-  final String? Function(int index)? groupOf;
+  final String? Function(int index)? groupOf,
 
   /// Sees each key that reaches the filter box or the list before the
   /// [controller] does; one it handles goes no further.
-  final FocusOnKeyEventCallback? onKeyEvent;
+  final FocusOnKeyEventCallback? onKeyEvent,
 
   /// A caption line below the list, after a separator — "12 of 500" — with
   /// an optional leading [footerIcon].
-  final String? footer;
-  final IconData? footerIcon;
+  final String? footer,
+  final IconData? footerIcon,
 
   /// Names the list for assistive technology.
-  final String? semanticLabel;
+  final String? semanticLabel,
+}) extends StatefulWidget {
+  /// The narrowest the menu gets, beside a narrower trigger.
+  static const minWidth = 200.0;
 
-  const ListboxMenu({
-    super.key,
-    required this.controller,
-    required this.itemCount,
-    required this.itemBuilder,
-    required this.anchorWidth,
-    required this.onSelect,
-    this.closeOnSelect = true,
-    this.maxHeight = 360,
-    this.optionsWidth,
-    this.onFilterChanged,
-    this.filterController,
-    this.filterHint,
-    this.filterSuffix,
-    this.emptyText,
-    this.message,
-    this.groupOf,
-    this.onKeyEvent,
-    this.footer,
-    this.footerIcon,
-    this.semanticLabel,
-  });
+  /// The widest the menu grows to hold its options, beside a narrower
+  /// trigger.
+  static const maxWidth = 480.0;
 
   @override
   State<ListboxMenu> createState() => _ListboxMenuState();
@@ -1176,11 +1112,7 @@ class _ListboxMenuState extends State<ListboxMenu> {
   }
 }
 
-class _MenuMessage extends StatelessWidget {
-  final String text;
-
-  const _MenuMessage(this.text);
-
+class const _MenuMessage(final String text) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -1199,12 +1131,8 @@ class _MenuMessage extends StatelessWidget {
   }
 }
 
-class _MenuFooter extends StatelessWidget {
-  final String text;
-  final IconData? icon;
-
-  const _MenuFooter(this.text, {this.icon});
-
+class const _MenuFooter(final String text, {final IconData? icon})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;

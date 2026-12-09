@@ -11,9 +11,7 @@ const languages = AdminLanguages([adminEn, adminFr, adminEs]);
 
 void main() => runApp(const MyAdmin());
 
-class MyAdmin extends StatelessWidget {
-  const MyAdmin({super.key});
-
+class const MyAdmin({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = adminThemes.first; // Iris
@@ -33,9 +31,7 @@ class MyAdmin extends StatelessWidget {
   }
 }
 
-class HomePage extends StatelessWidget {
-  const HomePage({super.key});
-
+class const HomePage({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Shell(

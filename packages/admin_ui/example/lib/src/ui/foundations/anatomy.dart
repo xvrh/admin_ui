@@ -254,12 +254,8 @@ class AnatomyDemo extends StatelessWidget {
 }
 
 /// One field box in [states], its content kept still as the edges change.
-class _FieldBox extends StatelessWidget {
-  final String name;
-  final Set<WidgetState> states;
-
-  const _FieldBox(this.name, this.states);
-
+class const _FieldBox(final String name, final Set<WidgetState> states)
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.adminTokens;
@@ -302,11 +298,7 @@ class _FieldBox extends StatelessWidget {
 
 /// A slice of the top bar in [palette]: its surface, the hairline under it,
 /// a title and a muted action.
-class _TopBarStrip extends StatelessWidget {
-  final AdminPalette palette;
-
-  const _TopBarStrip(this.palette);
-
+class const _TopBarStrip(final AdminPalette palette) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -337,11 +329,7 @@ class _TopBarStrip extends StatelessWidget {
 
 /// A slice of the sidebar in [palette]: a selected item, with the mark
 /// `indicatorOf` picks beside its fill, over a resting one, on its rail.
-class _SidebarStrip extends StatelessWidget {
-  final AdminPalette palette;
-
-  const _SidebarStrip(this.palette);
-
+class const _SidebarStrip(final AdminPalette palette) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shell = context.shellStyle;

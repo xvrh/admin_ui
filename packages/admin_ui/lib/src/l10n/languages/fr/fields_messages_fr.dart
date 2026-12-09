@@ -1,9 +1,7 @@
 import '../../sections/fields_messages.dart';
 
 /// French [FieldsMessages].
-class FieldsMessagesFr extends FieldsMessages {
-  const FieldsMessagesFr([super.localeName = 'fr']);
-
+class const FieldsMessagesFr([super.localeName = 'fr']) extends FieldsMessages {
   /// Guillemets, with a no-break space inside each.
   @override
   String quoted(String text) => '« $text »';

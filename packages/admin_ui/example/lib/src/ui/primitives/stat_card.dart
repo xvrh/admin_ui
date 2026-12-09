@@ -229,11 +229,7 @@ class StatCardTrendDemo extends StatelessWidget {
 }
 
 /// Up to 440 wide, at the start.
-class _NarrowColumn extends StatelessWidget {
-  final Widget child;
-
-  const _NarrowColumn(this.child);
-
+class const _NarrowColumn(final Widget child) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Align(
     alignment: AlignmentDirectional.centerStart,
@@ -258,13 +254,11 @@ const _signUps = <double>[
 /// A product's activity tiles: active people and sign-ups over the last 7
 /// days with their last 30 days as a trend, messages and open reports
 /// without one, so that every row has cards with and without.
-class _Activity extends StatelessWidget {
+class const _Activity({
   /// Whether the trends fill the card's width.
-  final bool fill;
-  final bool loading;
-
-  const _Activity({this.fill = false, this.loading = false});
-
+  final bool fill = false,
+  final bool loading = false,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     String text(String words) => loading ? '' : words;

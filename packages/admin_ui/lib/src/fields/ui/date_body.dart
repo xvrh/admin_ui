@@ -56,19 +56,19 @@ enum DateEditorStyle { segmented, masked, inline }
 /// A null [onChanged] makes it read-only: the value stays at full contrast
 /// and focusable, but nothing opens and no chevron or clear shows. A disabled
 /// look, and a red outline, come from the enclosing [FieldStateScope].
-class DateBody extends StatelessWidget {
-  final DateTime? value;
-  final ValueChanged<DateTime?>? onChanged;
-  final DateGranularity granularity;
+class const DateBody({
+  super.key,
+  final DateTime? value,
+  final ValueChanged<DateTime?>? onChanged,
+  final DateGranularity granularity = DateGranularity.date,
 
   /// Selectable bounds; days outside are shown disabled in the calendar.
-  final DateTime? min;
-  final DateTime? max;
+  final DateTime? min,
+  final DateTime? max,
 
   /// Offer a clear (×) affordance when a value is set.
-  final bool clearable;
-
-  final String? hint;
+  final bool clearable = true,
+  final String? hint,
 
   /// Overrides the locale for the displayed value and the calendar's
   /// month/weekday labels (e.g. `'fr'`, `'ja'`). Null follows the ambient
@@ -77,36 +77,21 @@ class DateBody extends StatelessWidget {
   /// English app that wants "14:30" passes one that writes it, `'en_GB'`.
   /// The editor cells stay numeric regardless, their hour from 00 to 23, so
   /// strict entry is locale-independent.
-  final String? locale;
+  final String? locale,
 
   /// Which keyboard editor the popover shows above the calendar.
-  final DateEditorStyle editor;
+  final DateEditorStyle editor = DateEditorStyle.segmented,
 
   /// The day the calendar marks as today, and the date an empty value takes
   /// its missing parts from once one is entered; defaults to the current
   /// date. Pass a fixed day where the render must not depend on the clock.
-  final DateTime? today;
+  final DateTime? today,
 
   /// The time of day an empty value takes once a date is entered or picked
   /// ([DateGranularity.dateTime]), or once only one of hour and minute is
   /// ([DateGranularity.time]).
-  final TimeOfDay defaultTime;
-
-  const DateBody({
-    super.key,
-    this.value,
-    this.onChanged,
-    this.granularity = DateGranularity.date,
-    this.min,
-    this.max,
-    this.clearable = true,
-    this.hint,
-    this.locale,
-    this.editor = DateEditorStyle.segmented,
-    this.today,
-    this.defaultTime = const TimeOfDay(hour: 0, minute: 0),
-  });
-
+  final TimeOfDay defaultTime = const TimeOfDay(hour: 0, minute: 0),
+}) extends StatelessWidget {
   bool get _readOnly => onChanged == null;
 
   String _placeholder(BuildContext context) {
@@ -317,23 +302,14 @@ enum _DatePart { year, month, day }
 ///
 /// With no [value] the cells are blank, each showing its part's token; the
 /// first entry fills the parts not typed from [today] and [defaultTime].
-class _DateEditor extends StatelessWidget {
-  final DateTime? value;
-  final DateGranularity granularity;
-  final String? locale;
-  final DateTime today;
-  final TimeOfDay defaultTime;
-  final ValueChanged<DateTime> onChanged;
-
-  const _DateEditor({
-    required this.value,
-    required this.granularity,
-    required this.locale,
-    required this.today,
-    required this.defaultTime,
-    required this.onChanged,
-  });
-
+class const _DateEditor({
+  required final DateTime? value,
+  required final DateGranularity granularity,
+  required final String? locale,
+  required final DateTime today,
+  required final TimeOfDay defaultTime,
+  required final ValueChanged<DateTime> onChanged,
+}) extends StatelessWidget {
   bool get _hasDate => granularity != DateGranularity.time;
   bool get _hasTime => granularity != DateGranularity.date;
 
@@ -578,31 +554,19 @@ class _DateEditor extends StatelessWidget {
 /// [token], while [value] is null. Focusing it selects its digits, so typing
 /// replaces them; typing past its width keeps the latest digits. Pasting a
 /// whole value (≥ [bulkDigits] digits) is forwarded to [onBulk] instead.
-class _Seg extends StatefulWidget {
-  final int? value;
-  final int min;
-  final int max;
-  final double width;
-  final String semantic;
+class const _Seg({
+  required final int? value,
+  required final int min,
+  required final int max,
+  required final double width,
+  required final String semantic,
 
   /// The part's placeholder, e.g. `DD`.
-  final String token;
-  final int bulkDigits;
-  final ValueChanged<int> onChanged;
-  final ValueChanged<String> onBulk;
-
-  const _Seg({
-    required this.value,
-    required this.min,
-    required this.max,
-    required this.width,
-    required this.semantic,
-    required this.token,
-    required this.bulkDigits,
-    required this.onChanged,
-    required this.onBulk,
-  });
-
+  required final String token,
+  required final int bulkDigits,
+  required final ValueChanged<int> onChanged,
+  required final ValueChanged<String> onBulk,
+}) extends StatefulWidget {
   @override
   State<_Seg> createState() => _SegState();
 }
@@ -779,23 +743,14 @@ class _SegState extends State<_Seg> {
 /// The calendar-icon button used by [DateEditorStyle.inline] — a square of
 /// the control height in the field's chrome that opens just the [Calendar]
 /// in a popover, and hands focus back to itself when a pick closes it.
-class _CalendarButton extends StatefulWidget {
-  final DateTime? value;
-  final DateTime? min;
-  final DateTime? max;
-  final String? locale;
-  final DateTime? today;
-  final ValueChanged<DateTime> onChanged;
-
-  const _CalendarButton({
-    required this.value,
-    required this.min,
-    required this.max,
-    required this.locale,
-    required this.today,
-    required this.onChanged,
-  });
-
+class const _CalendarButton({
+  required final DateTime? value,
+  required final DateTime? min,
+  required final DateTime? max,
+  required final String? locale,
+  required final DateTime? today,
+  required final ValueChanged<DateTime> onChanged,
+}) extends StatefulWidget {
   @override
   State<_CalendarButton> createState() => _CalendarButtonState();
 }
@@ -883,16 +838,14 @@ class _CalendarButtonState extends State<_CalendarButton> {
 /// Holds a popover's content in a focus subtree so a keyboard open can move
 /// focus to its first stop: [builder] gets the wrapper for the content and
 /// the callback that focuses it, to run once the popover is open.
-class _PopoverFocus extends StatefulWidget {
-  final Widget Function(
+class const _PopoverFocus({
+  required final Widget Function(
     BuildContext context,
     Widget Function(Widget content) content,
     VoidCallback focusFirst,
   )
-  builder;
-
-  const _PopoverFocus({required this.builder});
-
+  builder,
+}) extends StatefulWidget {
   @override
   State<_PopoverFocus> createState() => _PopoverFocusState();
 }
@@ -959,20 +912,13 @@ int _partValue(_DatePart p, DateTime d) => switch (p) {
 /// clobber the field; emptying it emits null. Parsing reads the locale order
 /// first (typing is unambiguous), then ISO/DMY/MDY (so an ISO paste into a US
 /// field still lands), then clamps to a real calendar date (Feb 30 → Feb 28).
-class MaskedDateField extends StatefulWidget {
-  final DateTime? value;
-  final ValueChanged<DateTime?>? onChanged;
-  final DateGranularity granularity;
-  final String? locale;
-
-  const MaskedDateField({
-    super.key,
-    this.value,
-    this.onChanged,
-    this.granularity = DateGranularity.date,
-    this.locale,
-  });
-
+class const MaskedDateField({
+  super.key,
+  final DateTime? value,
+  final ValueChanged<DateTime?>? onChanged,
+  final DateGranularity granularity = DateGranularity.date,
+  final String? locale,
+}) extends StatefulWidget {
   @override
   State<MaskedDateField> createState() => _MaskedDateFieldState();
 }
@@ -1079,22 +1025,17 @@ class _MaskedDateFieldState extends State<MaskedDateField> {
 
 /// The locale-derived shape: the [mask] tokens, a matching ghost [label], and
 /// the date-part order used to slice typed digits.
-class _DateShape {
-  final String mask;
+class const _DateShape({
+  required final String mask,
 
   /// The part tokens laid over the mask, or null where a language's tokens
   /// are not as long as their parts: the mask's own blanks show instead.
-  final String? label;
-  final List<_DatePart> order; // empty for time-only
-  final bool hasTime;
+  required final String? label,
 
-  const _DateShape({
-    required this.mask,
-    required this.label,
-    required this.order,
-    required this.hasTime,
-  });
-
+  /// Empty for time-only.
+  required final List<_DatePart> order,
+  required final bool hasTime,
+}) {
   /// Per-segment `(min, max)` in mask order — the clamp bounds for
   /// [DateMaskFormatter]. Days use a flat 1–31; the real days-in-month is
   /// applied later in [parse].
@@ -1217,14 +1158,15 @@ class _DateShape {
 /// to its `(min, max)` (month `99→12`, day `99→31`) — Tier-1 of the imask-style
 /// "autofix" behaviour. Clamps only on single-character typing: a paste keeps
 /// its raw digits so the cross-format parser can still reinterpret them.
-class DateMaskFormatter extends MaskFormatter {
-  /// Per-segment `(min, max)` in mask order.
-  final List<(int, int)> bounds;
+class DateMaskFormatter(
+  super.mask, {
 
+  /// Per-segment `(min, max)` in mask order.
+  required final List<(int, int)> bounds,
+  super.eager,
+}) extends MaskFormatter {
   // (charStart, width, min, max) per segment, in the formatted text's columns.
   late final List<(int, int, int, int)> _segments = _segmentsFor(mask, bounds);
-
-  DateMaskFormatter(super.mask, {required this.bounds, super.eager});
 
   static List<(int, int, int, int)> _segmentsFor(
     String mask,

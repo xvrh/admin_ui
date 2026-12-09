@@ -38,29 +38,17 @@ const _runs = int.fromEnvironment('RUNS', defaultValue: 25);
 const _loop = String.fromEnvironment('LOOP');
 const _drag = bool.fromEnvironment('DRAG');
 
-class _Entry {
-  final int id;
-  final String day;
-  final String time;
-  final String by;
-  final String type;
-  final String entry;
-  final String value;
-  final String note;
-  final String status;
-
-  const _Entry({
-    required this.id,
-    required this.day,
-    required this.time,
-    required this.by,
-    required this.type,
-    required this.entry,
-    required this.value,
-    required this.note,
-    required this.status,
-  });
-}
+class const _Entry({
+  required final int id,
+  required final String day,
+  required final String time,
+  required final String by,
+  required final String type,
+  required final String entry,
+  required final String value,
+  required final String note,
+  required final String status,
+});
 
 const _notes = [
   '',
@@ -155,9 +143,7 @@ void main() {
   unawaited(_run());
 }
 
-class _App extends StatelessWidget {
-  const _App();
-
+class const _App() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -244,11 +230,7 @@ class _App extends StatelessWidget {
 
 /// The same rows as a Column of Rows: no hover, focus, semantics or
 /// columns to resize, so a floor for the table rather than a rival.
-class _Column extends StatelessWidget {
-  final List<_Entry> rows;
-
-  const _Column(this.rows);
-
+class const _Column(final List<_Entry> rows) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rule = BorderSide(color: context.colors.border);

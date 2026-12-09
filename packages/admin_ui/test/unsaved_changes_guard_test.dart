@@ -24,12 +24,10 @@ class _FakeForm extends FormController {
   void reset() {}
 }
 
-class _Editor extends StatelessWidget {
-  final _FakeForm form;
-  final ModalAnchorController modals;
-
-  const _Editor({required this.form, required this.modals});
-
+class const _Editor({
+  required final _FakeForm form,
+  required final ModalAnchorController modals,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return UnsavedChangesGuard(

@@ -29,72 +29,57 @@ import 'field_shell.dart';
 ///
 /// Assistive technology reads the source as "French source", say, and the
 /// target as the enclosing [FieldShell]'s label in its language.
-class SourceTargetPair extends StatefulWidget {
+class const SourceTargetPair({
+  super.key,
+
   /// The code of the source's language, such as 'en'.
-  final String sourceLocale;
+  required final String sourceLocale,
 
   /// The code of the target's language, such as 'fr'.
-  final String targetLocale;
+  required final String targetLocale,
+
+  /// The target editor. The pair draws its border and focus ring, so the
+  /// editor must not bring its own.
+  required final Widget target,
 
   /// The directions the source and target languages are written in, where
   /// they should not derive from [sourceLocale] and [targetLocale] (see
   /// [LocaleInfo.textDirection]).
-  final TextDirection? sourceTextDirection;
-  final TextDirection? targetTextDirection;
+  final TextDirection? sourceTextDirection,
+  final TextDirection? targetTextDirection,
 
   /// Read-only source content. Null renders [sourceText] as one muted line,
   /// or a dash when there is none.
-  final Widget? source;
+  final Widget? source,
 
   /// The source as plain text, for the default [source] line.
-  final String? sourceText;
+  final String? sourceText,
 
   /// The style of the default [source] line. Defaults to `fieldTextStyle`,
   /// the style of the kit's text bodies.
-  final TextStyle? sourceStyle;
-
-  /// The target editor. The pair draws its border and focus ring, so the
-  /// editor must not bring its own.
-  final Widget target;
+  final TextStyle? sourceStyle,
 
   /// A widget after [target] in its row, inside the lane: an action on the
   /// empty target, say. It is centred on the target's first line and may
   /// reach into the lane's padding above and below it, so a control up to
   /// the lane's inner height (a small [Button]) leaves a one-line lane the
   /// control height.
-  final Widget? targetTrailing;
+  final Widget? targetTrailing,
 
   /// Notched into the target lane's top edge at the end, opposite its
   /// language label: a status pill, typically.
-  final Widget? targetBadge;
+  final Widget? targetBadge,
 
   /// Tints the target lane in a status colour (its fill and border) in place
   /// of the input chrome. Null keeps the chrome, whose ring follows focus.
-  final Color? targetTint;
+  final Color? targetTint,
 
   /// Shown under the pair, full width: hints and actions about the target.
-  final Widget? footer;
+  final Widget? footer,
 
   /// Available width below which the lanes stack vertically.
-  final double stackBelow;
-
-  const SourceTargetPair({
-    super.key,
-    required this.sourceLocale,
-    required this.targetLocale,
-    required this.target,
-    this.sourceTextDirection,
-    this.targetTextDirection,
-    this.source,
-    this.sourceText,
-    this.sourceStyle,
-    this.targetTrailing,
-    this.targetBadge,
-    this.targetTint,
-    this.footer,
-    this.stackBelow = 520,
-  });
-
+  final double stackBelow = 520,
+}) extends StatefulWidget {
   @override
   State<SourceTargetPair> createState() => _SourceTargetPairState();
 }
@@ -311,28 +296,19 @@ class _SourceTargetPairState extends State<SourceTargetPair> {
 ///
 /// Both notches overhang the top edge by 8 logical pixels, so leave that much
 /// room above. The label is decoration — name the box through its semantics.
-class NotchedLabelBox extends StatelessWidget {
-  final String label;
-  final Color labelColor;
+class const NotchedLabelBox({
+  super.key,
+  required final String label,
+  required final Color labelColor,
 
   /// The fill behind both notches: the box's own fill at its top edge, so
   /// the border does not show through them.
-  final Color notchFill;
+  required final Color notchFill,
+  required final Widget child,
 
   /// Notched into the top edge at the end, opposite [label].
-  final Widget? trailing;
-
-  final Widget child;
-
-  const NotchedLabelBox({
-    super.key,
-    required this.label,
-    required this.labelColor,
-    required this.notchFill,
-    required this.child,
-    this.trailing,
-  });
-
+  final Widget? trailing,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Passthrough: a pair stretched to its taller lane stretches the box too.

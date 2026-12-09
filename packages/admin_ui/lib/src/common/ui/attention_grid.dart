@@ -14,37 +14,25 @@ import 'tappable.dart';
 /// to review, unresolved comments, failed jobs) with an action to go deal
 /// with them. Tinted by [tone], and only worth showing when [count] is
 /// non-zero — the caller filters.
-class AttentionItem {
-  final String label;
-  final int count;
-  final IconData icon;
-  final Severity tone;
+class const AttentionItem({
+  required final String label,
+  required final int count,
+  required final IconData icon,
+  final Severity tone = Severity.info,
 
   /// Optional detail under the label ("across 3 pages", "oldest 2d ago").
-  final String? caption;
+  final String? caption,
 
   /// Goes to the things counted. Null renders a tile that is not a button.
-  final VoidCallback? onTap;
-
-  const AttentionItem({
-    required this.label,
-    required this.count,
-    required this.icon,
-    this.tone = Severity.info,
-    this.caption,
-    this.onTap,
-  });
-}
+  final VoidCallback? onTap,
+});
 
 /// An [AttentionItem] as a tile tinted by its tone: a glyph, the count beside
 /// its label and the caption under them. An actionable tile ends in a
 /// chevron and darkens its fill under the pointer. The tile reads as one
 /// phrase ("7 drafts to publish, across pages & articles").
-class AttentionTile extends StatelessWidget {
-  final AttentionItem item;
-
-  const AttentionTile({super.key, required this.item});
-
+class const AttentionTile({super.key, required final AttentionItem item})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = severityStyleOf(context, item.tone);
@@ -153,32 +141,22 @@ class AttentionTile extends StatelessWidget {
 /// [minTileWidth]. With no [items] it is one success-tinted line saying all
 /// is caught up, and while [loading] it holds [placeholderCount] pulsing
 /// tiles the height of real ones, so the page does not jump when they land.
-class AttentionGrid extends StatelessWidget {
-  final List<AttentionItem> items;
+class const AttentionGrid({
+  super.key,
+  required final List<AttentionItem> items,
 
   /// The heading over the tiles; "Needs your attention" by default.
-  final String? title;
+  final String? title,
 
   /// The line shown when [items] is empty; "You're all caught up — nothing
   /// needs attention." by default.
-  final String? emptyMessage;
+  final String? emptyMessage,
 
   /// Swaps the tiles for [placeholderCount] skeleton tiles.
-  final bool loading;
-  final int placeholderCount;
-
-  final double minTileWidth;
-
-  const AttentionGrid({
-    super.key,
-    required this.items,
-    this.title,
-    this.emptyMessage,
-    this.loading = false,
-    this.placeholderCount = 4,
-    this.minTileWidth = 240,
-  });
-
+  final bool loading = false,
+  final int placeholderCount = 4,
+  final double minTileWidth = 240,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.adminL10n.display;
@@ -227,9 +205,7 @@ class AttentionGrid extends StatelessWidget {
 /// The lines are measured rather than laid out as empty text: the grid sizes
 /// its rows by intrinsic height, which a paragraph can report from the font
 /// it had before a late font load while laying out in the new one.
-class _SkeletonTile extends StatelessWidget {
-  const _SkeletonTile();
-
+class const _SkeletonTile() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -279,11 +255,7 @@ class _SkeletonTile extends StatelessWidget {
   }
 }
 
-class _AllClear extends StatelessWidget {
-  final String message;
-
-  const _AllClear({required this.message});
-
+class const _AllClear({required final String message}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = severityStyleOf(context, Severity.success);
@@ -313,19 +285,12 @@ class _AllClear extends StatelessWidget {
 }
 
 /// A card with a tinted surface and border, like an `Alert`.
-class _TonePanel extends StatelessWidget {
-  final Color surface;
-  final Color border;
-  final bool hover;
-  final Widget child;
-
-  const _TonePanel({
-    required this.surface,
-    required this.border,
-    required this.child,
-    this.hover = false,
-  });
-
+class const _TonePanel({
+  required final Color surface,
+  required final Color border,
+  required final Widget child,
+  final bool hover = false,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fill = hover

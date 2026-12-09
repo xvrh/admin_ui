@@ -1,9 +1,8 @@
 import '../../sections/collection_messages.dart';
 
 /// Brazilian Portuguese [CollectionMessages].
-class CollectionMessagesPt extends CollectionMessages {
-  const CollectionMessagesPt([super.localeName = 'pt']);
-
+class const CollectionMessagesPt([super.localeName = 'pt'])
+    extends CollectionMessages {
   @override
   String get nothingHereYet => 'Nada por aqui ainda';
 

@@ -25,41 +25,29 @@ enum MediaStatus { queued, uploading, processing, ready, error }
 
 /// One asset in a media field. View-only: no bytes are fetched here — an image
 /// thumbnail is stood in by [swatch] so the demo needs no network.
-class MediaItem {
-  final String id;
-  final String name;
-  final int? bytes;
-  final MediaStatus status;
+class const MediaItem({
+  required final String id,
+  required final String name,
+  final int? bytes,
+  final MediaStatus status = MediaStatus.ready,
 
   /// 0..1, drawn as a progress bar while [MediaStatus.uploading].
-  final double progress;
+  final double progress = 0,
 
   /// The real preview for an image item, rendered cover-fit when present.
-  final ImageProvider? thumbnail;
+  final ImageProvider? thumbnail,
 
   /// Placeholder thumbnail tint when [thumbnail] is absent (view stand-in).
-  final Color? swatch;
+  final Color? swatch,
 
   /// Glyph for a file item (defaulting by extension), or the stand-in glyph
   /// of an image item without a [thumbnail].
-  final IconData? icon;
+  final IconData? icon,
 
   /// Why the item failed, shown while [MediaStatus.error]; null reads the
   /// kit's "Upload failed".
-  final String? errorText;
-
-  const MediaItem({
-    required this.id,
-    required this.name,
-    this.bytes,
-    this.status = MediaStatus.ready,
-    this.progress = 0,
-    this.thumbnail,
-    this.swatch,
-    this.icon,
-    this.errorText,
-  });
-
+  final String? errorText,
+}) {
   bool get isBusy =>
       status == MediaStatus.queued ||
       status == MediaStatus.uploading ||
@@ -85,54 +73,34 @@ class MediaItem {
 /// Sizes and progress are in the app's locale ([AdminFormats]).
 /// [enabled] false, or a disabled [FieldStateScope], also dims them. An
 /// invalid scope turns the drop zone's and the add tile's dashes red.
-class MediaBody extends StatelessWidget {
-  final MediaKind kind;
+class const MediaBody({
+  super.key,
+  final MediaKind kind = MediaKind.image,
 
   /// Cap on how many items may be held. `null` = unlimited, `1` = a single
   /// asset (no reorder, replace-in-place). The add affordance hides at the cap.
-  final int? maxItems;
-
-  final List<MediaItem> items;
+  final int? maxItems,
+  final List<MediaItem> items = const [],
 
   /// Badge the first image as the cover/hero (image galleries only).
-  final bool cover;
+  final bool cover = false,
 
   /// Drop-target highlight. The host flips this on real drag-enter/leave.
-  final bool dragOver;
-
-  final bool readOnly;
-
-  final bool enabled;
+  final bool dragOver = false,
+  final bool readOnly = false,
+  final bool enabled = true,
 
   /// Accept hint shown in the empty drop zone, e.g. 'PNG, JPG · up to 10 MB'.
-  final String? accept;
-
-  final VoidCallback? onAddRequested;
+  final String? accept,
+  final VoidCallback? onAddRequested,
 
   /// Removes an item by id; on an item still uploading, cancels the upload.
   /// Busy items offer the cancel only when this is set.
-  final ValueChanged<String>? onRemove;
-  final ValueChanged<String>? onRetry;
-  final void Function(int oldIndex, int newIndex)? onReorder;
-  final ValueChanged<MediaItem>? onTap;
-
-  const MediaBody({
-    super.key,
-    this.kind = MediaKind.image,
-    this.maxItems,
-    this.items = const [],
-    this.cover = false,
-    this.dragOver = false,
-    this.readOnly = false,
-    this.enabled = true,
-    this.accept,
-    this.onAddRequested,
-    this.onRemove,
-    this.onRetry,
-    this.onReorder,
-    this.onTap,
-  });
-
+  final ValueChanged<String>? onRemove,
+  final ValueChanged<String>? onRetry,
+  final void Function(int oldIndex, int newIndex)? onReorder,
+  final ValueChanged<MediaItem>? onTap,
+}) extends StatelessWidget {
   /// Holds more than one asset — drives reorder + plural copy.
   bool get _multiple => maxItems == null || maxItems! > 1;
 
@@ -253,22 +221,14 @@ class MediaBody extends StatelessWidget {
 ///
 /// `onReorder(from, to)` reports indices in the post-removal list, matching the
 /// `removeAt(from); insert(to)` host contract used by the file list.
-class _ReorderableTileWrap extends StatefulWidget {
-  final int itemCount;
-  final Widget Function(int index) itemBuilder;
-  final void Function(int from, int to) onReorder;
-  final Widget? footer;
-  final bool enabled;
-
+class const _ReorderableTileWrap({
+  required final int itemCount,
+  required final Widget Function(int index) itemBuilder,
+  required final void Function(int from, int to) onReorder,
+  final Widget? footer,
+  final bool enabled = true,
+}) extends StatefulWidget {
   static const _spacing = AdminSpacing.md;
-
-  const _ReorderableTileWrap({
-    required this.itemCount,
-    required this.itemBuilder,
-    required this.onReorder,
-    this.footer,
-    this.enabled = true,
-  });
 
   @override
   State<_ReorderableTileWrap> createState() => _ReorderableTileWrapState();
@@ -398,23 +358,14 @@ class _ReorderableTileWrapState extends State<_ReorderableTileWrap> {
 
 // ── empty state: dashed drop zone ───────────────────────────────────────────
 
-class _DropZone extends StatelessWidget {
-  final MediaKind kind;
-  final bool multiple;
-  final String? accept;
-  final bool dragOver;
-  final bool invalid;
-  final VoidCallback? onTap;
-
-  const _DropZone({
-    required this.kind,
-    required this.multiple,
-    required this.accept,
-    required this.dragOver,
-    required this.invalid,
-    required this.onTap,
-  });
-
+class const _DropZone({
+  required final MediaKind kind,
+  required final bool multiple,
+  required final String? accept,
+  required final bool dragOver,
+  required final bool invalid,
+  required final VoidCallback? onTap,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final prompt = context.adminL10n.dropPrompt(
@@ -494,24 +445,15 @@ class _DropZone extends StatelessWidget {
 
 // ── image tile ──────────────────────────────────────────────────────────────
 
-class _ImageTile extends StatelessWidget {
-  final MediaItem item;
-  final bool readOnly;
-  final bool isCover;
-  final ValueChanged<String>? onRemove;
-  final ValueChanged<String>? onRetry;
-  final ValueChanged<MediaItem>? onTap;
-
-  const _ImageTile({
-    super.key,
-    required this.item,
-    required this.readOnly,
-    this.isCover = false,
-    this.onRemove,
-    this.onRetry,
-    this.onTap,
-  });
-
+class const _ImageTile({
+  super.key,
+  required final MediaItem item,
+  required final bool readOnly,
+  final bool isCover = false,
+  final ValueChanged<String>? onRemove,
+  final ValueChanged<String>? onRetry,
+  final ValueChanged<MediaItem>? onTap,
+}) extends StatelessWidget {
   static const _size = 96.0;
 
   @override
@@ -654,9 +596,7 @@ class _ImageTile extends StatelessWidget {
   }
 }
 
-class _CoverBadge extends StatelessWidget {
-  const _CoverBadge();
-
+class const _CoverBadge() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final onImage = context.colors.onImage;
@@ -690,10 +630,8 @@ class _CoverBadge extends StatelessWidget {
   }
 }
 
-class _BusyScrim extends StatelessWidget {
-  final MediaItem item;
-  const _BusyScrim({required this.item});
-
+class const _BusyScrim({required final MediaItem item})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     var uploading = item.status == MediaStatus.uploading;
@@ -742,9 +680,7 @@ class _BusyScrim extends StatelessWidget {
   }
 }
 
-class _ErrorScrim extends StatelessWidget {
-  const _ErrorScrim();
-
+class const _ErrorScrim() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     var onImage = context.colors.onImage;
@@ -775,25 +711,15 @@ class _ErrorScrim extends StatelessWidget {
 
 // ── file row ────────────────────────────────────────────────────────────────
 
-class _FileRow extends StatelessWidget {
-  final MediaItem item;
-  final int index;
-  final bool readOnly;
-  final bool reorderable;
-  final ValueChanged<String>? onRemove;
-  final ValueChanged<String>? onRetry;
-  final ValueChanged<MediaItem>? onTap;
-
-  const _FileRow({
-    required this.item,
-    required this.index,
-    required this.readOnly,
-    required this.reorderable,
-    this.onRemove,
-    this.onRetry,
-    this.onTap,
-  });
-
+class const _FileRow({
+  required final MediaItem item,
+  required final int index,
+  required final bool readOnly,
+  required final bool reorderable,
+  final ValueChanged<String>? onRemove,
+  final ValueChanged<String>? onRetry,
+  final ValueChanged<MediaItem>? onTap,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     var error = item.status == MediaStatus.error;
@@ -955,13 +881,11 @@ class _FileRow extends StatelessWidget {
 
 // ── add affordances ─────────────────────────────────────────────────────────
 
-class _AddTile extends StatelessWidget {
-  final MediaKind kind;
-  final bool invalid;
-  final VoidCallback? onTap;
-
-  const _AddTile({required this.kind, required this.invalid, this.onTap});
-
+class const _AddTile({
+  required final MediaKind kind,
+  required final bool invalid,
+  final VoidCallback? onTap,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final messages = context.adminL10n.fields;
@@ -1005,12 +929,10 @@ class _AddTile extends StatelessWidget {
 // ── shared bits ──────────────────────────────────────────────────────────────
 
 /// Iris ring drawn around a populated body while a drag hovers the field.
-class _DragHighlight extends StatelessWidget {
-  final bool on;
-  final Widget child;
-
-  const _DragHighlight({required this.on, required this.child});
-
+class const _DragHighlight({
+  required final bool on,
+  required final Widget child,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final motion = context.motion;

@@ -28,40 +28,28 @@ import 'tip.dart';
 /// and next page tooltips. The arrows point along the reading direction.
 ///
 /// Decoupled from the collection table's own pager — use it for any paged view.
-class Pagination extends StatelessWidget {
-  final int page;
+class const Pagination({
+  super.key,
+  required final int page,
 
   /// The number of pages, or null when it is unknown.
-  final int? pageCount;
-  final ValueChanged<int>? onChanged;
+  required final int? pageCount,
+  final ValueChanged<int>? onChanged,
 
   /// Whether a page follows [page], when [pageCount] is null.
-  final bool hasNext;
+  final bool hasNext = false,
 
   /// Page numbers kept on each side of the current page before collapsing to an
   /// ellipsis.
-  final int siblings;
-
-  final ControlSize size;
+  final int siblings = 1,
+  final ControlSize size = ControlSize.medium,
 
   /// The key of the previous-page arrow, to find it by in a test.
-  final Key? previousKey;
+  final Key? previousKey,
 
   /// The key of the next-page arrow, to find it by in a test.
-  final Key? nextKey;
-
-  const Pagination({
-    super.key,
-    required this.page,
-    required this.pageCount,
-    this.onChanged,
-    this.hasNext = false,
-    this.siblings = 1,
-    this.size = ControlSize.medium,
-    this.previousKey,
-    this.nextKey,
-  });
-
+  final Key? nextKey,
+}) extends StatelessWidget {
   /// The page slots to render; null marks a collapsed (ellipsis) gap.
   static List<int?> pagesFor(int page, int pageCount, {int siblings = 1}) {
     if (pageCount <= 1) return [1];
@@ -288,10 +276,8 @@ class _PageButton extends StatelessWidget {
 
 /// A collapsed run of pages: a horizontal ellipsis glyph centred in a page
 /// slot, so it sits on the digits' centre line rather than their baseline.
-class _Ellipsis extends StatelessWidget {
-  final ControlSize size;
-  const _Ellipsis({required this.size});
-
+class const _Ellipsis({required final ControlSize size})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ExcludeSemantics(

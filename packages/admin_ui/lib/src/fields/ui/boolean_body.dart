@@ -34,36 +34,25 @@ enum BooleanAppearance {
 /// its text at full contrast, a Tab stop announced read-only with its state,
 /// no hover, and nothing toggles (see [FieldState]). [enabled] false, or a
 /// disabled [FieldStateScope], disables it.
-class BooleanBody extends StatefulWidget {
-  final bool value;
-  final ValueChanged<bool>? onChanged;
-  final BooleanAppearance appearance;
+class const BooleanBody({
+  super.key,
+  required final bool value,
+  final ValueChanged<bool>? onChanged,
+  final BooleanAppearance appearance = BooleanAppearance.toggle,
 
   /// The human meaning of the toggle, shown beside the switch/checkbox. Falls
   /// back to [onText]/[offText] when omitted. Unused by
   /// [BooleanAppearance.segmented], whose pills already carry the on/off text.
-  final String? description;
+  final String? description,
 
   /// On/off text — the inline state word for [BooleanAppearance.toggle] and
   /// [BooleanAppearance.checkbox], the pill captions for
   /// [BooleanAppearance.segmented]. Null reads "On" and "Off" in the app's
   /// language.
-  final String? onText;
-  final String? offText;
-
-  final bool enabled;
-
-  const BooleanBody({
-    super.key,
-    required this.value,
-    this.onChanged,
-    this.appearance = BooleanAppearance.toggle,
-    this.description,
-    this.onText,
-    this.offText,
-    this.enabled = true,
-  });
-
+  final String? onText,
+  final String? offText,
+  final bool enabled = true,
+}) extends StatefulWidget {
   @override
   State<BooleanBody> createState() => _BooleanBodyState();
 }

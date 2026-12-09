@@ -2,9 +2,7 @@ import '../../../theme/table_metrics.dart';
 import '../../sections/inputs_messages.dart';
 
 /// Turkish [InputsMessages].
-class InputsMessagesTr extends InputsMessages {
-  const InputsMessagesTr([super.localeName = 'tr']);
-
+class const InputsMessagesTr([super.localeName = 'tr']) extends InputsMessages {
   @override
   String get confirm => 'Onayla';
 

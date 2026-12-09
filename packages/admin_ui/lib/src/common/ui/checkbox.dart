@@ -32,42 +32,32 @@ import 'tappable.dart';
 /// order. [readOnly] shows the value at full contrast without letting it
 /// change — still a Tab stop, announced read-only, with no hover (see
 /// `FieldState`).
-class Check extends StatelessWidget {
-  /// The box's side in the kit's own theme. A theme sets its own: read
-  /// `context.selectionStyle.checkSize`.
-  @Deprecated('Read context.selectionStyle.checkSize: a theme sets the size.')
-  static const size = 18.0;
-
-  final bool value;
+class const Check({
+  super.key,
+  required final bool value,
 
   /// Shows a dash instead of a tick — for a "some selected" select-all box.
   /// Treated as filled; tapping reports `true` (check) via [onChanged], as
   /// Radix's and Material's mixed checkboxes do, so a select-all box goes
   /// from some to all.
-  final bool indeterminate;
-  final ValueChanged<bool>? onChanged;
-  final String? label;
+  final bool indeterminate = false,
+  final ValueChanged<bool>? onChanged,
+  final String? label,
 
   /// Names a box shown without a [label], e.g. "Select row 3" in a table.
-  final String? semanticLabel;
+  final String? semanticLabel,
 
   /// Reports, and can seed, the hovered, pressed and focused states — e.g. to
   /// pin a state in a catalog. Created internally when null.
-  final WidgetStatesController? statesController;
+  final WidgetStatesController? statesController,
 
   /// Shows [value] at full contrast, taking no input; see [Check].
-  final bool readOnly;
-
-  const Check({
-    super.key,
-    required this.value,
-    this.indeterminate = false,
-    this.onChanged,
-    this.label,
-    this.semanticLabel,
-    this.statesController,
-    this.readOnly = false,
-  });
+  final bool readOnly = false,
+}) extends StatelessWidget {
+  /// The box's side in the kit's own theme. A theme sets its own: read
+  /// `context.selectionStyle.checkSize`.
+  @Deprecated('Read context.selectionStyle.checkSize: a theme sets the size.')
+  static const size = 18.0;
 
   @override
   Widget build(BuildContext context) {

@@ -1,9 +1,7 @@
 import '../../sections/fields_messages.dart';
 
 /// Spanish [FieldsMessages].
-class FieldsMessagesEs extends FieldsMessages {
-  const FieldsMessagesEs([super.localeName = 'es']);
-
+class const FieldsMessagesEs([super.localeName = 'es']) extends FieldsMessages {
   /// Comillas angulares, with no space inside.
   @override
   String quoted(String text) => '«$text»';

@@ -9,11 +9,7 @@ import 'package:material_ui/material_ui.dart';
 // A table whose rows open on a tap can still edit a cell from a pointer,
 // with editTrigger: TableEditTrigger.doubleTap.
 
-class _Item {
-  final int id;
-  String name;
-  _Item(this.id, this.name);
-}
+class _Item(final int id, var String name);
 
 List<_Item> _items() => [_Item(1, 'Alpha'), _Item(2, 'Bravo')];
 

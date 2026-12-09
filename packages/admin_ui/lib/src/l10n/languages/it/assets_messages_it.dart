@@ -1,9 +1,7 @@
 import '../../sections/assets_messages.dart';
 
 /// Italian [AssetsMessages].
-class AssetsMessagesIt extends AssetsMessages {
-  const AssetsMessagesIt([super.localeName = 'it']);
-
+class const AssetsMessagesIt([super.localeName = 'it']) extends AssetsMessages {
   @override
   String get assets => 'Risorse';
 

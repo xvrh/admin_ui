@@ -1,11 +1,6 @@
 /// A successful fuzzy match: a [score] (higher is better) and the character
 /// indexes in the target that the query matched, for highlighting.
-class FuzzyMatch {
-  final int score;
-  final List<int> matched;
-
-  const FuzzyMatch(this.score, this.matched);
-}
+class const FuzzyMatch(final int score, final List<int> matched);
 
 bool _boundary(String ch) =>
     ch == ' ' || ch == '-' || ch == '_' || ch == '/' || ch == '.';

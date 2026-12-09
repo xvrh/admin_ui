@@ -5,15 +5,14 @@ import 'package:material_ui/material_ui.dart';
 
 // A shrink-wrapped table whose rows are as tall as their content.
 
-class _Entry {
-  final int id;
-  final String name;
+class const _Entry(
+  final int id,
+  final String name, {
 
   /// The height of the entry's block cell.
-  final double block;
-  final String note;
-  const _Entry(this.id, this.name, {this.block = 0, this.note = ''});
-}
+  final double block = 0,
+  final String note = '',
+});
 
 /// The default theme's `cellPaddingY`.
 const _padY = 8.0;

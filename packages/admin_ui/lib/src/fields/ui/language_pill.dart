@@ -21,30 +21,22 @@ import '../../theme/tokens.dart';
 ///
 /// Its [value] is the set of locale codes in view, and [onChanged] reports a
 /// new set as intent; the host decides what the field renders.
-class LanguagePill extends StatelessWidget {
+class const LanguagePill({
+  super.key,
+
   /// The codes of the locales in view (at least one).
-  final Set<String> value;
+  required final Set<String> value,
 
   /// The code of the locale being edited, marked in the picker.
-  final String activeLocale;
+  required final String activeLocale,
 
   /// Every locale the picker offers.
-  final List<LocaleInfo> locales;
+  required final List<LocaleInfo> locales,
 
   /// The code of the locale the others translate from, listed first.
-  final String sourceLocale;
-
-  final ValueChanged<Set<String>> onChanged;
-
-  const LanguagePill({
-    super.key,
-    required this.value,
-    required this.activeLocale,
-    required this.locales,
-    required this.sourceLocale,
-    required this.onChanged,
-  });
-
+  required final String sourceLocale,
+  required final ValueChanged<Set<String>> onChanged,
+}) extends StatelessWidget {
   /// Visible codes in display order — source first, then declared order.
   List<String> get _orderedCodes => [
     for (var l in locales)
@@ -77,13 +69,11 @@ class LanguagePill extends StatelessWidget {
   }
 }
 
-class _Pill extends StatelessWidget {
-  final List<String> codes;
-  final bool on;
-  final VoidCallback onTap;
-
-  const _Pill({required this.codes, required this.on, required this.onTap});
-
+class const _Pill({
+  required final List<String> codes,
+  required final bool on,
+  required final VoidCallback onTap,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -151,23 +141,14 @@ class _Pill extends StatelessWidget {
   }
 }
 
-class _Picker extends StatefulWidget {
-  final Set<String> visible;
-  final String activeLocale;
-  final List<LocaleInfo> locales;
-  final String sourceLocale;
-  final ValueChanged<Set<String>> onChanged;
-  final ValueChanged<String> onSwitch;
-
-  const _Picker({
-    required this.visible,
-    required this.activeLocale,
-    required this.locales,
-    required this.sourceLocale,
-    required this.onChanged,
-    required this.onSwitch,
-  });
-
+class const _Picker({
+  required final Set<String> visible,
+  required final String activeLocale,
+  required final List<LocaleInfo> locales,
+  required final String sourceLocale,
+  required final ValueChanged<Set<String>> onChanged,
+  required final ValueChanged<String> onSwitch,
+}) extends StatefulWidget {
   @override
   State<_Picker> createState() => _PickerState();
 }

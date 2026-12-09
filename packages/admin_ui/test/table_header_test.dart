@@ -8,11 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:two_dimensional_scrollables/two_dimensional_scrollables.dart';
 
-class _Row {
-  final String name;
-  final double price;
-  const _Row(this.name, this.price);
-}
+class const _Row(final String name, final double price);
 
 const _rows = [_Row('Coat', 248), _Row('Boots', 179.5), _Row('Scarf', 18)];
 

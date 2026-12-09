@@ -13,15 +13,13 @@ import 'typography.dart';
 ///
 /// The defaults are the kit's own: the caption, at semibold.
 @immutable
-class AdminTagStyle {
+class const AdminTagStyle({
   /// The label's size; null is the theme's caption size.
-  final double? labelSize;
+  final double? labelSize,
 
   /// The label's weight.
-  final FontWeight labelWeight;
-
-  const AdminTagStyle({this.labelSize, this.labelWeight = FontWeight.w600});
-
+  final FontWeight labelWeight = FontWeight.w600,
+}) {
   /// The label's style in [type], before its colour.
   TextStyle labelStyleOf(AdminTypography type) {
     final style = type.weighted(type.caption, labelWeight);

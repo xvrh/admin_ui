@@ -200,9 +200,7 @@ class SelectSearchDemo extends StatelessWidget {
 }
 
 /// Fails its first search, so the error row and its retry show.
-class _FlakySearch extends StatefulWidget {
-  const _FlakySearch();
-
+class const _FlakySearch() extends StatefulWidget {
   @override
   State<_FlakySearch> createState() => _FlakySearchState();
 }
@@ -276,11 +274,9 @@ typedef _Results = List<SelectOption<String>>;
 
 /// A searched select pinned open on [search]'s answer to the empty query,
 /// with room below for the list.
-class _OpenSearch extends StatelessWidget {
-  final Future<_Results> Function(String query) search;
-
-  const _OpenSearch({required this.search});
-
+class const _OpenSearch({
+  required final Future<_Results> Function(String query) search,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PinnedOpen(
@@ -323,12 +319,10 @@ class SelectGroupedDemo extends StatelessWidget {
   }
 }
 
-class _Grouped extends StatelessWidget {
-  final String title;
-  final String? initial;
-
-  const _Grouped({required this.title, required this.initial});
-
+class const _Grouped({
+  required final String title,
+  required final String? initial,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -420,12 +414,8 @@ class SelectCreateDemo extends StatelessWidget {
 
 /// A select over [_clients] whose typed text makes a new one, after a short
 /// latency; with [invite], only an email address does.
-class _Creating extends StatefulWidget {
-  final String hint;
-  final bool invite;
-
-  const _Creating({required this.hint, this.invite = false});
-
+class const _Creating({required final String hint, final bool invite = false})
+    extends StatefulWidget {
   @override
   State<_Creating> createState() => _CreatingState();
 }
@@ -459,12 +449,8 @@ class _CreatingState extends State<_Creating> {
 
 /// Types [text] into the filter box of the list a [PinnedOpen] around it
 /// opens, as a user would, once that list is built.
-class _Typed extends StatefulWidget {
-  final String text;
-  final Widget child;
-
-  const _Typed(this.text, {required this.child});
-
+class const _Typed(final String text, {required final Widget child})
+    extends StatefulWidget {
   @override
   State<_Typed> createState() => _TypedState();
 }

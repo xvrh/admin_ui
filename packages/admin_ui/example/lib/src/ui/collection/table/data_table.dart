@@ -157,28 +157,17 @@ class _DataTableDemoState extends State<DataTableDemo> {
   ];
 }
 
-class _Product {
-  final String name;
-  final String sku;
-  final Color swatch;
-  final String status;
-  final Severity tone;
-  final String category;
-  final double price;
-  final int? stock;
-  final String updated;
-  const _Product(
-    this.name,
-    this.sku,
-    this.swatch,
-    this.status,
-    this.tone,
-    this.category,
-    this.price,
-    this.stock,
-    this.updated,
-  );
-}
+class const _Product(
+  final String name,
+  final String sku,
+  final Color swatch,
+  final String status,
+  final Severity tone,
+  final String category,
+  final double price,
+  final int? stock,
+  final String updated,
+);
 
 const _seed = <_Product>[
   _Product(

@@ -53,7 +53,9 @@ import 'shell.dart';
 /// at [Shell.inset] like the page's title below it ([Shell.hasDrawer]). On a
 /// device with insets the bar runs under the status bar and keeps its
 /// content below it.
-class TopBar extends StatelessWidget {
+class const TopBar({
+  super.key,
+
   /// The logo or sidebar toggle at the start. Drawn in the bar's palette,
   /// which a theme may set apart from the page's: a widget that reads the
   /// colours itself (`context.colors`, `context.type`) must be built below
@@ -61,43 +63,30 @@ class TopBar extends StatelessWidget {
   /// spans the page alone it heads the sidebar beside the page instead, in
   /// the sidebar's palette, and reads `Sidebar.isCollapsed` to fit the rail
   /// ([Shell]).
-  final Widget? leading;
-  final String? title;
+  final Widget? leading,
+  final String? title,
 
   /// The [title]'s style: the theme's heading when null. A bar whose title
   /// names where the person works rather than the page, the page heading it
   /// itself, can take a smaller and quieter one.
-  final TextStyle? titleStyle;
-  final Widget? search;
+  final TextStyle? titleStyle,
+  final Widget? search,
 
   /// Opens the search the [search] slot stands for, from the icon that
   /// replaces it in a narrow bar.
-  final VoidCallback? onSearch;
+  final VoidCallback? onSearch,
 
   /// The accessible name and tooltip of that icon; Material's search label
   /// when null.
-  final String? searchLabel;
-
-  final List<Widget> actions;
+  final String? searchLabel,
+  final List<Widget> actions = const [],
 
   /// Leads the bar while its [Shell] has a drawer ([Shell.hasDrawer]), and
   /// opens it: a [ShellMenuButton] when null. Pass one to key it,
   /// or a trigger of your own calling [Shell.openDrawer], as large as a
   /// medium [IconAction].
-  final Widget? menuButton;
-
-  const TopBar({
-    super.key,
-    this.leading,
-    this.title,
-    this.titleStyle,
-    this.search,
-    this.onSearch,
-    this.searchLabel,
-    this.actions = const [],
-    this.menuButton,
-  });
-
+  final Widget? menuButton,
+}) extends StatelessWidget {
   /// The bar's height under the default `AdminShellStyle`; a theme sets its
   /// own `topBarHeight`.
   static const height = 56.0;
@@ -189,25 +178,15 @@ class TopBar extends StatelessWidget {
 /// leaves, [TopBar.searchMaxWidth] at most, at the theme's control height
 /// like the buttons beside it; short of [TopBar.searchMinWidth] it folds to
 /// its icon, and the title ellipsises before the icon is squeezed out.
-class _Middle extends StatelessWidget {
-  final String? title;
-  final TextStyle? titleStyle;
-  final double titleMaxWidth;
-  final Widget? search;
-  final bool compact;
-  final VoidCallback? onSearch;
-  final String? searchLabel;
-
-  const _Middle({
-    required this.title,
-    required this.titleStyle,
-    required this.titleMaxWidth,
-    required this.search,
-    required this.compact,
-    required this.onSearch,
-    required this.searchLabel,
-  });
-
+class const _Middle({
+  required final String? title,
+  required final TextStyle? titleStyle,
+  required final double titleMaxWidth,
+  required final Widget? search,
+  required final bool compact,
+  required final VoidCallback? onSearch,
+  required final String? searchLabel,
+}) extends StatelessWidget {
   static const _gap = AdminSpacing.md;
 
   /// The width the search icon takes with the gap before the actions: the
@@ -298,23 +277,14 @@ enum _BarSlot { menu, leading, middle, actions }
 /// leaves it [middleMin]. With room to spare the leading widget is as wide
 /// as it asks to be, unbounded as a row's child is, so one that fills the
 /// width it is given (a `Row`) keeps its own.
-class _BarRow extends SlottedMultiChildRenderObjectWidget<_BarSlot, RenderBox> {
-  final Widget? menu;
-  final Widget? leading;
-  final Widget middle;
-  final Widget? actions;
-  final double middleMin;
-  final TextDirection textDirection;
-
-  const _BarRow({
-    required this.menu,
-    required this.leading,
-    required this.middle,
-    required this.actions,
-    required this.middleMin,
-    required this.textDirection,
-  });
-
+class const _BarRow({
+  required final Widget? menu,
+  required final Widget? leading,
+  required final Widget middle,
+  required final Widget? actions,
+  required final double middleMin,
+  required final TextDirection textDirection,
+}) extends SlottedMultiChildRenderObjectWidget<_BarSlot, RenderBox> {
   @override
   Iterable<_BarSlot> get slots => _BarSlot.values;
 
@@ -338,12 +308,12 @@ class _BarRow extends SlottedMultiChildRenderObjectWidget<_BarSlot, RenderBox> {
   }
 }
 
-class _RenderBarRow extends RenderBox
+class _RenderBarRow({
+  required var double _middleMin,
+  required var TextDirection _textDirection,
+}) extends RenderBox
     with SlottedContainerRenderObjectMixin<_BarSlot, RenderBox> {
-  _RenderBarRow({required this._middleMin, required this._textDirection});
-
   double get middleMin => _middleMin;
-  double _middleMin;
   set middleMin(double value) {
     if (value == _middleMin) return;
     _middleMin = value;
@@ -351,7 +321,6 @@ class _RenderBarRow extends RenderBox
   }
 
   TextDirection get textDirection => _textDirection;
-  TextDirection _textDirection;
   set textDirection(TextDirection value) {
     if (value == _textDirection) return;
     _textDirection = value;

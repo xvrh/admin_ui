@@ -165,12 +165,8 @@ class _BreadcrumbsDemoState extends State<BreadcrumbsDemo> {
 
 /// A box [width] wide at most, its edges drawn just outside the trail and its
 /// actual width captioned under it — the page may clamp it narrower.
-class _Frame extends StatelessWidget {
-  final double width;
-  final Widget child;
-
-  const _Frame({required this.width, required this.child});
-
+class const _Frame({required final double width, required final Widget child})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const inset = AdminSpacing.sm;

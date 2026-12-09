@@ -1,9 +1,8 @@
 import '../../sections/collection_messages.dart';
 
 /// Simplified Chinese [CollectionMessages].
-class CollectionMessagesZh extends CollectionMessages {
-  const CollectionMessagesZh([super.localeName = 'zh']);
-
+class const CollectionMessagesZh([super.localeName = 'zh'])
+    extends CollectionMessages {
   @override
   String get nothingHereYet => '暂无内容';
 

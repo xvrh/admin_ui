@@ -26,17 +26,18 @@ import 'popover.dart';
 /// A Tip also opens while keyboard focus is inside [child] (in the keyboard
 /// highlight mode only, so a click never opens it), and closes when focus
 /// leaves or on Escape.
-class Tip extends StatefulWidget {
-  final String message;
-  final Widget child;
+class const Tip({
+  super.key,
+  required final String message,
+  required final Widget child,
 
   /// The side of [child] the chip opens on. Where it does not fit there, it
   /// flips to the opposite side when that has more room.
-  final PopoverSide side;
+  final PopoverSide side = PopoverSide.bottom,
 
   /// Where the chip lines up along [side]: its middle on [child]'s middle
   /// by default.
-  final PopoverAlign align;
+  final PopoverAlign align = PopoverAlign.center,
 
   /// The distance from [child] to the chip, or to its arrow's tip.
   ///
@@ -44,40 +45,27 @@ class Tip extends StatefulWidget {
   /// a chip without an arrow keeps a bare [Tooltip]'s distance instead: its
   /// near edge the tooltip theme's `verticalOffset` (24) from [child]'s
   /// middle, clear of the pointer resting there.
-  final double? gap;
+  final double? gap,
 
   /// How long the pointer rests on [child] before the chip opens: the
   /// tooltip theme's 400ms when null. Focus opens it at once.
-  final Duration? waitDuration;
+  final Duration? waitDuration,
 
   /// Whether the chip points at [child] with an arrow, sized by
   /// `context.overlayStyle`. Null takes the theme's
   /// `context.overlayStyle.tooltipArrow`: on in shadcn, Ant, Fluent and
   /// Carbon, off in Iris and Material.
-  final bool? showArrow;
+  final bool? showArrow,
 
   /// A key hint after [message], muted, such as '⌘S'. It reads left to
   /// right in either direction, as a [MenuItem]'s does, and a screen reader
   /// hears it after the message.
-  final String? shortcut;
+  final String? shortcut,
 
   /// Keeps [message] out of the semantics tree — for a child that already
   /// announces the same text as its label, so it is read once.
-  final bool excludeFromSemantics;
-
-  const Tip({
-    super.key,
-    required this.message,
-    required this.child,
-    this.side = PopoverSide.bottom,
-    this.align = PopoverAlign.center,
-    this.gap,
-    this.waitDuration,
-    this.showArrow,
-    this.shortcut,
-    this.excludeFromSemantics = false,
-  });
-
+  final bool excludeFromSemantics = false,
+}) extends StatefulWidget {
   @override
   State<Tip> createState() => _TipState();
 }
@@ -248,12 +236,8 @@ class _TipState extends State<Tip> {
 }
 
 /// [Tip.shortcut] in the chip: the chip's type, muted toward its fill.
-class _Shortcut extends StatelessWidget {
-  final String keys;
-  final Color fill;
-
-  const _Shortcut(this.keys, {required this.fill});
-
+class const _Shortcut(final String keys, {required final Color fill})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = DefaultTextStyle.of(context).style.color ?? fill;
@@ -280,23 +264,14 @@ class _Shortcut extends StatelessWidget {
 ///
 /// The layout runs before the chip paints, so the arrow is where the chip
 /// is in the frame that places it; a later move repaints it.
-class _ArrowChip extends Decoration {
-  final Decoration chip;
-  final Color fill;
-  final ValueListenable<PopoverPlacement> placement;
-  final TextDirection textDirection;
-  final double arrowWidth;
-  final double arrowHeight;
-
-  const _ArrowChip({
-    required this.chip,
-    required this.fill,
-    required this.placement,
-    required this.textDirection,
-    required this.arrowWidth,
-    required this.arrowHeight,
-  });
-
+class const _ArrowChip({
+  required final Decoration chip,
+  required final Color fill,
+  required final ValueListenable<PopoverPlacement> placement,
+  required final TextDirection textDirection,
+  required final double arrowWidth,
+  required final double arrowHeight,
+}) extends Decoration {
   @override
   EdgeInsetsGeometry get padding => chip.padding;
 

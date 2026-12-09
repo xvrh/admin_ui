@@ -8,9 +8,7 @@ import '../messages.dart';
 /// the others in `lib/src/l10n/languages/`. A member added here without
 /// its text in every language fails to compile, so add a message to
 /// every language in the same edit.
-abstract class InputsMessages extends AdminMessages {
-  const InputsMessages(super.localeName);
-
+abstract class const InputsMessages(super.localeName) extends AdminMessages {
   // Dialogs and actions.
 
   /// The confirm button of a confirmation dialog.
@@ -199,9 +197,7 @@ abstract class InputsMessages extends AdminMessages {
 }
 
 /// English [InputsMessages]. Subclass it to override a few strings.
-class InputsMessagesEn extends InputsMessages {
-  const InputsMessagesEn([super.localeName = 'en']);
-
+class const InputsMessagesEn([super.localeName = 'en']) extends InputsMessages {
   @override
   String get confirm => 'Confirm';
 

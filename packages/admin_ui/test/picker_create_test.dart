@@ -73,11 +73,7 @@ Future<void> _enter(WidgetTester tester) async {
   await tester.pump();
 }
 
-class _Person {
-  final String id;
-  final String name;
-  const _Person(this.id, this.name);
-}
+class const _Person(final String id, final String name);
 
 const _people = [
   _Person('p-1', 'Ada Lovelace'),

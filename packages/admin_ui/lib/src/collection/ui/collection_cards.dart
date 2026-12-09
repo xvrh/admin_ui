@@ -58,93 +58,67 @@ import 'view_support.dart';
 /// stood: [onLeave] says where that is as it goes, and [initialPosition]
 /// starts the new one there, scrolled as it was and with the focus on that
 /// card.
-class CollectionCards<T> extends StatefulWidget {
-  final List<T> rows;
+class const CollectionCards<T>({
+  super.key,
+  required final List<T> rows,
 
   /// Builds a card's content, with the card's context, as
   /// `KanbanBoard.cardBuilder` does. A selected card is filled with
   /// [AdminPalette.tableRowSelected]: set muted secondary text on it — a SKU,
   /// a caption — in [AdminPalette.foregroundMutedOnTint], which reads there
   /// as it does on the surface.
-  final Widget Function(BuildContext context, T row) cardBuilder;
+  required final Widget Function(BuildContext context, T row) cardBuilder,
 
   /// Opens a card. The tap is named for what the view draws: a table's
   /// `onRowTap`, a card view's or a board's `onCardTap`.
-  final void Function(T row)? onCardTap;
+  final void Function(T row)? onCardTap,
 
   /// Whether [onCardTap] opens [row]; null opens every row. A card that does
   /// not open is content, not a control: no hand, no hover lift, no Tab stop
   /// and no button for assistive technology. Under a selection its tap still
   /// selects it.
-  final bool Function(T row)? canOpen;
+  final bool Function(T row)? canOpen,
 
   /// Identifies a row across reloads — a record id — so a refetch that
   /// returns fresh objects keeps its selection.
-  final Object Function(T row)? rowKey;
-
-  final Set<T>? selected;
-  final ValueChanged<Set<T>>? onSelectionChanged;
-
-  final bool loading;
-  final Widget? empty;
+  final Object Function(T row)? rowKey,
+  final Set<T>? selected,
+  final ValueChanged<Set<T>>? onSelectionChanged,
+  final bool loading = false,
+  final Widget? empty,
 
   /// Whether a search or filter narrows [rows]; see [CollectionCards].
-  final bool filtered;
-  final VoidCallback? onClearFilters;
-  final Widget? error;
+  final bool filtered = false,
+  final VoidCallback? onClearFilters,
+  final Widget? error,
 
   /// Smallest a tile may get before the grid drops a column.
-  final double minTileWidth;
+  final double minTileWidth = 240,
 
   /// Fixed tile height, or null to size each row of tiles to its tallest card.
-  final double? tileHeight;
-
-  final double spacing;
-  final EdgeInsetsGeometry padding;
+  final double? tileHeight,
+  final double spacing = AdminSpacing.xl,
+  final EdgeInsetsGeometry padding = const EdgeInsets.all(AdminSpacing.xl),
 
   /// Where the view starts, once it has rows: scrolled to
   /// [CollectionPosition.offset], with the focus on the card
   /// [CollectionPosition.opened] if nothing else holds it. Read once, as
   /// the view is first built.
-  final CollectionPosition? initialPosition;
+  final CollectionPosition? initialPosition,
 
   /// Called as the view leaves the screen, with where it stands — for the
   /// view built in its place to start there through [initialPosition].
-  final ValueChanged<CollectionPosition>? onLeave;
+  final ValueChanged<CollectionPosition>? onLeave,
 
   /// What names the rows asked for; when it changes, the cards scroll back
   /// to the top. See [CollectionTable.scrollToTopOn].
-  final Object? scrollToTopOn;
+  final Object? scrollToTopOn,
 
   /// Whether the grid is as tall as its cards, up to the height it is
   /// given, rather than filling that height: for cards in a page that
   /// scrolls. See [CollectionTable.shrinkWrap].
-  final bool shrinkWrap;
-
-  const CollectionCards({
-    super.key,
-    required this.rows,
-    required this.cardBuilder,
-    this.onCardTap,
-    this.canOpen,
-    this.rowKey,
-    this.selected,
-    this.onSelectionChanged,
-    this.loading = false,
-    this.empty,
-    this.filtered = false,
-    this.onClearFilters,
-    this.error,
-    this.minTileWidth = 240,
-    this.tileHeight,
-    this.spacing = AdminSpacing.xl,
-    this.padding = const EdgeInsets.all(AdminSpacing.xl),
-    this.initialPosition,
-    this.onLeave,
-    this.scrollToTopOn,
-    this.shrinkWrap = false,
-  });
-
+  final bool shrinkWrap = false,
+}) extends StatefulWidget {
   /// The corner of the card around [context] that its selection check
   /// takes, measured from the card's top-start corner and with the space to
   /// keep after the check: content on the lines the check stands on starts
@@ -469,9 +443,7 @@ class _CollectionCardsState<T> extends State<CollectionCards<T>> {
   }
 }
 
-class _ToggleIntent extends Intent {
-  const _ToggleIntent();
-}
+class const _ToggleIntent() extends Intent;
 
 /// How far a card's selection check stands from the card's top and start
 /// edges, and the space content keeps after it.
@@ -490,44 +462,30 @@ Size _checkRoom(BuildContext context) => Size.square(
 );
 
 /// Tells a card's content the corner its check takes.
-class _CheckRoom extends InheritedWidget {
-  final Size room;
-
-  const _CheckRoom({required this.room, required super.child});
-
+class const _CheckRoom({required final Size room, required super.child})
+    extends InheritedWidget {
   @override
   bool updateShouldNotify(_CheckRoom old) => old.room != room;
 }
 
-class _CardTile extends StatefulWidget {
+class const _CardTile({
+  super.key,
+
   /// The row's position on the page, which names its checkbox.
-  final int index;
-  final bool selectable;
-  final bool selected;
+  required final int index,
+  required final bool selectable,
+  required final bool selected,
 
   /// Keeps the checkbox up whatever the pointer and focus do.
-  final bool showCheck;
+  required final bool showCheck,
 
   /// The row's key, by which [focusRegistry] holds the card's focus.
-  final Object? rowKey;
-  final Map<Object?, FocusNode> focusRegistry;
-  final VoidCallback? onOpen;
-  final VoidCallback? onToggle;
-  final Widget child;
-
-  const _CardTile({
-    super.key,
-    required this.index,
-    required this.selectable,
-    required this.selected,
-    required this.showCheck,
-    required this.rowKey,
-    required this.focusRegistry,
-    required this.onOpen,
-    required this.onToggle,
-    required this.child,
-  });
-
+  required final Object? rowKey,
+  required final Map<Object?, FocusNode> focusRegistry,
+  required final VoidCallback? onOpen,
+  required final VoidCallback? onToggle,
+  required final Widget child,
+}) extends StatefulWidget {
   @override
   State<_CardTile> createState() => _CardTileState();
 }
@@ -700,16 +658,11 @@ class _CardTileState extends State<_CardTile> {
 /// whatever the card paints behind it (a cover image, a colour block). The
 /// whole 24px chip is the checkbox — its target, its focus ring and its hover
 /// — so it meets the minimum target size the 18px box alone would miss.
-class _CheckChip extends StatelessWidget {
-  final bool value;
-  final String label;
-  final ValueChanged<bool>? onChanged;
-  const _CheckChip({
-    required this.value,
-    required this.label,
-    required this.onChanged,
-  });
-
+class const _CheckChip({
+  required final bool value,
+  required final String label,
+  required final ValueChanged<bool>? onChanged,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -746,16 +699,11 @@ class _CheckChip extends StatelessWidget {
 /// tall: not held to it, so a card whose content grows later (a font that
 /// lands, an image that sizes it) lays the row out again rather than
 /// overflowing the height it had.
-class _EqualHeightRow extends MultiChildRenderObjectWidget {
-  final double tileWidth;
-  final double spacing;
-
-  const _EqualHeightRow({
-    required this.tileWidth,
-    required this.spacing,
-    required super.children,
-  });
-
+class const _EqualHeightRow({
+  required final double tileWidth,
+  required final double spacing,
+  required super.children,
+}) extends MultiChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
       _RenderEqualHeightRow(
@@ -778,31 +726,26 @@ class _EqualHeightRow extends MultiChildRenderObjectWidget {
 
 class _RowParentData extends ContainerBoxParentData<RenderBox> {}
 
-class _RenderEqualHeightRow extends RenderBox
+class _RenderEqualHeightRow({
+  required var double _tileWidth,
+  required var double _spacing,
+  required var TextDirection _textDirection,
+}) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _RowParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _RowParentData> {
-  _RenderEqualHeightRow({
-    required this._tileWidth,
-    required this._spacing,
-    required this._textDirection,
-  });
-
-  double _tileWidth;
   set tileWidth(double value) {
     if (value == _tileWidth) return;
     _tileWidth = value;
     markNeedsLayout();
   }
 
-  double _spacing;
   set spacing(double value) {
     if (value == _spacing) return;
     _spacing = value;
     markNeedsLayout();
   }
 
-  TextDirection _textDirection;
   set textDirection(TextDirection value) {
     if (value == _textDirection) return;
     _textDirection = value;

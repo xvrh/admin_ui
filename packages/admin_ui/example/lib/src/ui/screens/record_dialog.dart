@@ -88,18 +88,13 @@ Future<ContactDto?> showNewContactDialog(
 /// The "New contact" dialog: a [ValueForm] around a [Modal], whose footer is
 /// the form's [FormActions]. It closes with the contact once [api] has
 /// created it; a failed create keeps it open, the reason beside Create.
-class NewContactDialog extends StatefulWidget {
-  final FakeContactApi api;
+class const NewContactDialog({
+  super.key,
+  required final FakeContactApi api,
 
   /// Presses Create after the first frame.
-  final bool submitAtOnce;
-
-  const NewContactDialog({
-    super.key,
-    required this.api,
-    this.submitAtOnce = false,
-  });
-
+  final bool submitAtOnce = false,
+}) extends StatefulWidget {
   @override
   State<NewContactDialog> createState() => _NewContactDialogState();
 }

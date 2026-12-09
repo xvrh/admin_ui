@@ -324,25 +324,15 @@ class SelectFieldOpenDemo extends StatelessWidget {
   }
 }
 
-class _Live extends StatefulWidget {
-  final String label;
-  final List<SelectOption<String>> options;
-  final String? initial;
-  final SelectAppearance appearance;
-  final bool? searchable;
-  final String? hint;
-  final String? error;
-
-  const _Live({
-    required this.label,
-    required this.options,
-    this.initial,
-    this.appearance = SelectAppearance.dropdown,
-    this.searchable,
-    this.hint,
-    this.error,
-  });
-
+class const _Live({
+  required final String label,
+  required final List<SelectOption<String>> options,
+  final String? initial,
+  final SelectAppearance appearance = SelectAppearance.dropdown,
+  final bool? searchable,
+  final String? hint,
+  final String? error,
+}) extends StatefulWidget {
   @override
   State<_Live> createState() => _LiveState();
 }
@@ -370,9 +360,7 @@ class _LiveState extends State<_Live> {
 /// One field wired with every capability slot. Choosing a status updates the
 /// draft, flipping the history chip to "Modified" and tinting the field until
 /// reverted.
-class _FullyLoaded extends StatefulWidget {
-  const _FullyLoaded();
-
+class const _FullyLoaded() extends StatefulWidget {
   @override
   State<_FullyLoaded> createState() => _FullyLoadedState();
 }

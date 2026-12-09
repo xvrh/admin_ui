@@ -71,9 +71,7 @@ class AlertDemo extends StatelessWidget {
   }
 }
 
-class _Dismissible extends StatefulWidget {
-  const _Dismissible();
-
+class const _Dismissible() extends StatefulWidget {
   @override
   State<_Dismissible> createState() => _DismissibleState();
 }

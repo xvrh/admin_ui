@@ -20,11 +20,8 @@ import 'customer_quick_view.dart';
 /// Everyone who has ordered, searchable by name (in either script), email
 /// or city. A row opens the customer's quick view in a side sheet, which
 /// the URL names, so a link from an order opens it too.
-class CustomersScreen extends StatefulWidget {
-  final Customers route;
-
-  const CustomersScreen({super.key, required this.route});
-
+class const CustomersScreen({super.key, required final Customers route})
+    extends StatefulWidget {
   @override
   State<CustomersScreen> createState() => _CustomersScreenState();
 }

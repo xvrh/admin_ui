@@ -1,9 +1,7 @@
 import '../../sections/fields_messages.dart';
 
 /// Arabic [FieldsMessages].
-class FieldsMessagesAr extends FieldsMessages {
-  const FieldsMessagesAr([super.localeName = 'ar']);
-
+class const FieldsMessagesAr([super.localeName = 'ar']) extends FieldsMessages {
   @override
   String quoted(String text) => '”$text“';
 

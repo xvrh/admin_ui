@@ -10,29 +10,19 @@ import '../../theme/tokens.dart';
 /// Drawn in the first chart colour unless given a [color], so it matches the
 /// charts beside it. Pass the same [width] everywhere to keep a column aligned.
 /// Right to left it runs from the right, like the charts.
-class Sparkline extends StatelessWidget {
-  final List<double> values;
-  final Color? color;
-  final bool area;
-  final bool showDot;
-  final double strokeWidth;
-  final double height;
+class const Sparkline(
+  final List<double> values, {
+  super.key,
+  final Color? color,
+  final bool area = true,
+  final bool showDot = true,
+  final double strokeWidth = 1.5,
+  final double height = 24,
 
   /// Fixed width, or null to fill the parent's width — handy in a stat card or a
   /// flexible table cell.
-  final double? width;
-
-  const Sparkline(
-    this.values, {
-    super.key,
-    this.color,
-    this.area = true,
-    this.showDot = true,
-    this.strokeWidth = 1.5,
-    this.height = 24,
-    this.width = 88,
-  });
-
+  final double? width = 88,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final painter = _SparklinePainter(
@@ -51,23 +41,14 @@ class Sparkline extends StatelessWidget {
   }
 }
 
-class _SparklinePainter extends CustomPainter {
-  final List<double> values;
-  final Color color;
-  final bool area;
-  final bool showDot;
-  final double strokeWidth;
-  final TextDirection textDirection;
-
-  _SparklinePainter({
-    required this.values,
-    required this.color,
-    required this.area,
-    required this.showDot,
-    required this.strokeWidth,
-    required this.textDirection,
-  });
-
+class _SparklinePainter({
+  required final List<double> values,
+  required final Color color,
+  required final bool area,
+  required final bool showDot,
+  required final double strokeWidth,
+  required final TextDirection textDirection,
+}) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (values.isEmpty) return;
@@ -158,22 +139,14 @@ void _mirror(Canvas canvas, Size size, TextDirection direction) {
 /// draws the final bar in full colour and the rest muted, to spotlight "now":
 /// the colour washed toward the surface, but held at 2:1 against it so no bar
 /// fades into the page.
-class BarSparkline extends StatelessWidget {
-  final List<double> values;
-  final Color? color;
-  final bool highlightLast;
-  final double height;
-  final double? width;
-
-  const BarSparkline(
-    this.values, {
-    super.key,
-    this.color,
-    this.highlightLast = false,
-    this.height = 24,
-    this.width = 88,
-  });
-
+class const BarSparkline(
+  final List<double> values, {
+  super.key,
+  final Color? color,
+  final bool highlightLast = false,
+  final double height = 24,
+  final double? width = 88,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -200,27 +173,18 @@ class BarSparkline extends StatelessWidget {
 
 const _mutedContrast = 2.0;
 
-class _BarSparklinePainter extends CustomPainter {
-  final List<double> values;
-  final Color color;
+class _BarSparklinePainter({
+  required final List<double> values,
+  required final Color color,
 
   /// Every bar but the last.
-  final Color mutedColor;
+  required final Color mutedColor,
 
   /// The theme's small radius, which rounds a bar's top up to a quarter of
   /// its width: square in a square theme, never a pill at this size.
-  final double radius;
-
-  final TextDirection textDirection;
-
-  _BarSparklinePainter({
-    required this.values,
-    required this.color,
-    required this.mutedColor,
-    required this.radius,
-    required this.textDirection,
-  });
-
+  required final double radius,
+  required final TextDirection textDirection,
+}) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (values.isEmpty) return;

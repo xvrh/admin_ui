@@ -13,9 +13,8 @@ import 'inputs_messages_fr.dart';
 import 'shell_messages_fr.dart';
 
 /// French [AdminLocalizations].
-class AdminLocalizationsFr extends AdminLocalizations {
-  const AdminLocalizationsFr([super.localeName = 'fr']);
-
+class const AdminLocalizationsFr([super.localeName = 'fr'])
+    extends AdminLocalizations {
   @override
   InputsMessages get inputs => const InputsMessagesFr();
 

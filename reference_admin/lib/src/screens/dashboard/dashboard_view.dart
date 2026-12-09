@@ -16,45 +16,30 @@ import '../../widgets/page_width.dart';
 
 /// What the dashboard shows: the stats of a range, and the shop's settings
 /// when nothing has sold yet (whether it was ever set up).
-class DashboardData {
-  final DashboardStats stats;
-  final ShopSettings? shop;
-  const DashboardData({required this.stats, this.shop});
-}
+class const DashboardData({
+  required final DashboardStats stats,
+  final ShopSettings? shop,
+});
 
 /// The dashboard as a pure widget: the greeting, the range picker, the
 /// KPIs, what needs attention and the charts, or the loading, failed and
 /// empty-shop states in their place.
-class DashboardView extends StatelessWidget {
-  final String userName;
-  final DateTime now;
-  final DashboardRange range;
+class const DashboardView({
+  super.key,
+  required final String userName,
+  required final DateTime now,
+  required final DashboardRange range,
 
   /// The last stats loaded; kept while another range loads.
-  final DashboardData? data;
-  final ShopError? error;
-  final bool loading;
-  final bool canSetUp;
-  final ValueChanged<DashboardRange> onRange;
-  final VoidCallback onRetry;
-  final ValueChanged<AppRoute> onOpen;
-  final VoidCallback onSetUp;
-
-  const DashboardView({
-    super.key,
-    required this.userName,
-    required this.now,
-    required this.range,
-    required this.data,
-    required this.error,
-    required this.loading,
-    required this.canSetUp,
-    required this.onRange,
-    required this.onRetry,
-    required this.onOpen,
-    required this.onSetUp,
-  });
-
+  required final DashboardData? data,
+  required final ShopError? error,
+  required final bool loading,
+  required final bool canSetUp,
+  required final ValueChanged<DashboardRange> onRange,
+  required final VoidCallback onRetry,
+  required final ValueChanged<AppRoute> onOpen,
+  required final VoidCallback onSetUp,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings.access;
@@ -126,19 +111,12 @@ class DashboardView extends StatelessWidget {
 
 const _gap = AdminSpacing.xl;
 
-class _Loaded extends StatelessWidget {
-  final DashboardStats stats;
-  final DateTime now;
-  final bool compact;
-  final ValueChanged<AppRoute> onOpen;
-
-  const _Loaded({
-    required this.stats,
-    required this.now,
-    required this.compact,
-    required this.onOpen,
-  });
-
+class const _Loaded({
+  required final DashboardStats stats,
+  required final DateTime now,
+  required final bool compact,
+  required final ValueChanged<AppRoute> onOpen,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final kpis = _Kpis(stats: stats, compact: compact);
@@ -188,12 +166,10 @@ class _Loaded extends StatelessWidget {
 
 /// Four KPI tiles, each with its change over the period before and its
 /// trend. Two across on a phone.
-class _Kpis extends StatelessWidget {
-  final DashboardStats stats;
-  final bool compact;
-
-  const _Kpis({required this.stats, required this.compact});
-
+class const _Kpis({
+  required final DashboardStats stats,
+  required final bool compact,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings.access;
@@ -268,24 +244,15 @@ List<int> _runningTotal(List<int> values) {
   return [for (final n in values) sum += n];
 }
 
-class _Kpi extends StatelessWidget {
-  final String label;
-  final String value;
-  final int current;
-  final int previous;
-  final List<num> trend;
-  final IconData icon;
-
-  const _Kpi({
-    super.key,
-    required this.label,
-    required this.value,
-    required this.current,
-    required this.previous,
-    required this.trend,
-    required this.icon,
-  });
-
+class const _Kpi({
+  super.key,
+  required final String label,
+  required final String value,
+  required final int current,
+  required final int previous,
+  required final List<num> trend,
+  required final IconData icon,
+}) extends StatelessWidget {
   StatDelta? _delta(BuildContext context) {
     if (previous == 0) {
       return current == 0 ? null : StatDelta(context.strings.access.deltaNew);
@@ -319,12 +286,10 @@ class _Kpi extends StatelessWidget {
   }
 }
 
-class _Attention extends StatelessWidget {
-  final AttentionCounts counts;
-  final ValueChanged<AppRoute> onOpen;
-
-  const _Attention({required this.counts, required this.onOpen});
-
+class const _Attention({
+  required final AttentionCounts counts,
+  required final ValueChanged<AppRoute> onOpen,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings.access;
@@ -388,14 +353,12 @@ String _compactMoney(BuildContext context, double euros) {
   ).format(euros);
 }
 
-class _RevenueChart extends StatelessWidget {
-  final DashboardStats stats;
+class const _RevenueChart({
+  required final DashboardStats stats,
 
   /// The last day of the series.
-  final DateTime lastDay;
-
-  const _RevenueChart({required this.stats, required this.lastDay});
-
+  required final DateTime lastDay,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings.access;
@@ -428,10 +391,8 @@ class _RevenueChart extends StatelessWidget {
   }
 }
 
-class _TopProducts extends StatelessWidget {
-  final DashboardStats stats;
-  const _TopProducts({required this.stats});
-
+class const _TopProducts({required final DashboardStats stats})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings.access;
@@ -453,10 +414,8 @@ class _TopProducts extends StatelessWidget {
   }
 }
 
-class _Channels extends StatelessWidget {
-  final DashboardStats stats;
-  const _Channels({required this.stats});
-
+class const _Channels({required final DashboardStats stats})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings;
@@ -498,10 +457,7 @@ class _Channels extends StatelessWidget {
   }
 }
 
-class _Loading extends StatelessWidget {
-  final bool compact;
-  const _Loading({required this.compact});
-
+class const _Loading({required final bool compact}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings.access;
@@ -557,17 +513,11 @@ class _Loading extends StatelessWidget {
   }
 }
 
-class _EmptyShop extends StatelessWidget {
-  final bool setupDone;
-  final bool canSetUp;
-  final VoidCallback onSetUp;
-
-  const _EmptyShop({
-    required this.setupDone,
-    required this.canSetUp,
-    required this.onSetUp,
-  });
-
+class const _EmptyShop({
+  required final bool setupDone,
+  required final bool canSetUp,
+  required final VoidCallback onSetUp,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings.access;

@@ -241,72 +241,57 @@ class AdminButtonMinWidth {
 /// glyph, `height / 2 - 4` of padding either side, the theme's strong
 /// weight, and one neutral disabled look.
 @immutable
-class AdminButtonStyle {
+class const AdminButtonStyle({
   /// Where a labelled button lays its content. An icon-only button is
   /// always centred.
-  final ButtonLabelAlignment labelAlignment;
+  final ButtonLabelAlignment labelAlignment = ButtonLabelAlignment.center,
 
   /// Which side of the label the button's glyph sits on. With
   /// [ButtonIconPlacement.end] the glyph takes the button's end edge,
   /// inside [AdminButtonInsets.end].
-  final ButtonIconPlacement iconPlacement;
+  final ButtonIconPlacement iconPlacement = ButtonIconPlacement.leading,
 
   /// The inline padding at each size; null keeps the kit's `height / 2 - 4`
   /// either side (10 at 28, 14 at 36, 16 at 40). See [paddingOf].
-  final AdminButtonPadding? padding;
+  final AdminButtonPadding? padding,
 
   /// The narrowest a labelled button draws at each size; null sets none.
   /// See [minWidthOf].
-  final AdminButtonMinWidth? minWidth;
+  final AdminButtonMinWidth? minWidth,
 
   /// The label's weight; null keeps `AdminTypography.button`'s own, the type
   /// spec's `strong`. Apply it with `AdminTypography.weighted`, which keeps
   /// a Google font in step.
-  final FontWeight? labelWeight;
+  final FontWeight? labelWeight,
 
   /// The weight of a small button's label; null keeps [labelWeight]. Fluent
   /// sets its small button in regular and the larger two in semibold.
-  final FontWeight? smallLabelWeight;
+  final FontWeight? smallLabelWeight,
 
   /// How a disabled button draws.
-  final ButtonDisabledStyle disabled;
+  final ButtonDisabledStyle disabled = ButtonDisabledStyle.neutral,
 
   /// The opacity a [ButtonDisabledStyle.faded] button is drawn at.
-  final double fadedOpacity;
+  final double fadedOpacity = 0.5,
 
   /// `ButtonVariant.secondary` as a filled button in the palette's
   /// `neutralFill` (hovered `neutralFillHover`, pressed
   /// `neutralFillActive`) with its label in `onNeutralFill` and no outline,
   /// rather than the outlined surface button: Carbon's secondary.
-  final bool filledSecondary;
+  final bool filledSecondary = false,
 
   /// `ButtonVariant.secondary`'s outline in `controlBorder`, 3:1 on the
   /// page, rather than the quieter `border`: M3's outlined button.
-  final bool strongOutline;
+  final bool strongOutline = false,
 
   /// `ButtonVariant.ghost`'s label and glyph in `primaryText` rather than a
   /// neutral: M3's text button, Carbon's ghost in `$link-primary`.
-  final bool accentGhost;
+  final bool accentGhost = false,
 
   /// `ButtonVariant.secondary`'s outline and label in `primaryHover` under
   /// the pointer: Ant's default button, which turns colorPrimaryHover.
-  final bool accentHover;
-
-  const AdminButtonStyle({
-    this.labelAlignment = ButtonLabelAlignment.center,
-    this.iconPlacement = ButtonIconPlacement.leading,
-    this.padding,
-    this.minWidth,
-    this.labelWeight,
-    this.smallLabelWeight,
-    this.disabled = ButtonDisabledStyle.neutral,
-    this.fadedOpacity = 0.5,
-    this.filledSecondary = false,
-    this.strongOutline = false,
-    this.accentGhost = false,
-    this.accentHover = false,
-  });
-
+  final bool accentHover = false,
+}) {
   /// The inline padding at [size], for a button [height] tall: [padding]'s
   /// insets there, or `height / 2 - 4` either side.
   AdminButtonInsets paddingOf(ControlSize size, double height) =>

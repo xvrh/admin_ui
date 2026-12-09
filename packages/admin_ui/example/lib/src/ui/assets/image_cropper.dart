@@ -11,21 +11,13 @@ import '../demo_kit.dart';
 
 /// A synthetic image so the demo needs no network or asset bundle: a diagonal
 /// gradient, a faint grid, and a bold "subject" disc to aim the crop / focal at.
-class _PaintedImage extends ImageProvider<_PaintedImage> {
-  final int width;
-  final int height;
-  final Color a;
-  final Color b;
-  final Offset subject;
-
-  const _PaintedImage({
-    required this.width,
-    required this.height,
-    required this.a,
-    required this.b,
-    required this.subject,
-  });
-
+class const _PaintedImage({
+  required final int width,
+  required final int height,
+  required final Color a,
+  required final Color b,
+  required final Offset subject,
+}) extends ImageProvider<_PaintedImage> {
   @override
   Future<_PaintedImage> obtainKey(ImageConfiguration configuration) =>
       SynchronousFuture(this);
@@ -106,9 +98,7 @@ const _tall = _PaintedImage(
 );
 
 /// Always fails to decode — exercises the cropper's broken-image state.
-class _FailingImage extends ImageProvider<_FailingImage> {
-  const _FailingImage();
-
+class const _FailingImage() extends ImageProvider<_FailingImage> {
   @override
   Future<_FailingImage> obtainKey(ImageConfiguration configuration) =>
       SynchronousFuture(this);
@@ -416,9 +406,7 @@ const _versions = [
   ),
 ];
 
-class _CropField extends StatefulWidget {
-  const _CropField();
-
+class const _CropField() extends StatefulWidget {
   @override
   State<_CropField> createState() => _CropFieldState();
 }
@@ -472,9 +460,7 @@ class _CropFieldState extends State<_CropField> {
   }
 }
 
-class _AspectCropDemo extends StatefulWidget {
-  const _AspectCropDemo();
-
+class const _AspectCropDemo() extends StatefulWidget {
   @override
   State<_AspectCropDemo> createState() => _AspectCropDemoState();
 }
@@ -499,9 +485,7 @@ class _AspectCropDemoState extends State<_AspectCropDemo> {
   }
 }
 
-class _FocalDemo extends StatefulWidget {
-  const _FocalDemo();
-
+class const _FocalDemo() extends StatefulWidget {
   @override
   State<_FocalDemo> createState() => _FocalDemoState();
 }
@@ -563,17 +547,11 @@ class _FocalDemoState extends State<_FocalDemo> {
   }
 }
 
-class _Preview extends StatelessWidget {
-  final String label;
-  final double ratio;
-  final Rect crop;
-
-  const _Preview({
-    required this.label,
-    required this.ratio,
-    required this.crop,
-  });
-
+class const _Preview({
+  required final String label,
+  required final double ratio,
+  required final Rect crop,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -600,12 +578,10 @@ class _Preview extends StatelessWidget {
 
 /// Paints the normalized [crop] sub-rect of [image] to fill the tile, via
 /// `drawImageRect` — the same source-rect render a real backend would do.
-class _CropThumb extends StatefulWidget {
-  final ImageProvider image;
-  final Rect crop;
-
-  const _CropThumb({required this.image, required this.crop});
-
+class const _CropThumb({
+  required final ImageProvider image,
+  required final Rect crop,
+}) extends StatefulWidget {
   @override
   State<_CropThumb> createState() => _CropThumbState();
 }
@@ -641,12 +617,8 @@ class _CropThumbState extends State<_CropThumb> {
   }
 }
 
-class _ThumbPainter extends CustomPainter {
-  final ui.Image image;
-  final Rect crop;
-
-  _ThumbPainter(this.image, this.crop);
-
+class _ThumbPainter(final ui.Image image, final Rect crop)
+    extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final src = Rect.fromLTRB(

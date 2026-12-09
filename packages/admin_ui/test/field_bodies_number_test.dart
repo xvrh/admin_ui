@@ -21,33 +21,20 @@ Widget _host(Widget child) => MaterialApp(
 
 /// A [NumberBody] whose host keeps the value, like a form field does, and
 /// records what the body reported.
-class _Host extends StatefulWidget {
-  final num? initial;
-  final num? min;
-  final num? max;
-  final num step;
-  final int decimals;
-  final NumberAppearance appearance;
+class const _Host({
+  super.key,
+  final num? initial,
+  final num? min,
+  final num? max,
+  final num step = 1,
+  final int decimals = 0,
+  final NumberAppearance appearance = NumberAppearance.plain,
 
   /// Ignores a null, as a field over a required number does.
-  final bool required;
-
-  final List<num?> reported;
-  final List<String?> invalid;
-
-  const _Host({
-    super.key,
-    this.initial,
-    this.min,
-    this.max,
-    this.step = 1,
-    this.decimals = 0,
-    this.appearance = NumberAppearance.plain,
-    this.required = false,
-    required this.reported,
-    required this.invalid,
-  });
-
+  final bool required = false,
+  required final List<num?> reported,
+  required final List<String?> invalid,
+}) extends StatefulWidget {
   @override
   State<_Host> createState() => _HostState();
 }

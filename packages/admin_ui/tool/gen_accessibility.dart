@@ -20,21 +20,19 @@
 import 'dart:io';
 
 /// A component of the status table.
-class Component {
-  final String name;
+class const Component(
+  final String name, {
 
   /// The roles of its source file that are its own, where the file holds
   /// more than one component; null is all of them.
-  final Set<String>? only;
+  final Set<String>? only,
 
   /// Roles it carries that its own source does not name.
-  final String? inherited;
+  final String? inherited,
 
   /// What is known to be missing, in a sentence; null when nothing is.
-  final String? gap;
-
-  const Component(this.name, {this.only, this.inherited, this.gap});
-}
+  final String? gap,
+});
 
 /// The components recorded, in the table's order: the kit's controls, its
 /// messages and overlays, then the structures that hold them.
@@ -257,7 +255,7 @@ String statusTable(
   ];
   for (final component in components) {
     final declared = RegExp(
-      '^class ${component.name}(<[^>]*>)? ',
+      '^class (const )?${component.name}(<[^>]*>)?[ (]',
       multiLine: true,
     );
     final source = sources.entries

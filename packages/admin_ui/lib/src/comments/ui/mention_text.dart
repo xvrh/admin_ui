@@ -22,31 +22,21 @@ import '../mentions.dart';
 /// past it; under a tap target ([Tappable], [CursorRegion]) it is left out,
 /// as every label there is; elsewhere it is a selection area of its own,
 /// unless [selectable] is false.
-class MentionText extends StatelessWidget {
+class const MentionText(
   /// The body, mentions as tokens ([tokenizeMentions]).
-  final String body;
+  final String body, {
+  super.key,
 
   /// A mentioned user's display name, by id.
-  final String Function(String id) nameOf;
-
-  final TextStyle? style;
-  final int? maxLines;
-  final TextOverflow? overflow;
+  required final String Function(String id) nameOf,
+  final TextStyle? style,
+  final int? maxLines,
+  final TextOverflow? overflow,
 
   /// Whether the text is a selection area of its own where neither a
   /// [SelectionArea] nor a tap target is above it.
-  final bool selectable;
-
-  const MentionText(
-    this.body, {
-    super.key,
-    required this.nameOf,
-    this.style,
-    this.maxLines,
-    this.overflow,
-    this.selectable = true,
-  });
-
+  final bool selectable = true,
+}) extends StatelessWidget {
   /// Under this contrast with the text around it, the link colour does not
   /// set a mention apart.
   static const _apart = 1.5;
@@ -98,18 +88,12 @@ class MentionText extends StatelessWidget {
 
 /// Paints a rounded [color] chip behind each of [ranges] of the text below
 /// it, a line at a time, without moving the text.
-class _MentionChips extends SingleChildRenderObjectWidget {
-  final List<TextRange> ranges;
-  final Color color;
-  final double radius;
-
-  const _MentionChips({
-    required this.ranges,
-    required this.color,
-    required this.radius,
-    required Widget super.child,
-  });
-
+class const _MentionChips({
+  required final List<TextRange> ranges,
+  required final Color color,
+  required final double radius,
+  required Widget super.child,
+}) extends SingleChildRenderObjectWidget {
   @override
   _RenderMentionChips createRenderObject(BuildContext context) =>
       _RenderMentionChips(ranges, color, radius);
@@ -126,9 +110,11 @@ class _MentionChips extends SingleChildRenderObjectWidget {
   }
 }
 
-class _RenderMentionChips extends RenderProxyBox {
-  _RenderMentionChips(this._ranges, this._color, this._radius);
-
+class _RenderMentionChips(
+  var List<TextRange> _ranges,
+  var Color _color,
+  var double _radius,
+) extends RenderProxyBox {
   /// How far a chip reaches past its glyphs: a step of the spacing scale
   /// across, a hairline down, so chips on two lines of body text keep
   /// apart.
@@ -137,22 +123,18 @@ class _RenderMentionChips extends RenderProxyBox {
     // token-literal: under the line's leading, below the spacing scale
     vertical: 1,
   );
-
-  List<TextRange> _ranges;
   set ranges(List<TextRange> value) {
     if (listEquals(value, _ranges)) return;
     _ranges = value;
     markNeedsPaint();
   }
 
-  Color _color;
   set color(Color value) {
     if (value == _color) return;
     _color = value;
     markNeedsPaint();
   }
 
-  double _radius;
   set radius(double value) {
     if (value == _radius) return;
     _radius = value;

@@ -8,24 +8,18 @@ import '../before_unload.dart';
 
 /// One place that would lose work if the user left: [blocks] says whether
 /// it does now, and [confirm] asks the user whether to leave anyway.
-class LeaveGuardEntry {
-  final bool Function() blocks;
+class const LeaveGuardEntry({
+  required final bool Function() blocks,
 
   /// Asks whether to leave, resolving true to leave. [context] is the one
   /// the leave was asked from.
-  final Future<bool> Function(BuildContext context) confirm;
+  required final Future<bool> Function(BuildContext context) confirm,
 
   /// Notifies as [blocks] may have changed, for the registry to turn the
   /// browser's own prompt on and off in step. Null when [blocks] never
   /// changes while the entry is registered.
-  final Listenable? listenable;
-
-  const LeaveGuardEntry({
-    required this.blocks,
-    required this.confirm,
-    this.listenable,
-  });
-}
+  final Listenable? listenable,
+});
 
 /// How many registries hold the browser's prompt on.
 int _unloadHolds = 0;

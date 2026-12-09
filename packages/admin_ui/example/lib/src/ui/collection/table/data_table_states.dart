@@ -50,11 +50,7 @@ class DataTableStatesDemo extends StatelessWidget {
 
 enum _State { populated, firstLoad, refetch, empty, noResults, error, single }
 
-class _StatesTable extends StatefulWidget {
-  final _State state;
-
-  const _StatesTable({required this.state});
-
+class const _StatesTable({required final _State state}) extends StatefulWidget {
   @override
   State<_StatesTable> createState() => _StatesTableState();
 }

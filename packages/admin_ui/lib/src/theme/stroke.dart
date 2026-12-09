@@ -5,42 +5,32 @@ import 'package:flutter/foundation.dart';
 /// Line widths for the admin UI. Provided via [AdminTokens]; read through
 /// `context.stroke`. The focus ring's width is [AdminFocusSpec.width].
 @immutable
-class AdminStroke {
+class const AdminStroke({
   /// A divider, a card's edge, a table's rule.
-  final double hairline;
+  final double hairline = 1,
 
   /// A control's resting outline: an input, a secondary button, a trigger.
-  final double control;
+  final double control = 1,
 
   /// An outline that must read as a control on its own: an unchecked
   /// checkbox or radio.
-  final double controlStrong;
+  final double controlStrong = 1.5,
 
   /// A focused field's outline (see `fieldBorderSide`).
-  final double fieldFocus;
+  final double fieldFocus = 1.5,
 
   /// A field's outline in error. Focused, it takes the wider of this and
   /// [fieldFocus].
-  final double fieldError;
+  final double fieldError = 1.5,
 
   /// A focused field's halo: a band this wide just outside its outline, in
   /// a translucent focus colour (see `fieldFocusHalo`), as shadcn draws its
   /// `ring-[3px]` around a focused input. Zero, the default, draws none.
-  final double fieldFocusHalo;
+  final double fieldFocusHalo = 0,
 
   /// A selection bar or underline: the selected tab, the selected nav item.
-  final double indicator;
-
-  const AdminStroke({
-    this.hairline = 1,
-    this.control = 1,
-    this.controlStrong = 1.5,
-    this.fieldFocus = 1.5,
-    this.fieldError = 1.5,
-    this.fieldFocusHalo = 0,
-    this.indicator = 2,
-  });
-
+  final double indicator = 2,
+}) {
   /// A copy with the given widths replaced.
   AdminStroke copyWith({
     double? hairline,

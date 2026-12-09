@@ -1,9 +1,7 @@
 import '../../sections/shell_messages.dart';
 
 /// Arabic [ShellMessages].
-class ShellMessagesAr extends ShellMessages {
-  const ShellMessagesAr([super.localeName = 'ar']);
-
+class const ShellMessagesAr([super.localeName = 'ar']) extends ShellMessages {
   @override
   String get navigation => 'التنقل';
 

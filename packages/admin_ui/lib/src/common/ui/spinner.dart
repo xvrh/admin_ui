@@ -13,24 +13,17 @@ import '../motion.dart';
 /// live region; turn [announce] off where the surrounding widget announces
 /// the loading itself. With animations disabled (reduced motion) it holds
 /// still.
-class Spinner extends StatelessWidget {
-  final double size;
-  final Color? color;
+class const Spinner({
+  super.key,
+  final double size = 20,
+  final Color? color,
 
   /// What a screen reader announces; null reads the localized "Loading".
-  final String? semanticLabel;
+  final String? semanticLabel,
 
   /// Whether a screen reader hears [semanticLabel] at all.
-  final bool announce;
-
-  const Spinner({
-    super.key,
-    this.size = 20,
-    this.color,
-    this.semanticLabel,
-    this.announce = true,
-  });
-
+  final bool announce = true,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = announce
@@ -67,23 +60,16 @@ class Spinner extends StatelessWidget {
 /// Blocks interaction with the content underneath while loading — pointer and
 /// keyboard alike — and announces [message] (or [semanticLabel]) to screen
 /// readers.
-class LoadingOverlay extends StatelessWidget {
-  final bool loading;
-  final Widget child;
-  final String? message;
+class const LoadingOverlay({
+  super.key,
+  required final bool loading,
+  required final Widget child,
+  final String? message,
 
   /// Announced when there is no [message]; the localized "Loading" when
   /// null.
-  final String? semanticLabel;
-
-  const LoadingOverlay({
-    super.key,
-    required this.loading,
-    required this.child,
-    this.message,
-    this.semanticLabel,
-  });
-
+  final String? semanticLabel,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Stack(
@@ -114,21 +100,15 @@ class LoadingOverlay extends StatelessWidget {
 /// A centred [Spinner] with an optional [message], filling its parent — the
 /// placeholder a page or panel shows while its data loads. Pair it with
 /// [EmptyState] / [ErrorState] for the full load → empty/error triad.
-class LoadingPanel extends StatelessWidget {
-  final String? message;
-  final double minHeight;
+class const LoadingPanel({
+  super.key,
+  final String? message,
+  final double minHeight = 160,
 
   /// Announced when there is no [message]; the localized "Loading" when
   /// null.
-  final String? semanticLabel;
-
-  const LoadingPanel({
-    super.key,
-    this.message,
-    this.minHeight = 160,
-    this.semanticLabel,
-  });
-
+  final String? semanticLabel,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ConstrainedBox(
@@ -145,12 +125,10 @@ class LoadingPanel extends StatelessWidget {
 
 /// The spinner over an optional message, announced as one live region: the
 /// message when there is one, else [semanticLabel].
-class _LoadingIndicator extends StatelessWidget {
-  final String? message;
-  final String? semanticLabel;
-
-  const _LoadingIndicator({required this.message, required this.semanticLabel});
-
+class const _LoadingIndicator({
+  required final String? message,
+  required final String? semanticLabel,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(

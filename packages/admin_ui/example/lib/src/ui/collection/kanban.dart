@@ -229,12 +229,11 @@ class _KanbanDemoState extends State<KanbanDemo> {
   }
 }
 
-class _Metric extends StatelessWidget {
-  final String label;
-  final int value;
-  final Color? tone;
-  const _Metric({required this.label, required this.value, this.tone});
-
+class const _Metric({
+  required final String label,
+  required final int value,
+  final Color? tone,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -268,10 +267,7 @@ class _Metric extends StatelessWidget {
 
 /// A content-item tile: entity title, type footer, assignee. A flagged item
 /// (e.g. needs attention) wears a red border.
-class _ItemCard extends StatelessWidget {
-  final _Item item;
-  const _ItemCard({required this.item});
-
+class const _ItemCard({required final _Item item}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -328,10 +324,7 @@ class _ItemCard extends StatelessWidget {
   }
 }
 
-class _Initials extends StatelessWidget {
-  final String name;
-  const _Initials({required this.name});
-
+class const _Initials({required final String name}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -371,23 +364,14 @@ enum _Kind {
   const _Kind(this.label, this.icon);
 }
 
-class _Item {
-  final String id;
-  final String title;
-  final _Kind kind;
-  final String status;
-  final bool flagged;
-  final String? assignee;
-
-  const _Item(
-    this.id,
-    this.title,
-    this.kind,
-    this.status, {
-    this.flagged = false,
-    this.assignee,
-  });
-
+class const _Item(
+  final String id,
+  final String title,
+  final _Kind kind,
+  final String status, {
+  final bool flagged = false,
+  final String? assignee,
+}) {
   _Item copyWith({String? status}) => _Item(
     id,
     title,

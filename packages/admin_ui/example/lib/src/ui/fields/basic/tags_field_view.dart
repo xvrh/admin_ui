@@ -83,13 +83,11 @@ class TagsFieldDemo extends StatelessWidget {
   }
 }
 
-class _Live extends StatefulWidget {
-  final String label;
-  final List<String> initial;
-  final String? hint;
-
-  const _Live({required this.label, required this.initial, this.hint = 'Add…'});
-
+class const _Live({
+  required final String label,
+  required final List<String> initial,
+  final String? hint = 'Add…',
+}) extends StatefulWidget {
   @override
   State<_Live> createState() => _LiveState();
 }

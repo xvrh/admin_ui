@@ -1,9 +1,8 @@
 import '../../sections/display_messages.dart';
 
 /// Arabic [DisplayMessages].
-class DisplayMessagesAr extends DisplayMessages {
-  const DisplayMessagesAr([super.localeName = 'ar']);
-
+class const DisplayMessagesAr([super.localeName = 'ar'])
+    extends DisplayMessages {
   /// Arabic separates with its own comma.
   @override
   String joinParts(List<String> parts) => parts.join('، ');

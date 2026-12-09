@@ -53,9 +53,7 @@ class TranslatableMediaDemo extends StatelessWidget {
   }
 }
 
-class _TranslatedMedia extends StatefulWidget {
-  const _TranslatedMedia();
-
+class const _TranslatedMedia() extends StatefulWidget {
   @override
   State<_TranslatedMedia> createState() => _TranslatedMediaState();
 }

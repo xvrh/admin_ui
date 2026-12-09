@@ -1072,51 +1072,34 @@ enum _Join {
 /// no input, while the action loads or when no entry is enabled, so a split
 /// button with nothing to offer reads as one disabled control. Given less
 /// than its width, the action's label ellipsises.
-class SplitButton extends StatelessWidget {
-  final String label;
-  final VoidCallback? onPressed;
-  final List<MenuEntry> entries;
+class const SplitButton({
+  super.key,
+  required final String label,
+  required final VoidCallback? onPressed,
+  required final List<MenuEntry> entries,
 
   /// The caret's accessible name and tooltip.
-  final String menuSemanticLabel;
-
-  final ButtonVariant variant;
-  final ControlSize size;
+  required final String menuSemanticLabel,
+  final ButtonVariant variant = ButtonVariant.primary,
+  final ControlSize size = ControlSize.medium,
 
   /// Both segments in the danger colours of [variant]; see [Button.danger].
-  final bool danger;
+  final bool danger = false,
 
   /// Leading glyph of the action; the spinner takes its place while
   /// [loading].
-  final IconData? icon;
-
-  final bool loading;
+  final IconData? icon,
+  final bool loading = false,
 
   /// Why the action is disabled, as its tooltip while [onPressed] is null.
-  final String? disabledHint;
+  final String? disabledHint,
 
   /// Both segments' anatomy in place of the theme's; see [Button.style].
-  final AdminButtonStyle? style;
+  final AdminButtonStyle? style,
 
   /// The action segment's focus node.
-  final FocusNode? focusNode;
-
-  const SplitButton({
-    super.key,
-    required this.label,
-    required this.onPressed,
-    required this.entries,
-    required this.menuSemanticLabel,
-    this.variant = ButtonVariant.primary,
-    this.size = ControlSize.medium,
-    this.danger = false,
-    this.icon,
-    this.loading = false,
-    this.disabledHint,
-    this.style,
-    this.focusNode,
-  });
-
+  final FocusNode? focusNode,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = _merged(context.buttonStyle, this.style);

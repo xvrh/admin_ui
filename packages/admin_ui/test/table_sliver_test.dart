@@ -5,12 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-class _Row {
-  final int id;
-  final String name;
-  final String note;
-  const _Row(this.id, this.name, this.note);
-}
+class const _Row(final int id, final String name, final String note);
 
 const _long =
     'A note long enough to wrap onto several lines in its column, which '
@@ -260,10 +255,7 @@ int _builtAbove(WidgetTester tester) {
 
 /// A cell that grows once it has been on screen a while, as content that
 /// loads.
-class _Later extends StatefulWidget {
-  final String label;
-  const _Later(this.label);
-
+class const _Later(final String label) extends StatefulWidget {
   @override
   State<_Later> createState() => _LaterState();
 }

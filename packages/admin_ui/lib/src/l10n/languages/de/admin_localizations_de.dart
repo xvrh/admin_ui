@@ -13,9 +13,8 @@ import 'inputs_messages_de.dart';
 import 'shell_messages_de.dart';
 
 /// German [AdminLocalizations].
-class AdminLocalizationsDe extends AdminLocalizations {
-  const AdminLocalizationsDe([super.localeName = 'de']);
-
+class const AdminLocalizationsDe([super.localeName = 'de'])
+    extends AdminLocalizations {
   @override
   InputsMessages get inputs => const InputsMessagesDe();
 

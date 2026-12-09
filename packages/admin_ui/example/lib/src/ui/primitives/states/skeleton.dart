@@ -83,9 +83,7 @@ class SkeletonDemo extends StatelessWidget {
   }
 }
 
-class _ListRow extends StatelessWidget {
-  const _ListRow();
-
+class const _ListRow() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Row(

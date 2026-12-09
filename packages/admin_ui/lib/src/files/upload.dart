@@ -3,48 +3,35 @@ import 'browser_upload.dart'
 import 'file.dart';
 
 /// What the server answered an upload.
-class FileUploadResponse {
-  /// An answer of [statusCode].
-  const FileUploadResponse({
-    required this.statusCode,
-    this.headers = const {},
-    this.body = '',
-  });
-
+class const FileUploadResponse({
   /// Its HTTP status.
-  final int statusCode;
+  required final int statusCode,
 
   /// Its headers, names in lower case: on the web, those the server lets a
   /// page read.
-  final Map<String, String> headers;
+  final Map<String, String> headers = const {},
 
   /// Its body, as text.
-  final String body;
-
+  final String body = '',
+}) {
   /// Whether the status is a success, 2xx.
   bool get ok => statusCode >= 200 && statusCode < 300;
 }
 
 /// An upload stopped by its `cancelled` before the server answered.
-class FileUploadCancelled implements Exception {
-  /// An upload cancelled.
-  const FileUploadCancelled();
-
+class const FileUploadCancelled() implements Exception {
   @override
   String toString() => 'FileUploadCancelled';
 }
 
 /// An upload the network failed before the server answered.
-class FileUploadException implements Exception {
-  /// A failure described by [message].
-  const FileUploadException(this.message, {this.statusCode});
-
+class const FileUploadException(
   /// What failed.
-  final String message;
+  final String message, {
 
   /// The status, when there was one.
-  final int? statusCode;
-
+  final int? statusCode,
+}) implements Exception {
   @override
   String toString() => 'FileUploadException: $message';
 }

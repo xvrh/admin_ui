@@ -22,27 +22,18 @@ import '../../theme/tokens.dart';
 /// and used as the drop-target identity; [items] are the cards currently in it.
 /// Optional chrome: an [accent] for the header dot and the drop highlight, a
 /// [subtitle] under the title, and a [trailing] control at the header's end.
-class KanbanColumn<T> {
-  final String id;
-  final String title;
-  final List<T> items;
-  final Color? accent;
-  final String? subtitle;
+class const KanbanColumn<T>({
+  required final String id,
+  required final String title,
+  required final List<T> items,
+  final Color? accent,
+  final String? subtitle,
 
   /// A small control after the count — an add-card or column-menu
   /// [IconAction] at [IconActionSize.small], or a small button. The title row
   /// keeps one height, so columns with and without it line up.
-  final Widget? trailing;
-
-  const KanbanColumn({
-    required this.id,
-    required this.title,
-    required this.items,
-    this.accent,
-    this.subtitle,
-    this.trailing,
-  });
-}
+  final Widget? trailing,
+});
 
 /// A generic, presentational kanban board: columns of draggable cards,
 /// horizontally scrollable, each column scrolling its own cards. The columns
@@ -539,41 +530,32 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>> {
 
 /// The drag payload — the card plus the column it left, so the target can ignore
 /// same-column drops and report the transition.
-class _KanbanDrag<T> {
-  final T item;
-  final String from;
-  const _KanbanDrag(this.item, this.from);
-}
+class const _KanbanDrag<T>(final T item, final String from);
 
 /// A card of a board that moves its cards: a Tab stop that Enter opens
 /// where [onOpen] is set, that Alt+← / Alt+→ move a column over, and that
 /// carries a ⋯ menu of [moves] in its top end corner.
-class _MovableCard extends StatefulWidget {
+class const _MovableCard({
+  super.key,
+
   /// Opens the card; null for one that does not open.
-  final VoidCallback? onOpen;
+  required final VoidCallback? onOpen,
 
   /// The moves to the other columns, each with its name: "Move to Done".
-  final List<(String, VoidCallback)> moves;
+  required final List<(String, VoidCallback)> moves,
 
-  final VoidCallback onStepLeft; // Physical: the arrow key's own way.
-  final VoidCallback onStepRight; // Physical: the arrow key's own way.
+  /// Physical: the arrow key's own way.
+  required final VoidCallback onStepLeft,
+
+  /// Physical: the arrow key's own way.
+  required final VoidCallback onStepRight,
 
   /// Keeps the menu up without hover or focus, as for a finger.
-  final bool menuRevealed;
+  required final bool menuRevealed,
 
   /// The card, draggable.
-  final Widget child;
-
-  const _MovableCard({
-    super.key,
-    required this.onOpen,
-    required this.moves,
-    required this.onStepLeft,
-    required this.onStepRight,
-    required this.menuRevealed,
-    required this.child,
-  });
-
+  required final Widget child,
+}) extends StatefulWidget {
   @override
   State<_MovableCard> createState() => _MovableCardState();
 }

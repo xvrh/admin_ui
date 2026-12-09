@@ -137,11 +137,8 @@ FormSubmitException shopSubmitError(
 
 /// Name, contact, currency, VAT and languages, on a grid of two columns
 /// that stacks on a phone.
-class ShopDetailsFields extends StatelessWidget {
-  final ShopFields fields;
-
-  const ShopDetailsFields({super.key, required this.fields});
-
+class const ShopDetailsFields({super.key, required final ShopFields fields})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings;
@@ -208,11 +205,8 @@ class ShopDetailsFields extends StatelessWidget {
 
 /// The shipping zones, one row each: a name, its countries and its flat
 /// rate in the shop's currency.
-class ShippingZonesField extends StatelessWidget {
-  final ShopFields fields;
-
-  const ShippingZonesField({super.key, required this.fields});
-
+class const ShippingZonesField({super.key, required final ShopFields fields})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings.access;

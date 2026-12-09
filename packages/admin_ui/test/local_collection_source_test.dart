@@ -5,27 +5,16 @@ import 'package:flutter_test/flutter_test.dart';
 
 enum Plan { free, team, enterprise }
 
-class Member {
-  final String name;
-  final String email;
-  final Plan plan;
-  final int? seats;
-  final DateTime? lastSeen;
-  final bool verified;
-  final String? city;
-  final List<String> teams;
-
-  const Member(
-    this.name,
-    this.email, {
-    this.plan = Plan.free,
-    this.seats,
-    this.lastSeen,
-    this.verified = false,
-    this.city,
-    this.teams = const [],
-  });
-
+class const Member(
+  final String name,
+  final String email, {
+  final Plan plan = Plan.free,
+  final int? seats,
+  final DateTime? lastSeen,
+  final bool verified = false,
+  final String? city,
+  final List<String> teams = const [],
+}) {
   @override
   String toString() => name;
 }

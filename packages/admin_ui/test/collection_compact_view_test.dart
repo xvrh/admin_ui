@@ -5,11 +5,7 @@ import 'package:material_ui/material_ui.dart';
 // A Collection with a compactViewMode lays its rows out that way while its
 // window is compact, and as viewMode says in a wider one.
 
-class _Row {
-  final int id;
-  final String name;
-  _Row(this.id, this.name);
-}
+class _Row(final int id, final String name);
 
 final _columns = [TableColumn<_Row>(label: 'Name', cell: (r) => Text(r.name))];
 

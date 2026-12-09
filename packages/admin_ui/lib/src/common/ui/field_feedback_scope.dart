@@ -23,25 +23,17 @@ import 'package:flutter/widgets.dart';
 ///
 /// Keyed by field id (a `Cell.id`): a field whose own pending state changed
 /// rebuilds, and the others do not.
-class FieldFeedbackScope extends InheritedModel<String> {
-  final bool reserveErrorLine;
+class const FieldFeedbackScope({
+  super.key,
+  final bool reserveErrorLine = false,
 
   /// The ids of the fields the form validates, when it knows them; null
   /// takes every field as validated. Only these can be marked optional.
-  final Set<String>? validated;
-
-  final Set<String> pending;
-  final bool markOptional;
-
-  const FieldFeedbackScope({
-    super.key,
-    this.reserveErrorLine = false,
-    this.validated,
-    this.pending = const {},
-    this.markOptional = false,
-    required super.child,
-  });
-
+  final Set<String>? validated,
+  final Set<String> pending = const {},
+  final bool markOptional = false,
+  required super.child,
+}) extends InheritedModel<String> {
   // Aspects for the form-wide flags. A field id is a cell id, which never
   // starts with a NUL.
   static const _reserveAspect = '\u0000reserveErrorLine';

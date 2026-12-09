@@ -1,9 +1,8 @@
 import '../../sections/display_messages.dart';
 
 /// Japanese [DisplayMessages].
-class DisplayMessagesJa extends DisplayMessages {
-  const DisplayMessagesJa([super.localeName = 'ja']);
-
+class const DisplayMessagesJa([super.localeName = 'ja'])
+    extends DisplayMessages {
   /// Japanese joins the parts with an ideographic comma.
   @override
   String joinParts(List<String> parts) => parts.join('、');

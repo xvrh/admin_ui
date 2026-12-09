@@ -15,9 +15,7 @@ const languages = AdminLanguages([adminEn]);
 
 void main() => runApp(const App());
 
-class App extends StatelessWidget {
-  const App({super.key});
-
+class const App({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
     theme: buildAppTheme(defaultTokens),
@@ -27,9 +25,7 @@ class App extends StatelessWidget {
   );
 }
 
-class Home extends StatelessWidget {
-  const Home({super.key});
-
+class const Home({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // An app's own JSON, read untyped, as apps do.

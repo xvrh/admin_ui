@@ -74,11 +74,8 @@ class StatusDot extends StatelessWidget {
 /// The accent tints the pill and draws the dot; the word is set in
 /// [StatusMeta.text], held to 4.5:1 on that tint. The corners are the theme's
 /// pill radius, and a word longer than the room it gets ends in an ellipsis.
-class StatusPill extends StatelessWidget {
-  final StatusMeta meta;
-
-  const StatusPill(this.meta, {super.key});
-
+class const StatusPill(final StatusMeta meta, {super.key})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;

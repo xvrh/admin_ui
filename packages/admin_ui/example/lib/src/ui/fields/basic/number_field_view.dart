@@ -199,31 +199,18 @@ class NumberFieldDemo extends StatelessWidget {
   }
 }
 
-class _Live extends StatefulWidget {
-  final String label;
-  final num? initial;
-  final String? hint;
-  final NumberAppearance appearance;
-  final num? min;
-  final num? max;
-  final num step;
-  final int decimals;
-  final String? prefix;
-  final String? unit;
-
-  const _Live({
-    required this.label,
-    this.initial,
-    this.hint,
-    this.appearance = NumberAppearance.plain,
-    this.min,
-    this.max,
-    this.step = 1,
-    this.decimals = 0,
-    this.prefix,
-    this.unit,
-  });
-
+class const _Live({
+  required final String label,
+  final num? initial,
+  final String? hint,
+  final NumberAppearance appearance = NumberAppearance.plain,
+  final num? min,
+  final num? max,
+  final num step = 1,
+  final int decimals = 0,
+  final String? prefix,
+  final String? unit,
+}) extends StatefulWidget {
   @override
   State<_Live> createState() => _LiveState();
 }
@@ -257,9 +244,7 @@ class _LiveState extends State<_Live> {
 /// One field wired with every capability slot. Stepping the value updates the
 /// draft, flipping the history chip to "Modified" and tinting the field until
 /// reverted.
-class _FullyLoaded extends StatefulWidget {
-  const _FullyLoaded();
-
+class const _FullyLoaded() extends StatefulWidget {
   @override
   State<_FullyLoaded> createState() => _FullyLoadedState();
 }

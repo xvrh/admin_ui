@@ -28,47 +28,35 @@ import 'chrome_theme.dart';
 ///
 /// Replaces the hand-rolled `DecoratedBox` + `ClipRRect` border that screens
 /// were copying around every table and card.
-class Panel extends StatelessWidget {
-  final Widget child;
+class const Panel({
+  super.key,
+  required final Widget child,
 
   /// The header strip's title, in the body's strong type, announced as a
   /// heading. With [actions], the header strip shows even without one.
-  final String? title;
+  final String? title,
 
   /// Trailing widgets in the header strip, after the [title]: a status tag,
   /// a small button.
-  final List<Widget> actions;
+  final List<Widget> actions = const [],
 
   /// The footer strip's content, laid out across the panel's width: a row of
   /// actions, say links at the start and the primary button at the end,
   /// with a line of muted text under it.
-  final Widget? footer;
+  final Widget? footer,
 
   /// Inner padding of [child]. Omit for flush content (a table that draws its
   /// own rows). It measures from the panel's outer edge, and from a strip's
   /// rule where the panel has one.
-  final EdgeInsetsGeometry? padding;
-
-  final Color? color;
-  final double? radius;
+  final EdgeInsetsGeometry? padding,
+  final Color? color,
+  final double? radius,
 
   /// Clips [child] and the strips to [radius]. Keep on for flush content;
   /// harmless otherwise. The strips round their own outer corners, so they
   /// stay inside the border with it off.
-  final bool clip;
-
-  const Panel({
-    super.key,
-    required this.child,
-    this.title,
-    this.actions = const [],
-    this.footer,
-    this.padding,
-    this.color,
-    this.radius,
-    this.clip = true,
-  });
-
+  final bool clip = true,
+}) extends StatelessWidget {
   bool get _hasHeader => title != null || actions.isNotEmpty;
 
   @override
@@ -113,20 +101,14 @@ class Panel extends StatelessWidget {
 
 /// A [Panel]'s header or footer: the band, whose content is drawn in the
 /// palette of what stands on `surfaceMuted`, and its rule on the body's side.
-class _Strip extends StatelessWidget {
+class const _Strip({
   /// The band's outer corners, the panel's own.
-  final BorderRadius corners;
+  required final BorderRadius corners,
+  required final Widget child,
 
   /// Puts the rule above the band, as a footer's is.
-  final bool ruleAbove;
-  final Widget child;
-
-  const _Strip({
-    required this.corners,
-    required this.child,
-    this.ruleAbove = false,
-  });
-
+  final bool ruleAbove = false,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -164,12 +146,10 @@ class _Strip extends StatelessWidget {
   }
 }
 
-class _Header extends StatelessWidget {
-  final String? title;
-  final List<Widget> actions;
-
-  const _Header({required this.title, required this.actions});
-
+class const _Header({
+  required final String? title,
+  required final List<Widget> actions,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final title = this.title;
@@ -196,18 +176,11 @@ enum _PanelSlot { header, body, footer }
 /// panel. The body takes the height the strips leave, at least enough to
 /// make the panel as tall as it is asked to be, so a stretched panel keeps
 /// its footer on its bottom edge.
-class _PanelLayout
-    extends SlottedMultiChildRenderObjectWidget<_PanelSlot, RenderBox> {
-  final Widget? header;
-  final Widget body;
-  final Widget? footer;
-
-  const _PanelLayout({
-    required this.header,
-    required this.body,
-    required this.footer,
-  });
-
+class const _PanelLayout({
+  required final Widget? header,
+  required final Widget body,
+  required final Widget? footer,
+}) extends SlottedMultiChildRenderObjectWidget<_PanelSlot, RenderBox> {
   @override
   Iterable<_PanelSlot> get slots => _PanelSlot.values;
 
@@ -351,13 +324,12 @@ class _RenderPanelLayout extends RenderBox
 /// Scrolled into, the corners and the edge it scrolled past leave with it,
 /// and what [sliver] keeps in sight, such as the table's header, stays
 /// inside the sides.
-class SliverPanel extends StatelessWidget {
-  final Widget sliver;
-  final Color? color;
-  final double? radius;
-
-  const SliverPanel({super.key, required this.sliver, this.color, this.radius});
-
+class const SliverPanel({
+  super.key,
+  required final Widget sliver,
+  final Color? color,
+  final double? radius,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _SliverPanel(
     fill: color ?? context.colors.surface,
@@ -393,15 +365,12 @@ class _SliverPanel extends SingleChildRenderObjectWidget {
     ..radius = radius;
 }
 
-class _RenderSliverPanel extends RenderProxySliver {
-  _RenderSliverPanel({
-    required this._fill,
-    required this._border,
-    required this._radius,
-  });
-
+class _RenderSliverPanel({
+  required var Color _fill,
+  required var Color _border,
+  required var double _radius,
+}) extends RenderProxySliver {
   Color get fill => _fill;
-  Color _fill;
   set fill(Color value) {
     if (value == _fill) return;
     _fill = value;
@@ -409,7 +378,6 @@ class _RenderSliverPanel extends RenderProxySliver {
   }
 
   Color get border => _border;
-  Color _border;
   set border(Color value) {
     if (value == _border) return;
     _border = value;
@@ -417,7 +385,6 @@ class _RenderSliverPanel extends RenderProxySliver {
   }
 
   double get radius => _radius;
-  double _radius;
   set radius(double value) {
     if (value == _radius) return;
     _radius = value;

@@ -23,51 +23,37 @@ import 'field_primitives.dart';
 /// [onAdd], [onRemove] and [onReorder] were given. Under an invalid one (a
 /// list its rules want a row in) the default empty state takes the field's
 /// error edge, as an invalid input's box does.
-class Repeater extends StatelessWidget {
-  final int itemCount;
-  final Widget Function(BuildContext context, int index) itemBuilder;
+class const Repeater({
+  super.key,
+  required final int itemCount,
+  required final Widget Function(BuildContext context, int index) itemBuilder,
 
   /// Stable per-item key. Defaults to `ValueKey(index)` — fine visually, but
   /// supply a real identity so reorder animations track the right row.
-  final Key Function(int index)? keyForItem;
+  final Key Function(int index)? keyForItem,
 
   /// Called when a row is dragged to a new position. `newIndex` is the final
   /// resting index (already adjusted for the removed row) — just
   /// `items.insert(newIndex, items.removeAt(oldIndex))`.
-  final void Function(int oldIndex, int newIndex)? onReorder;
-  final void Function(int index)? onRemove;
+  final void Function(int oldIndex, int newIndex)? onReorder,
+  final void Function(int index)? onRemove,
 
   /// The accessible name and tooltip of a row's remove action, so each one
   /// says which row it removes. Defaults to "Remove item 1", "Remove item 2"…
   /// in the app's language.
-  final String Function(int index)? removeLabel;
-
-  final VoidCallback? onAdd;
+  final String Function(int index)? removeLabel,
+  final VoidCallback? onAdd,
 
   /// The add button's label; null reads "Add item" in the app's language.
-  final String? addLabel;
+  final String? addLabel,
 
   /// Shown in place of the list when [itemCount] is 0. Defaults to a muted
   /// "No items yet." placeholder.
-  final Widget? emptyState;
+  final Widget? emptyState,
 
   /// Vertical gap between items.
-  final double spacing;
-
-  const Repeater({
-    super.key,
-    required this.itemCount,
-    required this.itemBuilder,
-    this.keyForItem,
-    this.onReorder,
-    this.onRemove,
-    this.removeLabel,
-    this.onAdd,
-    this.addLabel,
-    this.emptyState,
-    this.spacing = AdminSpacing.md,
-  });
-
+  final double spacing = AdminSpacing.md,
+}) extends StatelessWidget {
   Key _keyOf(int index) => keyForItem?.call(index) ?? ValueKey(index);
 
   String _removeLabelOf(BuildContext context, int index) =>
@@ -138,22 +124,14 @@ class Repeater extends StatelessWidget {
   }
 }
 
-class _Item extends StatelessWidget {
-  final int index;
-  final bool reorderable;
-  final void Function(int index)? onRemove;
-  final String removeLabel;
-  final Widget child;
-
-  const _Item({
-    super.key,
-    required this.index,
-    required this.reorderable,
-    required this.onRemove,
-    required this.removeLabel,
-    required this.child,
-  });
-
+class const _Item({
+  super.key,
+  required final int index,
+  required final bool reorderable,
+  required final void Function(int index)? onRemove,
+  required final String removeLabel,
+  required final Widget child,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Panel(
@@ -196,11 +174,7 @@ class _Item extends StatelessWidget {
 }
 
 /// A subtle floating look for the row being dragged.
-class _DragProxy extends StatelessWidget {
-  final Widget child;
-
-  const _DragProxy({required this.child});
-
+class const _DragProxy({required final Widget child}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
@@ -214,9 +188,7 @@ class _DragProxy extends StatelessWidget {
   }
 }
 
-class _Empty extends StatelessWidget {
-  const _Empty();
-
+class const _Empty() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final empty = Panel(

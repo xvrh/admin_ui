@@ -1,9 +1,7 @@
 import '../../sections/shell_messages.dart';
 
 /// Italian [ShellMessages].
-class ShellMessagesIt extends ShellMessages {
-  const ShellMessagesIt([super.localeName = 'it']);
-
+class const ShellMessagesIt([super.localeName = 'it']) extends ShellMessages {
   @override
   String get navigation => 'Navigazione';
 

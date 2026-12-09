@@ -118,12 +118,7 @@ class _DataTableInlineEditDemoState extends State<DataTableInlineEditDemo> {
   ];
 }
 
-class _Row {
-  final String id;
-  String name;
-  double price;
-  _Row(this.id, this.name, this.price);
-}
+class _Row(final String id, var String name, var double price);
 
 final _seed = <_Row>[
   _Row('#1042', 'Aurora Wool Coat', 248.00),

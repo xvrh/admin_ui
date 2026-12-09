@@ -11,14 +11,16 @@ import 'severity.dart';
 ///
 /// With a [tone] it is the end of something, not the lack of it: the last
 /// step of a setup, an inbox dealt with.
-class EmptyState extends StatelessWidget {
+class const EmptyState({
+  super.key,
+
   /// The glyph over the title. With none it is the [tone]'s own, and an
   /// inbox where there is no tone either.
-  final IconData? icon;
-  final String title;
-  final String? message;
-  final Widget? action;
-  final double minHeight;
+  final IconData? icon,
+  required final String title,
+  final String? message,
+  final Widget? action,
+  final double minHeight = 160,
 
   /// What the state reports where it is more than "nothing here":
   /// [Severity.success] for a setup that is done or a queue that is clear,
@@ -29,18 +31,8 @@ class EmptyState extends StatelessWidget {
   ///
   /// Null, the default, is the muted icon of an empty list. A load that
   /// failed is an [ErrorState], not a danger tone.
-  final Severity? tone;
-
-  const EmptyState({
-    super.key,
-    this.icon,
-    required this.title,
-    this.message,
-    this.action,
-    this.minHeight = 160,
-    this.tone,
-  });
-
+  final Severity? tone,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tone = this.tone;

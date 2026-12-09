@@ -85,11 +85,7 @@ const _searchBlocks = 'Search blocks…';
 const _blocks = 'Blocks';
 
 /// The popover or dialog a host mounts the picker in.
-class _Surface extends StatelessWidget {
-  final Widget child;
-
-  const _Surface({required this.child});
-
+class const _Surface({required final Widget child}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -113,11 +109,7 @@ class _Surface extends StatelessWidget {
 
 /// Presses the picker's Preview toggle once mounted, so a static preview shows
 /// the one-pane layout with its preview open.
-class _PreviewOpen extends StatefulWidget {
-  final Widget child;
-
-  const _PreviewOpen({required this.child});
-
+class const _PreviewOpen({required final Widget child}) extends StatefulWidget {
   @override
   State<_PreviewOpen> createState() => _PreviewOpenState();
 }
@@ -149,17 +141,11 @@ class _PreviewOpenState extends State<_PreviewOpen> {
 }
 
 /// A stand-in rendering of a section, sized to the preview pane.
-class _MockSection extends StatelessWidget {
-  final String heading;
-  final int columns;
-  final bool button;
-
-  const _MockSection({
-    required this.heading,
-    this.columns = 1,
-    this.button = false,
-  });
-
+class const _MockSection({
+  required final String heading,
+  final int columns = 1,
+  final bool button = false,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;

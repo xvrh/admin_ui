@@ -59,12 +59,8 @@ class TimelineDemo extends StatelessWidget {
   }
 }
 
-class _RichLine extends StatelessWidget {
-  final String bold;
-  final String rest;
-
-  const _RichLine(this.bold, this.rest);
-
+class const _RichLine(final String bold, final String rest)
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Text.rich(

@@ -7,11 +7,7 @@ import 'file.dart';
 
 final _held = Expando<_Held>('browser file');
 
-class _Held {
-  _Held(this.file);
-
-  final web.File file;
-}
+class _Held(final web.File file);
 
 /// [file] as a [WebFile] whose browser file stays reachable
 /// ([browserFileOf]), for the browser to hash and send itself.

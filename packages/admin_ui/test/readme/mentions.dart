@@ -4,18 +4,12 @@
 import 'package:admin_ui/admin_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
-class NoteBox extends StatefulWidget {
-  final List<MentionCandidate> team;
-  final String Function(String id) nameOf;
-  final ValueChanged<String> onSend;
-
-  const NoteBox({
-    super.key,
-    required this.team,
-    required this.nameOf,
-    required this.onSend,
-  });
-
+class const NoteBox({
+  super.key,
+  required final List<MentionCandidate> team,
+  required final String Function(String id) nameOf,
+  required final ValueChanged<String> onSend,
+}) extends StatefulWidget {
   @override
   State<NoteBox> createState() => _NoteBoxState();
 }

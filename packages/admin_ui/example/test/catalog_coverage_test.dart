@@ -95,12 +95,13 @@ void main() {
   final kit = _code('../lib/src');
   final catalog = _code('lib');
   // A widget a page can build: a class of the kit's public surface that
-  // extends StatelessWidget or StatefulWidget.
+  // extends StatelessWidget or StatefulWidget, after its primary
+  // constructor's parameters if it has one.
   final widgets = [
     for (final name in _publicNames().toList()..sort())
       if (RegExp(
-        'class ${RegExp.escape(name)}(?:<[^>{]*>)?\\s+extends\\s+'
-        r'(?:StatelessWidget|StatefulWidget)\b',
+        'class (?:const )?${RegExp.escape(name)}(?:<[^>{]*>)?'
+        r'(?:\([^;]*?\))?\s+extends\s+(?:StatelessWidget|StatefulWidget)\b',
       ).hasMatch(kit))
         name,
   ];

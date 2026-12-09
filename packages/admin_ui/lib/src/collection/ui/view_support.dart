@@ -18,11 +18,8 @@ List<Color> tableRowSurfaces(AdminPalette colors) => [
 
 /// The body of a collection view that a search or filter narrowed to
 /// nothing, with a "Clear filters" action when [onClearFilters] is set.
-class NoResultsState extends StatelessWidget {
-  final VoidCallback? onClearFilters;
-
-  const NoResultsState({super.key, this.onClearFilters});
-
+class const NoResultsState({super.key, final VoidCallback? onClearFilters})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final clear = onClearFilters;

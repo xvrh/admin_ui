@@ -31,20 +31,20 @@ enum MotionSpeed {
 /// delay, a search debounce, a toast's dwell) is not motion and does not
 /// read these.
 @immutable
-class AdminMotion {
-  final Duration fast;
-  final Duration medium;
-  final Duration slow;
+class const AdminMotion({
+  final Duration fast = const Duration(milliseconds: 120),
+  final Duration medium = const Duration(milliseconds: 180),
+  final Duration slow = const Duration(milliseconds: 240),
 
   /// Half of a loading placeholder's breathing cycle (a skeleton fading out,
   /// then in again).
-  final Duration pulse;
+  final Duration pulse = const Duration(milliseconds: 900),
 
   /// A move from one resting place to another, both on screen.
-  final Curve standard;
+  final Curve standard = Curves.easeOutCubic,
 
   /// Something arriving: decelerates into place.
-  final Curve enter;
+  final Curve enter = Curves.easeOutCubic,
 
   /// Something leaving: accelerates away, as time runs.
   ///
@@ -53,22 +53,11 @@ class AdminMotion {
   /// `exit.flipped`: Flutter evaluates a reverse curve at the animation's
   /// value, which runs from 1 to 0, so an accelerating curve given as it is
   /// leaves fast and slows to a stop.
-  final Curve exit;
+  final Curve exit = Curves.easeInCubic,
 
   /// A larger move that should be noticed — a sheet or a dialog opening.
-  final Curve emphasized;
-
-  const AdminMotion({
-    this.fast = const Duration(milliseconds: 120),
-    this.medium = const Duration(milliseconds: 180),
-    this.slow = const Duration(milliseconds: 240),
-    this.pulse = const Duration(milliseconds: 900),
-    this.standard = Curves.easeOutCubic,
-    this.enter = Curves.easeOutCubic,
-    this.exit = Curves.easeInCubic,
-    this.emphasized = Curves.easeInOutCubicEmphasized,
-  });
-
+  final Curve emphasized = Curves.easeInOutCubicEmphasized,
+}) {
   /// The duration of [speed]: [fast], [medium] or [slow].
   Duration durationOf(MotionSpeed speed) => switch (speed) {
     MotionSpeed.fast => fast,

@@ -106,10 +106,8 @@ class CollectionConnectedDemo extends StatelessWidget {
   }
 }
 
-class _ConnectedDemo extends StatefulWidget {
-  final DemoListState state;
-  const _ConnectedDemo({super.key, required this.state});
-
+class const _ConnectedDemo({super.key, required final DemoListState state})
+    extends StatefulWidget {
   @override
   State<_ConnectedDemo> createState() => _ConnectedDemoState();
 }

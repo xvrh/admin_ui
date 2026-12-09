@@ -13,9 +13,7 @@ import '../setup/shop_form.dart';
 
 /// `/settings/shop`: the shop's details and shipping zones, edited with the
 /// wizard's own sections and saved whole from the bar under the page.
-class ShopSettingsScreen extends StatefulWidget {
-  const ShopSettingsScreen({super.key});
-
+class const ShopSettingsScreen({super.key}) extends StatefulWidget {
   @override
   State<ShopSettingsScreen> createState() => _ShopSettingsScreenState();
 }

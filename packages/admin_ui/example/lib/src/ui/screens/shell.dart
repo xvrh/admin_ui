@@ -370,10 +370,7 @@ class _ShellDemoState extends State<ShellDemo> {
   }
 }
 
-class _Content extends StatelessWidget {
-  final String page;
-  const _Content({required this.page});
-
+class const _Content({required final String page}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PageScaffold(
@@ -479,11 +476,7 @@ class _ShellWithoutSidebarDemoState extends State<ShellWithoutSidebarDemo> {
 }
 
 /// Opens the shell's drawer once the frame is up.
-class _OpenDrawer extends StatefulWidget {
-  final Widget child;
-
-  const _OpenDrawer({required this.child});
-
+class const _OpenDrawer({required final Widget child}) extends StatefulWidget {
   @override
   State<_OpenDrawer> createState() => _OpenDrawerState();
 }
@@ -505,12 +498,8 @@ class _OpenDrawerState extends State<_OpenDrawer> {
 /// size [MediaQuery] reports, framed by a hairline. It sits at the preview's
 /// start edge, where the compact frame's drawer slides in. On a phone (a
 /// preview narrower than the medium breakpoint) it is the whole screen.
-class _Window extends StatelessWidget {
-  final double width;
-  final Widget child;
-
-  const _Window({required this.width, required this.child});
-
+class const _Window({required final double width, required final Widget child})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);

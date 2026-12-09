@@ -21,29 +21,22 @@ import '../../theme/tokens.dart';
 /// or a tap never lights it. Painted over and around the child without taking
 /// space or changing the child's constraints, so showing it never moves
 /// anything. Every focusable control in the kit draws its focus with this.
-class FocusRing extends StatefulWidget {
+class const FocusRing({
+  super.key,
+
   /// Whether [child] holds keyboard focus — e.g. tracked from an [InkWell]'s
   /// `onFocusChange`, or a [FocusableActionDetector]'s
   /// `onShowFocusHighlight`.
-  final bool focused;
+  required final bool focused,
 
   /// Corner radius of [child]'s edge; the ring follows it.
-  final double radius;
+  final double radius = 0,
 
   /// Per-corner radii of [child]'s edge, for a child whose corners differ
   /// (a joined segment); when set it wins over [radius].
-  final BorderRadiusGeometry? borderRadius;
-
-  final Widget child;
-
-  const FocusRing({
-    super.key,
-    required this.focused,
-    this.radius = 0,
-    this.borderRadius,
-    required this.child,
-  });
-
+  final BorderRadiusGeometry? borderRadius,
+  required final Widget child,
+}) extends StatefulWidget {
   /// How far the ring reaches outside its child's edge in [context]'s theme:
   /// the offset plus the width, the 1px band that moves a flush ring off the
   /// primary included; zero or less for a ring drawn inside. A box that

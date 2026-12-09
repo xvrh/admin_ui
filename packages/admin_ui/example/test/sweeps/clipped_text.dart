@@ -6,18 +6,16 @@ import 'sweep.dart';
 
 /// A run of text drawn in a box shorter than its lines: the paragraph clips
 /// the ink below its box.
-class ClippedText {
+class const ClippedText(
   /// Where the text is written: the first widget up from it created in
   /// `packages/admin_ui`, as `lib/src/…/file.dart:line` or
   /// `example/lib/src/…/file.dart:line`.
-  final String site;
-  final String text;
+  final String site,
+  final String text,
 
   /// How far the last line's glyphs reach past the box, in logical pixels.
-  final double lost;
-
-  const ClippedText(this.site, this.text, this.lost);
-
+  final double lost,
+) {
   @override
   String toString() {
     final short = text.length > 40 ? '${text.substring(0, 39)}…' : text;

@@ -78,9 +78,7 @@ class _StepsDemoState extends State<StepsDemo> {
   }
 }
 
-class _Wizard extends StatefulWidget {
-  const _Wizard();
-
+class const _Wizard() extends StatefulWidget {
   @override
   State<_Wizard> createState() => _WizardState();
 }

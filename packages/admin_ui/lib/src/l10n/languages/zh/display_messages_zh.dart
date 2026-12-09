@@ -1,9 +1,8 @@
 import '../../sections/display_messages.dart';
 
 /// Simplified Chinese [DisplayMessages].
-class DisplayMessagesZh extends DisplayMessages {
-  const DisplayMessagesZh([super.localeName = 'zh']);
-
+class const DisplayMessagesZh([super.localeName = 'zh'])
+    extends DisplayMessages {
   /// The full-width comma.
   @override
   String joinParts(List<String> parts) => parts.join('，');

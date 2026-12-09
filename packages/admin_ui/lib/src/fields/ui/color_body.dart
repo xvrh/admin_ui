@@ -39,32 +39,22 @@ const _swatch = 32.0;
 /// A null [onChanged] renders the control read-only: the value at full
 /// contrast, focusable, no chevron, nothing opens (see [FieldState]).
 /// [enabled] false, or a disabled [FieldStateScope], disables it.
-class ColorBody extends StatelessWidget {
-  final String? value;
-  final ValueChanged<String>? onChanged;
+class const ColorBody({
+  super.key,
+  final String? value,
+  final ValueChanged<String>? onChanged,
 
   /// Preset swatches offered in the popover.
-  final List<String> palette;
+  final List<String> palette = _defaultPalette,
 
   /// Show the free-form hex input below the palette.
-  final bool allowCustomHex;
+  final bool allowCustomHex = true,
 
   /// Placeholder shown when [value] is null; null reads "Pick a color…" in
   /// the app's language.
-  final String? hint;
-
-  final bool enabled;
-
-  const ColorBody({
-    super.key,
-    this.value,
-    this.onChanged,
-    this.palette = _defaultPalette,
-    this.allowCustomHex = true,
-    this.hint,
-    this.enabled = true,
-  });
-
+  final String? hint,
+  final bool enabled = true,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _Picker(
@@ -100,23 +90,14 @@ String? normalizeHex(String hex) {
   return '#${rgb.toUpperCase()}';
 }
 
-class _Picker extends StatefulWidget {
-  final String? value;
-  final List<String> palette;
-  final bool allowCustomHex;
-  final String hint;
-  final bool enabled;
-  final ValueChanged<String>? onChanged;
-
-  const _Picker({
-    required this.value,
-    required this.palette,
-    required this.allowCustomHex,
-    required this.hint,
-    required this.enabled,
-    required this.onChanged,
-  });
-
+class const _Picker({
+  required final String? value,
+  required final List<String> palette,
+  required final bool allowCustomHex,
+  required final String hint,
+  required final bool enabled,
+  required final ValueChanged<String>? onChanged,
+}) extends StatefulWidget {
   @override
   State<_Picker> createState() => _PickerState();
 }
@@ -361,9 +342,7 @@ class _PickerState extends State<_Picker> {
 
 /// Keeps the hex digits of what is typed or pasted — a leading '#' and
 /// anything else dropped — uppercase, at most six.
-class _HexFormatter extends TextInputFormatter {
-  const _HexFormatter();
-
+class const _HexFormatter() extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(
     TextEditingValue oldValue,
@@ -382,12 +361,8 @@ class _HexFormatter extends TextInputFormatter {
   }
 }
 
-class _Swatch extends StatelessWidget {
-  final Color? color;
-  final double size;
-
-  const _Swatch({required this.color, required this.size});
-
+class const _Swatch({required final Color? color, required final double size})
+    extends StatelessWidget {
   /// The trigger's swatch: a 16px glyph's column plus 2px either side.
   static const triggerSize = 20.0;
 

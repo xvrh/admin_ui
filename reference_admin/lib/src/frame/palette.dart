@@ -100,14 +100,12 @@ Future<void> openCommandPalette(BuildContext context) {
 }
 
 /// Orders, products and customers from `ShopApi.search`.
-class _ShopSearch implements SearchSource {
-  final ShopApi _api;
-  final ShellStrings _strings;
-  final String _language;
-  final void Function(AppRoute route) _open;
-
-  _ShopSearch(this._api, this._strings, this._language, this._open);
-
+class _ShopSearch(
+  final ShopApi _api,
+  final ShellStrings _strings,
+  final String _language,
+  final void Function(AppRoute route) _open,
+) implements SearchSource {
   @override
   Future<List<PaletteSection>> search(String query) async {
     final q = query.trim();

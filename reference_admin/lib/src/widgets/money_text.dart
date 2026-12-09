@@ -5,12 +5,8 @@ import '../l10n/money.dart';
 
 /// An amount in euros, in the page's locale, with tabular figures so a
 /// column of them lines up.
-class MoneyText extends StatelessWidget {
-  final int cents;
-  final TextStyle? style;
-
-  const MoneyText(this.cents, {super.key, this.style});
-
+class const MoneyText(final int cents, {super.key, final TextStyle? style})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final base = style ?? context.type.body;

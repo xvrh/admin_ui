@@ -11,27 +11,21 @@ import 'locale_status.dart';
 /// dot, so the strip still tells which languages were edited.
 ///
 /// Collapses to nothing for a single locale: there is nothing to switch.
-class LocaleTabs extends StatelessWidget {
+class const LocaleTabs({
+  super.key,
+
   /// The selectable lanes, in display order.
-  final List<LocaleInfo> lanes;
+  required final List<LocaleInfo> lanes,
 
   /// The code of the locale in view.
-  final String activeLocale;
+  required final String activeLocale,
 
   /// Called with the code of the locale the user picks.
-  final ValueChanged<String> onActiveLocaleChanged;
+  required final ValueChanged<String> onActiveLocaleChanged,
 
   /// Codes of the locales whose value differs from the baseline.
-  final Set<String> modified;
-
-  const LocaleTabs({
-    super.key,
-    required this.lanes,
-    required this.activeLocale,
-    required this.onActiveLocaleChanged,
-    this.modified = const {},
-  });
-
+  final Set<String> modified = const {},
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (lanes.length <= 1) return const SizedBox.shrink();
@@ -53,9 +47,7 @@ class LocaleTabs extends StatelessWidget {
   }
 }
 
-class _Dot extends StatelessWidget {
-  const _Dot();
-
+class const _Dot() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(

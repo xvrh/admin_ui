@@ -19,9 +19,7 @@ class FormsRevealDemo extends StatelessWidget {
       _RevealedPage(key: ValueKey(context.adminTokens));
 }
 
-class _RevealedPage extends StatefulWidget {
-  const _RevealedPage({super.key});
-
+class const _RevealedPage({super.key}) extends StatefulWidget {
   @override
   State<_RevealedPage> createState() => _RevealedPageState();
 }

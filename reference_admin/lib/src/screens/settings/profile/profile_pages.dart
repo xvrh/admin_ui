@@ -18,9 +18,7 @@ Widget profilePage(BuildContext context, SettingsProfile route) =>
     const ProfileScreen(key: SettingsKeys.profilePage);
 
 /// The signed-in staff member's account, read-only, and their password.
-class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
-
+class const ProfileScreen({super.key}) extends StatefulWidget {
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
@@ -97,14 +95,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
 }
 
 /// The profile page's content: the account card beside the password card.
-class ProfileView extends StatelessWidget {
-  final StaffMember user;
+class const ProfileView({
+  super.key,
+  required final StaffMember user,
 
   /// The password form, in its card.
-  final Widget password;
-
-  const ProfileView({super.key, required this.user, required this.password});
-
+  required final Widget password,
+}) extends StatelessWidget {
   static const twoColumnsMin = 820.0;
 
   @override
@@ -145,10 +142,8 @@ class ProfileView extends StatelessWidget {
   }
 }
 
-class _AccountSummary extends StatelessWidget {
-  final StaffMember user;
-  const _AccountSummary({required this.user});
-
+class const _AccountSummary({required final StaffMember user})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings.settings;

@@ -1,9 +1,8 @@
 import '../../sections/display_messages.dart';
 
 /// Korean [DisplayMessages].
-class DisplayMessagesKo extends DisplayMessages {
-  const DisplayMessagesKo([super.localeName = 'ko']);
-
+class const DisplayMessagesKo([super.localeName = 'ko'])
+    extends DisplayMessages {
   @override
   String joinParts(List<String> parts) => parts.join(', ');
 

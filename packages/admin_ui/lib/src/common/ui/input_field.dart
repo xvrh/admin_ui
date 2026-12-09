@@ -40,79 +40,76 @@ import 'labeled_field.dart';
 /// contrast, focusable and selectable, but not editable (see [FieldState]).
 /// An enclosing [FieldStateScope] can disable it or make it read-only too, and
 /// a bare one (no [label]) takes its red outline from the scope it sits in.
-class InputField extends StatefulWidget {
-  final String value;
-  final ValueChanged<String>? onChanged;
-  final ValueChanged<String>? onSubmitted;
+class const InputField({
+  super.key,
+  final String value = '',
+  final ValueChanged<String>? onChanged,
+  final ValueChanged<String>? onSubmitted,
 
   /// Label above the input. Null renders the bare control, for a caller that
   /// supplies its own [LabeledField] or table-cell chrome.
-  final String? label;
+  final String? label,
 
   /// Shown at the far end of the label row.
-  final Widget? labelTrailing;
+  final Widget? labelTrailing,
 
   /// Muted line between the label and the input.
-  final String? description;
-
-  final String? hint;
+  final String? description,
+  final String? hint,
 
   /// Validation message under the input; also turns its border red and marks
   /// it invalid for assistive technology.
-  final String? errorText;
+  final String? errorText,
 
   /// Keeps the room of a one-line [errorText] under the input while there is
   /// none, so validating does not move what follows (see
   /// [LabeledField.reserveErrorLine]).
-  final bool reserveErrorLine;
+  final bool reserveErrorLine = false,
 
   /// Leading glyph inside the input.
-  final IconData? icon;
+  final IconData? icon,
 
   /// An action at the end of the input — a clear or reveal [IconAction] at
   /// the inline size. It sits in the field's trailing slot and never makes
   /// the field taller.
-  final Widget? suffix;
+  final Widget? suffix,
 
   /// Hides the text, as in a [PasswordField].
-  final bool obscureText;
-
-  final ControlSize size;
-
-  final TextEditingController? controller;
-  final FocusNode? focusNode;
-  final bool autofocus;
-  final bool enabled;
-  final bool readOnly;
+  final bool obscureText = false,
+  final ControlSize size = ControlSize.medium,
+  final TextEditingController? controller,
+  final FocusNode? focusNode,
+  final bool autofocus = false,
+  final bool enabled = true,
+  final bool readOnly = false,
 
   /// 1 for a single line (the default); a higher number — or null to grow
   /// without bound — for a multi-line box.
-  final int? maxLines;
-  final int? minLines;
-  final int? maxLength;
-
-  final TextInputType? keyboardType;
-  final TextInputAction? textInputAction;
-  final Iterable<String>? autofillHints;
+  final int? maxLines = 1,
+  final int? minLines,
+  final int? maxLength,
+  final TextInputType? keyboardType,
+  final TextInputAction? textInputAction,
+  final Iterable<String>? autofillHints,
 
   /// Rewrites what is typed or pasted before the field takes it, as a
   /// [TextField]'s do: [FilteringTextInputFormatter.digitsOnly] for a field
   /// of digits, a [LengthLimitingTextInputFormatter] for one that holds so
   /// many characters at most, with no counter under it.
-  final List<TextInputFormatter>? inputFormatters;
+  final List<TextInputFormatter>? inputFormatters,
 
   /// Sets the value and the [hint] in the theme's monospace font
   /// (`AdminTypeSpec.applyMonoFont`), with tabular figures, at the field's
   /// size and on its line, so the field keeps its height: for a code, a key
   /// or an identifier, read one character at a time.
-  final bool monospace;
+  final bool monospace = false,
 
   /// The direction the text is typed and shown in, when not the ambient
   /// one. Null reads an email or URL [keyboardType] as left to right, since
   /// an address reads so in every language, and follows the ambient
   /// direction otherwise. The label, icon and border stay in the ambient
   /// direction either way.
-  final TextDirection? textDirection;
+  final TextDirection? textDirection,
 
   /// Builds the menu a right-click or a long press opens in the field, in
   /// place of the platform's: items of the app's own above
@@ -122,40 +119,8 @@ class InputField extends StatefulWidget {
   ///
   /// On the web the browser's own menu is off while the pointer is over a
   /// field that has one, so this one opens there.
-  final EditableTextContextMenuBuilder? contextMenuBuilder;
-
-  const InputField({
-    super.key,
-    this.value = '',
-    this.onChanged,
-    this.onSubmitted,
-    this.label,
-    this.labelTrailing,
-    this.description,
-    this.hint,
-    this.errorText,
-    this.reserveErrorLine = false,
-    this.icon,
-    this.suffix,
-    this.obscureText = false,
-    this.size = ControlSize.medium,
-    this.controller,
-    this.focusNode,
-    this.autofocus = false,
-    this.enabled = true,
-    this.readOnly = false,
-    this.maxLines = 1,
-    this.minLines,
-    this.maxLength,
-    this.keyboardType,
-    this.textInputAction,
-    this.autofillHints,
-    this.inputFormatters,
-    this.monospace = false,
-    this.textDirection,
-    this.contextMenuBuilder,
-  });
-
+  final EditableTextContextMenuBuilder? contextMenuBuilder,
+}) extends StatefulWidget {
   @override
   State<InputField> createState() => _InputFieldState();
 }
@@ -303,21 +268,13 @@ class _InputFieldState extends State<InputField> {
 /// failing validation while invalid. The [error] shows under it as a
 /// [FieldMessage]; [child] keeps its place in the tree either way, so a
 /// message appearing mid-typing never drops the focus.
-class _BareField extends StatelessWidget {
-  final String? error;
-  final bool reserveErrorLine;
-  final bool enabled;
-  final bool readOnly;
-  final Widget child;
-
-  const _BareField({
-    this.error,
-    required this.reserveErrorLine,
-    required this.enabled,
-    required this.readOnly,
-    required this.child,
-  });
-
+class const _BareField({
+  final String? error,
+  required final bool reserveErrorLine,
+  required final bool enabled,
+  required final bool readOnly,
+  required final Widget child,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final error = this.error;

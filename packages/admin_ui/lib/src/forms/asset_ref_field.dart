@@ -22,22 +22,14 @@ import 'value_form.dart';
 /// In a [ValueForm], rules filed under the ref's id
 /// (`FieldRules(ref.assetId, …, id: ref.id)`) mark it required, show their
 /// message and fold it away while `visibleWhen` hides it.
-class AssetRefField extends StatelessWidget {
-  final AssetRefCell cell;
-  final String label;
-  final Widget? help;
-  final AssetAccept accept;
-  final bool required;
-
-  const AssetRefField(
-    this.cell, {
-    super.key,
-    required this.label,
-    this.help,
-    this.accept = AssetAccept.images,
-    this.required = false,
-  });
-
+class const AssetRefField(
+  final AssetRefCell cell, {
+  super.key,
+  required final String label,
+  final Widget? help,
+  final AssetAccept accept = AssetAccept.images,
+  final bool required = false,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final required =

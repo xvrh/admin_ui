@@ -579,12 +579,8 @@ class _SliverRows {
 /// The header row, pinned to the top of the viewport while the table is in
 /// it. Unlike [PinnedHeaderSliver], it adds no semantics node of its own,
 /// so the header's row is a child of the table's node.
-class _PinnedRow extends SliverPersistentHeaderDelegate {
-  _PinnedRow({required this.extent, required this.child});
-
-  final double extent;
-  final Widget child;
-
+class _PinnedRow({required final double extent, required final Widget child})
+    extends SliverPersistentHeaderDelegate {
   @override
   double get minExtent => extent;
 
@@ -605,12 +601,10 @@ class _PinnedRow extends SliverPersistentHeaderDelegate {
 /// Builds a sliver from its cross axis extent alone: a [SliverLayoutBuilder]
 /// would build the table anew on every scroll, its constraints changing
 /// with the scroll offset.
-class _SliverWidthBuilder extends AbstractLayoutBuilder<double> {
+class const _SliverWidthBuilder({
   @override
-  final Widget Function(BuildContext context, double width) builder;
-
-  const _SliverWidthBuilder({required this.builder});
-
+  required final Widget Function(BuildContext context, double width) builder,
+}) extends AbstractLayoutBuilder<double> {
   @override
   _RenderSliverWidthBuilder createRenderObject(BuildContext context) =>
       _RenderSliverWidthBuilder();
@@ -806,16 +800,11 @@ class _SliverHeights {
 /// rows where the heights known and estimated put them, so it can jump to
 /// any of them rather than walk, and holds its extent while the page
 /// scrolls.
-class _EstimatedSliverList extends SliverMultiBoxAdaptorWidget {
-  final _SliverHeights heights;
-  final _SliverRows handle;
-
-  const _EstimatedSliverList({
-    required super.delegate,
-    required this.heights,
-    required this.handle,
-  });
-
+class const _EstimatedSliverList({
+  required super.delegate,
+  required final _SliverHeights heights,
+  required final _SliverRows handle,
+}) extends SliverMultiBoxAdaptorWidget {
   @override
   SliverMultiBoxAdaptorElement createElement() =>
       SliverMultiBoxAdaptorElement(this, replaceMovedChildren: true);
@@ -868,16 +857,14 @@ class _EstimatedSliverList extends SliverMultiBoxAdaptorWidget {
 /// did it, scroll the page by as much, so it stays where it was. With the
 /// rows' start in sight, they push the rows below down instead, as the page
 /// above the table would move with them.
-class _RenderEstimatedSliverList extends RenderSliverMultiBoxAdaptor {
-  _RenderEstimatedSliverList({
-    required super.childManager,
-    required this._heights,
-    required this.handle,
-    this._position,
-  });
+class _RenderEstimatedSliverList({
+  required super.childManager,
+  required var _SliverHeights _heights,
+  required final _SliverRows handle,
 
-  final _SliverRows handle;
-
+  /// The page's scroll position, whose scrolling holds the extent.
+  var ScrollPosition? _position,
+}) extends RenderSliverMultiBoxAdaptor {
   /// Whether the list has been laid out, and so knows where it lies.
   bool laidOut = false;
 
@@ -901,15 +888,12 @@ class _RenderEstimatedSliverList extends RenderSliverMultiBoxAdaptor {
     return null;
   }
 
-  _SliverHeights _heights;
   set heights(_SliverHeights value) {
     if (identical(value, _heights)) return;
     _heights = value;
     markNeedsLayout();
   }
 
-  /// The page's scroll position, whose scrolling holds the extent.
-  ScrollPosition? _position;
   set position(ScrollPosition? value) {
     if (identical(value, _position)) return;
     if (attached) _position?.isScrollingNotifier.removeListener(_onScrolling);
@@ -1380,16 +1364,11 @@ class _RowSlotData extends ContainerBoxParentData<RenderBox> {
   int span = 1;
 }
 
-class _RowSlot extends ParentDataWidget<_RowSlotData> {
-  final int start;
-  final int span;
-
-  const _RowSlot({
-    required this.start,
-    required this.span,
-    required super.child,
-  });
-
+class const _RowSlot({
+  required final int start,
+  required final int span,
+  required super.child,
+}) extends ParentDataWidget<_RowSlotData> {
   @override
   void applyParentData(RenderObject renderObject) {
     final data = renderObject.parentData! as _RowSlotData;
@@ -1413,38 +1392,22 @@ class _RowSlot extends ParentDataWidget<_RowSlotData> {
 /// The cells past the [pinned] columns scroll sideways: the header's row
 /// drives the scroll through its [offset], the body rows follow
 /// [horizontal].
-class _TableRow extends MultiChildRenderObjectWidget {
-  final int gridRow;
-  final Map<int, _RenderTableRow> registry;
-  final List<double> widths;
-  final int pinned;
-  final ViewportOffset? offset;
-  final ScrollController? horizontal;
-  final double? height;
-  final double minimum;
-  final double padding;
-  final bool bare;
-  final Color? fill;
-  final BorderSide? rule;
-  final _RowEdges? edges;
-
-  const _TableRow({
-    required this.gridRow,
-    required this.registry,
-    required this.widths,
-    required this.pinned,
-    this.offset,
-    this.horizontal,
-    required this.height,
-    required this.minimum,
-    required this.padding,
-    this.bare = false,
-    required this.fill,
-    required this.rule,
-    this.edges,
-    required super.children,
-  });
-
+class const _TableRow({
+  required final int gridRow,
+  required final Map<int, _RenderTableRow> registry,
+  required final List<double> widths,
+  required final int pinned,
+  final ViewportOffset? offset,
+  final ScrollController? horizontal,
+  required final double? height,
+  required final double minimum,
+  required final double padding,
+  final bool bare = false,
+  required final Color? fill,
+  required final BorderSide? rule,
+  final _RowEdges? edges,
+  required super.children,
+}) extends MultiChildRenderObjectWidget {
   @override
   _RenderTableRow createRenderObject(BuildContext context) => _RenderTableRow(
     gridRow: gridRow,
@@ -1482,31 +1445,26 @@ class _TableRow extends MultiChildRenderObjectWidget {
   }
 }
 
-class _RenderTableRow extends RenderBox
+class _RenderTableRow({
+  required var int _gridRow,
+  required final Map<int, _RenderTableRow> registry,
+  required var List<double> _widths,
+  required var int _pinned,
+  var ViewportOffset? _offset,
+  var ScrollController? _horizontal,
+  required var double? _height,
+  required var double _minimum,
+  required var double _padding,
+  required var bool _bare,
+  required var Color? _fill,
+  required var BorderSide? _rule,
+  required var _RowEdges? _edges,
+  required var TextDirection _textDirection,
+}) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _RowSlotData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _RowSlotData>
     implements _FitSink {
-  _RenderTableRow({
-    required this._gridRow,
-    required this.registry,
-    required this._widths,
-    required this._pinned,
-    this._offset,
-    this._horizontal,
-    required this._height,
-    required this._minimum,
-    required this._padding,
-    required this._bare,
-    required this._fill,
-    required this._rule,
-    required this._edges,
-    required this._textDirection,
-  });
-
-  final Map<int, _RenderTableRow> registry;
-
-  int _gridRow;
   set gridRow(int value) {
     if (value == _gridRow) return;
     if (attached && identical(registry[_gridRow], this)) {
@@ -1517,21 +1475,18 @@ class _RenderTableRow extends RenderBox
     markNeedsSemanticsUpdate();
   }
 
-  List<double> _widths;
   set widths(List<double> value) {
     if (listEquals(value, _widths)) return;
     _widths = value;
     markNeedsLayout();
   }
 
-  int _pinned;
   set pinned(int value) {
     if (value == _pinned) return;
     _pinned = value;
     markNeedsLayout();
   }
 
-  ViewportOffset? _offset;
   set offset(ViewportOffset? value) {
     if (identical(value, _offset)) return;
     if (attached) _offset?.removeListener(_scrolled);
@@ -1540,7 +1495,6 @@ class _RenderTableRow extends RenderBox
     markNeedsLayout();
   }
 
-  ScrollController? _horizontal;
   set horizontal(ScrollController? value) {
     if (identical(value, _horizontal)) return;
     if (attached) _horizontal?.removeListener(_scrolled);
@@ -1549,21 +1503,18 @@ class _RenderTableRow extends RenderBox
     _scrolled();
   }
 
-  double? _height;
   set height(double? value) {
     if (value == _height) return;
     _height = value;
     markNeedsLayout();
   }
 
-  double _minimum;
   set minimum(double value) {
     if (value == _minimum) return;
     _minimum = value;
     markNeedsLayout();
   }
 
-  double _padding;
   @override
   double get padding => _padding;
   set padding(double value) {
@@ -1572,35 +1523,30 @@ class _RenderTableRow extends RenderBox
     markNeedsLayout();
   }
 
-  bool _bare;
   set bare(bool value) {
     if (value == _bare) return;
     _bare = value;
     markNeedsLayout();
   }
 
-  Color? _fill;
   set fill(Color? value) {
     if (value == _fill) return;
     _fill = value;
     markNeedsPaint();
   }
 
-  BorderSide? _rule;
   set rule(BorderSide? value) {
     if (value == _rule) return;
     _rule = value;
     markNeedsPaint();
   }
 
-  _RowEdges? _edges;
   set edges(_RowEdges? value) {
     if (value == _edges) return;
     _edges = value;
     markNeedsPaint();
   }
 
-  TextDirection _textDirection;
   set textDirection(TextDirection value) {
     if (value == _textDirection) return;
     _textDirection = value;
@@ -2008,19 +1954,12 @@ class _RenderTableRow extends RenderBox
 /// The hover of a body row, by the grid row it is now: a refresh that
 /// renumbers the row under a still pointer moves the hover with it, as the
 /// pointer enters nothing new.
-class _RowHover extends StatefulWidget {
-  final int row;
-  final ValueChanged<int> onEnter;
-  final ValueChanged<int> onExit;
-  final Widget child;
-
-  const _RowHover({
-    required this.row,
-    required this.onEnter,
-    required this.onExit,
-    required this.child,
-  });
-
+class const _RowHover({
+  required final int row,
+  required final ValueChanged<int> onEnter,
+  required final ValueChanged<int> onExit,
+  required final Widget child,
+}) extends StatefulWidget {
   @override
   State<_RowHover> createState() => _RowHoverState();
 }
@@ -2055,17 +1994,11 @@ class _RowHoverState extends State<_RowHover> {
 /// A body row of a sliver table: while the table is wider than its sliver
 /// ([enabled]), a horizontal drag or wheel on it scrolls the columns, as on
 /// the header, which drives them.
-class _FollowHorizontal extends StatefulWidget {
-  final ScrollController controller;
-  final bool enabled;
-  final Widget child;
-
-  const _FollowHorizontal({
-    required this.controller,
-    required this.enabled,
-    required this.child,
-  });
-
+class const _FollowHorizontal({
+  required final ScrollController controller,
+  required final bool enabled,
+  required final Widget child,
+}) extends StatefulWidget {
   @override
   State<_FollowHorizontal> createState() => _FollowHorizontalState();
 }

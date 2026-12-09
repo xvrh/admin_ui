@@ -39,14 +39,25 @@ String generateDescribers(String root) {
     ).unit;
     for (final declaration in unit.declarations.whereType<ClassDeclaration>()) {
       final fields = <(String, String?)>[];
+      void add(String name, TypeAnnotation? type) {
+        if (!name.startsWith('_')) fields.add((name, type?.toSource()));
+      }
+
+      // A primary constructor's `final` and `var` parameters are fields.
+      if (declaration.namePart case PrimaryConstructorDeclaration(
+        :final formalParameters,
+      )) {
+        for (final parameter in formalParameters.parameters) {
+          if (parameter.constFinalOrVarKeyword?.lexeme case 'final' || 'var') {
+            add(parameter.name!.lexeme, parameter.type);
+          }
+        }
+      }
       for (final member
           in declaration.body.members.whereType<FieldDeclaration>()) {
         if (member.isStatic) continue;
-        final type = member.fields.type?.toSource();
         for (final variable in member.fields.variables) {
-          final name = variable.name.lexeme;
-          if (name.startsWith('_')) continue;
-          fields.add((name, type));
+          add(variable.name.lexeme, member.fields.type);
         }
       }
       final name = declaration.namePart.typeName.lexeme;

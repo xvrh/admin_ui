@@ -6,9 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Never resolves, so no bitmap has to decode.
-class _PendingImage extends ImageProvider<_PendingImage> {
-  const _PendingImage();
-
+class const _PendingImage() extends ImageProvider<_PendingImage> {
   @override
   Future<_PendingImage> obtainKey(ImageConfiguration configuration) =>
       SynchronousFuture(this);

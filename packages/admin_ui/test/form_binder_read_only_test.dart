@@ -110,13 +110,9 @@ class _Presets {
       _seed(_KeyValueCell('kv', const {}), const {'a': '1', 'b': '2'});
 }
 
-class _KeyValueCell extends ValueNotifier<Map<String, String>>
+class _KeyValueCell(@override final String id, super.value)
+    extends ValueNotifier<Map<String, String>>
     implements ValueCell<Map<String, String>> {
-  _KeyValueCell(this.id, super.value);
-
-  @override
-  final String id;
-
   @override
   void set(Map<String, String> value) => this.value = value;
 }

@@ -46,37 +46,28 @@ import 'tappable.dart';
 ///
 /// The sidebar's items are [NavItem]s, a dropdown's options a [Listbox], and
 /// records in columns a [CollectionTable].
-class ListRow extends StatelessWidget {
-  final String title;
+class const ListRow(
+  final String title, {
+  super.key,
 
   /// One muted line under [title].
-  final String? subtitle;
+  final String? subtitle,
 
   /// Before the text, centred on it: an icon, an [Avatar], a [StatusDot].
-  final Widget? leading;
+  final Widget? leading,
 
   /// After the text, at its own width: a [StatusPill], a [Tag], a count, a
   /// timestamp.
-  final Widget? trailing;
+  final Widget? trailing,
 
   /// Whether this is the picked row, the one whose detail shows: filled as a
   /// selected item and announced as selected.
-  final bool selected;
+  final bool selected = false,
 
   /// Picks the row. Null for a row that does not open: no hover, the arrow,
   /// no Tab stop, and its text still read.
-  final VoidCallback? onTap;
-
-  const ListRow(
-    this.title, {
-    super.key,
-    this.subtitle,
-    this.leading,
-    this.trailing,
-    this.selected = false,
-    this.onTap,
-  });
-
+  final VoidCallback? onTap,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final onTap = this.onTap;

@@ -34,45 +34,34 @@ import 'field_shell.dart';
 /// where it is one control among several — another lane, a trailing action —
 /// by the enclosing [FieldShell]'s label too ("Title, French"), so it never
 /// depends on a group being announced.
-class LaneStack extends StatelessWidget {
+class const LaneStack({
+  super.key,
+
   /// Visible lanes, in display order (source first by convention).
-  final List<LocaleInfo> lanes;
+  required final List<LocaleInfo> lanes,
 
   /// The control for one lane — host any body, value- or controller-backed.
-  final Widget Function(LocaleInfo lane) laneBuilder;
+  required final Widget Function(LocaleInfo lane) laneBuilder,
 
   /// The code of the locale being edited, whose lane code is emphasised.
-  final String? activeLocale;
-
-  final bool showLaneStatus;
+  final String? activeLocale,
+  final bool showLaneStatus = true,
 
   /// Lanes whose draft differs from the baseline value.
-  final Set<String> modifiedLanes;
+  final Set<String> modifiedLanes = const {},
 
   /// Reports the lane whose body took focus, so the shell can track the active
   /// locale. Omit to leave focus untracked.
-  final ValueChanged<String>? onActiveLocaleChanged;
+  final ValueChanged<String>? onActiveLocaleChanged,
 
   /// Per-lane capability cluster (its comments, history) on the code row.
-  final Widget? Function(LocaleInfo lane)? laneTrailing;
+  final Widget? Function(LocaleInfo lane)? laneTrailing,
 
   /// The action that re-translates a lane from the source, offered in its
   /// "Source changed" banner while it is outdated. Null, or null for a lane,
   /// leaves that lane's banner a plain warning.
-  final VoidCallback? Function(LocaleInfo lane)? retranslate;
-
-  const LaneStack({
-    super.key,
-    required this.lanes,
-    required this.laneBuilder,
-    this.activeLocale,
-    this.showLaneStatus = true,
-    this.modifiedLanes = const {},
-    this.onActiveLocaleChanged,
-    this.laneTrailing,
-    this.retranslate,
-  });
-
+  final VoidCallback? Function(LocaleInfo lane)? retranslate,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (lanes.length == 1) return _single(context, lanes.first);

@@ -17,32 +17,22 @@ import 'focus_ring.dart';
 import 'tappable.dart';
 
 /// One choice in a [Choice].
-class ChoiceOption<T> {
-  final T value;
-  final String label;
+class const ChoiceOption<T>(
+  final T value,
+  final String label, {
+
+  /// The key of the option built for this choice, to find it by in a test.
+  final Key? key,
 
   /// Secondary line under the label — only rendered in [ChoiceStyle.card].
-  final String? description;
-  final IconData? icon;
-  final bool enabled;
+  final String? description,
+  final IconData? icon,
+  final bool enabled = true,
 
   /// Reports, and can seed, the option's hovered, pressed and focused states
   /// — e.g. to pin a state in a catalog. Created internally when null.
-  final WidgetStatesController? statesController;
-
-  /// The key of the option built for this choice, to find it by in a test.
-  final Key? key;
-
-  const ChoiceOption(
-    this.value,
-    this.label, {
-    this.key,
-    this.description,
-    this.icon,
-    this.enabled = true,
-    this.statesController,
-  });
-}
+  final WidgetStatesController? statesController,
+});
 
 enum ChoiceStyle {
   /// A radio dot + label per row. Compact; the default form control.
@@ -67,35 +57,25 @@ enum ChoiceStyle {
 /// value at full contrast without letting it change: still one Tab stop, the
 /// arrow keys move focus without selecting, and each option is announced
 /// read-only, with no hover (see `FieldState`).
-class Choice<T> extends StatefulWidget {
-  final List<ChoiceOption<T>> options;
-  final T? value;
-  final ValueChanged<T>? onChanged;
-  final ChoiceStyle style;
+class const Choice<T>({
+  super.key,
+  required final List<ChoiceOption<T>> options,
+  required final T? value,
+  final ValueChanged<T>? onChanged,
+  final ChoiceStyle style = ChoiceStyle.plain,
 
   /// Lay the options out horizontally. Plain options hug their labels, best
   /// for a few short ones. Cards share the width evenly and stand as tall as
   /// the tallest; with no width to share, in a horizontal scroll view, each is
   /// as wide as the widest card's content on one line.
-  final Axis direction;
+  final Axis direction = Axis.vertical,
 
   /// The group's accessible name — the question the options answer.
-  final String? semanticLabel;
+  final String? semanticLabel,
 
   /// Shows [value] at full contrast, taking no input; see [Choice].
-  final bool readOnly;
-
-  const Choice({
-    super.key,
-    required this.options,
-    required this.value,
-    this.onChanged,
-    this.style = ChoiceStyle.plain,
-    this.direction = Axis.vertical,
-    this.semanticLabel,
-    this.readOnly = false,
-  });
-
+  final bool readOnly = false,
+}) extends StatefulWidget {
   @override
   State<Choice<T>> createState() => _ChoiceState<T>();
 }
@@ -265,31 +245,20 @@ class _ChoiceState<T> extends State<Choice<T>> {
   }
 }
 
-class _Option<T> extends StatelessWidget {
-  final ChoiceOption<T> option;
-  final bool selected;
-  final ChoiceStyle style;
-  final bool enabled;
+class const _Option<T>({
+  required final ChoiceOption<T> option,
+  required final bool selected,
+  required final ChoiceStyle style,
+  required final bool enabled,
 
   /// Shown at full contrast, focusable, but taking no input.
-  final bool readOnly;
+  required final bool readOnly,
 
   /// Whether the group takes changes at all; false for a disabled group.
-  final bool groupEnabled;
-  final FocusNode focusNode;
-  final VoidCallback onTap;
-
-  const _Option({
-    required this.option,
-    required this.selected,
-    required this.style,
-    required this.enabled,
-    required this.readOnly,
-    required this.groupEnabled,
-    required this.focusNode,
-    required this.onTap,
-  });
-
+  required final bool groupEnabled,
+  required final FocusNode focusNode,
+  required final VoidCallback onTap,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final card = style == ChoiceStyle.card;
@@ -476,17 +445,11 @@ class _Option<T> extends StatelessWidget {
 /// around a dot in the ink. Otherwise the centre is the surface colour.
 /// Disabled, the mark drops to the disabled grey — the stronger one when
 /// selected, as a disabled Check's fill does.
-class _Dot extends StatelessWidget {
-  final bool selected;
-  final bool enabled;
-  final bool hovered;
-
-  const _Dot({
-    required this.selected,
-    required this.enabled,
-    required this.hovered,
-  });
-
+class const _Dot({
+  required final bool selected,
+  required final bool enabled,
+  required final bool hovered,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -535,11 +498,8 @@ class _Dot extends StatelessWidget {
 /// Cards side by side, all one width and as tall as the tallest. A bounded
 /// width is shared evenly; with none, each card is as wide as the widest
 /// card's content wants.
-class _CardRow extends MultiChildRenderObjectWidget {
-  final double spacing;
-
-  const _CardRow({required this.spacing, required super.children});
-
+class const _CardRow({required final double spacing, required super.children})
+    extends MultiChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) => _RenderCardRow(
     spacing: spacing,
@@ -556,20 +516,19 @@ class _CardRow extends MultiChildRenderObjectWidget {
 
 class _CardRowParentData extends ContainerBoxParentData<RenderBox> {}
 
-class _RenderCardRow extends RenderBox
+class _RenderCardRow({
+  required var double _spacing,
+  required var TextDirection _textDirection,
+}) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _CardRowParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _CardRowParentData> {
-  _RenderCardRow({required this._spacing, required this._textDirection});
-
-  double _spacing;
   set spacing(double value) {
     if (value == _spacing) return;
     _spacing = value;
     markNeedsLayout();
   }
 
-  TextDirection _textDirection;
   set textDirection(TextDirection value) {
     if (value == _textDirection) return;
     _textDirection = value;

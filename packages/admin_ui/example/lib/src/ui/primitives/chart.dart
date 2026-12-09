@@ -533,11 +533,7 @@ class ChartCardDemo extends StatelessWidget {
 
 /// [children] side by side in equal columns where each keeps 320, else one
 /// under the other.
-class _Columns extends StatelessWidget {
-  final List<Widget> children;
-
-  const _Columns(this.children);
-
+class const _Columns(final List<Widget> children) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
@@ -568,17 +564,11 @@ enum _Breakdown { role, organisation, platform, language }
 /// Active members broken down by what its [Segmented] picks, starting at
 /// [initial]. No member has a language yet, so that breakdown is empty.
 /// [failed] is the card after its load timed out, with a Retry.
-class _BreakdownCard extends StatefulWidget {
-  final _Breakdown initial;
-  final bool loading;
-  final bool failed;
-
-  const _BreakdownCard({
-    this.initial = _Breakdown.role,
-    this.loading = false,
-    this.failed = false,
-  });
-
+class const _BreakdownCard({
+  final _Breakdown initial = _Breakdown.role,
+  final bool loading = false,
+  final bool failed = false,
+}) extends StatefulWidget {
   @override
   State<_BreakdownCard> createState() => _BreakdownCardState();
 }
@@ -633,12 +623,8 @@ class _BreakdownCardState extends State<_BreakdownCard> {
   }
 }
 
-class _Mini extends StatelessWidget {
-  final String caption;
-  final Widget child;
-
-  const _Mini(this.caption, this.child);
-
+class const _Mini(final String caption, final Widget child)
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -660,11 +646,8 @@ class _Mini extends StatelessWidget {
 
 /// An onboarding funnel: each step's count, and its share of the first step
 /// as the row's detail.
-class _Funnel extends StatelessWidget {
-  final AdminFormats formats;
-
-  const _Funnel({required this.formats});
-
+class const _Funnel({required final AdminFormats formats})
+    extends StatelessWidget {
   static const _steps = [
     ('Invited', 96),
     ('Signed up', 81),

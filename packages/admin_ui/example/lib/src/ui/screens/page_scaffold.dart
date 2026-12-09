@@ -144,9 +144,7 @@ class _PageScaffoldDemoState extends State<PageScaffoldDemo> {
 }
 
 /// The History tab: who changed the product, newest first.
-class _History extends StatelessWidget {
-  const _History();
-
+class const _History() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Panel(
@@ -205,12 +203,8 @@ class _MockForm extends FormController {
 
 /// Draws [child] as a window [width] wide: the width it lays out in and the
 /// size [MediaQuery] reports, framed by a hairline.
-class _Window extends StatelessWidget {
-  final double width;
-  final Widget child;
-
-  const _Window({required this.width, required this.child});
-
+class const _Window({required final double width, required final Widget child})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);

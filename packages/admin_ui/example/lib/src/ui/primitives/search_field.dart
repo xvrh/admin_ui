@@ -94,9 +94,7 @@ class SearchFieldDemo extends StatelessWidget {
   }
 }
 
-class _LiveSearch extends StatefulWidget {
-  const _LiveSearch();
-
+class const _LiveSearch() extends StatefulWidget {
   @override
   State<_LiveSearch> createState() => _LiveSearchState();
 }

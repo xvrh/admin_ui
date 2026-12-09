@@ -38,9 +38,7 @@ Widget _host({
   ),
 );
 
-class _LiveHost extends StatefulWidget {
-  const _LiveHost();
-
+class const _LiveHost() extends StatefulWidget {
   @override
   State<_LiveHost> createState() => _LiveHostState();
 }

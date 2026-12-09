@@ -31,10 +31,7 @@ const _drafts = SavedView(
 );
 
 /// A store whose `list` can be held, and can fail.
-class _Store implements SavedViewsStore {
-  _Store(this.views);
-
-  final List<SavedView> views;
+class _Store(final List<SavedView> views) implements SavedViewsStore {
   var down = false;
 
   /// While set, `list` answers only once it completes.

@@ -25,11 +25,11 @@ abstract interface class PresenceChannel {
 /// Ambient field-level presence: which field each peer is editing, so every
 /// field shell can frame itself when a remote peer focuses it. Provided by the
 /// editor host; a null [channel] keeps the form single-player.
-class FieldPresenceScope extends InheritedWidget {
-  final PresenceChannel? channel;
-
-  const FieldPresenceScope({super.key, this.channel, required super.child});
-
+class const FieldPresenceScope({
+  super.key,
+  final PresenceChannel? channel,
+  required super.child,
+}) extends InheritedWidget {
   static PresenceChannel? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<FieldPresenceScope>()?.channel;
 
@@ -47,12 +47,11 @@ Color presenceColorFor(int clientId) {
 }
 
 /// One remote peer currently focused in a field.
-class PresencePeer {
-  final int clientId;
-  final String name;
-  final Color color;
-  const PresencePeer(this.clientId, this.name, this.color);
-
+class const PresencePeer(
+  final int clientId,
+  final String name,
+  final Color color,
+) {
   @override
   bool operator ==(Object other) =>
       other is PresencePeer &&
@@ -109,18 +108,12 @@ String presenceInitials(String name) {
 /// (ignores pointers); renders nothing when no peer is present. Rebuilds only
 /// when the set of peers on [fieldId] actually changes, so a burst of remote
 /// typing elsewhere doesn't churn every field.
-class FieldPresenceRing extends StatefulWidget {
-  final PresenceChannel channel;
-  final String fieldId;
-  final Widget child;
-
-  const FieldPresenceRing({
-    super.key,
-    required this.channel,
-    required this.fieldId,
-    required this.child,
-  });
-
+class const FieldPresenceRing({
+  super.key,
+  required final PresenceChannel channel,
+  required final String fieldId,
+  required final Widget child,
+}) extends StatefulWidget {
   @override
   State<FieldPresenceRing> createState() => _FieldPresenceRingState();
 }
@@ -220,10 +213,8 @@ class _FieldPresenceRingState extends State<FieldPresenceRing> {
 
 /// The stacked name chips shown at a field's corner while peers edit it. Shows
 /// the first two by name; any beyond fold into a "+N" chip.
-class _Badges extends StatelessWidget {
-  final List<PresencePeer> peers;
-  const _Badges({required this.peers});
-
+class const _Badges({required final List<PresencePeer> peers})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const maxShown = 2;
@@ -271,18 +262,12 @@ class _Badges extends StatelessWidget {
 /// Overlapping colored initials (name on hover); any beyond [maxAvatars] fold
 /// into a "+N" chip that lists the rest. Updates as peers join / leave / rename,
 /// and renders nothing when you're alone.
-class DocumentPresenceRoster extends StatefulWidget {
-  final PresenceChannel channel;
-  final double avatarSize;
-  final int maxAvatars;
-
-  const DocumentPresenceRoster({
-    super.key,
-    required this.channel,
-    this.avatarSize = 26,
-    this.maxAvatars = 4,
-  });
-
+class const DocumentPresenceRoster({
+  super.key,
+  required final PresenceChannel channel,
+  final double avatarSize = 26,
+  final int maxAvatars = 4,
+}) extends StatefulWidget {
   @override
   State<DocumentPresenceRoster> createState() => _DocumentPresenceRosterState();
 }
@@ -338,22 +323,15 @@ class _DocumentPresenceRosterState extends State<DocumentPresenceRoster> {
 /// with any beyond [maxAvatars] folded into a "+N" chip that lists the rest.
 /// The one avatar-stack used everywhere presence shows up (document roster,
 /// global header, list-row badges). Renders nothing for an empty list.
-class PresenceAvatars extends StatelessWidget {
-  final List<PresencePeer> peers;
-  final double avatarSize;
-  final int maxAvatars;
+class const PresenceAvatars({
+  super.key,
+  required final List<PresencePeer> peers,
+  final double avatarSize = 26,
+  final int maxAvatars = 4,
 
   /// Ring color separating overlapping avatars; defaults to the surface color.
-  final Color? borderColor;
-
-  const PresenceAvatars({
-    super.key,
-    required this.peers,
-    this.avatarSize = 26,
-    this.maxAvatars = 4,
-    this.borderColor,
-  });
-
+  final Color? borderColor,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (peers.isEmpty) return const SizedBox.shrink();

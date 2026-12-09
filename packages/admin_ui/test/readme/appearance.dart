@@ -7,9 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 const languages = AdminLanguages([adminEn]);
 
-class MyAdmin extends StatefulWidget {
-  const MyAdmin({super.key});
-
+class const MyAdmin({super.key}) extends StatefulWidget {
   @override
   State<MyAdmin> createState() => _MyAdminState();
 }

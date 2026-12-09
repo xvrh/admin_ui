@@ -74,26 +74,16 @@ class TranslationController extends ChangeNotifier {
 /// Per-field host (Screen-ish): owns this field's draft + published values and
 /// comments, reads the shared [translation] controller for single vs
 /// side-by-side, and scopes every capability to the right locale.
-class TranslatableFieldView extends StatefulWidget {
-  final TranslationController translation;
-  final String label;
-  final String? help;
-  final Map<String, String> values;
-  final Map<String, String>? published;
-  final Map<String, List<CommentEntry>>? commentsByLocale;
-  final List<CommentEntry>? fieldComments;
-
-  const TranslatableFieldView({
-    super.key,
-    required this.translation,
-    required this.label,
-    required this.values,
-    this.help,
-    this.published,
-    this.commentsByLocale,
-    this.fieldComments,
-  });
-
+class const TranslatableFieldView({
+  super.key,
+  required final TranslationController translation,
+  required final String label,
+  required final Map<String, String> values,
+  final String? help,
+  final Map<String, String>? published,
+  final Map<String, List<CommentEntry>>? commentsByLocale,
+  final List<CommentEntry>? fieldComments,
+}) extends StatefulWidget {
   @override
   State<TranslatableFieldView> createState() => _TranslatableFieldViewState();
 }

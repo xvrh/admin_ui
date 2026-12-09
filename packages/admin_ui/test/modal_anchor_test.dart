@@ -3,10 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-class _Count extends InheritedWidget {
-  final int n;
-  const _Count(this.n, {required super.child});
-
+class const _Count(final int n, {required super.child})
+    extends InheritedWidget {
   static int of(BuildContext c) =>
       c.dependOnInheritedWidgetOfExactType<_Count>()!.n;
 
@@ -14,9 +12,7 @@ class _Count extends InheritedWidget {
   bool updateShouldNotify(_Count old) => n != old.n;
 }
 
-class _Host extends StatefulWidget {
-  const _Host();
-
+class const _Host() extends StatefulWidget {
   @override
   State<_Host> createState() => _HostState();
 }

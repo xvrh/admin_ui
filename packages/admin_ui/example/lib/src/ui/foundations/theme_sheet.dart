@@ -41,11 +41,7 @@ class ThemeSheetDemo extends StatelessWidget {
 }
 
 /// One theme's controls, on that theme's surface.
-class _ThemeCard extends StatelessWidget {
-  final String name;
-
-  const _ThemeCard(this.name);
-
+class const _ThemeCard(final String name) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -160,11 +156,7 @@ class ThemeFeedbackSheetDemo extends StatelessWidget {
 }
 
 /// One theme's alert and toast, on that theme's page colour.
-class _FeedbackCard extends StatelessWidget {
-  final String name;
-
-  const _FeedbackCard(this.name);
-
+class const _FeedbackCard(final String name) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -238,11 +230,7 @@ class ThemeTypeSheetDemo extends StatelessWidget {
 }
 
 /// One theme's titles and field text, on that theme's page colour.
-class _TypeCard extends StatelessWidget {
-  final String name;
-
-  const _TypeCard(this.name);
-
+class const _TypeCard(final String name) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -320,11 +308,7 @@ class ThemeSizesSheetDemo extends StatelessWidget {
 }
 
 /// One theme's button and input at the three sizes, on that theme's surface.
-class _SizesCard extends StatelessWidget {
-  final String name;
-
-  const _SizesCard(this.name);
-
+class const _SizesCard(final String name) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -416,11 +400,7 @@ class ThemeTooltipSheetDemo extends StatelessWidget {
 }
 
 /// One theme's tooltip under its trigger, on that theme's page colour.
-class _TooltipCard extends StatelessWidget {
-  final String name;
-
-  const _TooltipCard(this.name);
-
+class const _TooltipCard(final String name) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;

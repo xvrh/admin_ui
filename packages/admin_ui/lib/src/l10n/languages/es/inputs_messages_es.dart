@@ -2,9 +2,7 @@ import '../../../theme/table_metrics.dart';
 import '../../sections/inputs_messages.dart';
 
 /// Spanish [InputsMessages].
-class InputsMessagesEs extends InputsMessages {
-  const InputsMessagesEs([super.localeName = 'es']);
-
+class const InputsMessagesEs([super.localeName = 'es']) extends InputsMessages {
   @override
   String get confirm => 'Confirmar';
 

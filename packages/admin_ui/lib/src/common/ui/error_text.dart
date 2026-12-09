@@ -85,16 +85,13 @@ String _describeStatus(int status, DisplayMessages strings) => switch (status) {
 /// nearest scope and falls back to [describeError]. An app provides one to
 /// word its own backend's errors, and can defer to [describeError] for the
 /// rest.
-class ErrorTextScope extends InheritedWidget {
+class const ErrorTextScope({
+  super.key,
+
   /// Words an error for everything below; passed as `describe`.
-  final String Function(Object error) _describe;
-
-  const ErrorTextScope({
-    super.key,
-    required this._describe,
-    required super.child,
-  });
-
+  required final String Function(Object error) _describe,
+  required super.child,
+}) extends InheritedWidget {
   /// [error] in words, from the nearest scope or [describeError]. Call it
   /// where [context] is mounted — in `build`, ideally, with the raw error
   /// kept in state — so a change of scope rewords it. In a debug build the

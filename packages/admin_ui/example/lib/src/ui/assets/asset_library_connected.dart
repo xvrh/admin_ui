@@ -113,11 +113,7 @@ Asset _asset(int i) {
 
 /// Sixty assets, a page at a time, answered at once so the preview settles
 /// on its first frame. It reads [_inUse] from `where`, as a server would.
-class _DemoLibrarySource implements AssetSource {
-  final bool fails;
-
-  _DemoLibrarySource({required this.fails});
-
+class _DemoLibrarySource({required final bool fails}) implements AssetSource {
   static final _assets = [for (var i = 0; i < 60; i++) _asset(i)];
 
   @override

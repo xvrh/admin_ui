@@ -176,10 +176,7 @@ List<int> _span(String before, String term) => [
 
 /// A demo source that returns every hit for any query (so all variants stay on
 /// screen), fuzzy-highlighting the title when the query is non-empty.
-class _AllResults implements SearchSource {
-  final List<PaletteItem> items;
-  const _AllResults(this.items);
-
+class const _AllResults(final List<PaletteItem> items) implements SearchSource {
   @override
   List<PaletteSection> search(String query) {
     final byGroup = <String, List<ScoredItem>>{};

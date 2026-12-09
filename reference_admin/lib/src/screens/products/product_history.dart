@@ -12,29 +12,21 @@ import 'product_diff.dart';
 /// The History tab: the versions newest first beside what changed between
 /// the one picked and the current one, each restorable whole or field by
 /// field.
-class ProductHistoryView extends StatefulWidget {
+class const ProductHistoryView({
+  super.key,
+
   /// Newest first; the first is the current version.
-  final List<ProductRevision>? revisions;
-  final Object? error;
-  final VoidCallback onRetry;
-  final CatalogueLookups lookups;
+  required final List<ProductRevision>? revisions,
+  required final Object? error,
+  required final VoidCallback onRetry,
+  required final CatalogueLookups lookups,
 
   /// Restores a whole version; null for a role that may not.
-  final void Function(ProductRevision version)? onRestore;
+  final void Function(ProductRevision version)? onRestore,
 
   /// Takes one field back from a version into the editor.
-  final void Function(ProductRevision version, String fieldKey)? onRestorePart;
-
-  const ProductHistoryView({
-    super.key,
-    required this.revisions,
-    required this.error,
-    required this.onRetry,
-    required this.lookups,
-    this.onRestore,
-    this.onRestorePart,
-  });
-
+  final void Function(ProductRevision version, String fieldKey)? onRestorePart,
+}) extends StatefulWidget {
   @override
   State<ProductHistoryView> createState() => _ProductHistoryViewState();
 }

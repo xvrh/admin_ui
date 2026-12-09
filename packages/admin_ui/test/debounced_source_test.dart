@@ -46,10 +46,7 @@ class _Remote implements SearchSource {
   }
 }
 
-class _Broken implements SearchSource {
-  final bool later;
-  _Broken({required this.later});
-
+class _Broken({required final bool later}) implements SearchSource {
   @override
   FutureOr<List<PaletteSection>> search(String query) =>
       later ? Future.error(StateError('offline')) : throw StateError('offline');

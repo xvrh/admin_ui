@@ -2,9 +2,7 @@ import '../../../theme/table_metrics.dart';
 import '../../sections/inputs_messages.dart';
 
 /// Korean [InputsMessages].
-class InputsMessagesKo extends InputsMessages {
-  const InputsMessagesKo([super.localeName = 'ko']);
-
+class const InputsMessagesKo([super.localeName = 'ko']) extends InputsMessages {
   @override
   String get confirm => '확인';
 

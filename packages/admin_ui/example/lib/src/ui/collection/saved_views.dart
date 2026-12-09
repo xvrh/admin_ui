@@ -323,12 +323,9 @@ class SavedViewsMenuDemo extends StatelessWidget {
 
 /// A store that fails every call while [failing] is set, as a flaky network
 /// would — except the first load, so the views still show.
-class _FlakyStore implements SavedViewsStore {
-  final SavedViewsStore inner;
+class _FlakyStore(final SavedViewsStore inner) implements SavedViewsStore {
   bool failing = false;
   bool _listed = false;
-
-  _FlakyStore(this.inner);
 
   Future<R> _call<R>(Future<R> Function() body) async {
     if (failing) {

@@ -20,20 +20,13 @@ import 'view_support.dart';
 /// A small rounded media square: an [image], a flat [color] swatch, or an
 /// [icon] placeholder. The image decodes at the size it is drawn and shows a
 /// broken-image glyph when it fails to load.
-class TableThumb extends StatelessWidget {
-  final ImageProvider? image;
-  final Color? color;
-  final IconData? icon;
-  final double size;
-
-  const TableThumb({
-    super.key,
-    this.image,
-    this.color,
-    this.icon,
-    this.size = 32,
-  });
-
+class const TableThumb({
+  super.key,
+  final ImageProvider? image,
+  final Color? color,
+  final IconData? icon,
+  final double size = 32,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -69,18 +62,12 @@ class TableThumb extends StatelessWidget {
 /// In a row too short for two lines — a compact density — the subtitle
 /// follows the title on one line, and [leading] shrinks to leave the row
 /// rules room.
-class TableIdentity extends StatelessWidget {
-  final Widget? leading;
-  final String title;
-  final String? subtitle;
-
-  const TableIdentity({
-    super.key,
-    this.leading,
-    required this.title,
-    this.subtitle,
-  });
-
+class const TableIdentity({
+  super.key,
+  final Widget? leading,
+  required final String title,
+  final String? subtitle,
+}) extends StatelessWidget {
   /// The breathing room kept above and below the content.
   static const _inset = AdminSpacing.xs;
 
@@ -159,13 +146,12 @@ class TableIdentity extends StatelessWidget {
 /// With [onTap] the chip is a link: focusable, announced as a link, opened by
 /// Enter. In a [CollectionTable] cell, Enter on the cell moves focus onto the
 /// chip, and Enter there opens the chip rather than the row.
-class RelationChip extends StatelessWidget {
-  final String label;
-  final Color? color;
-  final VoidCallback? onTap;
-
-  const RelationChip({super.key, required this.label, this.color, this.onTap});
-
+class const RelationChip({
+  super.key,
+  required final String label,
+  final Color? color,
+  final VoidCallback? onTap,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final chip = Container(
@@ -218,11 +204,10 @@ class RelationChip extends StatelessWidget {
 /// A compact row of per-locale pills — the multilingual roll-up. Each pill is a
 /// locale code tinted by its [LocaleStatus] (the shared field enum); a null
 /// status means not translated and renders as a muted outline.
-class LocaleRollup extends StatelessWidget {
-  final Map<String, LocaleStatus?> locales;
-
-  const LocaleRollup({super.key, required this.locales});
-
+class const LocaleRollup({
+  super.key,
+  required final Map<String, LocaleStatus?> locales,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Wrap(

@@ -6,9 +6,7 @@ import '../messages.dart';
 /// the others in `lib/src/l10n/languages/`. A member added here without
 /// its text in every language fails to compile, so add a message to
 /// every language in the same edit.
-abstract class ShellMessages extends AdminMessages {
-  const ShellMessages(super.localeName);
-
+abstract class const ShellMessages(super.localeName) extends AdminMessages {
   /// The sidebar's navigation landmark.
   String get navigation;
 
@@ -191,9 +189,7 @@ abstract class ShellMessages extends AdminMessages {
 }
 
 /// English [ShellMessages]. Subclass it to override a few strings.
-class ShellMessagesEn extends ShellMessages {
-  const ShellMessagesEn([super.localeName = 'en']);
-
+class const ShellMessagesEn([super.localeName = 'en']) extends ShellMessages {
   @override
   String get navigation => 'Navigation';
 

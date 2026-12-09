@@ -381,11 +381,7 @@ class ModalSizesDemo extends StatelessWidget {
 
 void _noop() {}
 
-class _SizeLabel extends StatelessWidget {
-  final String text;
-
-  const _SizeLabel(this.text);
-
+class const _SizeLabel(final String text) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: AdminSpacing.md),
@@ -395,12 +391,10 @@ class _SizeLabel extends StatelessWidget {
 
 /// [child] laid out on a screen of [size] and scaled to the page's width,
 /// in a hairline frame that stands for the screen's edge.
-class _ScreenFrame extends StatelessWidget {
-  final Size size;
-  final Widget child;
-
-  const _ScreenFrame({required this.size, required this.child});
-
+class const _ScreenFrame({
+  required final Size size,
+  required final Widget child,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     position: DecorationPosition.foreground,
@@ -423,12 +417,10 @@ class _ScreenFrame extends StatelessWidget {
 }
 
 /// A fullscreen editor: its header and footer pinned, the fields between.
-class _EditPageModal extends StatelessWidget {
-  final VoidCallback onDismiss;
-  final VoidCallback onSave;
-
-  const _EditPageModal({required this.onDismiss, required this.onSave});
-
+class const _EditPageModal({
+  required final VoidCallback onDismiss,
+  required final VoidCallback onSave,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Modal(
     size: ModalSize.fullscreen,
@@ -454,9 +446,7 @@ class _EditPageModal extends StatelessWidget {
   );
 }
 
-class _Conflict implements Exception {
-  const _Conflict();
-}
+class const _Conflict() implements Exception;
 
 const _deleteMessage =
     'This permanently removes “Pricing” and its 3 translations. '

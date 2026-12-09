@@ -3,17 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-class _Row {
-  final int id;
-  const _Row(this.id);
-}
+class const _Row(final int id);
 
 const _rows = [_Row(1), _Row(2), _Row(3)];
 
-class _Harness extends StatefulWidget {
-  final Set<int> initial;
-  const _Harness(this.initial);
-
+class const _Harness(final Set<int> initial) extends StatefulWidget {
   @override
   State<_Harness> createState() => _HarnessState();
 }

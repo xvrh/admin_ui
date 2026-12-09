@@ -143,22 +143,14 @@ class _DataTableResizeDemoState extends State<DataTableResizeDemo> {
   ];
 }
 
-class _Row {
-  final String id;
-  final String name;
-  final String owner;
-  final String status;
-  final Severity tone;
-  final String notes;
-  const _Row(
-    this.id,
-    this.name,
-    this.owner,
-    this.status,
-    this.tone,
-    this.notes,
-  );
-}
+class const _Row(
+  final String id,
+  final String name,
+  final String owner,
+  final String status,
+  final Severity tone,
+  final String notes,
+);
 
 const _seed = <_Row>[
   _Row(

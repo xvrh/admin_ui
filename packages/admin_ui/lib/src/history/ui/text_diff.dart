@@ -22,29 +22,21 @@ enum DiffLayout { unified, split }
 /// Given a [language], the text is laid out as that language's content
 /// ([LaneLanguage]): an English value in an Arabic admin runs left to right
 /// and starts at the left, its trailing period at the end.
-class TextDiff extends StatelessWidget {
-  final String before;
-  final String after;
-  final DiffLayout layout;
+class const TextDiff({
+  super.key,
+  required final String before,
+  required final String after,
+  final DiffLayout layout = DiffLayout.unified,
 
   /// Base style for the text; defaults to `context.type.body`.
-  final TextStyle? style;
+  final TextStyle? style,
 
   /// The language the value is written in, such as 'ar' or 'pt-BR'. Its runs
   /// take that language's direction and locale, while the split columns keep
   /// the admin's order. Null or empty keeps the ambient direction, for a
   /// value that is not per language.
-  final String? language;
-
-  const TextDiff({
-    super.key,
-    required this.before,
-    required this.after,
-    this.layout = DiffLayout.unified,
-    this.style,
-    this.language,
-  });
-
+  final String? language,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final segments = InlineDiff.words(before, after);

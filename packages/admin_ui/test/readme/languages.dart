@@ -8,9 +8,7 @@ import 'package:admin_ui/l10n/es.dart';
 /// The languages the app ships the kit in. No other is in its build.
 const languages = AdminLanguages([adminEn, adminEs, adminDe]);
 
-class ShopStringsEs extends AdminLocalizationsEs {
-  const ShopStringsEs();
-
+class const ShopStringsEs() extends AdminLocalizationsEs {
   @override
   String get searchPlaceholder => 'Buscar pedidos…';
 }

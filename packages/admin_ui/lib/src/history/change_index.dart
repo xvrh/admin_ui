@@ -8,31 +8,23 @@ import 'diff_model.dart';
 /// Value-equal, so a scope can tell whether a dependent's chrome actually
 /// moved between two index generations.
 @immutable
-class FieldChangeSummary {
-  final bool modified;
+class const FieldChangeSummary({
+  required final bool modified,
 
   /// Changed language codes. The language-agnostic axis is [shared], not a
   /// lane, so this set is what the "Edited · EN, FR" detail lists.
-  final Set<String> lanes;
+  final Set<String> lanes = const {},
 
   /// A language-agnostic change: a scalar/binding/structure edit, or a
   /// translatable field's `''` lane (layout structure, asset binding).
-  final bool shared;
+  final bool shared = false,
 
   /// Record id → op, changed records only.
-  final Map<String, DiffOp> records;
+  final Map<String, DiffOp> records = const {},
 
   /// Locale (`''` = shared lane) → block id → op, changed blocks only.
-  final Map<String, Map<String, DiffOp>> blocks;
-
-  const FieldChangeSummary({
-    required this.modified,
-    this.lanes = const {},
-    this.shared = false,
-    this.records = const {},
-    this.blocks = const {},
-  });
-
+  final Map<String, Map<String, DiffOp>> blocks = const {},
+}) {
   static const none = FieldChangeSummary(modified: false);
 
   /// This summary as it stands for one [language]: that language's lane, its

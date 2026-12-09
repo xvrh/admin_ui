@@ -163,11 +163,7 @@ class _PinnedController implements PopoverController {
 /// The card the page layers sit on: a title, a line of body, the trigger the
 /// popover hangs from and a few fields — enough texture to judge the scrim
 /// over it.
-class _Card extends StatelessWidget {
-  final LayerLink actions;
-
-  const _Card({required this.actions});
-
+class const _Card({required final LayerLink actions}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -243,11 +239,7 @@ class _Card extends StatelessWidget {
 
 /// Raises one long-lived toast once mounted, so the stack shows a toast
 /// without a click.
-class _RaiseToast extends StatefulWidget {
-  final Widget child;
-
-  const _RaiseToast({required this.child});
-
+class const _RaiseToast({required final Widget child}) extends StatefulWidget {
   @override
   State<_RaiseToast> createState() => _RaiseToastState();
 }

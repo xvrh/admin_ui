@@ -1,9 +1,8 @@
 import '../../sections/collection_messages.dart';
 
 /// Italian [CollectionMessages].
-class CollectionMessagesIt extends CollectionMessages {
-  const CollectionMessagesIt([super.localeName = 'it']);
-
+class const CollectionMessagesIt([super.localeName = 'it'])
+    extends CollectionMessages {
   @override
   String get nothingHereYet => 'Non c’è ancora nulla';
 

@@ -16,48 +16,34 @@ import 'new_password_fields.dart';
 /// it has been left, and every message on a submit attempt, which then
 /// focuses the first field that fails. The authoritative rule is the server's;
 /// pass [minLength] to mirror it.
-class SetPasswordForm extends StatefulWidget {
-  /// Called with the chosen password once both fields are valid and matching.
-  final ValueChanged<String> onSubmit;
-  final bool submitting;
-  final String? errorText;
+class const SetPasswordForm({
+  super.key,
 
-  final int minLength;
-  final bool showStrength;
+  /// Called with the chosen password once both fields are valid and matching.
+  required final ValueChanged<String> onSubmit,
+  final bool submitting = false,
+  final String? errorText,
+  final int minLength = 8,
+  final bool showStrength = true,
 
   /// The submit's label; "Set password" in the app's language when null.
-  final String? submitLabel;
+  final String? submitLabel,
 
   /// See [NewPasswordFields.newLabel].
-  final String? newLabel;
+  final String? newLabel,
 
   /// See [NewPasswordFields.confirmLabel].
-  final String? confirmLabel;
+  final String? confirmLabel,
 
   /// The key of the new-password input, to find it by in a test.
-  final Key? newKey;
+  final Key? newKey,
 
   /// The key of the confirmation input, to find it by in a test.
-  final Key? confirmKey;
+  final Key? confirmKey,
 
   /// The key of the submit button, to find it by in a test.
-  final Key? submitKey;
-
-  const SetPasswordForm({
-    super.key,
-    required this.onSubmit,
-    this.submitting = false,
-    this.errorText,
-    this.minLength = 8,
-    this.showStrength = true,
-    this.submitLabel,
-    this.newLabel,
-    this.confirmLabel,
-    this.newKey,
-    this.confirmKey,
-    this.submitKey,
-  });
-
+  final Key? submitKey,
+}) extends StatefulWidget {
   @override
   State<SetPasswordForm> createState() => _SetPasswordFormState();
 }

@@ -8,18 +8,11 @@ const _kitLanguages = AdminLanguages([adminEn, adminFr, adminAr]);
 
 /// A cell kind the kit does not know: neither a ValueCell nor a
 /// TranslatedCell, just a Cell with its own shape.
-class _RatingCell implements Cell<int> {
-  _RatingCell(this.id, this.stars);
-
-  @override
-  final String id;
-  int stars;
-}
+class _RatingCell(@override final String id, var int stars)
+    implements Cell<int>;
 
 /// Renders the rating cells and leaves every other cell to the kit.
-class _RatingBinder extends FieldBinder {
-  const _RatingBinder();
-
+class const _RatingBinder() extends FieldBinder {
   @override
   Widget? bind<V>(BuildContext context, Cell<V> cell, FieldBinding<V> binding) {
     if (cell is! _RatingCell) return null;
@@ -214,9 +207,4 @@ void main() {
   });
 }
 
-class _OtherCell implements Cell<int> {
-  _OtherCell(this.id);
-
-  @override
-  final String id;
-}
+class _OtherCell(@override final String id) implements Cell<int>;

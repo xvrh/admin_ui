@@ -24,9 +24,7 @@ const _inUse = 'inUse';
 /// The media library: every picture the catalogue can use, searchable,
 /// filtered by type and by use, as a grid or a list. A picture opens in a
 /// side sheet with its details, its alt text per language and its crop.
-class MediaScreen extends StatefulWidget {
-  const MediaScreen({super.key});
-
+class const MediaScreen({super.key}) extends StatefulWidget {
   @override
   State<MediaScreen> createState() => _MediaScreenState();
 }
@@ -204,11 +202,7 @@ class _MediaScreenState extends State<MediaScreen> {
 }
 
 /// Where a picture is used, beside the sheet's actions.
-class _UsedIn extends StatelessWidget {
-  final int count;
-
-  const _UsedIn({required this.count});
-
+class const _UsedIn({required final int count}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;

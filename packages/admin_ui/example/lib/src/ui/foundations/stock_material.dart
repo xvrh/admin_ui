@@ -37,12 +37,8 @@ class StockMaterialDemo extends StatelessWidget {
   }
 }
 
-class _Widgets extends StatelessWidget {
-  final String title;
-  final AdminTokens tokens;
-
-  const _Widgets(this.title, this.tokens);
-
+class const _Widgets(final String title, final AdminTokens tokens)
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Theme(

@@ -2,9 +2,7 @@ import '../../../theme/table_metrics.dart';
 import '../../sections/inputs_messages.dart';
 
 /// German [InputsMessages].
-class InputsMessagesDe extends InputsMessages {
-  const InputsMessagesDe([super.localeName = 'de']);
-
+class const InputsMessagesDe([super.localeName = 'de']) extends InputsMessages {
   @override
   String get confirm => 'Bestätigen';
 

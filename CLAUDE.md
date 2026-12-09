@@ -53,6 +53,26 @@ or `cupertino.dart`: they are a second copy of Material whose `Theme` the kit
 cannot see. `fvm dart fix --apply --code=migrate_design_widgets` rewrites one,
 and `test/material_ui_imports_test.dart` fails on one.
 
+## Code style
+
+- **A constructor that only takes fields is the class's primary
+  constructor**, the fields declared in it, each with its doc comment and
+  annotations; a mutable field is `var T x`: `class const
+  CommentFieldButton({super.key, required final int count, …}) extends
+  StatelessWidget {`. One with an initializer list or a body, a private
+  named one, a class with several generative constructors, and a demo's
+  constructor carrying its `@Preview` (flutterware looks for it there) stay
+  as they are. The SDK's `use_primary_constructors` stays off: it also flags
+  every class with no constructor.
+- **What is written as JSON is json_serializable**, under `@wire`
+  (`reference_admin/lib/src/api/wire.dart`: fields by name, dates in UTC),
+  its `.g.dart` from `fvm dart run build_runner build` (from
+  `reference_admin`), committed; CI fails on a stale one. A model only
+  written writes its getters too, unless `@JsonKey(includeToJson: false)`
+  (`OrderLine.totalCents`). By hand when the JSON is not the fields:
+  `ColumnLayout` leaves out what is empty and reads what is missing as
+  empty, `CropValue` writes its rect as a list.
+
 ## Snapshots and versions
 
 - `api.txt` is the public surface: `fvm dart run tool/gen_barrels.dart` (from

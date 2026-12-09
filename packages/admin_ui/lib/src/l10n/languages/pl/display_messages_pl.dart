@@ -1,9 +1,8 @@
 import '../../sections/display_messages.dart';
 
 /// Polish [DisplayMessages].
-class DisplayMessagesPl extends DisplayMessages {
-  const DisplayMessagesPl([super.localeName = 'pl']);
-
+class const DisplayMessagesPl([super.localeName = 'pl'])
+    extends DisplayMessages {
   @override
   String joinParts(List<String> parts) => parts.join(', ');
 

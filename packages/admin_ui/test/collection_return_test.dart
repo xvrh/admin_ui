@@ -6,11 +6,7 @@ import 'package:material_ui/material_ui.dart';
 // A list that gives its place to a row's page and gets it back stands where
 // it stood, with the focus on the row it opened.
 
-class _Row {
-  final int id;
-  final String name;
-  _Row(this.id, this.name);
-}
+class _Row(final int id, final String name);
 
 final _columns = [TableColumn<_Row>(label: 'Name', cell: (r) => Text(r.name))];
 
@@ -33,24 +29,16 @@ CollectionController<_Row> _controller() {
 }
 
 /// A list page that a row's page takes the place of, as a router swaps them.
-class _Host extends StatefulWidget {
-  final CollectionController<_Row> controller;
-  final CollectionViewMode viewMode;
+class const _Host(
+  final CollectionController<_Row> controller, {
+  super.key,
+  final CollectionViewMode viewMode = CollectionViewMode.table,
 
   /// Whether opening a row leaves for its page.
-  final bool leaves;
-  final Widget? above;
-  final bool ringOnReturn;
-
-  const _Host(
-    this.controller, {
-    super.key,
-    this.viewMode = CollectionViewMode.table,
-    this.leaves = true,
-    this.above,
-    this.ringOnReturn = true,
-  });
-
+  final bool leaves = true,
+  final Widget? above,
+  final bool ringOnReturn = true,
+}) extends StatefulWidget {
   @override
   State<_Host> createState() => _HostState();
 }

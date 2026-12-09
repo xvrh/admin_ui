@@ -86,47 +86,36 @@ typedef AdminCupertinoLocalizationsBuilder =
 /// flutter_localizations' classes for that language, intl's date data for it
 /// and common_locale_data's names.
 @immutable
-class AdminLanguage {
-  const AdminLanguage({
-    required this.locale,
-    required this.strings,
-    required this.material,
-    required this.cupertino,
-    required this.widgets,
-    required this.dateSymbols,
-    required this.datePatterns,
-    this.names,
-  });
-
+class const AdminLanguage({
   /// The language, as an app lists it in `supportedLocales`. An app locale
   /// with the same language code is shown in it, 'es' for es_MX, unless the
   /// app lists one of that country too: en_GB is shown in `adminEnGb` when
   /// the app lists it beside `adminEn`.
-  final Locale locale;
+  required final Locale locale,
 
   /// The kit's own strings.
-  final AdminLocalizations strings;
+  required final AdminLocalizations strings,
 
   /// Material's strings, for the Material widgets in the app and the kit.
-  final AdminMaterialLocalizationsBuilder material;
+  required final AdminMaterialLocalizationsBuilder material,
 
   /// Cupertino's strings.
-  final AdminCupertinoLocalizationsBuilder cupertino;
+  required final AdminCupertinoLocalizationsBuilder cupertino,
 
   /// The widgets' strings, and the reading direction.
-  final WidgetsLocalizations widgets;
+  required final WidgetsLocalizations widgets,
 
   /// intl's date symbols for the language. A function, as `DateSymbols` has
   /// no const constructor.
-  final DateSymbols Function() dateSymbols;
+  required final DateSymbols Function() dateSymbols,
 
   /// intl's date patterns for the language, by skeleton.
-  final Map<String, String> datePatterns;
+  required final Map<String, String> datePatterns,
 
   /// CLDR's data for the language, from common_locale_data, where
   /// [nameOf] finds the names of languages. Null names none.
-  final CommonLocaleData? names;
-
+  final CommonLocaleData? names,
+}) {
   /// The language [AdminLanguages.delegates] loaded for [context], or null
   /// under other delegates.
   static AdminLanguage? of(BuildContext context) =>
@@ -216,12 +205,10 @@ class AdminLanguage {
 /// material_ui's `GlobalMaterialLocalizations.delegates` after these, which
 /// brings all 82 of Material's.
 @immutable
-class AdminLanguages {
-  const AdminLanguages(this.languages);
-
+class const AdminLanguages(
   /// The languages, the first being the app's default.
-  final List<AdminLanguage> languages;
-
+  final List<AdminLanguage> languages,
+) {
   /// Each language's [AdminLanguage.locale], for `supportedLocales`.
   List<Locale> get locales => [
     for (final language in languages) language.locale,
@@ -335,11 +322,8 @@ class AdminLanguages {
   String toString() => 'AdminLanguages(${locales.join(', ')})';
 }
 
-class _LanguageDelegate extends LocalizationsDelegate<AdminLanguage> {
-  const _LanguageDelegate(this.languages);
-
-  final AdminLanguages languages;
-
+class const _LanguageDelegate(final AdminLanguages languages)
+    extends LocalizationsDelegate<AdminLanguage> {
   @override
   bool isSupported(Locale locale) => true;
 
@@ -356,11 +340,8 @@ class _LanguageDelegate extends LocalizationsDelegate<AdminLanguage> {
   String toString() => 'AdminLanguages.delegates($languages)';
 }
 
-class _MaterialDelegate extends LocalizationsDelegate<MaterialLocalizations> {
-  const _MaterialDelegate(this.languages);
-
-  final AdminLanguages languages;
-
+class const _MaterialDelegate(final AdminLanguages languages)
+    extends LocalizationsDelegate<MaterialLocalizations> {
   @override
   bool isSupported(Locale locale) => languages.resolve(locale) != null;
 
@@ -395,11 +376,8 @@ class _MaterialDelegate extends LocalizationsDelegate<MaterialLocalizations> {
   bool shouldReload(_MaterialDelegate old) => old.languages != languages;
 }
 
-class _CupertinoDelegate extends LocalizationsDelegate<CupertinoLocalizations> {
-  const _CupertinoDelegate(this.languages);
-
-  final AdminLanguages languages;
-
+class const _CupertinoDelegate(final AdminLanguages languages)
+    extends LocalizationsDelegate<CupertinoLocalizations> {
   @override
   bool isSupported(Locale locale) => languages.resolve(locale) != null;
 
@@ -434,11 +412,8 @@ class _CupertinoDelegate extends LocalizationsDelegate<CupertinoLocalizations> {
   bool shouldReload(_CupertinoDelegate old) => old.languages != languages;
 }
 
-class _WidgetsDelegate extends LocalizationsDelegate<WidgetsLocalizations> {
-  const _WidgetsDelegate(this.languages);
-
-  final AdminLanguages languages;
-
+class const _WidgetsDelegate(final AdminLanguages languages)
+    extends LocalizationsDelegate<WidgetsLocalizations> {
   @override
   bool isSupported(Locale locale) => languages.resolve(locale) != null;
 

@@ -132,23 +132,14 @@ class MaskedFieldDemo extends StatelessWidget {
   }
 }
 
-class _Live extends StatefulWidget {
-  final String label;
-  final String mask;
-  final String? initial;
-  final bool showTemplate;
-  final bool eager;
-  final bool ghostMask;
-
-  const _Live({
-    required this.label,
-    required this.mask,
-    this.initial,
-    this.showTemplate = true,
-    this.eager = false,
-    this.ghostMask = false,
-  });
-
+class const _Live({
+  required final String label,
+  required final String mask,
+  final String? initial,
+  final bool showTemplate = true,
+  final bool eager = false,
+  final bool ghostMask = false,
+}) extends StatefulWidget {
   @override
   State<_Live> createState() => _LiveState();
 }

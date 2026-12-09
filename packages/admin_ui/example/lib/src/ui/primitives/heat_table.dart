@@ -49,9 +49,7 @@ class HeatTableDemo extends StatelessWidget {
   }
 }
 
-class _RetentionCard extends StatelessWidget {
-  const _RetentionCard();
-
+class const _RetentionCard() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final formats = context.adminFormats;

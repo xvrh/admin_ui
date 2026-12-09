@@ -9,11 +9,7 @@ import 'package:material_ui/material_ui.dart';
 // long press anywhere on the row, and from the keyboard under its focused
 // cell, and draws the row as a selected one while the menu is open.
 
-class _Row {
-  final int id;
-  final String name;
-  const _Row(this.id, this.name);
-}
+class const _Row(final int id, final String name);
 
 const _rows = [_Row(1, 'Fern'), _Row(2, 'Ivy'), _Row(3, 'Moss')];
 

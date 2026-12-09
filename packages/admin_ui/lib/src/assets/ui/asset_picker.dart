@@ -66,23 +66,15 @@ Future<String?> showAssetPicker(
   );
 }
 
-class _AssetPickerDialog extends StatefulWidget {
-  final AssetSource source;
-  final AssetType? initialFilter;
-  final AssetAccept accept;
-  final List<ExternalAssetProvider> providers;
+class const _AssetPickerDialog({
+  required final AssetSource source,
+  final AssetType? initialFilter,
+  final AssetAccept accept = AssetAccept.any,
+  final List<ExternalAssetProvider> providers = const [],
 
   /// The anchor this dialog is shown on — its close handle.
-  final ModalAnchorController modals;
-
-  const _AssetPickerDialog({
-    required this.source,
-    this.initialFilter,
-    this.accept = AssetAccept.any,
-    this.providers = const [],
-    required this.modals,
-  });
-
+  required final ModalAnchorController modals,
+}) extends StatefulWidget {
   @override
   State<_AssetPickerDialog> createState() => _AssetPickerDialogState();
 }
@@ -369,9 +361,7 @@ class _AssetPickerDialogState extends State<_AssetPickerDialog> {
   }
 }
 
-class _DropOverlay extends StatelessWidget {
-  const _DropOverlay();
-
+class const _DropOverlay() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return IgnorePointer(
@@ -429,17 +419,11 @@ void _reportMoreFailed(BuildContext context, Object error) {
 /// The local-library tab: search + type filter + single-select grid/list,
 /// over the dialog's [AssetLibraryController]. [AssetLibrary] debounces the
 /// search; the grid pulls the next page of the library as it nears its end.
-class _LibraryPane extends StatefulWidget {
-  final AssetLibraryController controller;
-  final VoidCallback onCancel;
-  final ValueChanged<String?> onSelect;
-
-  const _LibraryPane({
-    required this.controller,
-    required this.onCancel,
-    required this.onSelect,
-  });
-
+class const _LibraryPane({
+  required final AssetLibraryController controller,
+  required final VoidCallback onCancel,
+  required final ValueChanged<String?> onSelect,
+}) extends StatefulWidget {
   @override
   State<_LibraryPane> createState() => _LibraryPaneState();
 }
@@ -464,17 +448,11 @@ class _LibraryPaneState extends State<_LibraryPane> {
 /// A provider tab: search → [ProviderBrowser] (which debounces it), a page at
 /// a time; confirming opens the license/import sheet and pops the new local
 /// asset id.
-class _ProviderPane extends StatefulWidget {
-  final ExternalAssetProvider provider;
-  final VoidCallback onCancel;
-  final ValueChanged<String?> onSelect;
-
-  const _ProviderPane({
-    required this.provider,
-    required this.onCancel,
-    required this.onSelect,
-  });
-
+class const _ProviderPane({
+  required final ExternalAssetProvider provider,
+  required final VoidCallback onCancel,
+  required final ValueChanged<String?> onSelect,
+}) extends StatefulWidget {
   @override
   State<_ProviderPane> createState() => _ProviderPaneState();
 }

@@ -37,44 +37,30 @@ enum AssetView { grid, list }
 
 /// One library asset. View-only: [thumbnail] is the real preview when present,
 /// else [swatch] stands one in for demos.
-class Asset {
-  final String id;
-  final String name;
-  final AssetType type;
-  final int bytes;
-  final ImageProvider? thumbnail;
+class const Asset({
+  required final String id,
+  required final String name,
+  final AssetType type = AssetType.image,
+  final int bytes = 0,
+  final ImageProvider? thumbnail,
 
   /// The raw (presigned) URL behind [thumbnail], when known — needed where a
   /// URL string is required rather than an [ImageProvider] (e.g. the block
   /// editor's image block).
-  final String? url;
-  final Color? swatch;
-  final int? width;
-  final int? height;
+  final String? url,
+  final Color? swatch,
+  final int? width,
+  final int? height,
 
   /// How many pieces of content use this asset, which the library's tiles
   /// show: 0 for one nothing uses. Null when the host does not count uses,
   /// and the tiles then say nothing of them.
-  final int? usageCount;
+  final int? usageCount,
 
   /// Library-level default alt text by language code; a usage's `AssetRef.alt`
   /// overrides it per reference.
-  final Map<String, String> alt;
-
-  const Asset({
-    required this.id,
-    required this.name,
-    this.type = AssetType.image,
-    this.bytes = 0,
-    this.thumbnail,
-    this.url,
-    this.swatch,
-    this.width,
-    this.height,
-    this.usageCount,
-    this.alt = const {},
-  });
-
+  final Map<String, String> alt = const {},
+}) {
   /// This asset with the fields given changed and every other carried
   /// over: `asset.copyWith(alt: saved)` once its alt text is saved,
   /// `asset.copyWith(usageCount: uses)` once its uses are counted.
@@ -562,27 +548,16 @@ class AssetLibrary extends StatelessWidget {
 
 // ── toolbar ───────────────────────────────────────────────────────────────
 
-class _Toolbar extends StatelessWidget {
-  final String query;
-  final ValueChanged<String>? onQueryChanged;
-  final Duration searchDebounce;
-  final AssetView view;
-  final ValueChanged<AssetView>? onViewChanged;
-  final AssetType? filter;
-  final ValueChanged<AssetType?>? onFilterChanged;
-  final List<Widget> actions;
-
-  const _Toolbar({
-    required this.query,
-    required this.onQueryChanged,
-    required this.searchDebounce,
-    required this.view,
-    required this.onViewChanged,
-    required this.filter,
-    required this.onFilterChanged,
-    required this.actions,
-  });
-
+class const _Toolbar({
+  required final String query,
+  required final ValueChanged<String>? onQueryChanged,
+  required final Duration searchDebounce,
+  required final AssetView view,
+  required final ValueChanged<AssetView>? onViewChanged,
+  required final AssetType? filter,
+  required final ValueChanged<AssetType?>? onFilterChanged,
+  required final List<Widget> actions,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.adminL10n.assets;
@@ -677,12 +652,10 @@ const _tileExtent = 150.0;
 
 /// [AssetLibrary.connected]: rebuilds [library] over [controller]'s state,
 /// and says why a next page failed.
-class _Connected extends StatefulWidget {
-  final AssetLibrary library;
-  final AssetLibraryController controller;
-
-  const _Connected({required this.library, required this.controller});
-
+class const _Connected({
+  required final AssetLibrary library,
+  required final AssetLibraryController controller,
+}) extends StatefulWidget {
   @override
   State<_Connected> createState() => _ConnectedState();
 }
@@ -741,12 +714,10 @@ String _typeLabel(AssetsMessages strings, AssetType t) => switch (t) {
   AssetType.other => strings.typeOther,
 };
 
-class _TabHost extends StatefulWidget {
-  final Widget library;
-  final Widget upload;
-
-  const _TabHost({required this.library, required this.upload});
-
+class const _TabHost({
+  required final Widget library,
+  required final Widget upload,
+}) extends StatefulWidget {
   @override
   State<_TabHost> createState() => _TabHostState();
 }

@@ -1,9 +1,7 @@
 import '../../sections/fields_messages.dart';
 
 /// German [FieldsMessages].
-class FieldsMessagesDe extends FieldsMessages {
-  const FieldsMessagesDe([super.localeName = 'de']);
-
+class const FieldsMessagesDe([super.localeName = 'de']) extends FieldsMessages {
   /// German quotation marks: low opening, high closing.
   @override
   String quoted(String text) => '„$text“';

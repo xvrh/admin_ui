@@ -48,37 +48,38 @@ import 'tappable.dart';
 /// The label, the description and the message take the theme's
 /// [AdminTypography.fieldLabel], [AdminTypography.fieldDescription] and
 /// [AdminTypography.fieldMessage] as they are.
-class LabeledField extends StatefulWidget {
-  final String label;
+class const LabeledField({
+  super.key,
+  required final String label,
 
   /// The id of the value the control edits (a `Cell.id`), by which a form
   /// engine's [FieldFeedbackScope] knows the field: whether its value is
   /// being checked, and whether it can be marked optional. Without one the
   /// field takes part in neither.
-  final String? fieldId;
+  final String? fieldId,
 
   /// Shown at the far end of the label row — a "forgot password?" link, a
   /// character counter, an optional-marker — in the caption style unless it
   /// sets its own.
-  final Widget? trailing;
+  final Widget? trailing,
 
   /// Muted line between the label and the control, explaining what to enter.
-  final String? description;
+  final String? description,
 
   /// Validation message shown under the control; also turns a kit control's
   /// border red through the [FieldStateScope].
-  final String? errorText;
+  final String? errorText,
 
   /// Marks the field required: the control is announced as required, and
   /// the label carries the theme's [FieldRequiredMarker].
-  final bool required;
+  final bool required = false,
 
   /// False disables the control (through the [FieldStateScope]) and dims the
   /// label.
-  final bool enabled;
+  final bool enabled = true,
 
   /// Shows the control's value without letting it change; see [FieldState].
-  final bool readOnly;
+  final bool readOnly = false,
 
   /// Keeps the room of a one-line [errorText] under the control while there
   /// is none, so a message appearing on validation does not push the rest of
@@ -86,24 +87,9 @@ class LabeledField extends StatefulWidget {
   ///
   /// Null follows the ambient [FieldFeedbackScope] (a form engine's), and
   /// reserves nothing outside one.
-  final bool? reserveErrorLine;
-
-  final Widget child;
-
-  const LabeledField({
-    super.key,
-    required this.label,
-    this.fieldId,
-    this.trailing,
-    this.description,
-    this.errorText,
-    this.required = false,
-    this.enabled = true,
-    this.readOnly = false,
-    this.reserveErrorLine,
-    required this.child,
-  });
-
+  final bool? reserveErrorLine,
+  required final Widget child,
+}) extends StatefulWidget {
   @override
   State<LabeledField> createState() => _LabeledFieldState();
 }
@@ -257,17 +243,17 @@ class _LabeledFieldState extends State<LabeledField> {
 /// otherwise, on the label's baseline. Where there is nothing to mark it
 /// takes no room. Left out of the semantics tree: the control announces
 /// itself as required, so the star would only be read as "star".
-class FieldRequiredMarker extends StatelessWidget {
+class const FieldRequiredMarker({
+  super.key,
+
   /// Whether the field must be filled in.
-  final bool required;
+  final bool required = true,
 
   /// The id of the field's value, by which a form that declares its
   /// required fields knows whether it validates the field; a field without
   /// one is never marked optional.
-  final String? fieldId;
-
-  const FieldRequiredMarker({super.key, this.required = true, this.fieldId});
-
+  final String? fieldId,
+}) extends StatelessWidget {
   /// Whether the theme puts the mark before the label.
   static bool leadsLabel(BuildContext context) =>
       context.fieldStyle.requiredMark == FieldRequiredMark.leading;
@@ -317,11 +303,8 @@ class FieldRequiredMarker extends StatelessWidget {
 
 /// The helper line under a field's label, explaining what to enter:
 /// [AdminTypography.fieldDescription], in [AdminPalette.foregroundMuted].
-class FieldDescription extends StatelessWidget {
-  final String text;
-
-  const FieldDescription(this.text, {super.key});
-
+class const FieldDescription(final String text, {super.key})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Text(text, style: context.type.fieldDescription);
@@ -345,20 +328,14 @@ class FieldDescription extends StatelessWidget {
 /// is the height of a one-line message, so it fits the room a field keeps
 /// for one, and is announced as it appears; with animations off the spinner
 /// holds still.
-class FieldMessage extends StatelessWidget {
-  final String? error;
-  final String? warning;
+class const FieldMessage({
+  super.key,
+  final String? error,
+  final String? warning,
 
   /// The field's value is being checked (an async validator is running).
-  final bool pending;
-
-  const FieldMessage({
-    super.key,
-    this.error,
-    this.warning,
-    this.pending = false,
-  });
-
+  final bool pending = false,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -407,11 +384,8 @@ class FieldMessage extends StatelessWidget {
 
 /// A red validation message under a control, for inline validation outside
 /// a [LabeledField] — a [FieldMessage] error 8 below the control.
-class FieldErrorText extends StatelessWidget {
-  final String message;
-
-  const FieldErrorText(this.message, {super.key});
-
+class const FieldErrorText(final String message, {super.key})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(

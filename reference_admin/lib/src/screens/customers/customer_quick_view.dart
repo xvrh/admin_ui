@@ -16,18 +16,12 @@ import '../orders/order_widgets.dart';
 /// A customer at a glance, in a side sheet: who they are, then their orders
 /// in a list of their own. [initial] saves a read when the list already
 /// holds the customer.
-class CustomerQuickView extends StatefulWidget {
-  final String customerId;
-  final Customer? initial;
-  final void Function(Order order) onOpenOrder;
-
-  const CustomerQuickView({
-    super.key,
-    required this.customerId,
-    this.initial,
-    required this.onOpenOrder,
-  });
-
+class const CustomerQuickView({
+  super.key,
+  required final String customerId,
+  final Customer? initial,
+  required final void Function(Order order) onOpenOrder,
+}) extends StatefulWidget {
   @override
   State<CustomerQuickView> createState() => _CustomerQuickViewState();
 }
@@ -158,12 +152,10 @@ class _CustomerQuickViewState extends State<CustomerQuickView> {
   }
 }
 
-class _Details extends StatelessWidget {
-  final Customer customer;
-  final CollectionController<Order> orders;
-
-  const _Details({required this.customer, required this.orders});
-
+class const _Details({
+  required final Customer customer,
+  required final CollectionController<Order> orders,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings.orders;
@@ -254,12 +246,10 @@ class _Details extends StatelessWidget {
   }
 }
 
-class _Orders extends StatelessWidget {
-  final CollectionController<Order> orders;
-  final void Function(Order order) onOpen;
-
-  const _Orders({required this.orders, required this.onOpen});
-
+class const _Orders({
+  required final CollectionController<Order> orders,
+  required final void Function(Order order) onOpen,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings.orders;

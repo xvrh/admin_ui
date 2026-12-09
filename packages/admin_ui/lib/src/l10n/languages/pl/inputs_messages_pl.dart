@@ -2,9 +2,7 @@ import '../../../theme/table_metrics.dart';
 import '../../sections/inputs_messages.dart';
 
 /// Polish [InputsMessages].
-class InputsMessagesPl extends InputsMessages {
-  const InputsMessagesPl([super.localeName = 'pl']);
-
+class const InputsMessagesPl([super.localeName = 'pl']) extends InputsMessages {
   @override
   String get confirm => 'Potwierdź';
 

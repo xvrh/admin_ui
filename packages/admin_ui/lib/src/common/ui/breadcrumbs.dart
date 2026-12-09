@@ -19,26 +19,17 @@ import 'tip.dart';
 /// present, hang a dropdown off the crumb so the reader can jump laterally to a
 /// peer page. [loading] shows a skeleton placeholder while an async label (a
 /// record title, a page name) resolves.
-class Crumb {
-  final String label;
-  final IconData? icon;
-  final VoidCallback? onTap;
-  final List<Crumb>? siblings;
-  final bool loading;
+class const Crumb(
+  final String label, {
 
   /// The key of the link built for this crumb, or of its row in the menu of
   /// crumbs an overflowing trail collapses, to find it by in a test.
-  final Key? key;
-
-  const Crumb(
-    this.label, {
-    this.key,
-    this.icon,
-    this.onTap,
-    this.siblings,
-    this.loading = false,
-  });
-}
+  final Key? key,
+  final IconData? icon,
+  final VoidCallback? onTap,
+  final List<Crumb>? siblings,
+  final bool loading = false,
+});
 
 /// A breadcrumb navigation trail: a row of crumbs separated by a chevron.
 ///
@@ -55,36 +46,26 @@ class Crumb {
 /// around a link), and the trail is drawn that far outside its start edge, so
 /// the first label lines up with the content below. The separator flips
 /// direction under RTL.
-class Breadcrumbs extends StatelessWidget {
-  final List<Crumb> items;
+class const Breadcrumbs(
+  final List<Crumb> items, {
+  super.key,
 
   /// Glyph drawn between crumbs. Defaults to a direction-aware chevron.
-  final IconData? separator;
+  final IconData? separator,
 
   /// Collapse the middle of the trail once the count exceeds this. Null
   /// collapses by width alone.
-  final int? maxItems;
-  final int itemsBeforeCollapse;
-  final int itemsAfterCollapse;
+  final int? maxItems = 4,
+  final int itemsBeforeCollapse = 1,
+  final int itemsAfterCollapse = 1,
 
   /// Max width of a single crumb label before it ellipsises.
-  final double itemMaxWidth;
+  final double itemMaxWidth = 200,
 
   /// The navigation landmark's name, read as a screen reader enters it; the
   /// localized "Breadcrumb" when null.
-  final String? semanticLabel;
-
-  const Breadcrumbs(
-    this.items, {
-    super.key,
-    this.separator,
-    this.maxItems = 4,
-    this.itemsBeforeCollapse = 1,
-    this.itemsAfterCollapse = 1,
-    this.itemMaxWidth = 200,
-    this.semanticLabel,
-  });
-
+  final String? semanticLabel,
+}) extends StatelessWidget {
   /// The one glyph size of the trail: separators, crumb icons, affordances.
   static final _iconSize = IconActionSize.inline.glyph;
 
@@ -246,10 +227,7 @@ class Breadcrumbs extends StatelessWidget {
       current ? context.type.bodyStrong : context.type.body;
 }
 
-class _Separator extends StatelessWidget {
-  final IconData icon;
-  const _Separator(this.icon);
-
+class const _Separator(final IconData icon) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: Padding(
@@ -267,26 +245,18 @@ class _Separator extends StatelessWidget {
 
 /// A single crumb: skeleton, the current page, plain text or a link —
 /// optionally paired with a sibling dropdown.
-class _CrumbView extends StatelessWidget {
-  final Crumb crumb;
-  final bool isCurrent;
-  final double maxWidth;
+class const _CrumbView(
+  final Crumb crumb, {
+  required final bool isCurrent,
+  required final double maxWidth,
 
   /// Whether the crumb sits in a [Flexible] and its label may shrink below
   /// [maxWidth].
-  final bool flexible;
+  required final bool flexible,
 
   /// Whether the label is cut short, so a tooltip carries it whole.
-  final bool tooltip;
-
-  const _CrumbView(
-    this.crumb, {
-    required this.isCurrent,
-    required this.maxWidth,
-    required this.flexible,
-    required this.tooltip,
-  });
-
+  required final bool tooltip,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (crumb.loading) {
@@ -408,11 +378,7 @@ class _CrumbView extends StatelessWidget {
 
 /// A crumb's padded box: [Breadcrumbs._padX] each side, and at least a 24px
 /// target.
-class _CrumbBox extends StatelessWidget {
-  final Widget child;
-
-  const _CrumbBox({required this.child});
-
+class const _CrumbBox({required final Widget child}) extends StatelessWidget {
   static const _minHeight = 24.0;
 
   @override
@@ -432,10 +398,8 @@ class _CrumbBox extends StatelessWidget {
 
 /// The collapsed middle of an overflowing trail: a `…` trigger opening a menu of
 /// the hidden crumbs.
-class _OverflowCrumb extends StatelessWidget {
-  final List<Crumb> collapsed;
-  const _OverflowCrumb(this.collapsed);
-
+class const _OverflowCrumb(final List<Crumb> collapsed)
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Menu(

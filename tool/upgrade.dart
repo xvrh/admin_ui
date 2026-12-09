@@ -3,7 +3,8 @@
 // beta. A constraint that excludes a dependency's latest release is widened
 // to it, unless check_constraints.dart's [heldBack] says why not; then
 // pubspec.lock takes the newest version every constraint allows, and the
-// kit's snapshots are regenerated, since a dependency can move a look.
+// kit's snapshots are regenerated, since a dependency can move a look, as is
+// json_serializable's output.
 //
 //   fvm dart run tool/upgrade.dart [--summary=<file>]
 //
@@ -20,6 +21,9 @@ import 'package:yaml/yaml.dart';
 import 'check_constraints.dart' show heldBack;
 
 const _kit = 'packages/admin_ui';
+
+/// The package whose models json_serializable writes.
+const _codegen = 'reference_admin';
 
 /// The kit's snapshots, each with the generator that writes it.
 const _snapshots = {
@@ -48,6 +52,9 @@ Future<void> main(List<String> args) async {
     if (await _start(_dart, ['run', generator], _kit) != 0) {
       failed.add(snapshot);
     }
+  }
+  if (await _start(_dart, ['run', 'build_runner', 'build'], _codegen) != 0) {
+    failed.add(_codegen);
   }
 
   if (summary != null) {
@@ -204,6 +211,12 @@ String _summary(List<String> pubspecs, List<String> failed) {
               '`$_kit/CHANGELOG.md`.',
       });
     }
+  }
+  if (failed.contains(_codegen)) {
+    todo.add(
+      "`build_runner` failed in `$_codegen` under this upgrade: CI's "
+      'generated-code check says why.',
+    );
   }
   todo.add(
     "A red check is this upgrade's breakage: fix it on this branch. The "

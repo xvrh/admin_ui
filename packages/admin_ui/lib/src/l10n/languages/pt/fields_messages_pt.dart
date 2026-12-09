@@ -1,9 +1,7 @@
 import '../../sections/fields_messages.dart';
 
 /// Brazilian Portuguese [FieldsMessages].
-class FieldsMessagesPt extends FieldsMessages {
-  const FieldsMessagesPt([super.localeName = 'pt']);
-
+class const FieldsMessagesPt([super.localeName = 'pt']) extends FieldsMessages {
   @override
   String quoted(String text) => '“$text”';
 

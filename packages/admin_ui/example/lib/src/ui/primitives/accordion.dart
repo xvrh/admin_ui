@@ -146,12 +146,11 @@ class _AccordionDemoState extends State<AccordionDemo> {
   }
 }
 
-class _Invoice {
-  final String number;
-  final String customer;
-  final String amount;
-  const _Invoice(this.number, this.customer, this.amount);
-}
+class const _Invoice(
+  final String number,
+  final String customer,
+  final String amount,
+);
 
 const _open = [
   _Invoice('INV-2041', 'Harbor Supply Co.', '1,240.00'),
@@ -164,10 +163,7 @@ const _paid = [
   _Invoice('INV-2035', 'Harbor Supply Co.', '1,180.00'),
 ];
 
-class _Invoices extends StatelessWidget {
-  final List<_Invoice> invoices;
-  const _Invoices(this.invoices);
-
+class const _Invoices(final List<_Invoice> invoices) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CollectionTable<_Invoice>(
@@ -194,9 +190,7 @@ class _Invoices extends StatelessWidget {
 
 /// The host owns the open set, so a validation error (or a deep link) can
 /// expand the section it points at.
-class _Controlled extends StatefulWidget {
-  const _Controlled();
-
+class const _Controlled() extends StatefulWidget {
   @override
   State<_Controlled> createState() => _ControlledState();
 }

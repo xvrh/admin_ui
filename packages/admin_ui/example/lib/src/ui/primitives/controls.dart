@@ -444,9 +444,7 @@ class ControlsDemo extends StatelessWidget {
 
 /// Tags under a theme whose `AdminTagStyle` sets their label smaller and
 /// bolder than the kit's caption at semibold.
-class _ThemedTags extends StatelessWidget {
-  const _ThemedTags();
-
+class const _ThemedTags() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -487,9 +485,7 @@ List<(String, Color)> _customColors(BuildContext context) => [
   ('Teal', const Color(0xFF0D9488)),
 ];
 
-class _Chips extends StatefulWidget {
-  const _Chips();
-
+class const _Chips() extends StatefulWidget {
   @override
   State<_Chips> createState() => _ChipsState();
 }
@@ -525,9 +521,7 @@ class _ChipsState extends State<_Chips> {
 
 /// The controls squeezed into 250px: labels wrap or ellipsize, nothing
 /// overflows.
-class _Narrow extends StatelessWidget {
-  const _Narrow();
-
+class const _Narrow() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Align(

@@ -5,12 +5,7 @@ import 'package:admin_ui/admin_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-class _Provider extends ExternalAssetProvider {
-  @override
-  final String id;
-
-  _Provider(this.id);
-
+class _Provider(@override final String id) extends ExternalAssetProvider {
   @override
   String get label => id;
 

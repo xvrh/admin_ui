@@ -1,9 +1,8 @@
 import '../../sections/collection_messages.dart';
 
 /// Polish [CollectionMessages].
-class CollectionMessagesPl extends CollectionMessages {
-  const CollectionMessagesPl([super.localeName = 'pl']);
-
+class const CollectionMessagesPl([super.localeName = 'pl'])
+    extends CollectionMessages {
   @override
   String get nothingHereYet => 'Nic tu jeszcze nie ma';
 

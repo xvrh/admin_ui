@@ -25,27 +25,19 @@ import 'form_controller.dart';
 /// [FormSaveBar] and [FormActions] carry one already; wrap a custom editing
 /// surface that has neither. With several on screen, the one holding focus
 /// wins, then the most recently mounted; two for one controller act once.
-class FormShortcuts extends StatefulWidget {
-  final FormController controller;
+class const FormShortcuts({
+  super.key,
+  required final FormController controller,
 
   /// The fields to reveal an invalid one among; the ambient [FormFieldScope]
   /// when null.
-  final FormFieldRegistry? fields;
+  final FormFieldRegistry? fields,
 
   /// Under [SaveFlow.publish] the form keeps its edits itself and its submit
   /// publishes: the shortcut submits nothing.
-  final SaveFlow flow;
-
-  final Widget child;
-
-  const FormShortcuts({
-    super.key,
-    required this.controller,
-    this.fields,
-    this.flow = SaveFlow.save,
-    required this.child,
-  });
-
+  final SaveFlow flow = SaveFlow.save,
+  required final Widget child,
+}) extends StatefulWidget {
   /// Focuses the first field of [fields] that [controller] reports an error
   /// for, in reading order, and brings the whole of it into view, its
   /// message too ([FormFieldEntry.reveal]): a field at the bottom of the

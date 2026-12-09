@@ -4,9 +4,7 @@
 /// @docImport 'shop_api.dart';
 library;
 
-sealed class ShopError implements Exception {
-  const ShopError();
-
+sealed class const ShopError() implements Exception {
   const factory ShopError.network() = NetworkError;
   const factory ShopError.offline() = OfflineError;
   const factory ShopError.validation(Map<String, String> fields) =
@@ -22,8 +20,7 @@ sealed class ShopError implements Exception {
 }
 
 /// The request never reached the shop.
-final class NetworkError extends ShopError {
-  const NetworkError();
+final class const NetworkError() extends ShopError {
   @override
   int get status => 0;
   @override
@@ -31,8 +28,7 @@ final class NetworkError extends ShopError {
 }
 
 /// The device is offline: every call fails until it is back.
-final class OfflineError extends ShopError {
-  const OfflineError();
+final class const OfflineError() extends ShopError {
   @override
   int get status => 0;
   @override
@@ -42,9 +38,8 @@ final class OfflineError extends ShopError {
 /// The server refused some fields. [fields] maps a field name the call took
 /// (`amount`, `sku`, `email`) to a machine code the screen words itself
 /// (see `ValidationCodes`).
-final class ValidationError extends ShopError {
-  final Map<String, String> fields;
-  const ValidationError(this.fields);
+final class const ValidationError(final Map<String, String> fields)
+    extends ShopError {
   @override
   int get status => 422;
   @override
@@ -52,8 +47,7 @@ final class ValidationError extends ShopError {
 }
 
 /// The record changed since it was read.
-final class ConflictError extends ShopError {
-  const ConflictError();
+final class const ConflictError() extends ShopError {
   @override
   int get status => 409;
   @override
@@ -61,16 +55,14 @@ final class ConflictError extends ShopError {
 }
 
 /// The signed-in role may not do this.
-final class ForbiddenError extends ShopError {
-  const ForbiddenError();
+final class const ForbiddenError() extends ShopError {
   @override
   int get status => 403;
   @override
   String toString() => 'ShopError.forbidden';
 }
 
-final class NotFoundError extends ShopError {
-  const NotFoundError();
+final class const NotFoundError() extends ShopError {
   @override
   int get status => 404;
   @override
@@ -78,16 +70,14 @@ final class NotFoundError extends ShopError {
 }
 
 /// A link or invitation that is no longer valid.
-final class ExpiredError extends ShopError {
-  const ExpiredError();
+final class const ExpiredError() extends ShopError {
   @override
   int get status => 410;
   @override
   String toString() => 'ShopError.expired';
 }
 
-final class ServerError extends ShopError {
-  const ServerError();
+final class const ServerError() extends ShopError {
   @override
   int get status => 500;
   @override

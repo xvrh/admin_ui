@@ -40,11 +40,12 @@ import 'popover.dart';
 /// that faces the anchor, where [Popover.placementOf] puts it, outside its
 /// box and over its border where it has one. The surface must then be the
 /// content's outer box, so its edge is the one the popover placed.
-class PopoverMenuSurface extends StatelessWidget {
-  final double? width;
-  final double minWidth;
-  final double maxWidth;
-  final double maxHeight;
+class const PopoverMenuSurface({
+  super.key,
+  final double? width,
+  final double minWidth = 0,
+  final double maxWidth = double.infinity,
+  final double maxHeight = 360,
 
   /// Also caps the height at the room the enclosing [Popover] has beside its
   /// anchor ([Popover.availableSizeOf]), for content that scrolls — a menu,
@@ -59,24 +60,12 @@ class PopoverMenuSurface extends StatelessWidget {
   /// room than that on either side, as for a submenu on a phone, it keeps
   /// its width and the popover slides it over the anchor rather than crush
   /// its rows.
-  final bool fitAvailableHeight;
+  final bool fitAvailableHeight = false,
 
   /// Corner radius; the theme's `radiusMenu` when null.
-  final double? radius;
-
-  final Widget child;
-
-  const PopoverMenuSurface({
-    super.key,
-    this.width,
-    this.minWidth = 0,
-    this.maxWidth = double.infinity,
-    this.maxHeight = 360,
-    this.fitAvailableHeight = false,
-    this.radius,
-    required this.child,
-  });
-
+  final double? radius,
+  required final Widget child,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final page = context.colors;
@@ -163,12 +152,11 @@ class PopoverMenuSurface extends StatelessWidget {
 /// [MenuHeader]'s or a [Listbox] group's, cased by the theme as
 /// [MenuHeader] says. [inset] lines its text up with the rows' labels.
 @internal
-class MenuGroupLabel extends StatelessWidget {
-  final String label;
-  final double inset;
-
-  const MenuGroupLabel(this.label, {super.key, required this.inset});
-
+class const MenuGroupLabel(
+  final String label, {
+  super.key,
+  required final double inset,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final type = context.type;

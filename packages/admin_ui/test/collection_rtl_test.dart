@@ -8,12 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 const _kitLanguages = AdminLanguages([adminEn, adminFr, adminAr]);
 
-class _Item {
-  final int id;
-  final String name;
-  final double price;
-  const _Item(this.id, this.name, this.price);
-}
+class const _Item(final int id, final String name, final double price);
 
 final _items = [for (var i = 0; i < 12; i++) _Item(i, 'Item $i', 10.0 + i)];
 

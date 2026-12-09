@@ -6,18 +6,12 @@ import 'package:material_ui/material_ui.dart';
 /// out its own variants — not the page shell, section headers, or caption rows.
 
 /// The standard demo page: a centred, width-capped scrolling column.
-class DemoPage extends StatelessWidget {
-  final double maxWidth;
-  final EdgeInsets padding;
-  final List<Widget> children;
-
-  const DemoPage({
-    super.key,
-    this.maxWidth = 460,
-    this.padding = const EdgeInsets.all(32),
-    required this.children,
-  });
-
+class const DemoPage({
+  super.key,
+  final double maxWidth = 460,
+  final EdgeInsets padding = const EdgeInsets.all(32),
+  required final List<Widget> children,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -32,11 +26,8 @@ class DemoPage extends StatelessWidget {
 }
 
 /// A section header between groups of variants, in the theme's section label.
-class DemoSection extends StatelessWidget {
-  final String title;
-
-  const DemoSection(this.title, {super.key});
-
+class const DemoSection(final String title, {super.key})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -47,12 +38,8 @@ class DemoSection extends StatelessWidget {
 }
 
 /// A captioned variant: a muted caption above the demoed widget.
-class DemoVariant extends StatelessWidget {
-  final String caption;
-  final Widget child;
-
-  const DemoVariant(this.caption, this.child, {super.key});
-
+class const DemoVariant(final String caption, final Widget child, {super.key})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -73,12 +60,8 @@ class DemoVariant extends StatelessWidget {
 
 /// A caption + trailing control row — for capability demos (a label on the left,
 /// the button under test on the right).
-class DemoRow extends StatelessWidget {
-  final String caption;
-  final Widget trailing;
-
-  const DemoRow(this.caption, this.trailing, {super.key});
-
+class const DemoRow(final String caption, final Widget trailing, {super.key})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -102,12 +85,11 @@ class DemoRow extends StatelessWidget {
 
 /// Holds one value in local state and rebuilds [builder] on change — the
 /// interactive wrapper every field demo needs, without a bespoke `_Live` class.
-class LiveValue<T> extends StatefulWidget {
-  final T initial;
-  final Widget Function(T value, ValueChanged<T> onChanged) builder;
-
-  const LiveValue({super.key, required this.initial, required this.builder});
-
+class const LiveValue<T>({
+  super.key,
+  required final T initial,
+  required final Widget Function(T value, ValueChanged<T> onChanged) builder,
+}) extends StatefulWidget {
   @override
   State<LiveValue<T>> createState() => _LiveValueState<T>();
 }
@@ -258,18 +240,12 @@ class _PinnedOpenState extends State<PinnedOpen> {
 /// follows the target when a later frame moves it (a font that loads late,
 /// a scroll). Each one is a mouse of its own, so several can hover on one
 /// page, and it is unplugged when this leaves the tree.
-class PinnedHover extends StatefulWidget {
-  final bool Function(Widget widget)? target;
-  final int skip;
-  final Widget child;
-
-  const PinnedHover({
-    super.key,
-    this.target,
-    this.skip = 0,
-    required this.child,
-  });
-
+class const PinnedHover({
+  super.key,
+  final bool Function(Widget widget)? target,
+  final int skip = 0,
+  required final Widget child,
+}) extends StatefulWidget {
   @override
   State<PinnedHover> createState() => _PinnedHoverState();
 }
@@ -354,11 +330,8 @@ class _PinnedHoverState extends State<PinnedHover> {
 /// a static preview shows focused a control that has no `autofocus` of its
 /// own: a tree's row, a split view's divider. Under a [KeyboardHighlight]
 /// the control draws its ring.
-class PinnedFocus extends StatefulWidget {
-  final Widget child;
-
-  const PinnedFocus({super.key, required this.child});
-
+class const PinnedFocus({super.key, required final Widget child})
+    extends StatefulWidget {
   @override
   State<PinnedFocus> createState() => _PinnedFocusState();
 }
@@ -409,11 +382,8 @@ class _PinnedFocusState extends State<PinnedFocus> {
 /// one leaves. Each restoring what it found would not do: a page that shows
 /// one mounts before the page it replaces unmounts, so it would find the
 /// highlight forced on, and leave it so.
-class KeyboardHighlight extends StatefulWidget {
-  final Widget child;
-
-  const KeyboardHighlight({super.key, required this.child});
-
+class const KeyboardHighlight({super.key, required final Widget child})
+    extends StatefulWidget {
   @override
   State<KeyboardHighlight> createState() => _KeyboardHighlightState();
 }

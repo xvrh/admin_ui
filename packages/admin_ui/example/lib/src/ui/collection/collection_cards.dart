@@ -22,10 +22,8 @@ class CollectionCardsDemo extends StatelessWidget {
   }
 }
 
-class _CardsDemo extends StatefulWidget {
-  final DemoListState state;
-  const _CardsDemo({super.key, required this.state});
-
+class const _CardsDemo({super.key, required final DemoListState state})
+    extends StatefulWidget {
   @override
   State<_CardsDemo> createState() => _CardsDemoState();
 }
@@ -133,10 +131,8 @@ class _CardsDemoState extends State<_CardsDemo> {
 }
 
 /// A product tile: a colour cover band over name / SKU / status / price.
-class _ProductCard extends StatelessWidget {
-  final Product product;
-  const _ProductCard({required this.product});
-
+class const _ProductCard({required final Product product})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = product;

@@ -114,9 +114,7 @@ const _overflow = [
 
 /// Enclosed tabs read as belonging to the panel directly beneath them, so the
 /// demo shows that panel rather than floating content.
-class _Enclosed extends StatefulWidget {
-  const _Enclosed();
-
+class const _Enclosed() extends StatefulWidget {
   @override
   State<_Enclosed> createState() => _EnclosedState();
 }
@@ -167,24 +165,15 @@ class _EnclosedState extends State<_Enclosed> {
 
 /// Holds the selected index and shows which tab is active — the routing a real
 /// screen would do lives in the Screen, not here.
-class _Tabbed extends StatefulWidget {
-  final List<TabItem> tabs;
-  final TabsAlignment alignment;
-  final ControlSize size;
+class const _Tabbed({
+  required final List<TabItem> tabs,
+  final TabsAlignment alignment = TabsAlignment.start,
+  final ControlSize size = ControlSize.medium,
 
   /// The tab selected on first build — as a deep link would open it.
-  final int initial;
-
-  final TabsActivation activation;
-
-  const _Tabbed({
-    required this.tabs,
-    this.alignment = TabsAlignment.start,
-    this.size = ControlSize.medium,
-    this.initial = 0,
-    this.activation = TabsActivation.automatic,
-  });
-
+  final int initial = 0,
+  final TabsActivation activation = TabsActivation.automatic,
+}) extends StatefulWidget {
   @override
   State<_Tabbed> createState() => _TabbedState();
 }

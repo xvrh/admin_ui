@@ -28,27 +28,18 @@ Widget _host(Widget child) => MaterialApp(
 );
 
 /// A select over [_clients] that keeps what it is told.
-class _Live extends StatefulWidget {
-  final String? initial;
-  final Future<SelectOption<String>?> Function(
+class const _Live({
+  final String? initial,
+  required final Future<SelectOption<String>?> Function(
     BuildContext context,
     String text,
   )
-  onCreate;
-  final Future<List<SelectOption<String>>> Function(String)? onSearch;
-  final bool Function(String)? canCreate;
-  final String Function(String)? createLabel;
-  final List<String?> picked;
-
-  const _Live({
-    this.initial,
-    required this.onCreate,
-    this.onSearch,
-    this.canCreate,
-    this.createLabel,
-    required this.picked,
-  });
-
+  onCreate,
+  final Future<List<SelectOption<String>>> Function(String)? onSearch,
+  final bool Function(String)? canCreate,
+  final String Function(String)? createLabel,
+  required final List<String?> picked,
+}) extends StatefulWidget {
   @override
   State<_Live> createState() => _LiveState();
 }

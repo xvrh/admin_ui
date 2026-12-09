@@ -4,11 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 /// A library of [count] images with UUID-style ids, paged like a server:
 /// every browse is recorded.
-class _Library implements AssetSource {
-  final int count;
+class _Library(final int count) implements AssetSource {
   final calls = <({int index, int size, String? query})>[];
-
-  _Library(this.count);
 
   late final _assets = [
     for (var i = 0; i < count; i++)
@@ -53,10 +50,8 @@ class _Library implements AssetSource {
 }
 
 /// A stock provider of [total] results, 20 a page.
-class _Stock implements ExternalAssetProvider {
-  final int total;
+class _Stock(final int total) implements ExternalAssetProvider {
   final pages = <int>[];
-  _Stock(this.total);
 
   @override
   String get id => 'stock';

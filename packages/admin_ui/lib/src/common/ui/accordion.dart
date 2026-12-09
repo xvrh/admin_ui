@@ -8,41 +8,29 @@ import 'panel.dart';
 import 'tappable.dart';
 
 /// One collapsible section of an [Accordion].
-class AccordionSection {
-  final String title;
-  final String? subtitle;
+class const AccordionSection({
+  /// The key of the header built for this section, which opens and closes it,
+  /// to find it by in a test.
+  final Key? key,
+  required final String title,
+  final String? subtitle,
 
   /// A short text right after [title], on its line, where [subtitle] goes
   /// under it: a count such as "(3)". It is set in the title's size, muted,
   /// at the regular weight and with tabular figures, and keeps to the
   /// title's last word where the title wraps. The header is announced as the
   /// title followed by this text.
-  final String? detail;
-
-  final IconData? icon;
-  final Widget child;
+  final String? detail,
+  final IconData? icon,
 
   /// Inner padding of [child]. Null keeps the accordion's own, the header's
   /// inset on either side and below, and lays [child] out at its own width at
   /// the start. Given, [child] takes the section's width less it, as a
   /// [Panel]'s child does: `EdgeInsets.zero` for flush content (a table or a
   /// list that draws its own rows to the panel's edges).
-  final EdgeInsetsGeometry? padding;
-
-  /// The key of the header built for this section, which opens and closes it,
-  /// to find it by in a test.
-  final Key? key;
-
-  const AccordionSection({
-    this.key,
-    required this.title,
-    this.subtitle,
-    this.detail,
-    this.icon,
-    this.padding,
-    required this.child,
-  });
-}
+  final EdgeInsetsGeometry? padding,
+  required final Widget child,
+});
 
 /// A stack of collapsible [sections] in a bordered surface — the disclosure
 /// pattern for settings groups, FAQs, or a long form split into parts.
@@ -62,9 +50,10 @@ class AccordionSection {
 ///
 /// With animations disabled (reduced motion) a section opens and closes at
 /// once.
-class Accordion extends StatefulWidget {
-  final List<AccordionSection> sections;
-  final bool multiple;
+class const Accordion({
+  super.key,
+  required final List<AccordionSection> sections,
+  final bool multiple = false,
 
   /// Where each header's chevron sits. [ButtonIconPlacement.end], the
   /// default, sets it at the header's end, pointing down, and turns it a
@@ -72,28 +61,18 @@ class Accordion extends StatefulWidget {
   /// it at the header's start, before the icon and the title, pointing along
   /// the reading direction, and turns it down while its section is open: the
   /// disclosure of a list or a table.
-  final ButtonIconPlacement chevronPlacement;
+  final ButtonIconPlacement chevronPlacement = ButtonIconPlacement.end,
 
   /// The sections open on first build, when uncontrolled.
-  final Set<int> initiallyOpen;
+  final Set<int> initiallyOpen = const {},
 
   /// The open sections, when controlled; null leaves them to the accordion.
-  final Set<int>? open;
+  final Set<int>? open,
 
   /// Reports the open set a header tap asks for. Required to change a
   /// controlled accordion; notified of an uncontrolled one's changes too.
-  final ValueChanged<Set<int>>? onOpenChanged;
-
-  const Accordion({
-    super.key,
-    required this.sections,
-    this.multiple = false,
-    this.chevronPlacement = ButtonIconPlacement.end,
-    this.initiallyOpen = const {},
-    this.open,
-    this.onOpenChanged,
-  });
-
+  final ValueChanged<Set<int>>? onOpenChanged,
+}) extends StatefulWidget {
   @override
   State<Accordion> createState() => _AccordionState();
 }
@@ -205,21 +184,13 @@ class _AccordionState extends State<Accordion> {
   }
 }
 
-class _Section extends StatelessWidget {
-  final AccordionSection section;
-  final ButtonIconPlacement chevronPlacement;
-  final bool open;
-  final FocusNode focusNode;
-  final VoidCallback onTap;
-
-  const _Section({
-    required this.section,
-    required this.chevronPlacement,
-    required this.open,
-    required this.focusNode,
-    required this.onTap,
-  });
-
+class const _Section({
+  required final AccordionSection section,
+  required final ButtonIconPlacement chevronPlacement,
+  required final bool open,
+  required final FocusNode focusNode,
+  required final VoidCallback onTap,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = section;

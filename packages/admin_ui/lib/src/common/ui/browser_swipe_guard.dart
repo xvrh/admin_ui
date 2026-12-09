@@ -21,11 +21,8 @@ import 'package:material_ui/material_ui.dart';
 /// [AdminScope] mounts one. An app with a screen outside it, such as its
 /// sign-in, mounts one above that screen too, around the app: a scroll that
 /// reached Chrome there stays in effect after the screen is gone.
-class BrowserSwipeGuard extends StatefulWidget {
-  final Widget child;
-
-  const BrowserSwipeGuard({super.key, required this.child});
-
+class const BrowserSwipeGuard({super.key, required final Widget child})
+    extends StatefulWidget {
   @override
   State<BrowserSwipeGuard> createState() => _BrowserSwipeGuardState();
 }

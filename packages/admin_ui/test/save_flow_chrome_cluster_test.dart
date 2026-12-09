@@ -16,10 +16,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-class _Form extends FormController {
-  _Form({this._status = FormStatus.clean});
-
-  FormStatus _status;
+class _Form({var FormStatus _status = FormStatus.clean})
+    extends FormController {
   Map<String, String?> _errors = const {};
   String? failure;
   Object? thrown;

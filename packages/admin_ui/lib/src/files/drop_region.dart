@@ -9,29 +9,23 @@ import 'file.dart';
 /// and their MIME types as far as the browser tells while they are dragged
 /// (an empty string for one it does not know).
 @immutable
-class FileDrag {
-  /// A drag at [position] of files of [types].
-  const FileDrag({required this.position, required this.types});
-
+class const FileDrag({
   /// The pointer, in the region's coordinates.
-  final Offset position;
+  required final Offset position,
 
   /// The dragged files' MIME types.
-  final List<String> types;
-}
+  required final List<String> types,
+});
 
 /// Files dropped on a [FileDropRegion], and where, in its own space.
 @immutable
-class FileDrop {
-  /// [files] dropped at [position].
-  const FileDrop({required this.position, required this.files});
-
+class const FileDrop({
   /// The pointer, in the region's coordinates.
-  final Offset position;
+  required final Offset position,
 
   /// The files, in the order the browser lists them.
-  final List<WebFile> files;
-}
+  required final List<WebFile> files,
+});
 
 /// Takes files dragged from outside the app and dropped on [child].
 ///
@@ -44,37 +38,28 @@ class FileDrop {
 ///
 /// Off the web nothing is ever dragged over it ([webFilesSupported]); a test
 /// drives it through [FileDrops].
-class FileDropRegion extends StatefulWidget {
-  /// A region over [child].
-  const FileDropRegion({
-    super.key,
-    required this.onDrop,
-    this.accepts,
-    this.onOver,
-    this.onLeave,
-    this.enabled = true,
-    required this.child,
-  });
+class const FileDropRegion({
+  super.key,
+
+  /// The files were dropped here.
+  required final ValueChanged<FileDrop> onDrop,
 
   /// Whether it takes [FileDrag]; null takes any files. When it does not, a
   /// region around it is asked.
-  final bool Function(FileDrag drag)? accepts;
+  final bool Function(FileDrag drag)? accepts,
 
   /// The pointer moved while this region holds the drag.
-  final ValueChanged<FileDrag>? onOver;
+  final ValueChanged<FileDrag>? onOver,
 
   /// The drag moved to another region, left the app, or ended.
-  final VoidCallback? onLeave;
-
-  /// The files were dropped here.
-  final ValueChanged<FileDrop> onDrop;
+  final VoidCallback? onLeave,
 
   /// A disabled region is never asked.
-  final bool enabled;
+  final bool enabled = true,
 
   /// What the region covers.
-  final Widget child;
-
+  required final Widget child,
+}) extends StatefulWidget {
   @override
   State<FileDropRegion> createState() => _FileDropRegionState();
 }
@@ -187,11 +172,10 @@ class FileDrops {
 
 /// Marks a region's area in hit testing without taking part in it: a pointer
 /// over it still reaches whatever it would have.
-class _DropProbe extends SingleChildRenderObjectWidget {
-  const _DropProbe({required this.region, super.child});
-
-  final _FileDropRegionState region;
-
+class const _DropProbe({
+  required final _FileDropRegionState region,
+  super.child,
+}) extends SingleChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
       _RenderDropProbe()..region = region;

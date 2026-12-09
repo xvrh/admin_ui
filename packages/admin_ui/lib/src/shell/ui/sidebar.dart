@@ -30,9 +30,7 @@ import 'shell.dart';
 
 /// One entry in a [Sidebar]: a [NavItem], a [NavGroup] that folds several
 /// items under one row, or a [NavSection] header.
-sealed class NavEntry {
-  const NavEntry();
-}
+sealed class const NavEntry();
 
 /// A navigation row. It is the current one when its [value] is the
 /// [Sidebar.selected] one, or when [selected] says so; a null [onTap]
@@ -136,45 +134,34 @@ class NavItem extends NavEntry {
 /// Its row is a button announced as expanded or collapsed, which Enter or
 /// Space toggles. Opening or closing it keeps the page, so it asks no leave
 /// guard; its items ask as any item does.
-class NavGroup extends NavEntry {
-  final String label;
-  final IconData icon;
-
-  /// The rows folded under this one.
-  final List<NavItem> items;
-
-  /// Whether it starts open, when uncontrolled.
-  final bool initiallyExpanded;
-
-  /// Whether it is open, when controlled: then exactly as this says,
-  /// whatever the current item. Null leaves it to the sidebar.
-  final bool? expanded;
-
-  /// Reports the state a click or a key on the row asks for. Required to
-  /// change a controlled group; an uncontrolled one calls it too, for an
-  /// app that remembers the state and hands it back as [initiallyExpanded].
-  final ValueChanged<bool>? onExpandedChanged;
-
-  /// Reports, and can seed, the row's hovered, pressed and focused states,
-  /// as [NavItem.statesController] does.
-  final WidgetStatesController? statesController;
+class const NavGroup(
+  final String label, {
 
   /// The key of the row built for this group, to find it by in a test. The
   /// sidebar also knows the group by it across rebuilds, or by its [label]
   /// without one: two groups under one label each need a key.
-  final Key? key;
+  final Key? key,
+  required final IconData icon,
 
-  const NavGroup(
-    this.label, {
-    this.key,
-    required this.icon,
-    required this.items,
-    this.initiallyExpanded = false,
-    this.expanded,
-    this.onExpandedChanged,
-    this.statesController,
-  });
+  /// The rows folded under this one.
+  required final List<NavItem> items,
 
+  /// Whether it starts open, when uncontrolled.
+  final bool initiallyExpanded = false,
+
+  /// Whether it is open, when controlled: then exactly as this says,
+  /// whatever the current item. Null leaves it to the sidebar.
+  final bool? expanded,
+
+  /// Reports the state a click or a key on the row asks for. Required to
+  /// change a controlled group; an uncontrolled one calls it too, for an
+  /// app that remembers the state and hands it back as [initiallyExpanded].
+  final ValueChanged<bool>? onExpandedChanged,
+
+  /// Reports, and can seed, the row's hovered, pressed and focused states,
+  /// as [NavItem.statesController] does.
+  final WidgetStatesController? statesController,
+}) extends NavEntry {
   Object get _id => key ?? label;
 
   /// The place among [items] of the current one in a sidebar whose
@@ -184,20 +171,15 @@ class NavGroup extends NavEntry {
 }
 
 /// A small uppercase caption grouping items below it. Hidden when collapsed.
-class NavSection extends NavEntry {
-  final String label;
-  const NavSection(this.label);
-}
+class const NavSection(final String label) extends NavEntry;
 
 /// What a [Sidebar] keeps of a [NavGroup].
-class _GroupState {
-  bool open;
+class _GroupState({
+  required var bool open,
 
   /// [NavGroup._currentIn], as of the last build.
-  int current;
-
-  _GroupState({required this.open, required this.current});
-}
+  required var int current,
+});
 
 /// A row a key can stand on: [item], on its own or under [group], or with
 /// no item [group]'s own row.
@@ -258,39 +240,30 @@ typedef _Row = ({NavItem? item, NavGroup? group});
 /// with unsaved edits asks whether to discard them. Cancelling keeps the
 /// page, and keeps focus on the item. An item with [NavItem.guarded] false
 /// opens at once, as a group opens and closes: it keeps the page.
-class Sidebar extends StatefulWidget {
-  final List<NavEntry> entries;
+class const Sidebar({
+  super.key,
+  required final List<NavEntry> entries,
 
   /// Above the items (a workspace or logo), in the sidebar's palette: build
   /// a widget that reads the colours itself below the sidebar, in a
   /// [Builder], or it keeps the page's. In the compact [Shell]'s drawer, a
   /// button or a menu's choice of the app's own here that opens a page
   /// closes the drawer with [Shell.closeDrawer], as an item does.
-  final Widget? header;
+  final Widget? header,
 
   /// Pinned under the items (the user, as a [SidebarAccount]): in the
   /// sidebar's palette, and closing the drawer, as for [header].
-  final Widget? footer;
-  final bool collapsed;
+  final Widget? footer,
+  final bool collapsed = false,
 
   /// The navigation landmark's name, read as a screen reader enters it;
   /// "Navigation" in the app's language when null.
-  final String? semanticLabel;
+  final String? semanticLabel,
 
   /// The [NavItem.value] of the current item. Null leaves it to the items'
   /// own [NavItem.selected].
-  final Object? selected;
-
-  const Sidebar({
-    super.key,
-    required this.entries,
-    this.header,
-    this.footer,
-    this.collapsed = false,
-    this.semanticLabel,
-    this.selected,
-  });
-
+  final Object? selected,
+}) extends StatefulWidget {
   /// The expanded width under the default `AdminShellStyle`; a theme sets
   /// its own, so read [widthOf].
   static const expandedWidth = 240.0;
@@ -342,18 +315,13 @@ class Sidebar extends StatefulWidget {
   State<Sidebar> createState() => _SidebarState();
 }
 
-class _SidebarScope extends InheritedWidget {
-  final bool collapsed;
+class const _SidebarScope({
+  required final bool collapsed,
 
   /// Called as an item opens, before its `onTap`.
-  final VoidCallback onItemOpen;
-
-  const _SidebarScope({
-    required this.collapsed,
-    required this.onItemOpen,
-    required super.child,
-  });
-
+  required final VoidCallback onItemOpen,
+  required super.child,
+}) extends InheritedWidget {
   @override
   bool updateShouldNotify(_SidebarScope old) => collapsed != old.collapsed;
 }
@@ -963,12 +931,10 @@ class _SidebarState extends State<Sidebar> {
 /// shell's inset, where it sits above the sidebar in the other span, or
 /// centred in the [collapsed] rail. A clear rule where the bar has its
 /// hairline centres the leading as the bar centres its content.
-class _ShellHead extends StatelessWidget {
-  final Widget leading;
-  final bool collapsed;
-
-  const _ShellHead({required this.leading, required this.collapsed});
-
+class const _ShellHead({
+  required final Widget leading,
+  required final bool collapsed,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -995,12 +961,10 @@ class _ShellHead extends StatelessWidget {
   }
 }
 
-class _NavSectionLabel extends StatelessWidget {
-  final NavSection section;
-  final bool collapsed;
-
-  const _NavSectionLabel(this.section, {required this.collapsed});
-
+class const _NavSectionLabel(
+  final NavSection section, {
+  required final bool collapsed,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (collapsed) {
@@ -1043,23 +1007,15 @@ class _NavSectionLabel extends StatelessWidget {
   }
 }
 
-class _NavTile extends StatelessWidget {
-  final NavItem item;
-  final bool selected;
-  final bool collapsed;
+class const _NavTile({
+  required final NavItem item,
+  required final bool selected,
+  required final bool collapsed,
 
   /// Under a [NavGroup]'s row.
-  final bool nested;
-  final FocusNode focusNode;
-
-  const _NavTile({
-    required this.item,
-    required this.selected,
-    required this.collapsed,
-    this.nested = false,
-    required this.focusNode,
-  });
-
+  final bool nested = false,
+  required final FocusNode focusNode,
+}) extends StatelessWidget {
   /// The room between the rail's edges and a tile: the style's
   /// [AdminShellStyle.itemMarginX], or what the tile's own padding leaves of
   /// the shell inset, so its content starts under the top bar's leading
@@ -1137,25 +1093,16 @@ class _NavTile extends StatelessWidget {
 
 /// A [NavGroup]'s own row: closed, it trails the number of its items, and
 /// either way a chevron that turns as it opens.
-class _NavGroupTile extends StatelessWidget {
-  final NavGroup group;
+class const _NavGroupTile({
+  required final NavGroup group,
 
   /// Its items show under it.
-  final bool open;
-  final bool selected;
-  final bool collapsed;
-  final FocusNode focusNode;
-  final VoidCallback onTap;
-
-  const _NavGroupTile({
-    required this.group,
-    required this.open,
-    required this.selected,
-    required this.collapsed,
-    required this.focusNode,
-    required this.onTap,
-  });
-
+  required final bool open,
+  required final bool selected,
+  required final bool collapsed,
+  required final FocusNode focusNode,
+  required final VoidCallback onTap,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final count = context.adminFormats.integer(group.items.length);
@@ -1181,12 +1128,10 @@ class _NavGroupTile extends StatelessWidget {
 
 /// A [NavGroup]'s items under its row, which take their room as it opens
 /// and give it back as it closes.
-class _NavGroupItems extends StatelessWidget {
-  final bool open;
-  final List<Widget> children;
-
-  const _NavGroupItems({required this.open, required this.children});
-
+class const _NavGroupItems({
+  required final bool open,
+  required final List<Widget> children,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final motion = context.motion;
@@ -1210,50 +1155,33 @@ class _NavGroupItems extends StatelessWidget {
 
 /// One row of the sidebar's list, a [NavItem]'s or a [NavGroup]'s own: its
 /// glyph, and in the expanded column its label and what trails it.
-class _NavRow extends StatelessWidget {
+class const _NavRow({
   /// The key of the row's tap target.
-  final Key? tileKey;
-  final String label;
-  final IconData? icon;
+  required final Key? tileKey,
+  required final String label,
+  required final IconData? icon,
 
   /// Drawn in [icon]'s place; see [NavItem.leading].
-  final Widget? leading;
-  final String semanticLabel;
-  final String? badge;
+  final Widget? leading,
+  required final String semanticLabel,
+  required final String? badge,
 
   /// Drawn in [badge]'s place; see [NavItem.trailing].
-  final Widget? trailing;
-  final bool selected;
-  final bool collapsed;
+  final Widget? trailing,
+  required final bool selected,
+  required final bool collapsed,
 
   /// Under a [NavGroup]'s row: its content starts a step in, its glyph
   /// under the group's label.
-  final bool nested;
+  final bool nested = false,
 
   /// For a group's row, whether its items show: it then ends in a chevron
   /// and is announced as expanded or collapsed. Null for an item.
-  final bool? expanded;
-  final FocusNode focusNode;
-  final WidgetStatesController? statesController;
-  final VoidCallback? onTap;
-
-  const _NavRow({
-    required this.tileKey,
-    required this.label,
-    required this.icon,
-    this.leading,
-    required this.semanticLabel,
-    required this.badge,
-    this.trailing,
-    required this.selected,
-    required this.collapsed,
-    this.nested = false,
-    this.expanded,
-    required this.focusNode,
-    required this.statesController,
-    required this.onTap,
-  });
-
+  final bool? expanded,
+  required final FocusNode focusNode,
+  required final WidgetStatesController? statesController,
+  required final VoidCallback? onTap,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -1421,27 +1349,19 @@ class _NavRow extends StatelessWidget {
 /// rounded bar as tall as the item's glyph (Fluent's nav), or with [edge] a
 /// rule down the item's whole height, square to its leading corners
 /// (Carbon's side nav).
-class _Indicator extends StatelessWidget {
-  final Color color;
-  final bool edge;
+class const _Indicator(
+  final Color color, {
+  required final bool edge,
 
   /// Across the item.
-  final double width;
+  required final double width,
 
   /// Down the item: its glyph's size for a bar, its height for an edge.
-  final double length;
+  required final double length,
 
   /// The item's corner.
-  final double radius;
-
-  const _Indicator(
-    this.color, {
-    required this.edge,
-    required this.width,
-    required this.length,
-    required this.radius,
-  });
-
+  required final double radius,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final corner = Radius.circular(radius);
@@ -1464,12 +1384,8 @@ class _Indicator extends StatelessWidget {
 /// stands off the tile. Otherwise it is a neutral pill: a foreground wash
 /// rather than an opaque colour, so it stays a step off whatever the tile
 /// paints beneath it (the rail, or the hover fill).
-class _NavBadge extends StatelessWidget {
-  final String label;
-  final bool selected;
-
-  const _NavBadge(this.label, {required this.selected});
-
+class const _NavBadge(final String label, {required final bool selected})
+    extends StatelessWidget {
   /// The least contrast at which the primary pill still reads off the
   /// selection's fill, its hue helping; nearer, the pill merges into it.
   static const _standOff = 1.5;
@@ -1520,31 +1436,22 @@ class _NavBadge extends StatelessWidget {
 ///
 /// The row is one button named [name] and announced as expanded while the
 /// menu is open; the menu's keys are [Menu]'s.
-class SidebarAccount extends StatelessWidget {
-  final String name;
+class const SidebarAccount({
+  super.key,
+  required final String name,
 
   /// A second line under [name]: an email, or what the account is.
-  final String? detail;
+  final String? detail,
 
   /// The avatar's picture; the initials of [name] without one, or while it
   /// loads.
-  final ImageProvider? image;
+  final ImageProvider? image,
 
   /// After the name in the menu's header, such as a role or a plan as a
   /// `Tag`.
-  final Widget? badge;
-
-  final List<MenuEntry> entries;
-
-  const SidebarAccount({
-    super.key,
-    required this.name,
-    this.detail,
-    this.image,
-    this.badge,
-    required this.entries,
-  });
-
+  final Widget? badge,
+  required final List<MenuEntry> entries,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -1638,31 +1545,21 @@ class SidebarAccount extends StatelessWidget {
 }
 
 /// An action at the foot of a [Sidebar], in [SidebarActions].
-class SidebarAction {
-  final String label;
-  final IconData icon;
-  final VoidCallback onTap;
+class const SidebarAction(
+  final String label, {
+  required final IconData icon,
+  required final VoidCallback onTap,
 
   /// The key of the action's tap target.
-  final Key? key;
-
-  const SidebarAction(
-    this.label, {
-    required this.icon,
-    required this.onTap,
-    this.key,
-  });
-}
+  final Key? key,
+});
 
 /// Actions pinned at the foot of a [Sidebar] as its [Sidebar.footer], under
 /// a rule, such as collapsing the sidebar into its rail or signing out. Each
 /// is a row drawn as a [NavItem]'s, never selected; in the collapsed rail it
 /// is its icon alone, with the label in its tooltip.
-class SidebarActions extends StatefulWidget {
-  final List<SidebarAction> actions;
-
-  const SidebarActions(this.actions, {super.key});
-
+class const SidebarActions(final List<SidebarAction> actions, {super.key})
+    extends StatefulWidget {
   @override
   State<SidebarActions> createState() => _SidebarActionsState();
 }
@@ -1730,12 +1627,10 @@ class _SidebarActionsState extends State<SidebarActions> {
 
 /// The account's avatar, silent: the name beside it, or the button around
 /// it, says who it is.
-class _AccountAvatar extends StatelessWidget {
-  final SidebarAccount account;
-  final double size;
-
-  const _AccountAvatar(this.account, {required this.size});
-
+class const _AccountAvatar(
+  final SidebarAccount account, {
+  required final double size,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ExcludeSemantics(
@@ -1746,13 +1641,11 @@ class _AccountAvatar extends StatelessWidget {
 
 /// The avatar beside the name and the detail under it: the row's content,
 /// and with a [badge] after the name, the menu's header.
-class _AccountIdentity extends StatelessWidget {
-  final SidebarAccount account;
-  final double avatarSize;
-  final Widget? badge;
-
-  const _AccountIdentity(this.account, {required this.avatarSize, this.badge});
-
+class const _AccountIdentity(
+  final SidebarAccount account, {
+  required final double avatarSize,
+  final Widget? badge,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;

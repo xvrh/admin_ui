@@ -29,27 +29,18 @@ import 'field_primitives.dart';
 /// For a tag picker constrained to a known set, use `MultiSelectBody` with
 /// `creatable: true` instead — this body is the unconstrained, order-preserving
 /// case.
-class TagsBody extends StatefulWidget {
-  final List<String> value;
-  final ValueChanged<List<String>>? onChanged;
+class const TagsBody({
+  super.key,
+  final List<String> value = const [],
+  final ValueChanged<List<String>>? onChanged,
 
   /// The input's placeholder; null reads "Add a tag…" in the app's language.
-  final String? hint;
+  final String? hint,
 
   /// Shown in the box when read-only with no tags; null reads "No tags".
-  final String? emptyLabel;
-
-  final bool enabled;
-
-  const TagsBody({
-    super.key,
-    this.value = const [],
-    this.onChanged,
-    this.hint,
-    this.emptyLabel,
-    this.enabled = true,
-  });
-
+  final String? emptyLabel,
+  final bool enabled = true,
+}) extends StatefulWidget {
   @override
   State<TagsBody> createState() => _TagsBodyState();
 }

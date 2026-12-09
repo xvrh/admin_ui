@@ -220,9 +220,7 @@ class MediaFieldDemo extends StatelessWidget {
 
 /// Fakes the full lifecycle: add drops a queued item, a timer drives it
 /// uploading → processing → ready; reorder and remove mutate the list.
-class _Live extends StatefulWidget {
-  const _Live();
-
+class const _Live() extends StatefulWidget {
   @override
   State<_Live> createState() => _LiveState();
 }

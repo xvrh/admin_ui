@@ -126,11 +126,7 @@ class _TouchTargetsDemoState extends State<TouchTargetsDemo> {
 
 /// [child] at its own size, centred in an outline of the area a finger can
 /// press it from.
-class _Reach extends StatelessWidget {
-  final Widget child;
-
-  const _Reach({required this.child});
-
+class const _Reach({required final Widget child}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(

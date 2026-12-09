@@ -80,20 +80,21 @@ import 'top_bar.dart';
 /// content at the page gutter, in line with the page, and has no menu
 /// button, unless the shell has a [drawer]: a compact shell then opens it
 /// from that button, as it would a sidebar.
-class Shell extends StatefulWidget {
+class const Shell({
+  super.key,
+
   /// The navigation beside the page, a [Sidebar]; none when null.
-  final Widget? sidebar;
-  final Widget? topBar;
-  final Widget child;
+  final Widget? sidebar,
+  final Widget? topBar,
 
   /// What the compact shell's drawer holds in place of [sidebar]: a sidebar
   /// built apart for it, such as one carrying a key of its own.
-  final Widget? drawer;
+  final Widget? drawer,
 
   /// What the drawer's head shows after its close button, in place of the
   /// [TopBar]'s `leading`: a logo built apart for it, such as one carrying a
   /// key of its own, or the logo of a top bar that is not a [TopBar].
-  final Widget? drawerLeading;
+  final Widget? drawerLeading,
 
   /// Whether the page is the main landmark to assistive technology
   /// ([SemanticsRole.main]), named "Main content": on the web, where a
@@ -104,26 +105,16 @@ class Shell extends StatefulWidget {
   /// framework throws in a debug build where one does. Pass false in an
   /// app that marks the main landmark itself, inside [child] or around the
   /// shell, or that puts the shell inside a landmark of its own.
-  final bool mainLandmark;
+  final bool mainLandmark = true,
 
   /// Small print that ends every page, such as what the app is not for: a
   /// [PageScaffold] puts it under its body, across the page with a rule
   /// above, at the end of what scrolls, and at the foot of the window when
   /// the page is shorter. Its text takes the caption style in the muted
   /// colour unless it sets its own. None when null.
-  final Widget? footer;
-
-  const Shell({
-    super.key,
-    this.sidebar,
-    this.topBar,
-    this.drawer,
-    this.drawerLeading,
-    this.mainLandmark = true,
-    this.footer,
-    required this.child,
-  });
-
+  final Widget? footer,
+  required final Widget child,
+}) extends StatefulWidget {
   /// The [footer] of the [Shell] around [context]; null outside a shell.
   /// [context] rebuilds as it changes.
   static Widget? footerOf(BuildContext context) =>
@@ -399,12 +390,10 @@ class _ShellState extends State<Shell> {
 ///
 /// The widgets are the same whether the page is a landmark or not, so it
 /// keeps its state when [enabled] changes.
-class _MainRegion extends StatelessWidget {
-  final bool enabled;
-  final Widget child;
-
-  const _MainRegion({required this.enabled, required this.child});
-
+class const _MainRegion({
+  required final bool enabled,
+  required final Widget child,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final inside =
@@ -422,50 +411,38 @@ class _MainRegion extends StatelessWidget {
 }
 
 /// Says whether what is below it is inside a shell's main landmark.
-class _MainRegionScope extends InheritedWidget {
-  final bool landmark;
-
-  const _MainRegionScope({required this.landmark, required super.child});
-
+class const _MainRegionScope({
+  required final bool landmark,
+  required super.child,
+}) extends InheritedWidget {
   @override
   bool updateShouldNotify(_MainRegionScope old) => landmark != old.landmark;
 }
 
-class _ShellScope extends InheritedWidget {
-  final _ShellState state;
-  final bool compact;
+class const _ShellScope({
+  required final _ShellState state,
+  required final bool compact,
 
   /// The sidebar beside the page is a collapsed rail.
-  final bool rail;
+  required final bool rail,
 
   /// The shell has a sidebar.
-  final bool hasSidebar;
+  required final bool hasSidebar,
 
   /// The shell has a sidebar or a drawer to open.
-  final bool hasNavigation;
+  required final bool hasNavigation,
 
   /// The top bar is a [TopBar] that spans the page alone, beside the
   /// sidebar, whose head holds its [leading].
-  final bool leadsSidebar;
+  required final bool leadsSidebar,
 
   /// The [TopBar]'s `leading`.
-  final Widget? leading;
+  required final Widget? leading,
 
   /// The [Shell.footer].
-  final Widget? footer;
-
-  const _ShellScope({
-    required this.state,
-    required this.compact,
-    required this.rail,
-    required this.hasSidebar,
-    required this.hasNavigation,
-    required this.leadsSidebar,
-    required this.leading,
-    required this.footer,
-    required super.child,
-  });
-
+  required final Widget? footer,
+  required super.child,
+}) extends InheritedWidget {
   @override
   bool updateShouldNotify(_ShellScope old) =>
       compact != old.compact ||

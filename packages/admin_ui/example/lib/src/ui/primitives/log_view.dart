@@ -97,9 +97,7 @@ const _steps = [
 /// A log that grows when asked: a line or a burst at a time, or one line
 /// every few tenths of a second once started. Nothing runs until a button
 /// is pressed, so a still preview stays still.
-class _LiveLog extends StatefulWidget {
-  const _LiveLog();
-
+class const _LiveLog() extends StatefulWidget {
   @override
   State<_LiveLog> createState() => _LiveLogState();
 }

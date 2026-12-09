@@ -64,57 +64,37 @@ enum NumberAppearance {
 /// A null [onChanged] renders it read-only: full contrast, focusable and
 /// selectable, no steppers (see [FieldState]). [enabled] false, or a disabled
 /// [FieldStateScope], disables it.
-class NumberBody extends StatefulWidget {
-  final num? value;
-  final ValueChanged<num?>? onChanged;
+class const NumberBody({
+  super.key,
+  final num? value,
+  final ValueChanged<num?>? onChanged,
 
   /// Reports a short message while the number the field shows — typed, or
   /// handed in as [value] — is outside [min]…[max], or its committed text is
   /// no number in the locale's notation, and null once it is right again,
   /// for a shell to show under the field.
-  final ValueChanged<String?>? onInvalid;
-
-  final NumberAppearance appearance;
-
-  final num? min;
-  final num? max;
-  final num step;
+  final ValueChanged<String?>? onInvalid,
+  final NumberAppearance appearance = NumberAppearance.plain,
+  final num? min,
+  final num? max,
+  final num step = 1,
 
   /// Decimal places to display; 0 keeps it an integer.
-  final int decimals;
+  final int decimals = 0,
 
   /// Inline adornments — a leading symbol (e.g. `$`) and a trailing unit
   /// (e.g. `px`, `%`, `kg`).
-  final String? prefix;
-  final String? unit;
-
-  final String? hint;
-  final bool enabled;
+  final String? prefix,
+  final String? unit,
+  final String? hint,
+  final bool enabled = true,
 
   /// Caller-owned controller for [NumberAppearance.plain] and
   /// [NumberAppearance.stepper]; mutually exclusive with [value]. Unused by
   /// [NumberAppearance.slider].
-  final TextEditingController? controller;
-  final FocusNode? focusNode;
-
-  const NumberBody({
-    super.key,
-    this.value,
-    this.onChanged,
-    this.onInvalid,
-    this.appearance = NumberAppearance.plain,
-    this.min,
-    this.max,
-    this.step = 1,
-    this.decimals = 0,
-    this.prefix,
-    this.unit,
-    this.hint,
-    this.enabled = true,
-    this.controller,
-    this.focusNode,
-  });
-
+  final TextEditingController? controller,
+  final FocusNode? focusNode,
+}) extends StatefulWidget {
   @override
   State<NumberBody> createState() => _NumberBodyState();
 }
@@ -768,11 +748,7 @@ class _NumberTextFormatter extends TextInputFormatter {
 }
 
 /// A 1px rule between the text and a stepper segment, and between segments.
-class _Divider extends StatelessWidget {
-  final Color color;
-
-  const _Divider({required this.color});
-
+class const _Divider({required final Color color}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       SizedBox(width: 1, child: ColoredBox(color: color));
@@ -781,19 +757,12 @@ class _Divider extends StatelessWidget {
 /// A −/+ stepper segment: square, flush with the field's end, lit by the
 /// neutral hover overlay. A pointer shortcut only — the text field is the
 /// one Tab stop, and its arrow keys step.
-class _Segment extends StatelessWidget {
-  final double width;
-  final IconData icon;
-  final String label;
-  final VoidCallback? onTap;
-
-  const _Segment({
-    required this.width,
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
+class const _Segment({
+  required final double width,
+  required final IconData icon,
+  required final String label,
+  required final VoidCallback? onTap,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -832,12 +801,10 @@ class _Segment extends StatelessWidget {
 
 /// The slider knob: a [fill] disc ringed in the theme's thumb colour, so it
 /// reads on the track and on the page in light and dark themes alike.
-class _RingThumbShape extends SliderComponentShape {
-  final Color fill;
-  final Color shadow;
-
-  const _RingThumbShape({required this.fill, required this.shadow});
-
+class const _RingThumbShape({
+  required final Color fill,
+  required final Color shadow,
+}) extends SliderComponentShape {
   static const _radius = 9.0;
   static const _ring = 2.0;
 

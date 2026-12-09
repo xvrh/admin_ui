@@ -1,9 +1,7 @@
 import '../../sections/fields_messages.dart';
 
 /// Japanese [FieldsMessages].
-class FieldsMessagesJa extends FieldsMessages {
-  const FieldsMessagesJa([super.localeName = 'ja']);
-
+class const FieldsMessagesJa([super.localeName = 'ja']) extends FieldsMessages {
   /// Corner brackets, which need no space beside the words around them.
   @override
   String quoted(String text) => '「$text」';

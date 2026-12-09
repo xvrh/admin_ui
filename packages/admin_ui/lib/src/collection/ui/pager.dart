@@ -36,53 +36,35 @@ import '../../theme/tokens.dart';
 /// [AdminLocalizations.pageRowsInfo] ("1–25 sur 1 234" in French). The
 /// arrows are Tab stops announced as "Previous page" and "Next page"; the
 /// select as "Rows per page".
-class Pager extends StatelessWidget {
+class const Pager({
+  super.key,
+
   /// 1-based index of the first and last row on this page; [from] is 0 when
   /// the page has none.
-  final int from;
-  final int to;
+  required final int from,
+  required final int to,
 
   /// Every row across all pages, or null when unknown.
-  final int? total;
-  final bool hasPrev;
-  final bool hasNext;
-  final VoidCallback? onPrev;
-  final VoidCallback? onNext;
+  required final int? total,
+  required final bool hasPrev,
+  required final bool hasNext,
+  final VoidCallback? onPrev,
+  final VoidCallback? onNext,
 
   /// The current 1-based page, with [onPage] to jump to another one.
-  final int? page;
-  final int? pageCount;
-  final ValueChanged<int>? onPage;
-
-  final int? pageSize;
-  final List<int> pageSizes;
-  final ValueChanged<int>? onPageSize;
+  final int? page,
+  final int? pageCount,
+  final ValueChanged<int>? onPage,
+  final int? pageSize,
+  final List<int> pageSizes = const [10, 25, 50],
+  final ValueChanged<int>? onPageSize,
 
   /// The key of the previous-page arrow, to find it by in a test.
-  final Key? previousKey;
+  final Key? previousKey,
 
   /// The key of the next-page arrow, to find it by in a test.
-  final Key? nextKey;
-
-  const Pager({
-    super.key,
-    required this.from,
-    required this.to,
-    required this.total,
-    required this.hasPrev,
-    required this.hasNext,
-    this.onPrev,
-    this.onNext,
-    this.page,
-    this.pageCount,
-    this.onPage,
-    this.pageSize,
-    this.pageSizes = const [10, 25, 50],
-    this.onPageSize,
-    this.previousKey,
-    this.nextKey,
-  });
-
+  final Key? nextKey,
+}) extends StatelessWidget {
   int? get _pageCount {
     if (pageCount != null) return pageCount;
     final size = pageSize;
@@ -231,17 +213,11 @@ String _rowsPerPage(BuildContext context) =>
 /// The page-size select: a small [FieldTrigger] reading "25 / page" over a
 /// listbox of the sizes, as wide as its widest option so choosing one never
 /// moves the controls beside it.
-class _PageSizeSelect extends StatefulWidget {
-  final int value;
-  final List<int> options;
-  final ValueChanged<int> onChanged;
-
-  const _PageSizeSelect({
-    required this.value,
-    required this.options,
-    required this.onChanged,
-  });
-
+class const _PageSizeSelect({
+  required final int value,
+  required final List<int> options,
+  required final ValueChanged<int> onChanged,
+}) extends StatefulWidget {
   /// The trigger's border and padding, its widest label and the chevron's
   /// slot.
   static double widthOf(BuildContext context, List<int> options) {

@@ -39,10 +39,8 @@ class AsyncValueDemo extends StatelessWidget {
   }
 }
 
-class _Demo extends StatefulWidget {
-  final _State state;
-  const _Demo({super.key, required this.state});
-
+class const _Demo({super.key, required final _State state})
+    extends StatefulWidget {
   @override
   State<_Demo> createState() => _DemoState();
 }
@@ -125,10 +123,7 @@ class _DemoState extends State<_Demo> {
 }
 
 /// A product in a few lines: what the builder draws once it has landed.
-class _Summary extends StatelessWidget {
-  final Product product;
-  const _Summary(this.product);
-
+class const _Summary(final Product product) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(

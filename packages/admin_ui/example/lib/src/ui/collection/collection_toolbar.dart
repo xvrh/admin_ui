@@ -305,11 +305,8 @@ class CollectionToolbarStatesDemo extends StatelessWidget {
   }
 }
 
-class _Exhibit extends StatelessWidget {
-  final String label;
-  final Widget child;
-  const _Exhibit(this.label, {required this.child});
-
+class const _Exhibit(final String label, {required final Widget child})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(

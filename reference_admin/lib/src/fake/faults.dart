@@ -5,21 +5,13 @@ import '../api/shop_api.dart';
 /// How long the fake takes to answer each kind of call. Applied as
 /// `Future.delayed`, which is fake time under scenarios and real time in the
 /// app.
-class Latency {
-  final Duration read;
-  final Duration list;
-  final Duration search;
-  final Duration write;
-  final Duration refund;
-
-  const Latency({
-    required this.read,
-    required this.list,
-    required this.search,
-    required this.write,
-    required this.refund,
-  });
-
+class const Latency({
+  required final Duration read,
+  required final Duration list,
+  required final Duration search,
+  required final Duration write,
+  required final Duration refund,
+}) {
   /// Answers at once: the layout sweep and unit tests.
   static const none = Latency(
     read: Duration.zero,
@@ -75,14 +67,11 @@ class Gate {
 }
 
 /// Failures and holds armed on the fake, per [Endpoint].
-class FaultPlan {
+class FaultPlan(final void Function(bool online) _onConnectivity) {
   final _once = <Endpoint, List<ShopError>>{};
   final _always = <Endpoint, ShopError>{};
   final _holds = <Endpoint, List<Gate>>{};
-  final void Function(bool online) _onConnectivity;
   bool _offline = false;
-
-  FaultPlan(this._onConnectivity);
 
   bool get isOffline => _offline;
 
@@ -145,15 +134,13 @@ class FaultPlan {
 }
 
 /// One call the fake answered.
-class CallRecord {
-  final Endpoint endpoint;
-  final Map<String, Object?> args;
+class const CallRecord(
+  final Endpoint endpoint,
+  final Map<String, Object?> args,
 
   /// Null when the call succeeded.
-  final ShopError? error;
-
-  const CallRecord(this.endpoint, this.args, this.error);
-
+  final ShopError? error,
+) {
   bool get ok => error == null;
   int get status => error?.status ?? 200;
 

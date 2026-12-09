@@ -13,9 +13,8 @@ import 'inputs_messages_pl.dart';
 import 'shell_messages_pl.dart';
 
 /// Polish [AdminLocalizations].
-class AdminLocalizationsPl extends AdminLocalizations {
-  const AdminLocalizationsPl([super.localeName = 'pl']);
-
+class const AdminLocalizationsPl([super.localeName = 'pl'])
+    extends AdminLocalizations {
   @override
   InputsMessages get inputs => const InputsMessagesPl();
 

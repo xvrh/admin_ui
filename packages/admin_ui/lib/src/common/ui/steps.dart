@@ -10,15 +10,13 @@ import 'focus_ring.dart';
 import 'tappable.dart';
 
 /// One step in a [Steps] indicator.
-class StepItem {
-  final String title;
-  final String? subtitle;
+class const StepItem(
+  final String title, {
 
   /// The key of the step built for this item, to find it by in a test.
-  final Key? key;
-
-  const StepItem(this.title, {this.key, this.subtitle});
-}
+  final Key? key,
+  final String? subtitle,
+});
 
 enum _NodeState { complete, active, upcoming, error }
 
@@ -31,26 +29,18 @@ enum _NodeState { complete, active, upcoming, error }
 /// the user jump back to a completed step: those steps become buttons, reached
 /// with Tab and activated with Enter or Space, announced as "Step 1 of 4:
 /// Account, completed".
-class Steps extends StatelessWidget {
-  final List<StepItem> steps;
-  final int current;
-  final Axis direction;
+class const Steps({
+  super.key,
+  required final List<StepItem> steps,
+  required final int current,
+  final Axis direction = Axis.horizontal,
 
   /// Indexes to render in the error state, overriding their derived state.
-  final Set<int> errorSteps;
+  final Set<int> errorSteps = const {},
 
   /// Tapping a step ≤ [current] reports its index. Null is a static indicator.
-  final ValueChanged<int>? onChanged;
-
-  const Steps({
-    super.key,
-    required this.steps,
-    required this.current,
-    this.direction = Axis.horizontal,
-    this.errorSteps = const {},
-    this.onChanged,
-  });
-
+  final ValueChanged<int>? onChanged,
+}) extends StatelessWidget {
   _NodeState _stateOf(int i) {
     if (errorSteps.contains(i)) return _NodeState.error;
     if (i < current) return _NodeState.complete;
@@ -138,29 +128,17 @@ const _connector = 2.0;
 
 /// A step of a horizontal indicator: its node between the connector from the
 /// step before, on the start side, and the one to the step after.
-class _HStep extends StatelessWidget {
-  final StepItem item;
-  final int index;
-  final _NodeState state;
-  final bool beforeFilled;
-  final bool afterFilled;
-  final bool showBefore;
-  final bool showAfter;
-  final VoidCallback? onTap;
-  final String label;
-
-  const _HStep({
-    required this.item,
-    required this.index,
-    required this.state,
-    required this.beforeFilled,
-    required this.afterFilled,
-    required this.showBefore,
-    required this.showAfter,
-    required this.onTap,
-    required this.label,
-  });
-
+class const _HStep({
+  required final StepItem item,
+  required final int index,
+  required final _NodeState state,
+  required final bool beforeFilled,
+  required final bool afterFilled,
+  required final bool showBefore,
+  required final bool showAfter,
+  required final VoidCallback? onTap,
+  required final String label,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _StepTarget(
@@ -200,25 +178,15 @@ class _HStep extends StatelessWidget {
   }
 }
 
-class _VStep extends StatelessWidget {
-  final StepItem item;
-  final int index;
-  final _NodeState state;
-  final bool connectorFilled;
-  final bool last;
-  final VoidCallback? onTap;
-  final String label;
-
-  const _VStep({
-    required this.item,
-    required this.index,
-    required this.state,
-    required this.connectorFilled,
-    required this.last,
-    required this.onTap,
-    required this.label,
-  });
-
+class const _VStep({
+  required final StepItem item,
+  required final int index,
+  required final _NodeState state,
+  required final bool connectorFilled,
+  required final bool last,
+  required final VoidCallback? onTap,
+  required final String label,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // The node and the title's first line share a centre: whichever is
@@ -276,12 +244,8 @@ class _VStep extends StatelessWidget {
   }
 }
 
-class _Node extends StatelessWidget {
-  final int index;
-  final _NodeState state;
-
-  const _Node({required this.index, required this.state});
-
+class const _Node({required final int index, required final _NodeState state})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -346,12 +310,10 @@ class _Node extends StatelessWidget {
   }
 }
 
-class _Connector extends StatelessWidget {
-  final bool filled;
-  final bool vertical;
-
-  const _Connector({required this.filled, this.vertical = false});
-
+class const _Connector({
+  required final bool filled,
+  final bool vertical = false,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = filled ? context.colors.primary : context.colors.border;
@@ -361,22 +323,15 @@ class _Connector extends StatelessWidget {
   }
 }
 
-class _Label extends StatelessWidget {
-  final StepItem item;
-  final _NodeState state;
-  final bool center;
+class const _Label({
+  required final StepItem item,
+  required final _NodeState state,
+  required final bool center,
 
   /// Draws the keyboard focus ring of a step the user can jump to, around its
   /// label — clear of the node and the connectors.
-  final bool focused;
-
-  const _Label({
-    required this.item,
-    required this.state,
-    required this.center,
-    required this.focused,
-  });
-
+  required final bool focused,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final active = state == _NodeState.active || state == _NodeState.complete;
@@ -436,18 +391,12 @@ class _Label extends StatelessWidget {
 
 /// A step the user can jump back to is a labelled button, its label ringed
 /// while it holds keyboard focus; any other step is plain content.
-class _StepTarget extends StatelessWidget {
-  final VoidCallback? onTap;
-  final String label;
-  final Widget Function(bool focused) builder;
-
-  const _StepTarget({
-    super.key,
-    required this.onTap,
-    required this.label,
-    required this.builder,
-  });
-
+class const _StepTarget({
+  super.key,
+  required final VoidCallback? onTap,
+  required final String label,
+  required final Widget Function(bool focused) builder,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (onTap == null) return builder(false);

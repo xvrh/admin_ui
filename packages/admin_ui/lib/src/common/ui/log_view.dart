@@ -13,21 +13,19 @@ import 'severity.dart';
 /// One line of a [LogView]: its [text], with an optional [prefix] and
 /// [severity].
 @immutable
-class LogLine {
+class const LogLine(
   /// The line as the job wrote it, without its line break.
-  final String text;
+  final String text, {
 
   /// Drawn muted in a column before [text]: a time, an elapsed "12.4 s", a
   /// source.
-  final String? prefix;
+  final String? prefix,
 
   /// Tints [text]: success, warning and danger in their text-safe colours.
   /// Info is drawn plain, as most of a log is, so the lines that need a look
   /// stand out.
-  final Severity? severity;
-
-  const LogLine(this.text, {this.prefix, this.severity});
-}
+  final Severity? severity,
+});
 
 /// The output of a job, a deploy, an import, a build or a worker, as lines of
 /// monospaced text, oldest first: while it runs, or after.
@@ -54,25 +52,20 @@ class LogLine {
 /// Right to left, the prefix column moves to the right. Each line's text keeps
 /// the direction of its first letter, so a path or a command reads as it was
 /// written in an Arabic admin, beside its prefix.
-class LogView extends StatefulWidget {
+class const LogView({
+  super.key,
+
   /// The lines, oldest first. The list may be a new one each build or the
   /// same one grown in place.
-  final List<LogLine> lines;
+  required final List<LogLine> lines,
 
   /// Keep the last line in view as lines arrive, while the reader is at the
   /// end.
-  final bool follow;
+  final bool follow = true,
 
   /// Shown when there are no lines: "No output yet" unless set.
-  final String? emptyText;
-
-  const LogView({
-    super.key,
-    required this.lines,
-    this.follow = true,
-    this.emptyText,
-  });
-
+  final String? emptyText,
+}) extends StatefulWidget {
   @override
   State<LogView> createState() => _LogViewState();
 }
@@ -285,19 +278,15 @@ class _FollowingScrollController extends ScrollController {
 /// The list replaces its position when an inherited widget it reads changes,
 /// a theme for one, and the new one takes the old one's offset as it stood:
 /// so this checks every layout, not only a change of the content's height.
-class _FollowingScrollPosition extends ScrollPositionWithSingleContext {
-  final ValueGetter<bool> follows;
-
-  _FollowingScrollPosition(
-    this.follows, {
-    required super.physics,
-    required super.context,
-    super.initialPixels,
-    super.keepScrollOffset,
-    super.oldPosition,
-    super.debugLabel,
-  });
-
+class _FollowingScrollPosition(
+  final ValueGetter<bool> follows, {
+  required super.physics,
+  required super.context,
+  super.initialPixels,
+  super.keepScrollOffset,
+  super.oldPosition,
+  super.debugLabel,
+}) extends ScrollPositionWithSingleContext {
   @override
   bool applyContentDimensions(double minScrollExtent, double maxScrollExtent) {
     // Moved before the new extent is taken in, so the position is never out
@@ -315,23 +304,14 @@ class _FollowingScrollPosition extends ScrollPositionWithSingleContext {
 /// The style, text size and direction lines are laid out in: what a line's
 /// height depends on beside its own words and the width it wraps in.
 @immutable
-class _Typeset {
-  final TextStyle text;
-  final TextStyle prefix;
-  final TextScaler scaler;
-  final TextHeightBehavior? heightBehavior;
-  final Locale? locale;
-  final TextDirection direction;
-
-  const _Typeset({
-    required this.text,
-    required this.prefix,
-    required this.scaler,
-    required this.heightBehavior,
-    required this.locale,
-    required this.direction,
-  });
-
+class const _Typeset({
+  required final TextStyle text,
+  required final TextStyle prefix,
+  required final TextScaler scaler,
+  required final TextHeightBehavior? heightBehavior,
+  required final Locale? locale,
+  required final TextDirection direction,
+}) {
   /// The typeset of a [Text] under [context], as [_LineView] builds them.
   factory _Typeset.of(BuildContext context) {
     final defaults = DefaultTextStyle.of(context);
@@ -527,27 +507,21 @@ class _Measure {
 }
 
 /// One line of the log: its prefix column, then its text, which wraps.
-class _LineView extends StatefulWidget {
+class const _LineView({
+  required final LogLine line,
+
+  /// The prefix column's width, 0 when no line has a prefix.
+  required final double prefixWidth,
+
+  /// Whether a line follows this one, so a selection past its end copies a
+  /// line break.
+  required final bool breaks,
+}) extends StatefulWidget {
   /// What sets a prefix apart from the text: figures of one width, so times
   /// and durations line up.
   static const prefixFeatures = TextStyle(
     fontFeatures: [FontFeature.tabularFigures()],
   );
-
-  final LogLine line;
-
-  /// The prefix column's width, 0 when no line has a prefix.
-  final double prefixWidth;
-
-  /// Whether a line follows this one, so a selection past its end copies a
-  /// line break.
-  final bool breaks;
-
-  const _LineView({
-    required this.line,
-    required this.prefixWidth,
-    required this.breaks,
-  });
 
   @override
   State<_LineView> createState() => _LineViewState();

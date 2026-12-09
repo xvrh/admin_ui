@@ -25,12 +25,7 @@ import 'field_primitives.dart';
 typedef ReferenceResolver<T, K> = Future<List<T>> Function(Iterable<K> ids);
 
 /// One page of search results. [nextCursor] null = last page.
-class ReferencePage<T> {
-  final List<T> items;
-  final String? nextCursor;
-
-  const ReferencePage(this.items, {this.nextCursor});
-}
+class const ReferencePage<T>(final List<T> items, {final String? nextCursor});
 
 /// Remote, debounced, paginated lookup feeding the picker. An empty [query]
 /// should return the default/recent set.
@@ -45,11 +40,7 @@ typedef ReferenceTile<T> = Widget Function(BuildContext context, T value);
 
 enum _Phase { loading, ready, missing, error }
 
-class _Entry<T> {
-  final _Phase phase;
-  final T? value;
-  const _Entry(this.phase, [this.value]);
-}
+class const _Entry<T>(final _Phase phase, [final T? value]);
 
 /// The bare reference control — selected rows + an "add" trigger that opens a
 /// search picker, no label or capability chrome — so the same body sits inside
@@ -72,35 +63,34 @@ class _Entry<T> {
 /// remove or reorder; with none, the field box shows "No reference" (see
 /// [FieldState]). [enabled] false, or a disabled [FieldStateScope], disables
 /// it.
-class ReferenceBody<T, K extends Object> extends StatefulWidget {
-  final List<K> value;
-  final ValueChanged<List<K>>? onChanged;
+class const ReferenceBody<T, K extends Object>({
+  super.key,
+  required final List<K> value,
+  required final ValueChanged<List<K>>? onChanged,
 
   /// Identity: maps a resolved [T] back to its stored id.
-  final K Function(T) idOf;
-
-  final ReferenceResolver<T, K> resolve;
-  final ReferenceSearch<T> search;
+  required final K Function(T) idOf,
+  required final ReferenceResolver<T, K> resolve,
+  required final ReferenceSearch<T> search,
 
   /// Renders one resolved entity. Compose [ReferenceTileCard] for the default.
-  final ReferenceTile<T> tile;
+  required final ReferenceTile<T> tile,
 
   /// Entities the host already holds — prefills the cache so those tiles skip
   /// the skeleton on first paint.
-  final List<T>? seed;
+  final List<T>? seed,
 
   /// Cap on selections. `1` = single: no reorder, and the chosen row's
   /// Replace button opens the picker to choose another. `null`/N = multi
   /// (reorderable). The add trigger hides at the cap.
-  final int? maxItems;
+  final int? maxItems,
 
   /// Label on the add trigger; null reads "Link…" in the app's language.
-  final String? addLabel;
+  final String? addLabel,
 
   /// Placeholder in the picker's search box; null reads "Search…".
-  final String? searchHint;
-
-  final bool enabled;
+  final String? searchHint,
+  final bool enabled = true,
 
   /// Makes a record of the text searched for, and returns it, or null to
   /// add nothing: a client made from a name, a person invited by an email
@@ -116,34 +106,16 @@ class ReferenceBody<T, K extends Object> extends StatefulWidget {
   /// closes; [resolve] is not asked for it. Null leaves the picker as it
   /// was. A throw turns the option into the failure, reopening the picker
   /// on the text if it closed: picking it tries again.
-  final Future<T?> Function(String text)? onCreate;
+  final Future<T?> Function(String text)? onCreate,
 
   /// Whether [onCreate] can make a record of [text], trimmed: an email
   /// address, say. Null accepts any.
-  final bool Function(String text)? canCreate;
+  final bool Function(String text)? canCreate,
 
   /// The creating option's label for [text]; "Create “text”" in the app's
   /// language when null.
-  final String Function(String text)? createLabel;
-
-  const ReferenceBody({
-    super.key,
-    required this.value,
-    required this.onChanged,
-    required this.idOf,
-    required this.resolve,
-    required this.search,
-    required this.tile,
-    this.seed,
-    this.maxItems,
-    this.addLabel,
-    this.searchHint,
-    this.enabled = true,
-    this.onCreate,
-    this.canCreate,
-    this.createLabel,
-  });
-
+  final String Function(String text)? createLabel,
+}) extends StatefulWidget {
   @override
   State<ReferenceBody<T, K>> createState() => _ReferenceBodyState<T, K>();
 }
@@ -479,22 +451,14 @@ class _ReferenceBodyState<T, K extends Object>
 /// The standard reference row content: an optional thumbnail/glyph, a title and
 /// a subtitle. Compose it inside [ReferenceTile] for the common case; return any
 /// widget for a fully custom tile.
-class ReferenceTileCard extends StatelessWidget {
-  final String title;
-  final String? subtitle;
-  final ImageProvider? thumbnail;
-  final IconData? icon;
-  final Color? swatch;
-
-  const ReferenceTileCard({
-    super.key,
-    required this.title,
-    this.subtitle,
-    this.thumbnail,
-    this.icon,
-    this.swatch,
-  });
-
+class const ReferenceTileCard({
+  super.key,
+  required final String title,
+  final String? subtitle,
+  final ImageProvider? thumbnail,
+  final IconData? icon,
+  final Color? swatch,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
@@ -559,29 +523,17 @@ class ReferenceTileCard extends StatelessWidget {
 /// remove, wrapped around the caller's tile content (or a skeleton / missing
 /// / error stand-in). Replace comes first of the three: it is the row's
 /// trigger, which Escape in its picker hands focus back to.
-class _SelectedRow extends StatelessWidget {
-  final int index;
-  final bool reorderable;
-  final bool invalid;
-  final VoidCallback? onReplace;
-  final bool? replaceExpanded;
-  final FocusNode? replaceFocus;
-  final VoidCallback? onRemove;
-  final VoidCallback? onRetry;
-  final Widget child;
-
-  const _SelectedRow({
-    required this.index,
-    required this.reorderable,
-    required this.invalid,
-    required this.child,
-    this.onReplace,
-    this.replaceExpanded,
-    this.replaceFocus,
-    this.onRemove,
-    this.onRetry,
-  });
-
+class const _SelectedRow({
+  required final int index,
+  required final bool reorderable,
+  required final bool invalid,
+  required final Widget child,
+  final VoidCallback? onReplace,
+  final bool? replaceExpanded,
+  final FocusNode? replaceFocus,
+  final VoidCallback? onRemove,
+  final VoidCallback? onRetry,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.adminL10n;
@@ -635,10 +587,7 @@ class _SelectedRow extends StatelessWidget {
   }
 }
 
-class _MissingRow extends StatelessWidget {
-  final String id;
-  const _MissingRow({required this.id});
-
+class const _MissingRow({required final String id}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
@@ -680,11 +629,10 @@ class _MissingRow extends StatelessWidget {
   }
 }
 
-class _ErrorRow extends StatelessWidget {
-  final String id;
-  final VoidCallback onRetry;
-  const _ErrorRow({required this.id, required this.onRetry});
-
+class const _ErrorRow({
+  required final String id,
+  required final VoidCallback onRetry,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -728,9 +676,7 @@ class _ErrorRow extends StatelessWidget {
   }
 }
 
-class _SkeletonRow extends StatelessWidget {
-  const _SkeletonRow();
-
+class const _SkeletonRow() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const SkeletonGroup(
@@ -759,17 +705,11 @@ class _SkeletonRow extends StatelessWidget {
 /// picker — on Enter and Space, or ArrowDown as a field trigger does. Opened
 /// from the keyboard, the picker's [searchFocus] takes focus, as a pointer's
 /// open gives it anyway.
-class _AddTrigger extends StatefulWidget {
-  final String label;
-  final PopoverController controller;
-  final FocusNode searchFocus;
-
-  const _AddTrigger({
-    required this.label,
-    required this.controller,
-    required this.searchFocus,
-  });
-
+class const _AddTrigger({
+  required final String label,
+  required final PopoverController controller,
+  required final FocusNode searchFocus,
+}) extends StatefulWidget {
   @override
   State<_AddTrigger> createState() => _AddTriggerState();
 }
@@ -826,46 +766,28 @@ class _AddTriggerState extends State<_AddTrigger> {
 
 /// The picker popover: a search box over [search] with its own state machine —
 /// loading / results / empty / error / load-more.
-class _ReferencePicker<T, K extends Object> extends StatefulWidget {
-  final FocusNode searchFocus;
-  final ReferenceSearch<T> search;
-  final K Function(T) idOf;
-  final ReferenceTile<T> tile;
-  final Set<K> selectedIds;
-  final bool single;
-  final int? maxItems;
-  final String hint;
-  final ValueChanged<T> onSelect;
-  final ValueChanged<K> onDeselect;
-  final ValueChanged<String>? onCreate;
-  final bool Function(String text)? canCreate;
-  final String Function(String text)? createLabel;
+class const _ReferencePicker<T, K extends Object>({
+  required final FocusNode searchFocus,
+  required final ReferenceSearch<T> search,
+  required final K Function(T) idOf,
+  required final ReferenceTile<T> tile,
+  required final Set<K> selectedIds,
+  required final bool single,
+  required final int? maxItems,
+  required final String hint,
+  required final ValueChanged<T> onSelect,
+  required final ValueChanged<K> onDeselect,
+  required final ValueChanged<String>? onCreate,
+  required final bool Function(String text)? canCreate,
+  required final String Function(String text)? createLabel,
 
   /// The text a record is being made of: its row waits.
-  final String? creating;
+  required final String? creating,
 
   /// The text a creation failed on: the picker shows the failure, opening
   /// on it.
-  final String? createFailed;
-
-  const _ReferencePicker({
-    required this.searchFocus,
-    required this.search,
-    required this.idOf,
-    required this.tile,
-    required this.selectedIds,
-    required this.single,
-    required this.maxItems,
-    required this.hint,
-    required this.onSelect,
-    required this.onDeselect,
-    required this.onCreate,
-    required this.canCreate,
-    required this.createLabel,
-    required this.creating,
-    required this.createFailed,
-  });
-
+  required final String? createFailed,
+}) extends StatefulWidget {
   @override
   State<_ReferencePicker<T, K>> createState() => _ReferencePickerState<T, K>();
 }
@@ -1274,13 +1196,11 @@ const _thumb = 36.0;
 
 /// A reference row's leading square: [fill] under a hairline [border] (the
 /// theme's border when null), on the small radius, holding [child].
-class _ThumbBox extends StatelessWidget {
-  final Color fill;
-  final Color? border;
-  final Widget child;
-
-  const _ThumbBox({required this.fill, this.border, required this.child});
-
+class const _ThumbBox({
+  required final Color fill,
+  final Color? border,
+  required final Widget child,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(

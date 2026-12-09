@@ -63,42 +63,33 @@ import 'touch_target_adjustment.dart';
 ///
 /// Each of those scopes stays public, for an app that mounts them where it
 /// wants them.
-class AdminScope extends StatefulWidget {
+class const AdminScope({
+  super.key,
+
   /// The kit's theme below this scope, as `buildAppTheme(tokens)`. Null keeps
   /// the enclosing theme. Routes pushed above the home route are outside the
   /// scope and keep the app's theme.
-  final AdminTokens? tokens;
+  final AdminTokens? tokens,
 
   /// The registry the [CommandScope] provides. Null gives the scope a
   /// registry of its own.
-  final CommandRegistry? commands;
+  final CommandRegistry? commands,
 
   /// The handle for opening modals on the [ModalAnchor]; see
   /// [ModalAnchor.controller].
-  final ModalAnchorController? modals;
+  final ModalAnchorController? modals,
 
   /// The registry the [LeaveGuardScope] provides. Null uses the one of a
   /// scope above, or gives this scope a registry of its own.
-  final LeaveGuardRegistry? leaveGuards;
+  final LeaveGuardRegistry? leaveGuards,
 
   /// Whether a finger that comes down just beside one of the kit's small
   /// controls presses it, here and in the popovers and modals opened from
   /// here; see [TouchTargetAdjustment]. Nothing is laid out larger. True
   /// by default.
-  final bool adjustTouchTargets;
-
-  final Widget child;
-
-  const AdminScope({
-    super.key,
-    this.tokens,
-    this.commands,
-    this.modals,
-    this.leaveGuards,
-    this.adjustTouchTargets = true,
-    required this.child,
-  });
-
+  final bool adjustTouchTargets = true,
+  required final Widget child,
+}) extends StatefulWidget {
   @override
   State<AdminScope> createState() => _AdminScopeState();
 }

@@ -40,38 +40,28 @@ import '../../theme/tokens.dart';
 /// It holds no state: keep [value] where the app keeps its look, and build
 /// the app's themes from it (see [AdminAppearance]). A settings page adds
 /// its own rows, such as a language, beside or under it.
-class AppearancePicker extends StatelessWidget {
-  final AdminAppearance value;
+class const AppearancePicker({
+  super.key,
+  required final AdminAppearance value,
 
   /// Takes the edited copy of [value]. Null disables the picker.
-  final ValueChanged<AdminAppearance>? onChanged;
+  final ValueChanged<AdminAppearance>? onChanged,
 
   /// The themes to choose from; [adminThemes] when null.
-  final List<AdminTheme>? themes;
+  final List<AdminTheme>? themes,
 
   /// The accents after the theme's own, by name.
-  final Map<String, Color> accents;
+  final Map<String, Color> accents = adminAccents,
 
   /// Whether to show the table density row.
-  final bool showDensity;
+  final bool showDensity = true,
 
   /// The height of the mode and density segments.
-  final ControlSize size;
+  final ControlSize size = ControlSize.medium,
 
   /// False disables the picker and dims its labels.
-  final bool enabled;
-
-  const AppearancePicker({
-    super.key,
-    required this.value,
-    this.onChanged,
-    this.themes,
-    this.accents = adminAccents,
-    this.showDensity = true,
-    this.size = ControlSize.medium,
-    this.enabled = true,
-  });
-
+  final bool enabled = true,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.adminL10n.inputs;
@@ -137,17 +127,11 @@ class AppearancePicker extends StatelessWidget {
 
 /// The accent swatches, the theme's own primary first, and the picked one's
 /// name after them.
-class _Accents extends StatelessWidget {
-  final AdminAppearance value;
-  final Map<String, Color> accents;
-  final ValueChanged<AdminAppearance>? onChanged;
-
-  const _Accents({
-    required this.value,
-    required this.accents,
-    required this.onChanged,
-  });
-
+class const _Accents({
+  required final AdminAppearance value,
+  required final Map<String, Color> accents,
+  required final ValueChanged<AdminAppearance>? onChanged,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.adminL10n.inputs;
@@ -197,19 +181,12 @@ class _Accents extends StatelessWidget {
 
 /// A few options as a [Segmented] when its whole labels fit the width, and
 /// as a [Choice] radio list when they would not.
-class _SegmentsOrRadios<T> extends StatefulWidget {
-  final T value;
-  final ValueChanged<T>? onChanged;
-  final ControlSize size;
-  final List<(T, String, IconData?)> options;
-
-  const _SegmentsOrRadios({
-    required this.value,
-    required this.onChanged,
-    required this.size,
-    required this.options,
-  });
-
+class const _SegmentsOrRadios<T>({
+  required final T value,
+  required final ValueChanged<T>? onChanged,
+  required final ControlSize size,
+  required final List<(T, String, IconData?)> options,
+}) extends StatefulWidget {
   @override
   State<_SegmentsOrRadios<T>> createState() => _SegmentsOrRadiosState<T>();
 }
@@ -284,9 +261,8 @@ class _FitOrFallback extends MultiChildRenderObjectWidget {
   ) => renderObject.onFits = onFits;
 }
 
-class _FitOrFallbackElement extends MultiChildRenderObjectElement {
-  _FitOrFallbackElement(_FitOrFallback super.widget);
-
+class _FitOrFallbackElement(_FitOrFallback super.widget)
+    extends MultiChildRenderObjectElement {
   @override
   void debugVisitOnstageChildren(ElementVisitor visitor) {
     final fits = (renderObject as _RenderFitOrFallback)._fits;
@@ -296,14 +272,11 @@ class _FitOrFallbackElement extends MultiChildRenderObjectElement {
 
 class _FitParentData extends ContainerBoxParentData<RenderBox> {}
 
-class _RenderFitOrFallback extends RenderBox
+class _RenderFitOrFallback(var ValueChanged<bool> onFits)
+    extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _FitParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _FitParentData> {
-  _RenderFitOrFallback(this.onFits);
-
-  ValueChanged<bool> onFits;
-
   bool _fits = true;
 
   /// What [onFits] last heard, or is about to.

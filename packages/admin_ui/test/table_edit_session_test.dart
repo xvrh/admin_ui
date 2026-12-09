@@ -6,21 +6,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-class _Item {
-  final int id;
-  String name;
-  num price;
-  _Item(this.id, this.name, this.price);
-}
+class _Item(final int id, var String name, var num price);
 
 /// An editable table: Name and Price edit, ID doesn't. [descending] flips
 /// the row order, as a sort would.
-class _Harness extends StatefulWidget {
-  final List<_Item> items;
-  final void Function(_Item row)? onRowTap;
-
-  const _Harness({required this.items, this.onRowTap});
-
+class const _Harness({
+  required final List<_Item> items,
+  final void Function(_Item row)? onRowTap,
+}) extends StatefulWidget {
   @override
   State<_Harness> createState() => _HarnessState();
 }

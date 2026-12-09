@@ -44,36 +44,21 @@ import 'value_fields.dart' show CommentsScope, FieldErrorsScope;
 /// Like a bound field, it shows the [FieldErrorsScope] message for [fieldId],
 /// and takes no drop, pick or removal under a read-only or disabled
 /// [FieldStateScope].
-class AssetMediaCanvas extends StatefulWidget {
-  final String label;
-  final String fieldId;
-  final Widget? help;
-  final bool required;
-  final List<AssetRefCell> cells;
-  final int? maxItems;
-  final bool cover;
-  final MediaKind kind;
-  final AssetAccept? accept;
-  final void Function(String assetId) onAdd;
-  final void Function(int index) onRemoveAt;
-  final void Function(int from, int to)? onReorder;
-
-  const AssetMediaCanvas({
-    super.key,
-    required this.label,
-    required this.fieldId,
-    required this.cells,
-    required this.onAdd,
-    required this.onRemoveAt,
-    this.onReorder,
-    this.help,
-    this.required = false,
-    this.maxItems,
-    this.cover = false,
-    this.kind = MediaKind.image,
-    this.accept,
-  });
-
+class const AssetMediaCanvas({
+  super.key,
+  required final String label,
+  required final String fieldId,
+  required final List<AssetRefCell> cells,
+  required final void Function(String assetId) onAdd,
+  required final void Function(int index) onRemoveAt,
+  final void Function(int from, int to)? onReorder,
+  final Widget? help,
+  final bool required = false,
+  final int? maxItems,
+  final bool cover = false,
+  final MediaKind kind = MediaKind.image,
+  final AssetAccept? accept,
+}) extends StatefulWidget {
   @override
   State<AssetMediaCanvas> createState() => _AssetMediaCanvasState();
 }

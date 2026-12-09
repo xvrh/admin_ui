@@ -43,18 +43,16 @@ Widget _form(
 
 /// A binder whose every answer the test chooses, recording what [bind] is
 /// handed.
-class _Binder extends FieldBinder {
-  final Widget? Function(Cell<Object?> cell)? takeOver;
-  final LocaleStatus? status;
-  final VoidCallback? action;
+class _Binder({
+  final Widget? Function(Cell<Object?> cell)? takeOver,
+  final LocaleStatus? status,
+  final VoidCallback? action,
 
   /// The lanes [action] is offered for; null offers it for every lane.
-  final Set<String>? actionLanes;
-
+  final Set<String>? actionLanes,
+}) extends FieldBinder {
   final bindings = <Object>[];
   final retranslated = <String>[];
-
-  _Binder({this.takeOver, this.status, this.action, this.actionLanes});
 
   @override
   Widget? bind<V>(BuildContext context, Cell<V> cell, FieldBinding<V> binding) {

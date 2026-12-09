@@ -45,75 +45,58 @@ enum TopBarSpan {
 /// The defaults are the kit's own frame: a 240px sidebar that collapses to a
 /// 64px rail, 36px items 4px apart, and a 56px top bar.
 @immutable
-class AdminShellStyle {
+class const AdminShellStyle({
   /// The expanded sidebar.
-  final double sidebarWidth;
+  final double sidebarWidth = 240,
 
   /// The collapsed sidebar, icons only.
-  final double railWidth;
+  final double railWidth = 64,
 
   /// A nav item's height, before it grows with the platform's text size.
-  final double itemHeight;
+  final double itemHeight = 36,
 
   /// Between two nav items.
-  final double itemGap;
+  final double itemGap = 4,
 
   /// A nav item's inline padding, inside its hover and selection fill.
-  final double itemPaddingX;
+  final double itemPaddingX = 8,
 
   /// Between the sidebar's edges and a nav item's fill; null leaves what
   /// [itemPaddingX] leaves of the shell's inset, so an item's glyph lines up
   /// under the top bar's leading slot. Either way the sidebar keeps room for
   /// a focus ring drawn outside the item.
-  final double? itemMarginX;
+  final double? itemMarginX,
 
   /// A nav item's corner; null takes `AdminRadii.radiusSmall`. 999 draws a
   /// stadium. See [itemRadiusOf].
-  final double? itemRadius;
+  final double? itemRadius,
 
   /// A nav item's glyph; null takes `AdminIconSizes.md`. See
   /// [itemIconSizeOf].
-  final double? itemIconSize;
+  final double? itemIconSize,
 
   /// The selected item's mark; null picks it from the palette and the
   /// corner, as the kit always has. See [indicatorOf].
-  final NavIndicator? indicator;
+  final NavIndicator? indicator,
 
   /// The [NavIndicator.bar] or [NavIndicator.edge] mark's width.
-  final double indicatorWidth;
+  final double indicatorWidth = 3,
 
   /// The top bar.
-  final double topBarHeight;
+  final double topBarHeight = 56,
 
   /// Whether the top bar runs across the window, over the sidebar, or across
   /// the page alone, beside a sidebar as tall as the window.
-  final TopBarSpan topBarSpan;
+  final TopBarSpan topBarSpan = TopBarSpan.window,
 
   /// The palette the sidebar draws with, in place of the page's: its rail,
   /// items, selection and labels. Null draws it in the page's palette.
-  final AdminPalette? sidebarPalette;
+  final AdminPalette? sidebarPalette,
 
   /// The palette the top bar draws with, in place of the page's. Null draws
   /// it in the page's palette.
-  final AdminPalette? topBarPalette;
-
-  const AdminShellStyle({
-    this.sidebarWidth = 240,
-    this.railWidth = 64,
-    this.itemHeight = 36,
-    this.itemGap = 4,
-    this.itemPaddingX = 8,
-    this.itemMarginX,
-    this.itemRadius,
-    this.itemIconSize,
-    this.indicator,
-    this.indicatorWidth = 3,
-    this.topBarHeight = 56,
-    this.topBarSpan = TopBarSpan.window,
-    this.sidebarPalette,
-    this.topBarPalette,
-  });
-
+  final AdminPalette? topBarPalette,
+}) {
   /// A nav item's corner: [itemRadius], or [radii]'s `radiusSmall`.
   double itemRadiusOf(AdminRadii radii) => itemRadius ?? radii.radiusSmall;
 

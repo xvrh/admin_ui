@@ -4,11 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-class _Item {
-  final int id;
-  final String name;
-  _Item(this.id, this.name);
-}
+class _Item(final int id, final String name);
 
 List<_Item> _items(int n) => [for (var i = 0; i < n; i++) _Item(i, 'Item $i')];
 
@@ -24,11 +20,10 @@ Widget _host(Widget child, {double width = 800, double height = 400}) =>
     );
 
 /// The selection-aware cards over [rows], selection held here.
-class _Selectable extends StatefulWidget {
-  final List<_Item> rows;
-  final ValueChanged<_Item>? onOpen;
-  const _Selectable({required this.rows, this.onOpen});
-
+class const _Selectable({
+  required final List<_Item> rows,
+  final ValueChanged<_Item>? onOpen,
+}) extends StatefulWidget {
   @override
   State<_Selectable> createState() => _SelectableState();
 }

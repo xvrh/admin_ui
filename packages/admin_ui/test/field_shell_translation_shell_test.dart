@@ -8,13 +8,9 @@ import 'package:material_ui/material_ui.dart';
 final _tokens = defaultTokens;
 final _p = _tokens.palette;
 
-class _Cell<V> extends ValueCell<V> with ChangeNotifier {
-  @override
-  final String id;
-  V _value;
-
-  _Cell(this.id, this._value);
-
+class _Cell<V>(@override final String id, var V _value)
+    extends ValueCell<V>
+    with ChangeNotifier {
   @override
   V get value => _value;
 

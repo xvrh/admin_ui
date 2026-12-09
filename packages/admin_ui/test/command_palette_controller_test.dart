@@ -19,9 +19,8 @@ PaletteItem _item(
   onSelect: onSelect ?? () {},
 );
 
-class _AsyncSource implements SearchSource {
-  final Completer<List<PaletteSection>> completer;
-  _AsyncSource(this.completer);
+class _AsyncSource(final Completer<List<PaletteSection>> completer)
+    implements SearchSource {
   @override
   Future<List<PaletteSection>> search(String query) => completer.future;
 }
@@ -228,9 +227,7 @@ void main() {
   });
 }
 
-class _RegistryHost extends StatefulWidget {
-  const _RegistryHost();
-
+class const _RegistryHost() extends StatefulWidget {
   @override
   State<_RegistryHost> createState() => _RegistryHostState();
 }
@@ -249,9 +246,7 @@ class _RegistryHostState extends State<_RegistryHost> {
       CommandScope(registry: registry, child: const _EditorCommands());
 }
 
-class _EditorCommands extends StatefulWidget {
-  const _EditorCommands();
-
+class const _EditorCommands() extends StatefulWidget {
   @override
   State<_EditorCommands> createState() => _EditorCommandsState();
 }

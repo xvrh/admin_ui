@@ -15,21 +15,15 @@ import '../diff_model.dart';
 /// the selection reads as "comparing this range". Tapping a row calls [onTap];
 /// the host decides which endpoint it sets. A host with no [Material] above it
 /// gets the rail's own page surface.
-class VersionTimeline extends StatelessWidget {
+class const VersionTimeline({
+  super.key,
+
   /// Newest first.
-  final List<VersionRef> versions;
-  final String? baseId;
-  final String? compareId;
-  final ValueChanged<VersionRef>? onTap;
-
-  const VersionTimeline({
-    super.key,
-    required this.versions,
-    this.baseId,
-    this.compareId,
-    this.onTap,
-  });
-
+  required final List<VersionRef> versions,
+  final String? baseId,
+  final String? compareId,
+  final ValueChanged<VersionRef>? onTap,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final compareIdx = versions.indexWhere((v) => v.id == compareId);
@@ -62,25 +56,15 @@ class VersionTimeline extends StatelessWidget {
   }
 }
 
-class _Row extends StatelessWidget {
-  final VersionRef version;
-  final bool isBase;
-  final bool isCompare;
-  final bool inSpan;
-  final bool first;
-  final bool last;
-  final VoidCallback? onTap;
-
-  const _Row({
-    required this.version,
-    required this.isBase,
-    required this.isCompare,
-    required this.inSpan,
-    required this.first,
-    required this.last,
-    required this.onTap,
-  });
-
+class const _Row({
+  required final VersionRef version,
+  required final bool isBase,
+  required final bool isCompare,
+  required final bool inSpan,
+  required final bool first,
+  required final bool last,
+  required final VoidCallback? onTap,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final endpoint = isBase || isCompare;

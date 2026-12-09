@@ -102,21 +102,13 @@ class KeyValueFieldDemo extends StatelessWidget {
   }
 }
 
-class _Live extends StatefulWidget {
-  final String label;
-  final Map<String, String> initial;
-  final String? keyHint;
-  final String? valueHint;
-  final String? addLabel;
-
-  const _Live({
-    required this.label,
-    required this.initial,
-    this.keyHint,
-    this.valueHint,
-    this.addLabel,
-  });
-
+class const _Live({
+  required final String label,
+  required final Map<String, String> initial,
+  final String? keyHint,
+  final String? valueHint,
+  final String? addLabel,
+}) extends StatefulWidget {
   @override
   State<_Live> createState() => _LiveState();
 }

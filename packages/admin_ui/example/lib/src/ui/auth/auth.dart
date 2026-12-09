@@ -7,9 +7,7 @@ import '../../preview_shell.dart';
 import '../demo_kit.dart';
 
 /// A stand-in brand mark for the auth card header.
-class _Brand extends StatelessWidget {
-  const _Brand();
-
+class const _Brand() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -315,9 +313,7 @@ class OneTimeCodeDemo extends StatelessWidget {
   }
 }
 
-class _PairingCodeDemo extends StatelessWidget {
-  const _PairingCodeDemo();
-
+class const _PairingCodeDemo() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final params = context.knobs;

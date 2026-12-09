@@ -7,11 +7,8 @@ import 'package:material_ui/material_ui.dart';
 /// A media page over [source], below the app's `LangScope`: search, the
 /// type filter and an "Unused" filter of the app's, a page at a time, and
 /// each asset's details with a Crop of the app's.
-class MediaPage extends StatefulWidget {
-  const MediaPage({super.key, required this.source});
-
-  final AssetSource source;
-
+class const MediaPage({super.key, required final AssetSource source})
+    extends StatefulWidget {
   @override
   State<MediaPage> createState() => _MediaPageState();
 }

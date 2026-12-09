@@ -18,44 +18,27 @@ import '../../theme/tokens.dart';
 
 /// One comment in a field's thread. Presentational — the Screen maps the
 /// domain `CommentThread`/`Comment` onto this.
-class CommentEntry {
-  final String author;
-  final String initials;
-  final Color color;
-  final String time;
-  final String body;
-
-  const CommentEntry({
-    required this.author,
-    required this.initials,
-    required this.color,
-    required this.time,
-    required this.body,
-  });
-}
+class const CommentEntry({
+  required final String author,
+  required final String initials,
+  required final Color color,
+  required final String time,
+  required final String body,
+});
 
 /// Comments capability: an icon on the field's label row, with the open count
 /// beside it, that opens the thread anchored to this field. Self-contained — it signals
 /// intent ([onReply]/[onResolve]); the host wires the comments controller.
-class CommentsButton extends StatelessWidget {
-  final int count;
-  final List<CommentEntry> messages;
+class const CommentsButton({
+  super.key,
+  required final int count,
+  final List<CommentEntry> messages = const [],
 
   /// The anchored snippet this thread is pinned to, if any.
-  final String? anchor;
-
-  final VoidCallback? onResolve;
-  final ValueChanged<String>? onReply;
-
-  const CommentsButton({
-    super.key,
-    required this.count,
-    this.messages = const [],
-    this.anchor,
-    this.onResolve,
-    this.onReply,
-  });
-
+  final String? anchor,
+  final VoidCallback? onResolve,
+  final ValueChanged<String>? onReply,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Popover(
@@ -78,13 +61,11 @@ class CommentsButton extends StatelessWidget {
 /// The label-row anchor: a 24px inline [IconAction], or with open threads
 /// the glyph and their count side by side in the same 24px height, so the
 /// count never leaves the row.
-class _Button extends StatelessWidget {
-  final int count;
-  final bool on;
-  final VoidCallback onTap;
-
-  const _Button({required this.count, required this.on, required this.onTap});
-
+class const _Button({
+  required final int count,
+  required final bool on,
+  required final VoidCallback onTap,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = context.adminL10n.fields.comments(math.max(0, count));
@@ -156,19 +137,12 @@ String _badgeCount(BuildContext context, int count) {
   return count > 99 ? '${formats.integer(99)}+' : formats.integer(count);
 }
 
-class _Thread extends StatefulWidget {
-  final List<CommentEntry> messages;
-  final String? anchor;
-  final VoidCallback? onResolve;
-  final ValueChanged<String>? onReply;
-
-  const _Thread({
-    required this.messages,
-    this.anchor,
-    this.onResolve,
-    this.onReply,
-  });
-
+class const _Thread({
+  required final List<CommentEntry> messages,
+  final String? anchor,
+  final VoidCallback? onResolve,
+  final ValueChanged<String>? onReply,
+}) extends StatefulWidget {
   @override
   State<_Thread> createState() => _ThreadState();
 }
@@ -370,11 +344,8 @@ class _ThreadState extends State<_Thread> {
 
 /// The thread's Resolve verb: a quiet success-toned label on a 24px target,
 /// with the kit's hover wash and focus ring.
-class _ResolveAction extends StatelessWidget {
-  final VoidCallback onPressed;
-
-  const _ResolveAction({required this.onPressed});
-
+class const _ResolveAction({required final VoidCallback onPressed})
+    extends StatelessWidget {
   /// Between the target's edge and its glyph.
   static const inset = AdminSpacing.sm;
 

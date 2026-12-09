@@ -9,31 +9,23 @@ import 'command_palette.dart' show PaletteItem;
 import 'command_registry.dart';
 
 /// One registered form field — enough for the palette to list it and jump to it.
-class FormFieldEntry {
-  final String id;
-  final String label;
+class const FormFieldEntry({
+  required final String id,
+  required final String label,
 
   /// Focuses + scrolls the field into view. Focusing a text input scrolls
   /// only its caret into view; [reveal] shows the whole field.
-  final VoidCallback focus;
+  required final VoidCallback focus,
 
   /// Where the field is on screen now, in global coordinates; null when it
   /// is not shown (on a tab in the background, not laid out yet). The
   /// registry lists its fields in reading order by it.
-  final Rect? Function()? bounds;
+  final Rect? Function()? bounds,
 
   /// The direction the field reads in: fields side by side are listed from
   /// its start edge, the left one when it is not known.
-  final TextDirection? textDirection;
-
-  const FormFieldEntry({
-    required this.id,
-    required this.label,
-    required this.focus,
-    this.bounds,
-    this.textDirection,
-  });
-
+  final TextDirection? textDirection,
+}) {
   /// Focuses the field ([focus]), then brings all of it into view: the
   /// vertical scroll view around the focused control moves just enough to
   /// show the field's [bounds], from its label to its message,
@@ -211,15 +203,11 @@ class FormFieldRegistry {
 /// the page around the form keeps it. Absent from the tree ⇒ no focus
 /// reporting. A pure sink — consumers read it imperatively (no rebuild on
 /// change).
-class FieldFocusScope extends InheritedWidget {
-  final void Function(String? fieldId) onFocus;
-
-  const FieldFocusScope({
-    super.key,
-    required this.onFocus,
-    required super.child,
-  });
-
+class const FieldFocusScope({
+  super.key,
+  required final void Function(String? fieldId) onFocus,
+  required super.child,
+}) extends InheritedWidget {
   static FieldFocusScope? maybeOf(BuildContext context) =>
       context.getInheritedWidgetOfExactType<FieldFocusScope>();
 
@@ -228,15 +216,11 @@ class FieldFocusScope extends InheritedWidget {
 }
 
 /// Provides a [FormFieldRegistry] to the field shells beneath a form.
-class FormFieldScope extends InheritedWidget {
-  final FormFieldRegistry registry;
-
-  const FormFieldScope({
-    super.key,
-    required this.registry,
-    required super.child,
-  });
-
+class const FormFieldScope({
+  super.key,
+  required final FormFieldRegistry registry,
+  required super.child,
+}) extends InheritedWidget {
   static FormFieldRegistry? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<FormFieldScope>()?.registry;
 
@@ -248,18 +232,17 @@ class FormFieldScope extends InheritedWidget {
 /// mounted, the current form's fields appear as a "Fields" group in ⌘K, so
 /// search can jump to any field. Contributes a builder that reads the live field
 /// set at palette-open, so fields mounting later are still picked up.
-class FormFieldCommands extends StatefulWidget {
+class const FormFieldCommands({
+  super.key,
+  required final Widget child,
+
+  /// The palette group the fields are listed under; [defaultGroup] when null.
+  final String? group,
+}) extends StatefulWidget {
   /// The group the fields are listed under when [group] is null: a grouping
   /// key for [CommandPaletteController.groupOrder], which the palette shows
   /// as the localized "Fields".
   static const defaultGroup = 'Fields';
-
-  final Widget child;
-
-  /// The palette group the fields are listed under; [defaultGroup] when null.
-  final String? group;
-
-  const FormFieldCommands({super.key, required this.child, this.group});
 
   @override
   State<FormFieldCommands> createState() => _FormFieldCommandsState();

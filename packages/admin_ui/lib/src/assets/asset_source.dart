@@ -6,11 +6,7 @@ import 'ui/asset_library.dart' show Asset, AssetType;
 
 /// One page of a library browse: the [items] for this slice plus the [total]
 /// match count (for pagination / counts).
-class AssetBrowseResult {
-  final List<Asset> items;
-  final int total;
-  const AssetBrowseResult(this.items, this.total);
-
+class const AssetBrowseResult(final List<Asset> items, final int total) {
   static const empty = AssetBrowseResult([], 0);
 }
 
@@ -78,14 +74,11 @@ abstract class AssetSource {
 
 /// Provides the ambient [AssetSource] to asset fields and the block-editor image
 /// block. Absent from the tree ⇒ asset fields render read-only placeholders.
-class AssetSourceScope extends InheritedWidget {
-  final AssetSource source;
-  const AssetSourceScope({
-    super.key,
-    required this.source,
-    required super.child,
-  });
-
+class const AssetSourceScope({
+  super.key,
+  required final AssetSource source,
+  required super.child,
+}) extends InheritedWidget {
   static AssetSource? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<AssetSourceScope>()?.source;
 

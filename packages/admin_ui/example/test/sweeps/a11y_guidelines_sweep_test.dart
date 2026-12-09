@@ -45,29 +45,22 @@ const _skipped = <String, String>{};
 /// A kind of target a guideline is not held to, wherever it is drawn: no
 /// wider than its reason. Growing a target moves pixels, and is not this
 /// sweep's to do.
-class _Exemption {
+class const _Exemption(
   /// What it lets through, as the report of one that exempts nothing names
   /// it.
-  final String name;
+  final String name, {
 
   /// The guideline's name in [_guidelines].
-  final String guideline;
+  required final String guideline,
 
   /// Why, and the line a fix starts from.
-  final String reason;
+  required final String reason,
 
   /// Whether [target] is of this kind: drawn by the widget the reason
   /// names, in the state and the theme it names, and no smaller than the
   /// size it gives, so a target that shrinks further fails.
-  final bool Function(_Target target) covers;
-
-  const _Exemption(
-    this.name, {
-    required this.guideline,
-    required this.reason,
-    required this.covers,
-  });
-}
+  required final bool Function(_Target target) covers,
+});
 
 final _exemptions = <_Exemption>[
   _Exemption(
@@ -301,19 +294,17 @@ void main() {
 }
 
 /// A target a guideline failed, and what draws it.
-class _Target {
-  final String label;
-  final Size size;
+class _Target(
+  final String label,
+  final Size size,
 
   /// The theme the demo is pumped in, by name.
-  final String theme;
+  final String theme,
 
   /// The widgets above the target that `packages/admin_ui` creates, nearest
   /// first, each with the file it is written in (relative to the package).
-  final List<(Widget, String)> above;
-
-  _Target(this.label, this.size, this.theme, this.above);
-
+  final List<(Widget, String)> above,
+) {
   double get shortestSide => size.shortestSide;
 
   /// The nearest widget of type [T] above the target.

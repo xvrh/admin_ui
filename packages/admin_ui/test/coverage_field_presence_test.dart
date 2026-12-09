@@ -7,12 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 /// A [PresenceChannel] the test drives by hand: [put] and [leave] stand in
 /// for a remote peer's awareness update arriving.
-class _Channel implements PresenceChannel {
-  _Channel({this.clientId = 1});
-
-  @override
-  final int clientId;
-
+class _Channel({@override final int clientId = 1}) implements PresenceChannel {
   @override
   final Map<int, Map<String, Object?>> states = {};
 
@@ -113,10 +108,8 @@ BoxDecoration _ringDecoration(WidgetTester tester) =>
     tester.widget<Container>(_ring).decoration! as BoxDecoration;
 
 /// Records each time an inherited dependency of its context changes.
-class _DependencyProbe extends StatefulWidget {
-  final List<PresenceChannel?> seen;
-  const _DependencyProbe(this.seen);
-
+class const _DependencyProbe(final List<PresenceChannel?> seen)
+    extends StatefulWidget {
   @override
   State<_DependencyProbe> createState() => _DependencyProbeState();
 }

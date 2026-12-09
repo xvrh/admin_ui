@@ -45,9 +45,7 @@ class TranslatableTextDemo extends StatelessWidget {
   }
 }
 
-class _TranslatedText extends StatefulWidget {
-  const _TranslatedText();
-
+class const _TranslatedText() extends StatefulWidget {
   @override
   State<_TranslatedText> createState() => _TranslatedTextState();
 }

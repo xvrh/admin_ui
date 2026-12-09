@@ -7,11 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-class _Row {
-  final int id;
-  final String name;
-  const _Row(this.id, this.name);
-}
+class const _Row(final int id, final String name);
 
 const _rows = [_Row(1, 'Alpha'), _Row(2, 'Bravo'), _Row(3, 'Cherry')];
 

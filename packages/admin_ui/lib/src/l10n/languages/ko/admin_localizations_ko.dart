@@ -13,9 +13,8 @@ import 'inputs_messages_ko.dart';
 import 'shell_messages_ko.dart';
 
 /// Korean [AdminLocalizations].
-class AdminLocalizationsKo extends AdminLocalizations {
-  const AdminLocalizationsKo([super.localeName = 'ko']);
-
+class const AdminLocalizationsKo([super.localeName = 'ko'])
+    extends AdminLocalizations {
   @override
   InputsMessages get inputs => const InputsMessagesKo();
 

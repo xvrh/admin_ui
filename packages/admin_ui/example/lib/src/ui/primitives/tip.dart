@@ -129,9 +129,7 @@ class _TipDemoState extends State<TipDemo> {
 
 /// A trigger for each side, each chip pointing into the middle of the
 /// block, and a save action whose chip carries its shortcut.
-class _Sides extends StatelessWidget {
-  const _Sides();
-
+class const _Sides() extends StatelessWidget {
   /// Narrower than this, the end and start triggers take a line each, so
   /// their chips, which open toward each other, do not meet.
   static const _besideWidth = 480.0;
@@ -214,11 +212,8 @@ class _Sides extends StatelessWidget {
 
 /// Opens every tooltip below it once it has laid out, so a static render
 /// shows them all.
-class PinnedTips extends StatefulWidget {
-  final Widget child;
-
-  const PinnedTips({super.key, required this.child});
-
+class const PinnedTips({super.key, required final Widget child})
+    extends StatefulWidget {
   @override
   State<PinnedTips> createState() => _PinnedTipsState();
 }

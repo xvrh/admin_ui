@@ -4,18 +4,11 @@ import 'package:material_ui/material_ui.dart';
 
 /// A DTO with identity equality, as a JSON decoder returns: two fetches of
 /// one record are never `==`.
-class _Dto {
-  final int id;
-  final String name;
-  _Dto(this.id, this.name);
-}
+class _Dto(final int id, final String name);
 
 List<_Dto> _fetch() => [_Dto(1, 'Alpha'), _Dto(2, 'Bravo'), _Dto(3, 'Cherry')];
 
-class _Harness extends StatefulWidget {
-  final Set<_Dto> initial;
-  const _Harness(this.initial);
-
+class const _Harness(final Set<_Dto> initial) extends StatefulWidget {
   @override
   State<_Harness> createState() => _HarnessState();
 }

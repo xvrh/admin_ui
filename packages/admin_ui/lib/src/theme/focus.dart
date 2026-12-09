@@ -7,21 +7,19 @@ import 'package:flutter/foundation.dart';
 /// palette's `focusRing`. Provided via [AdminTokens]; read through
 /// `context.focus`.
 @immutable
-class AdminFocusSpec {
+class const AdminFocusSpec({
   /// Stroke width of the ring.
-  final double width;
+  final double width = 2,
 
   /// Gap between the control's edge and the ring.
-  final double offset;
+  final double offset = 2,
 
   /// A band this wide in the palette's `surface` just inside a flush ring
   /// ([offset] 0), so the ring reads on a fill of its own colour: Fluent's
   /// 1px colorStrokeFocus1 inside its 2px colorStrokeFocus2. Zero, the
   /// default, draws none; a ring with an offset has its gap for that.
-  final double innerWidth;
-
-  const AdminFocusSpec({this.width = 2, this.offset = 2, this.innerWidth = 0});
-
+  final double innerWidth = 0,
+}) {
   AdminFocusSpec copyWith({double? width, double? offset, double? innerWidth}) {
     return AdminFocusSpec(
       width: width ?? this.width,

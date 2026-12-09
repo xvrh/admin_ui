@@ -93,9 +93,7 @@ const _pins = <_PinSpot>[
 
 /// The plan and its pins, at [_planSize]: a painted plan under pins laid out
 /// as widgets, both in the plan's pixels.
-class _Plan extends StatelessWidget {
-  const _Plan();
-
+class const _Plan() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -127,21 +125,13 @@ class _Plan extends StatelessWidget {
   }
 }
 
-class _PlanPainter extends CustomPainter {
-  final Color surface;
-  final Color room;
-  final Color grid;
-  final Color wall;
-  final TextStyle label;
-
-  const _PlanPainter({
-    required this.surface,
-    required this.room,
-    required this.grid,
-    required this.wall,
-    required this.label,
-  });
-
+class const _PlanPainter({
+  required final Color surface,
+  required final Color room,
+  required final Color grid,
+  required final Color wall,
+  required final TextStyle label,
+}) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.drawRect(Offset.zero & size, Paint()..color = surface);
@@ -181,13 +171,9 @@ class _PlanPainter extends CustomPainter {
 }
 
 /// A pin: a dot in its severity's colour, and its label in a chip.
-class _PinView extends StatelessWidget {
+class const _PinView(final _PinSpot pin) extends StatelessWidget {
   /// The dot's diameter, in the plan's pixels.
   static const dot = 40.0;
-
-  final _PinSpot pin;
-
-  const _PinView(this.pin);
 
   @override
   Widget build(BuildContext context) {
@@ -237,9 +223,7 @@ class _PinView extends StatelessWidget {
 }
 
 /// The plan, zoomed in two steps once it has laid out.
-class _ZoomedPlan extends StatefulWidget {
-  const _ZoomedPlan();
-
+class const _ZoomedPlan() extends StatefulWidget {
   @override
   State<_ZoomedPlan> createState() => _ZoomedPlanState();
 }
@@ -288,9 +272,7 @@ final _stampRegion = Rect.fromCenter(
 
 /// A tall page, zoomed from the page's own buttons, its scale read from the
 /// controller.
-class _PageWithButtons extends StatefulWidget {
-  const _PageWithButtons();
-
+class const _PageWithButtons() extends StatefulWidget {
   @override
   State<_PageWithButtons> createState() => _PageWithButtonsState();
 }
@@ -357,9 +339,7 @@ class _PageWithButtonsState extends State<_PageWithButtons> {
 
 /// A page of a printed report: a title, paragraphs as grey bars, a table,
 /// and a stamp in the margin.
-class _PagePainter extends CustomPainter {
-  const _PagePainter();
-
+class const _PagePainter() extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     // A sheet of paper looks the same in a dark theme.

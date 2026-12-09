@@ -12,43 +12,33 @@ import 'tappable.dart';
 ///
 /// Its hit box hugs the label, so give it a line of its own height (a lane
 /// strip, a caption row) rather than a place a full control would sit.
-class TextLink extends StatelessWidget {
-  final String label;
+class const TextLink(
+  final String label, {
+  super.key,
 
   /// Null disables the link: it draws in the subtle colour and does not
   /// underline.
-  final VoidCallback? onPressed;
+  required final VoidCallback? onPressed,
 
   /// A leading glyph, at `context.iconSizes.xs`, in the label's colour.
-  final IconData? icon;
+  final IconData? icon,
 
   /// The label's colour: `colors.primaryText` when null. Pass one readable
   /// on the surface the link sits on when that is not the page.
-  final Color? color;
+  final Color? color,
 
   /// What a screen reader hears instead of [label], when the label alone
   /// does not say what the action acts on ("Show" → "Show 3 shared fields").
-  final String? semanticLabel;
+  final String? semanticLabel,
 
   /// Set on a link that reveals content, announced as expanded or collapsed.
-  final bool? expanded;
+  final bool? expanded,
 
   /// Underlines the label at rest too, not only while hovered or pressed:
   /// for a link drawn in the colour of the text around it (an error
   /// summary's rows), which only the underline tells apart.
-  final bool underlined;
-
-  const TextLink(
-    this.label, {
-    super.key,
-    required this.onPressed,
-    this.icon,
-    this.color,
-    this.semanticLabel,
-    this.expanded,
-    this.underlined = false,
-  });
-
+  final bool underlined = false,
+}) extends StatelessWidget {
   /// A link's text style in [states], for a larger target that ends in one
   /// (a whole row that reads "… Edit"): caption at the theme's strong
   /// weight (`AdminTypeSpec.strong`) in [color], or

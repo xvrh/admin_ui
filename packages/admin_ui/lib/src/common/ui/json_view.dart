@@ -26,35 +26,23 @@ enum JsonNodeKind { object, array, string, number, boolean, nul }
 /// One node of a parsed JSON document. Built once by [buildJsonTree] and walked
 /// by [flattenJson] to produce the visible rows. [path] is a stable id
 /// (`$.user.tags[0]`) used as the expansion-set key.
-class JsonNode {
-  final String path;
-  final int depth;
+class JsonNode({
+  required final String path,
+  required final int depth,
 
   /// The owning object member's key, unquoted; null for the root and array
   /// elements.
-  final String? key;
+  required final String? key,
 
   /// The element index within the owning array; null otherwise.
-  final int? index;
-
-  final JsonNodeKind kind;
+  required final int? index,
+  required final JsonNodeKind kind,
 
   /// The original decoded value (`Map`/`List` for containers, the scalar for
   /// leaves) — re-encoded for copy and used for leaf display/search.
-  final Object? raw;
-
-  final List<JsonNode> children;
-
-  JsonNode({
-    required this.path,
-    required this.depth,
-    required this.key,
-    required this.index,
-    required this.kind,
-    required this.raw,
-    required this.children,
-  });
-
+  required final Object? raw,
+  required final List<JsonNode> children,
+}) {
   bool get isContainer =>
       kind == JsonNodeKind.object || kind == JsonNodeKind.array;
 
@@ -128,19 +116,12 @@ JsonNode _node(Object? value, String path, int depth, String? key, int? index) {
 /// A single rendered line. A container yields an open line and — when expanded —
 /// a [closing] line; collapsed it folds to one line ([collapsed] is true).
 /// [last] drives the trailing comma.
-class JsonRow {
-  final JsonNode node;
-  final bool closing;
-  final bool collapsed;
-  final bool last;
-
-  const JsonRow(
-    this.node, {
-    required this.closing,
-    required this.collapsed,
-    required this.last,
-  });
-}
+class const JsonRow(
+  final JsonNode node, {
+  required final bool closing,
+  required final bool collapsed,
+  required final bool last,
+});
 
 /// Walks [root] into the flat, ordered list of currently-visible [JsonRow]s.
 ///
@@ -187,12 +168,7 @@ List<JsonRow> flattenJson(
 
 /// The outcome of a [jsonSearch]: every node [matched] by the query, and the
 /// [keep] set (matches plus their ancestors) used to filter and force-expand.
-class JsonSearchResult {
-  final Set<String> matched;
-  final Set<String> keep;
-
-  const JsonSearchResult(this.matched, this.keep);
-}
+class const JsonSearchResult(final Set<String> matched, final Set<String> keep);
 
 /// Case-insensitive substring search over keys and leaf values. Returns the
 /// matched paths and the closure of paths to keep visible (each match and all
@@ -730,28 +706,18 @@ class _JsonViewState extends State<JsonView> {
 /// targets only, so the line stays one stop: a focused line copies its value
 /// with the platform's copy shortcut, and its path with Shift added. A
 /// screen reader finds both as custom actions of the line.
-class _JsonRowView extends StatefulWidget {
-  final JsonRow row;
-  final double height;
-  final bool matched;
+class const _JsonRowView({
+  super.key,
+  required final JsonRow row,
+  required final double height,
+  required final bool matched,
 
   /// For a leaf, whether its long value is wrapped over several lines; null
   /// for a line that fits, and for a container's.
-  final bool? wrapped;
-
-  final ValueChanged<String> onToggle;
-  final ValueChanged<String> onWrap;
-
-  const _JsonRowView({
-    super.key,
-    required this.row,
-    required this.height,
-    required this.matched,
-    required this.wrapped,
-    required this.onToggle,
-    required this.onWrap,
-  });
-
+  required final bool? wrapped,
+  required final ValueChanged<String> onToggle,
+  required final ValueChanged<String> onWrap,
+}) extends StatefulWidget {
   @override
   State<_JsonRowView> createState() => _JsonRowViewState();
 }

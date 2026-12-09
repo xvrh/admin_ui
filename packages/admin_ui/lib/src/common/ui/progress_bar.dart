@@ -29,38 +29,30 @@ import 'severity.dart';
 /// label and the percent beside it are the bar's name and value, and are
 /// not read a second time. A bar with no value has none to give: its name,
 /// [semanticLabel] or else [label], is read as the text it is.
-class ProgressBar extends StatelessWidget {
+class const ProgressBar({
+  super.key,
+
   /// Completion in 0..1, clamped for display. `null` = indeterminate sweep.
-  final double? value;
+  required final double? value,
 
   /// Track thickness: 6 standalone, 4 tucked into a tile or a list row.
-  final double thickness;
+  final double thickness = 6,
 
   /// The status the fill shows; null is the primary colour of work in flight.
-  final Severity? severity;
+  final Severity? severity,
 
   /// Leading caption, e.g. a file name or 'Uploading…'.
-  final String? label;
+  final String? label,
 
   /// Trailing '62%' readout, derived from [value] in the app's locale ('62 %'
   /// in French). Ignored when indeterminate.
-  final bool showPercent;
+  final bool showPercent = false,
 
   /// What a screen reader calls the bar, for one with no [label] or whose
   /// label says too little out of sight of what is around it; null is
   /// [label].
-  final String? semanticLabel;
-
-  const ProgressBar({
-    super.key,
-    required this.value,
-    this.thickness = 6,
-    this.severity,
-    this.label,
-    this.showPercent = false,
-    this.semanticLabel,
-  });
-
+  final String? semanticLabel,
+}) extends StatelessWidget {
   double? get _clamped => value?.clamp(0, 1).toDouble();
 
   /// The status accents are chosen for icons, dots and tints, and a yellow,

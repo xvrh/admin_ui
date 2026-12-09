@@ -1,9 +1,8 @@
 import '../../sections/collection_messages.dart';
 
 /// German [CollectionMessages].
-class CollectionMessagesDe extends CollectionMessages {
-  const CollectionMessagesDe([super.localeName = 'de']);
-
+class const CollectionMessagesDe([super.localeName = 'de'])
+    extends CollectionMessages {
   @override
   String get nothingHereYet => 'Noch nichts vorhanden';
 

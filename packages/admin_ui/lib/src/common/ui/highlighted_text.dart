@@ -8,22 +8,14 @@ import '../../theme/tokens.dart';
 /// text, sorted and merged, so every character renders once. A reversed or
 /// empty pair, or a trailing odd offset, is ignored. For search results: a
 /// palette's hits, a table cell that matched a query.
-class HighlightedText extends StatelessWidget {
-  final String text;
-  final List<int> ranges;
-  final TextStyle? style;
-  final Color? highlightColor;
-  final int maxLines;
-
-  const HighlightedText(
-    this.text, {
-    super.key,
-    this.ranges = const [],
-    this.style,
-    this.highlightColor,
-    this.maxLines = 1,
-  });
-
+class const HighlightedText(
+  final String text, {
+  super.key,
+  final List<int> ranges = const [],
+  final TextStyle? style,
+  final Color? highlightColor,
+  final int maxLines = 1,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final base = style ?? context.type.body;

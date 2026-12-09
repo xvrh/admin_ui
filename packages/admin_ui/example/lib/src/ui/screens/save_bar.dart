@@ -268,11 +268,8 @@ class SaveBarDemo extends StatelessWidget {
 
 /// Lays [child] out as a phone window of [width] would: that wide, with the
 /// window's width in [MediaQuery] so the page gutter is a phone's.
-class _PhoneWidth extends StatelessWidget {
-  final Widget child;
+class const _PhoneWidth({required final Widget child}) extends StatelessWidget {
   static const width = 360.0;
-
-  const _PhoneWidth({required this.child});
 
   @override
   Widget build(BuildContext context) {
@@ -292,9 +289,7 @@ class _PhoneWidth extends StatelessWidget {
 
 /// Every slot of the bar filled: two icon actions, an overflow menu,
 /// Discard, Save and a split Publish.
-class _LoadedBar extends StatelessWidget {
-  const _LoadedBar();
-
+class const _LoadedBar() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SaveBar(
@@ -332,21 +327,13 @@ class _LoadedBar extends StatelessWidget {
   }
 }
 
-class _StateRow extends StatelessWidget {
-  final String caption;
-  final SaveState state;
-  final String? savedLabel;
-  final String? errorLabel;
-  final int invalidCount;
-
-  const _StateRow(
-    this.caption,
-    this.state, {
-    this.savedLabel,
-    this.errorLabel,
-    this.invalidCount = 0,
-  });
-
+class const _StateRow(
+  final String caption,
+  final SaveState state, {
+  final String? savedLabel,
+  final String? errorLabel,
+  final int invalidCount = 0,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -376,9 +363,7 @@ class _StateRow extends StatelessWidget {
   }
 }
 
-class _Interactive extends StatefulWidget {
-  const _Interactive();
-
+class const _Interactive() extends StatefulWidget {
   @override
   State<_Interactive> createState() => _InteractiveState();
 }
@@ -455,11 +440,7 @@ class _InteractiveState extends State<_Interactive> {
   }
 }
 
-class _Label extends StatelessWidget {
-  final String text;
-
-  const _Label(this.text);
-
+class const _Label(final String text) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(

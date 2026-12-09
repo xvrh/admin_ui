@@ -13,16 +13,11 @@ import '../../l10n/sections/assets_messages.dart';
 
 /// A file dropped or picked for an asset control, its type settled, not
 /// read: the source uploads [file] as it is.
-class DroppedAsset {
-  final String name;
-  final String mime;
-  final WebFile file;
-  const DroppedAsset({
-    required this.name,
-    required this.mime,
-    required this.file,
-  });
-
+class const DroppedAsset({
+  required final String name,
+  required final String mime,
+  required final WebFile file,
+}) {
   /// Its size in bytes.
   int get size => file.size;
 }
@@ -43,12 +38,7 @@ enum AssetRefusalReason {
 
 /// One file an asset control would not take, and why.
 @immutable
-class AssetRefusal {
-  final String name;
-  final AssetRefusalReason reason;
-
-  const AssetRefusal(this.name, this.reason);
-
+class const AssetRefusal(final String name, final AssetRefusalReason reason) {
   @override
   bool operator ==(Object other) =>
       other is AssetRefusal && other.name == name && other.reason == reason;
@@ -69,26 +59,19 @@ class AssetRefusal {
 /// Refusals are worded by [describeRefusals] — in the app's language
 /// ([AssetsMessages]) unless [refusalText] words them.
 @immutable
-class AssetAccept {
+class const AssetAccept({
   /// Accepted MIME types; `type/*` accepts the whole family.
-  final Set<String> mimeTypes;
+  final Set<String> mimeTypes = const {},
 
   /// Accepted file extensions, without the dot, in any case.
-  final Set<String> extensions;
+  final Set<String> extensions = const {},
 
   /// The largest file accepted, in bytes; null is no limit.
-  final int? maxBytes;
+  final int? maxBytes,
 
   /// Words the refusals of one drop or browse, replacing the default.
-  final String Function(List<AssetRefusal> refused)? refusalText;
-
-  const AssetAccept({
-    this.mimeTypes = const {},
-    this.extensions = const {},
-    this.maxBytes,
-    this.refusalText,
-  });
-
+  final String Function(List<AssetRefusal> refused)? refusalText,
+}) {
   /// Any file, of any size.
   static const any = AssetAccept();
 
@@ -275,20 +258,13 @@ void showAssetRefusals(
 ///
 /// Files are dropped in a browser only (`webFilesSupported`); elsewhere the
 /// target shows its child and takes nothing.
-class AssetDropTarget extends StatefulWidget {
-  final AssetAccept accept;
-  final bool enabled;
-  final ValueChanged<List<DroppedAsset>> onFiles;
-  final DropChildBuilder builder;
-
-  const AssetDropTarget({
-    super.key,
-    this.accept = AssetAccept.any,
-    this.enabled = true,
-    required this.onFiles,
-    required this.builder,
-  });
-
+class const AssetDropTarget({
+  super.key,
+  final AssetAccept accept = AssetAccept.any,
+  final bool enabled = true,
+  required final ValueChanged<List<DroppedAsset>> onFiles,
+  required final DropChildBuilder builder,
+}) extends StatefulWidget {
   @override
   State<AssetDropTarget> createState() => _AssetDropTargetState();
 }

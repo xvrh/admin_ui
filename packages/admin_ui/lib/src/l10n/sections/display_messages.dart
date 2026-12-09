@@ -10,9 +10,7 @@ import '../messages.dart';
 /// the others in `lib/src/l10n/languages/`. A member added here without
 /// its text in every language fails to compile, so add a message to
 /// every language in the same edit.
-abstract class DisplayMessages extends AdminMessages {
-  const DisplayMessages(super.localeName);
-
+abstract class const DisplayMessages(super.localeName) extends AdminMessages {
   /// [parts] read as one phrase, for an accessible name built from pieces:
   /// "Revenue: $48.2k, up 12%, vs last month".
   String joinParts(List<String> parts);
@@ -368,9 +366,8 @@ abstract class DisplayMessages extends AdminMessages {
 }
 
 /// English [DisplayMessages]. Subclass it to override a few strings.
-class DisplayMessagesEn extends DisplayMessages {
-  const DisplayMessagesEn([super.localeName = 'en']);
-
+class const DisplayMessagesEn([super.localeName = 'en'])
+    extends DisplayMessages {
   @override
   String joinParts(List<String> parts) => parts.join(', ');
 

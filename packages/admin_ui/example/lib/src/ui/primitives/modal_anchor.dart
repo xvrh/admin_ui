@@ -7,10 +7,8 @@ import '../demo_kit.dart';
 
 /// One inherited value above the anchor, mutated while a modal is open: the
 /// modal follows it live, which is what [ModalAnchor] is for.
-class _DemoCount extends InheritedWidget {
-  final int n;
-  const _DemoCount(this.n, {required super.child});
-
+class const _DemoCount(final int n, {required super.child})
+    extends InheritedWidget {
   static int of(BuildContext c) =>
       c.dependOnInheritedWidgetOfExactType<_DemoCount>()!.n;
 

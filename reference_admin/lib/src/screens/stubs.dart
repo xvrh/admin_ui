@@ -10,10 +10,8 @@ import '../routing/routes.dart';
 import '../services.dart';
 
 /// A page the signed-in role may not open.
-class ForbiddenPage extends StatelessWidget {
-  final Forbidden route;
-  const ForbiddenPage(this.route, {super.key});
-
+class const ForbiddenPage(final Forbidden route, {super.key})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings.shell;
@@ -33,10 +31,8 @@ class ForbiddenPage extends StatelessWidget {
   }
 }
 
-class NotFoundPage extends StatelessWidget {
-  final NotFound route;
-  const NotFoundPage(this.route, {super.key});
-
+class const NotFoundPage(final NotFound route, {super.key})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings.shell;

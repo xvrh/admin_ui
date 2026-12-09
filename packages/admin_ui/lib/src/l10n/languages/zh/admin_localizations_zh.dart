@@ -13,9 +13,8 @@ import 'inputs_messages_zh.dart';
 import 'shell_messages_zh.dart';
 
 /// Simplified Chinese [AdminLocalizations].
-class AdminLocalizationsZh extends AdminLocalizations {
-  const AdminLocalizationsZh([super.localeName = 'zh']);
-
+class const AdminLocalizationsZh([super.localeName = 'zh'])
+    extends AdminLocalizations {
   @override
   InputsMessages get inputs => const InputsMessagesZh();
 

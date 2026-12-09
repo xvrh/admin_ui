@@ -113,11 +113,7 @@ class _AnnouncementBarDemoState extends State<AnnouncementBarDemo> {
 
 /// Restores the page gutter for the non-bleed bits (headers, buttons) while the
 /// bars themselves run edge to edge.
-class _Pad extends StatelessWidget {
-  final Widget child;
-
-  const _Pad(this.child);
-
+class const _Pad(final Widget child) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(

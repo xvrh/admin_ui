@@ -11,9 +11,7 @@ import 'dashboard_view.dart';
 /// `/`: the morning glance. Loads the stats for the chosen range, keeps
 /// the last ones on screen while another range loads, and refreshes when
 /// the shop says orders changed.
-class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key});
-
+class const DashboardScreen({super.key}) extends StatefulWidget {
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
 }

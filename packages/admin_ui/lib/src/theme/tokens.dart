@@ -44,99 +44,73 @@ import 'typography.dart';
 /// row's unread fill and where its time goes). [breakpoints] are the window
 /// widths where the layouts change.
 @immutable
-class AdminTokens extends ThemeExtension<AdminTokens> {
-  final AdminPalette palette;
-  final AdminRadii radii;
-  final AdminTypography typography;
-  final AdminElevation elevation;
-  final AdminFocusSpec focus;
-  final AdminControlSizes sizes;
-  final AdminTableMetrics table;
+class const AdminTokens({
+  required final AdminPalette palette,
+  required final AdminRadii radii,
+  required final AdminTypography typography,
+  required final AdminElevation elevation,
+  final AdminFocusSpec focus = const AdminFocusSpec(),
+  final AdminControlSizes sizes = defaultControlSizes,
+  final AdminTableMetrics table = defaultTableMetrics,
 
   /// Durations and curves. Read through `context.motion`, which zeroes the
   /// durations while animations are disabled.
-  final AdminMotion motion;
+  final AdminMotion motion = defaultMotion,
 
   /// Line widths: outlines, focused and invalid fields, indicators.
-  final AdminStroke stroke;
+  final AdminStroke stroke = const AdminStroke(),
 
   /// Glyph sizes.
-  final AdminIconSizes iconSizes;
+  final AdminIconSizes iconSizes = const AdminIconSizes(),
 
   /// The glyphs the kit draws on its own: close, check, carets, sort
   /// arrows, file types. Read through `context.icons`.
-  final AdminIcons icons;
+  final AdminIcons icons = const AdminIcons(),
 
   /// The anatomy of a field's box. Read through `context.fieldStyle`.
-  final AdminFieldStyle field;
+  final AdminFieldStyle field = const AdminFieldStyle(),
 
   /// The anatomy of a button. Read through `context.buttonStyle`.
-  final AdminButtonStyle button;
+  final AdminButtonStyle button = const AdminButtonStyle(),
 
   /// The geometry and palettes of the app frame. Read through
   /// `context.shellStyle`.
-  final AdminShellStyle shell;
+  final AdminShellStyle shell = const AdminShellStyle(),
 
   /// The anatomy of tooltips and popovers. Read through
   /// `context.overlayStyle`.
-  final AdminOverlayStyle overlay;
+  final AdminOverlayStyle overlay = const AdminOverlayStyle(),
 
   /// The anatomy of a segmented control. Read through
   /// `context.segmentedStyle`.
-  final AdminSegmentedStyle segmented;
+  final AdminSegmentedStyle segmented = const AdminSegmentedStyle(),
 
   /// The anatomy of a switch, a checkbox and a radio. Read through
   /// `context.selectionStyle`.
-  final AdminSelectionStyle selection;
+  final AdminSelectionStyle selection = const AdminSelectionStyle(),
 
   /// The anatomy of a slider. Read through `context.sliderStyle`.
-  final AdminSliderStyle slider;
+  final AdminSliderStyle slider = const AdminSliderStyle(),
 
   /// The anatomy of a tab strip. Read through `context.tabsStyle`.
-  final AdminTabsStyle tabs;
+  final AdminTabsStyle tabs = const AdminTabsStyle(),
 
   /// The anatomy of an alert and a toast. Read through
   /// `context.feedbackStyle`.
-  final AdminFeedbackStyle feedback;
+  final AdminFeedbackStyle feedback = const AdminFeedbackStyle(),
 
   /// The anatomy of a tag's label. Read through `context.tagStyle`.
-  final AdminTagStyle tag;
+  final AdminTagStyle tag = const AdminTagStyle(),
 
   /// The look of a notification inbox's rows. Read through
   /// `context.notificationStyle`.
-  final AdminNotificationStyle notifications;
+  final AdminNotificationStyle notifications = const AdminNotificationStyle(),
 
   /// The widths where the compact, medium and expanded layouts start. Read
   /// through `context.breakpoints`, or classify the window with
   /// [AdminBreakpoint.of].
-  final AdminBreakpoints breakpoints;
-
-  const AdminTokens({
-    required this.palette,
-    required this.radii,
-    required this.typography,
-    required this.elevation,
-    this.focus = const AdminFocusSpec(),
-    this.sizes = defaultControlSizes,
-    this.table = defaultTableMetrics,
-    this.motion = defaultMotion,
-    this.stroke = const AdminStroke(),
-    this.iconSizes = const AdminIconSizes(),
-    this.icons = const AdminIcons(),
-    this.field = const AdminFieldStyle(),
-    this.button = const AdminButtonStyle(),
-    this.shell = const AdminShellStyle(),
-    this.overlay = const AdminOverlayStyle(),
-    this.segmented = const AdminSegmentedStyle(),
-    this.selection = const AdminSelectionStyle(),
-    this.slider = const AdminSliderStyle(),
-    this.tabs = const AdminTabsStyle(),
-    this.feedback = const AdminFeedbackStyle(),
-    this.tag = const AdminTagStyle(),
-    this.notifications = const AdminNotificationStyle(),
-    this.breakpoints = const AdminBreakpoints(),
-  });
-
+  final AdminBreakpoints breakpoints = const AdminBreakpoints(),
+}) extends ThemeExtension<AdminTokens> {
   /// Builds a token set from a [palette], with optional [radii], typography
   /// [type] spec, [elevation], [focus] ring, control [sizes], [table]
   /// metrics, [motion], [stroke] widths, [iconSizes], [icons], the [field],

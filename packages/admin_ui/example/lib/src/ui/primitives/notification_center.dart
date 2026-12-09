@@ -14,27 +14,16 @@ class NotificationCenterDemo extends StatefulWidget {
 }
 
 /// One sample notification, as a host would keep it.
-class _Notice {
-  final String id;
-  final String title;
-  final String? body;
-  final String timestamp;
-  final bool today;
-  final String? person;
-  final IconData? icon;
-  final String? action;
-
-  const _Notice(
-    this.id,
-    this.title, {
-    this.body,
-    required this.timestamp,
-    this.today = false,
-    this.person,
-    this.icon,
-    this.action,
-  });
-}
+class const _Notice(
+  final String id,
+  final String title, {
+  final String? body,
+  required final String timestamp,
+  final bool today = false,
+  final String? person,
+  final IconData? icon,
+  final String? action,
+});
 
 const _notices = [
   _Notice(
@@ -201,11 +190,7 @@ const _panel = 340.0;
 /// Up to three cases in a row, in equal columns, as many to a row as have
 /// room for a whole inbox: a narrower page wraps them onto more rows, so no
 /// pinned inbox runs under the next.
-class _Cases extends StatelessWidget {
-  final List<_Case> cases;
-
-  const _Cases(this.cases);
-
+class const _Cases(final List<_Case> cases) extends StatelessWidget {
   static const _gap = AdminSpacing.xxl;
 
   @override
@@ -228,12 +213,8 @@ class _Cases extends StatelessWidget {
 
 /// A captioned case, its bell at the end as an app bar puts it, so its inbox
 /// drops in below it, lined up with its end.
-class _Case extends StatelessWidget {
-  final String caption;
-  final Widget child;
-
-  const _Case(this.caption, this.child);
-
+class const _Case(final String caption, final Widget child)
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(

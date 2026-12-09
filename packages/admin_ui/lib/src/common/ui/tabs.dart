@@ -25,12 +25,15 @@ import 'tappable.dart';
 import 'web_roles.dart';
 
 /// One tab in a [Tabs] strip.
-class TabItem {
-  final String label;
-  final IconData? icon;
+class const TabItem(
+  final String label, {
+
+  /// The key of the tab built for this item, to find it by in a test.
+  final Key? key,
+  final IconData? icon,
 
   /// Optional trailing widget — a count [Tag], a dot, etc.
-  final Widget? trailing;
+  final Widget? trailing,
 
   /// Actions on this tab (rename, duplicate, delete…). They open from a caret
   /// at the tab's end — shown while the tab is hovered, focused or selected,
@@ -38,39 +41,22 @@ class TabItem {
   /// from a secondary click or a long press on the tab, and from Shift+F10 or
   /// the context-menu key on the focused tab. The selected tab's caret is also
   /// a Tab stop after the strip.
-  final List<MenuEntry>? menu;
+  final List<MenuEntry>? menu,
 
   /// The caret's accessible name and tooltip, e.g. "Published options"; the
   /// localized "More" when null.
-  final String? menuLabel;
+  final String? menuLabel,
 
   /// A disabled tab is dimmed and skipped by both taps and keyboard focus.
-  final bool enabled;
-
-  /// The key of the tab built for this item, to find it by in a test.
-  final Key? key;
-
-  const TabItem(
-    this.label, {
-    this.key,
-    this.icon,
-    this.trailing,
-    this.menu,
-    this.menuLabel,
-    this.enabled = true,
-  });
-}
+  final bool enabled = true,
+});
 
 /// The selected tab in a set of addressable tab sections, as a [Listenable] so
 /// more than the strip can drive it — scroll-to-field switches to a field's
 /// owning tab, URL binding reflects the active tab into the address bar. Holds
 /// the active tab *id* (stable across relabeling/reordering, unlike an index).
 /// [Tabs.keyed] draws a strip that follows and drives it.
-class TabSelection extends ChangeNotifier {
-  String _active;
-
-  TabSelection(this._active);
-
+class TabSelection(var String _active) extends ChangeNotifier {
   String get active => _active;
 
   void select(String id) {
@@ -84,17 +70,12 @@ class TabSelection extends ChangeNotifier {
 /// [selection], so a descendant (e.g. a field being revealed by ⌘K or a comment
 /// jump) can switch to its owning tab before scrolling into view. Read on demand
 /// — no dependency, so activating doesn't rebuild the reader.
-class TabScope extends InheritedWidget {
-  final String tabId;
-  final TabSelection selection;
-
-  const TabScope({
-    super.key,
-    required this.tabId,
-    required this.selection,
-    required super.child,
-  });
-
+class const TabScope({
+  super.key,
+  required final String tabId,
+  required final TabSelection selection,
+  required super.child,
+}) extends InheritedWidget {
   static TabScope? maybeOf(BuildContext context) =>
       context.getInheritedWidgetOfExactType<TabScope>();
 
@@ -122,13 +103,13 @@ class TabScope extends InheritedWidget {
 /// Only the web has the role. On the other platforms the panel adds
 /// nothing: a named container would be one more stop for a screen reader
 /// there, a rectangle the size of the panel read before its content.
-class TabPanel extends StatelessWidget {
+class const TabPanel({
+  super.key,
+
   /// The panel's name: its tab's label.
-  final String label;
-  final Widget child;
-
-  const TabPanel({super.key, required this.label, required this.child});
-
+  required final String label,
+  required final Widget child,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final panel = webRolesAreRead;
@@ -720,30 +701,19 @@ class _TabsState extends State<Tabs> {
   }
 }
 
-class _Tab extends StatefulWidget {
-  final TabItem item;
-  final FocusNode node;
-  final bool selected;
-  final TabsVariant variant;
-  final ControlSize size;
+class const _Tab(
+  final TabItem item, {
+  required final FocusNode node,
+  required final bool selected,
+  required final TabsVariant variant,
+  required final ControlSize size,
 
   /// Whether a label too long for its share of a filled strip ellipsizes. A
   /// scrolling strip sizes each tab to its label, which a label measured with
   /// negative tracking can fall a fraction short of, so there it never does.
-  final bool truncates;
-
-  final VoidCallback onTap;
-
-  const _Tab(
-    this.item, {
-    required this.node,
-    required this.selected,
-    required this.variant,
-    required this.size,
-    required this.truncates,
-    required this.onTap,
-  });
-
+  required final bool truncates,
+  required final VoidCallback onTap,
+}) extends StatefulWidget {
   /// The selected tab's indicator's thickness: the theme's tabs style's, or
   /// the indicator stroke.
   static double indicatorThicknessOf(BuildContext context) =>

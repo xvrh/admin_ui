@@ -110,15 +110,11 @@ class CommentsScope extends InheritedNotifier<Listenable> {
 /// `FormFieldScope`, so the save flow can move focus to the first invalid
 /// one through its `FormFieldRegistry`. Only a field whose own message
 /// changed rebuilds.
-class FieldErrorsScope extends InheritedModel<String> {
-  final Map<String, String?> errors;
-
-  const FieldErrorsScope({
-    super.key,
-    required this.errors,
-    required super.child,
-  });
-
+class const FieldErrorsScope({
+  super.key,
+  required final Map<String, String?> errors,
+  required super.child,
+}) extends InheritedModel<String> {
   /// The message for [fieldId] under the nearest scope, or null.
   static String? errorOf(BuildContext context, String fieldId) =>
       InheritedModel.inheritFrom<FieldErrorsScope>(
@@ -140,16 +136,11 @@ class FieldErrorsScope extends InheritedModel<String> {
 /// A [FieldErrorsScope] of [controller]'s [FormController.errors], kept
 /// current as they change: what an editing screen puts around its form, so
 /// a field the save status counts as invalid shows why.
-class FormErrorsScope extends StatelessWidget {
-  final FormController controller;
-  final Widget child;
-
-  const FormErrorsScope({
-    super.key,
-    required this.controller,
-    required this.child,
-  });
-
+class const FormErrorsScope({
+  super.key,
+  required final FormController controller,
+  required final Widget child,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -340,12 +331,10 @@ Widget foldWhenHidden(BuildContext context, String fieldId, Widget child) =>
 /// pointer, focus or semantics.
 ///
 /// A field outside any [ValueForm] is always shown, and returned as it is.
-class _FieldVisibility extends StatefulWidget {
-  final bool visible;
-  final Widget child;
-
-  const _FieldVisibility({required this.visible, required this.child});
-
+class const _FieldVisibility({
+  required final bool visible,
+  required final Widget child,
+}) extends StatefulWidget {
   static Widget wrap(
     BuildContext context, {
     required bool visible,
@@ -415,11 +404,8 @@ class _FieldVisibilityState extends State<_FieldVisibility>
 
 /// Lays its child out under its own constraints and takes [factor] of its
 /// height, clipping the rest; at a factor of 1 it is the child.
-class _Fold extends SingleChildRenderObjectWidget {
-  final double factor;
-
-  const _Fold({required this.factor, super.child});
-
+class const _Fold({required final double factor, super.child})
+    extends SingleChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) => _RenderFold(factor);
 
@@ -429,10 +415,7 @@ class _Fold extends SingleChildRenderObjectWidget {
   }
 }
 
-class _RenderFold extends RenderProxyBox {
-  _RenderFold(this._factor);
-
-  double _factor;
+class _RenderFold(var double _factor) extends RenderProxyBox {
   set factor(double value) {
     if (value == _factor) return;
     _factor = value;
@@ -506,22 +489,22 @@ class _RenderFold extends RenderProxyBox {
 ///
 /// [maxLines] above 1, or null, makes it a text area that grows with its
 /// content from [minLines]; [maxLength] caps and counts the characters.
-class Field extends StatelessWidget {
-  final Cell<String> cell;
-  final String label;
-  final Widget? help;
-  final String? hint;
+class const Field(
+  final Cell<String> cell, {
+  super.key,
+  required final String label,
+  final Widget? help,
+  final String? hint,
 
   /// Per-language ghost text for a translated [cell] — the inherited value the
   /// lane falls back to when left blank (e.g. an asset's library default alt).
   /// Falls back to [hint] for languages without an entry.
-  final Map<String, String>? laneHints;
-
-  final int? minLines;
-  final int? maxLines;
-  final int? maxLength;
-  final TextInputType? keyboardType;
-  final Iterable<String>? autofillHints;
+  final Map<String, String>? laneHints,
+  final int? minLines,
+  final int? maxLines = 1,
+  final int? maxLength,
+  final TextInputType? keyboardType,
+  final Iterable<String>? autofillHints,
 
   /// The direction the value is typed and shown in, when not the ambient
   /// one. Null reads an email or URL [keyboardType] as left to right, since
@@ -529,42 +512,18 @@ class Field extends StatelessWidget {
   /// direction otherwise, a translated lane's being its language's. The
   /// [hint], [prefix] and [suffix] read with the value; the label, the
   /// messages and the counter stay in the ambient direction.
-  final TextDirection? textDirection;
+  final TextDirection? textDirection,
 
   /// Fixed text before and after the value — `https://`, `kg`.
-  final String? prefix;
-  final String? suffix;
-
-  final bool required;
-  final String? description;
-  final bool enabled;
-  final bool readOnly;
-  final String? errorText;
-  final String? warning;
-
-  const Field(
-    this.cell, {
-    super.key,
-    required this.label,
-    this.help,
-    this.hint,
-    this.laneHints,
-    this.minLines,
-    this.maxLines = 1,
-    this.maxLength,
-    this.keyboardType,
-    this.autofillHints,
-    this.textDirection,
-    this.prefix,
-    this.suffix,
-    this.required = false,
-    this.description,
-    this.enabled = true,
-    this.readOnly = false,
-    this.errorText,
-    this.warning,
-  });
-
+  final String? prefix,
+  final String? suffix,
+  final bool required = false,
+  final String? description,
+  final bool enabled = true,
+  final bool readOnly = false,
+  final String? errorText,
+  final String? warning,
+}) extends StatelessWidget {
   TextCellBody _body(ValueCell<String> lane, String? hint) => TextCellBody(
     lane,
     hint: hint,
@@ -605,43 +564,30 @@ class Field extends StatelessWidget {
 ///
 /// It follows the ambient [FieldStateScope]: read-only there, it shows the
 /// value without editing it; disabled, it takes no input.
-class TextCellBody extends StatefulWidget {
-  final ValueCell<String> cell;
-  final String? hint;
+class const TextCellBody(
+  final ValueCell<String> cell, {
+  super.key,
+  final String? hint,
 
   /// Line bounds: more than one line, or a null [maxLines], makes a text area
   /// that grows with its content.
-  final int? minLines;
-  final int? maxLines;
+  final int? minLines,
+  final int? maxLines = 1,
 
   /// A character limit, counted under the input.
-  final int? maxLength;
+  final int? maxLength,
 
   /// Defaults to a multi-line keyboard for a text area.
-  final TextInputType? keyboardType;
-  final Iterable<String>? autofillHints;
+  final TextInputType? keyboardType,
+  final Iterable<String>? autofillHints,
 
   /// See [TextBody.textDirection].
-  final TextDirection? textDirection;
+  final TextDirection? textDirection,
 
   /// Fixed text before and after the value — `https://`, `kg`.
-  final String? prefix;
-  final String? suffix;
-
-  const TextCellBody(
-    this.cell, {
-    super.key,
-    this.hint,
-    this.minLines,
-    this.maxLines = 1,
-    this.maxLength,
-    this.keyboardType,
-    this.autofillHints,
-    this.textDirection,
-    this.prefix,
-    this.suffix,
-  });
-
+  final String? prefix,
+  final String? suffix,
+}) extends StatefulWidget {
   @override
   State<TextCellBody> createState() => _TextCellBodyState();
 }
@@ -729,41 +675,26 @@ class _TextCellBodyState extends State<TextCellBody> {
 
 /// A numeric field. Emptying the input leaves the value as it was, so it can
 /// be retyped; for a value that can be unset use [OptionalNumberField].
-class NumberField extends StatelessWidget {
-  final Cell<int> cell;
-  final String label;
-  final Widget? help;
-  final num? step;
+class const NumberField(
+  final Cell<int> cell, {
+  super.key,
+  required final String label,
+  final Widget? help,
+  final num? step,
 
   /// A symbol ahead of the number, such as `€`.
-  final String? prefix;
+  final String? prefix,
 
   /// What the number counts, after it: `%`, `kg`, `px`. Like [prefix] it is
   /// drawn in the field and read with it, and is no part of the value.
-  final String? unit;
-  final bool required;
-  final String? description;
-  final bool enabled;
-  final bool readOnly;
-  final String? errorText;
-  final String? warning;
-
-  const NumberField(
-    this.cell, {
-    super.key,
-    required this.label,
-    this.help,
-    this.step,
-    this.prefix,
-    this.unit,
-    this.required = false,
-    this.description,
-    this.enabled = true,
-    this.readOnly = false,
-    this.errorText,
-    this.warning,
-  });
-
+  final String? unit,
+  final bool required = false,
+  final String? description,
+  final bool enabled = true,
+  final bool readOnly = false,
+  final String? errorText,
+  final String? warning,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => bind<int>(
     context,
@@ -795,41 +726,26 @@ class NumberField extends StatelessWidget {
 
 /// A numeric field whose value is optional — an empty input is `null` (unset),
 /// not `0`.
-class OptionalNumberField extends StatelessWidget {
-  final Cell<int?> cell;
-  final String label;
-  final Widget? help;
-  final num? step;
+class const OptionalNumberField(
+  final Cell<int?> cell, {
+  super.key,
+  required final String label,
+  final Widget? help,
+  final num? step,
 
   /// A symbol ahead of the number, such as `€`.
-  final String? prefix;
+  final String? prefix,
 
   /// What the number counts, after it: `%`, `kg`, `px`. Like [prefix] it is
   /// drawn in the field and read with it, and is no part of the value.
-  final String? unit;
-  final bool required;
-  final String? description;
-  final bool enabled;
-  final bool readOnly;
-  final String? errorText;
-  final String? warning;
-
-  const OptionalNumberField(
-    this.cell, {
-    super.key,
-    required this.label,
-    this.help,
-    this.step,
-    this.prefix,
-    this.unit,
-    this.required = false,
-    this.description,
-    this.enabled = true,
-    this.readOnly = false,
-    this.errorText,
-    this.warning,
-  });
-
+  final String? unit,
+  final bool required = false,
+  final String? description,
+  final bool enabled = true,
+  final bool readOnly = false,
+  final String? errorText,
+  final String? warning,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => bind<int?>(
     context,
@@ -858,30 +774,18 @@ class OptionalNumberField extends StatelessWidget {
 /// An on/off field, not to be confused with `BoolFilterField`, the filter
 /// bar's control. Its [description] sits beside the switch, where it says
 /// what turning it on means.
-class BooleanField extends StatelessWidget {
-  final Cell<bool> cell;
-  final String label;
-  final Widget? help;
-  final String? description;
-  final bool required;
-  final bool enabled;
-  final bool readOnly;
-  final String? errorText;
-  final String? warning;
-
-  const BooleanField(
-    this.cell, {
-    super.key,
-    required this.label,
-    this.help,
-    this.description,
-    this.required = false,
-    this.enabled = true,
-    this.readOnly = false,
-    this.errorText,
-    this.warning,
-  });
-
+class const BooleanField(
+  final Cell<bool> cell, {
+  super.key,
+  required final String label,
+  final Widget? help,
+  final String? description,
+  final bool required = false,
+  final bool enabled = true,
+  final bool readOnly = false,
+  final String? errorText,
+  final String? warning,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => bind<bool>(
     context,
@@ -906,30 +810,18 @@ class BooleanField extends StatelessWidget {
 }
 
 /// An on/off field whose value is optional — unset is `null`, not `false`.
-class OptionalBooleanField extends StatelessWidget {
-  final Cell<bool?> cell;
-  final String label;
-  final Widget? help;
-  final String? description;
-  final bool required;
-  final bool enabled;
-  final bool readOnly;
-  final String? errorText;
-  final String? warning;
-
-  const OptionalBooleanField(
-    this.cell, {
-    super.key,
-    required this.label,
-    this.help,
-    this.description,
-    this.required = false,
-    this.enabled = true,
-    this.readOnly = false,
-    this.errorText,
-    this.warning,
-  });
-
+class const OptionalBooleanField(
+  final Cell<bool?> cell, {
+  super.key,
+  required final String label,
+  final Widget? help,
+  final String? description,
+  final bool required = false,
+  final bool enabled = true,
+  final bool readOnly = false,
+  final String? errorText,
+  final String? warning,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => bind<bool?>(
     context,
@@ -955,43 +847,27 @@ class OptionalBooleanField extends StatelessWidget {
 
 /// A decimal field. Emptying the input leaves the value as it was, so it can
 /// be retyped; for a value that can be unset use [OptionalDecimalField].
-class DecimalField extends StatelessWidget {
-  final Cell<double> cell;
-  final String label;
-  final Widget? help;
-  final int decimals;
-  final num? step;
+class const DecimalField(
+  final Cell<double> cell, {
+  super.key,
+  required final String label,
+  final Widget? help,
+  final int decimals = 2,
+  final num? step,
 
   /// A symbol ahead of the number, such as `€`.
-  final String? prefix;
+  final String? prefix,
 
   /// What the number counts, after it: `%`, `kg`, `px`. Like [prefix] it is
   /// drawn in the field and read with it, and is no part of the value.
-  final String? unit;
-  final bool required;
-  final String? description;
-  final bool enabled;
-  final bool readOnly;
-  final String? errorText;
-  final String? warning;
-
-  const DecimalField(
-    this.cell, {
-    super.key,
-    required this.label,
-    this.help,
-    this.decimals = 2,
-    this.step,
-    this.prefix,
-    this.unit,
-    this.required = false,
-    this.description,
-    this.enabled = true,
-    this.readOnly = false,
-    this.errorText,
-    this.warning,
-  });
-
+  final String? unit,
+  final bool required = false,
+  final String? description,
+  final bool enabled = true,
+  final bool readOnly = false,
+  final String? errorText,
+  final String? warning,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => bind<double>(
     context,
@@ -1024,43 +900,27 @@ class DecimalField extends StatelessWidget {
 
 /// A decimal field whose value is optional — an empty input is `null` (unset),
 /// not `0`.
-class OptionalDecimalField extends StatelessWidget {
-  final Cell<double?> cell;
-  final String label;
-  final Widget? help;
-  final int decimals;
-  final num? step;
+class const OptionalDecimalField(
+  final Cell<double?> cell, {
+  super.key,
+  required final String label,
+  final Widget? help,
+  final int decimals = 2,
+  final num? step,
 
   /// A symbol ahead of the number, such as `€`.
-  final String? prefix;
+  final String? prefix,
 
   /// What the number counts, after it: `%`, `kg`, `px`. Like [prefix] it is
   /// drawn in the field and read with it, and is no part of the value.
-  final String? unit;
-  final bool required;
-  final String? description;
-  final bool enabled;
-  final bool readOnly;
-  final String? errorText;
-  final String? warning;
-
-  const OptionalDecimalField(
-    this.cell, {
-    super.key,
-    required this.label,
-    this.help,
-    this.decimals = 2,
-    this.step,
-    this.prefix,
-    this.unit,
-    this.required = false,
-    this.description,
-    this.enabled = true,
-    this.readOnly = false,
-    this.errorText,
-    this.warning,
-  });
-
+  final String? unit,
+  final bool required = false,
+  final String? description,
+  final bool enabled = true,
+  final bool readOnly = false,
+  final String? errorText,
+  final String? warning,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => bind<double?>(
     context,
@@ -1094,53 +954,31 @@ class OptionalDecimalField extends StatelessWidget {
 /// It takes [Field]'s text options: [maxLines] above 1, or null, makes it a
 /// text area that grows with its content from [minLines]; [maxLength] caps
 /// and counts the characters.
-class OptionalField extends StatelessWidget {
-  final Cell<String?> cell;
-  final String label;
-  final Widget? help;
-  final String? hint;
-  final int? minLines;
-  final int? maxLines;
-  final int? maxLength;
-  final TextInputType? keyboardType;
-  final Iterable<String>? autofillHints;
+class const OptionalField(
+  final Cell<String?> cell, {
+  super.key,
+  required final String label,
+  final Widget? help,
+  final String? hint,
+  final int? minLines,
+  final int? maxLines = 1,
+  final int? maxLength,
+  final TextInputType? keyboardType,
+  final Iterable<String>? autofillHints,
 
   /// See [Field.textDirection].
-  final TextDirection? textDirection;
+  final TextDirection? textDirection,
 
   /// Fixed text before and after the value — `https://`, `kg`.
-  final String? prefix;
-  final String? suffix;
-
-  final bool required;
-  final String? description;
-  final bool enabled;
-  final bool readOnly;
-  final String? errorText;
-  final String? warning;
-
-  const OptionalField(
-    this.cell, {
-    super.key,
-    required this.label,
-    this.help,
-    this.hint,
-    this.minLines,
-    this.maxLines = 1,
-    this.maxLength,
-    this.keyboardType,
-    this.autofillHints,
-    this.textDirection,
-    this.prefix,
-    this.suffix,
-    this.required = false,
-    this.description,
-    this.enabled = true,
-    this.readOnly = false,
-    this.errorText,
-    this.warning,
-  });
-
+  final String? prefix,
+  final String? suffix,
+  final bool required = false,
+  final String? description,
+  final bool enabled = true,
+  final bool readOnly = false,
+  final String? errorText,
+  final String? warning,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => bind<String?>(
     context,
@@ -1174,32 +1012,19 @@ class OptionalField extends StatelessWidget {
 
 /// A date/time field. A non-null date is never cleared; for a clearable,
 /// optional date use [OptionalDateField].
-class DateField extends StatelessWidget {
-  final Cell<DateTime> cell;
-  final String label;
-  final Widget? help;
-  final DateGranularity granularity;
-  final bool required;
-  final String? description;
-  final bool enabled;
-  final bool readOnly;
-  final String? errorText;
-  final String? warning;
-
-  const DateField(
-    this.cell, {
-    super.key,
-    required this.label,
-    this.help,
-    this.granularity = DateGranularity.date,
-    this.required = false,
-    this.description,
-    this.enabled = true,
-    this.readOnly = false,
-    this.errorText,
-    this.warning,
-  });
-
+class const DateField(
+  final Cell<DateTime> cell, {
+  super.key,
+  required final String label,
+  final Widget? help,
+  final DateGranularity granularity = DateGranularity.date,
+  final bool required = false,
+  final String? description,
+  final bool enabled = true,
+  final bool readOnly = false,
+  final String? errorText,
+  final String? warning,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => bind<DateTime>(
     context,
@@ -1225,32 +1050,19 @@ class DateField extends StatelessWidget {
 }
 
 /// A date/time field whose value is optional — clearing it sets `null` (unset).
-class OptionalDateField extends StatelessWidget {
-  final Cell<DateTime?> cell;
-  final String label;
-  final Widget? help;
-  final DateGranularity granularity;
-  final bool required;
-  final String? description;
-  final bool enabled;
-  final bool readOnly;
-  final String? errorText;
-  final String? warning;
-
-  const OptionalDateField(
-    this.cell, {
-    super.key,
-    required this.label,
-    this.help,
-    this.granularity = DateGranularity.date,
-    this.required = false,
-    this.description,
-    this.enabled = true,
-    this.readOnly = false,
-    this.errorText,
-    this.warning,
-  });
-
+class const OptionalDateField(
+  final Cell<DateTime?> cell, {
+  super.key,
+  required final String label,
+  final Widget? help,
+  final DateGranularity granularity = DateGranularity.date,
+  final bool required = false,
+  final String? description,
+  final bool enabled = true,
+  final bool readOnly = false,
+  final String? errorText,
+  final String? warning,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => bind<DateTime?>(
     context,
@@ -1279,46 +1091,30 @@ class OptionalDateField extends StatelessWidget {
 
 /// A single-choice field — a value constrained to [options] (e.g. an enum's
 /// string codes), picked through a [Select].
-class SelectField<T> extends StatelessWidget {
-  final Cell<T> cell;
-  final String label;
-  final Widget? help;
-  final List<SelectOption<T>> options;
-  final bool required;
-  final String? description;
-  final bool enabled;
-  final bool readOnly;
-  final String? errorText;
-  final String? warning;
+class const SelectField<T>(
+  final Cell<T> cell, {
+  super.key,
+  required final String label,
+  final Widget? help,
+  required final List<SelectOption<T>> options,
+  final bool required = false,
+  final String? description,
+  final bool enabled = true,
+  final bool readOnly = false,
+  final String? errorText,
+  final String? warning,
 
   /// Makes an option of text typed into the list's filter box; see
   /// [Select.onCreate].
-  final Future<SelectOption<T>?> Function(String text)? onCreate;
+  final Future<SelectOption<T>?> Function(String text)? onCreate,
 
   /// Whether [onCreate] can make an option of the text typed; see
   /// [Select.canCreate].
-  final bool Function(String text)? canCreate;
+  final bool Function(String text)? canCreate,
 
   /// The creating option's label; see [Select.createLabel].
-  final String Function(String text)? createLabel;
-
-  const SelectField(
-    this.cell, {
-    super.key,
-    required this.label,
-    this.help,
-    required this.options,
-    this.required = false,
-    this.description,
-    this.enabled = true,
-    this.readOnly = false,
-    this.errorText,
-    this.warning,
-    this.onCreate,
-    this.canCreate,
-    this.createLabel,
-  });
-
+  final String Function(String text)? createLabel,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => bind<T>(
     context,
@@ -1350,34 +1146,20 @@ class SelectField<T> extends StatelessWidget {
 /// [values] and a [labelOf] — an exhaustive `switch` is the natural choice, so a
 /// newly-added enum value won't compile until it's given a label. The cell holds
 /// `E`; persistence to the code string lives in the cell, not here.
-class EnumSelectField<E> extends StatelessWidget {
-  final Cell<E> cell;
-  final String label;
-  final Widget? help;
-  final List<E> values;
-  final String Function(E) labelOf;
-  final bool required;
-  final String? description;
-  final bool enabled;
-  final bool readOnly;
-  final String? errorText;
-  final String? warning;
-
-  const EnumSelectField(
-    this.cell, {
-    super.key,
-    required this.label,
-    this.help,
-    required this.values,
-    required this.labelOf,
-    this.required = false,
-    this.description,
-    this.enabled = true,
-    this.readOnly = false,
-    this.errorText,
-    this.warning,
-  });
-
+class const EnumSelectField<E>(
+  final Cell<E> cell, {
+  super.key,
+  required final String label,
+  final Widget? help,
+  required final List<E> values,
+  required final String Function(E) labelOf,
+  final bool required = false,
+  final String? description,
+  final bool enabled = true,
+  final bool readOnly = false,
+  final String? errorText,
+  final String? warning,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => bind<E>(
     context,
@@ -1406,35 +1188,21 @@ class EnumSelectField<E> extends StatelessWidget {
 }
 
 /// A primitive string list (e.g. tags) — chips with an add input.
-class TagsField extends StatelessWidget {
-  final Cell<List<String>> cell;
-  final String label;
-  final Widget? help;
+class const TagsField(
+  final Cell<List<String>> cell, {
+  super.key,
+  required final String label,
+  final Widget? help,
 
   /// The add input's placeholder; "Add…" in the app's language when null.
-  final String? addHint;
-
-  final bool required;
-  final String? description;
-  final bool enabled;
-  final bool readOnly;
-  final String? errorText;
-  final String? warning;
-
-  const TagsField(
-    this.cell, {
-    super.key,
-    required this.label,
-    this.help,
-    this.addHint,
-    this.required = false,
-    this.description,
-    this.enabled = true,
-    this.readOnly = false,
-    this.errorText,
-    this.warning,
-  });
-
+  final String? addHint,
+  final bool required = false,
+  final String? description,
+  final bool enabled = true,
+  final bool readOnly = false,
+  final String? errorText,
+  final String? warning,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => bind<List<String>>(
     context,
@@ -1462,43 +1230,27 @@ class TagsField extends StatelessWidget {
 /// value is an ordered `Map<String, String>`; rows add/remove inline. Bind
 /// it to a [FormScope.map] cell, which a [ValueFormController] tracks,
 /// discards and saves like any other.
-class KeyValueField extends StatelessWidget {
-  final Cell<Map<String, String>> cell;
-  final String label;
-  final Widget? help;
+class const KeyValueField(
+  final Cell<Map<String, String>> cell, {
+  super.key,
+  required final String label,
+  final Widget? help,
 
   /// The key column's placeholder; "Key" in the app's language when null.
-  final String? keyHint;
+  final String? keyHint,
 
   /// The value column's placeholder; "Value" in the app's language when null.
-  final String? valueHint;
+  final String? valueHint,
 
   /// The add button's label; "Add row" in the app's language when null.
-  final String? addLabel;
-
-  final bool required;
-  final String? description;
-  final bool enabled;
-  final bool readOnly;
-  final String? errorText;
-  final String? warning;
-
-  const KeyValueField(
-    this.cell, {
-    super.key,
-    required this.label,
-    this.help,
-    this.keyHint,
-    this.valueHint,
-    this.addLabel,
-    this.required = false,
-    this.description,
-    this.enabled = true,
-    this.readOnly = false,
-    this.errorText,
-    this.warning,
-  });
-
+  final String? addLabel,
+  final bool required = false,
+  final String? description,
+  final bool enabled = true,
+  final bool readOnly = false,
+  final String? errorText,
+  final String? warning,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => bind<Map<String, String>>(
     context,
@@ -1525,34 +1277,20 @@ class KeyValueField extends StatelessWidget {
 }
 
 /// A masked text input (phone, card, code…). [mask] follows [MaskFormatter].
-class MaskedField extends StatelessWidget {
-  final Cell<String> cell;
-  final String label;
-  final Widget? help;
-  final String mask;
-  final String? hint;
-  final bool required;
-  final String? description;
-  final bool enabled;
-  final bool readOnly;
-  final String? errorText;
-  final String? warning;
-
-  const MaskedField(
-    this.cell, {
-    super.key,
-    required this.label,
-    this.help,
-    required this.mask,
-    this.hint,
-    this.required = false,
-    this.description,
-    this.enabled = true,
-    this.readOnly = false,
-    this.errorText,
-    this.warning,
-  });
-
+class const MaskedField(
+  final Cell<String> cell, {
+  super.key,
+  required final String label,
+  final Widget? help,
+  required final String mask,
+  final String? hint,
+  final bool required = false,
+  final String? description,
+  final bool enabled = true,
+  final bool readOnly = false,
+  final String? errorText,
+  final String? warning,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => bind<String>(
     context,
@@ -1578,30 +1316,18 @@ class MaskedField extends StatelessWidget {
 }
 
 /// A colour, stored as a hex string (e.g. `#1A2B3C`).
-class ColorField extends StatelessWidget {
-  final Cell<String> cell;
-  final String label;
-  final Widget? help;
-  final bool required;
-  final String? description;
-  final bool enabled;
-  final bool readOnly;
-  final String? errorText;
-  final String? warning;
-
-  const ColorField(
-    this.cell, {
-    super.key,
-    required this.label,
-    this.help,
-    this.required = false,
-    this.description,
-    this.enabled = true,
-    this.readOnly = false,
-    this.errorText,
-    this.warning,
-  });
-
+class const ColorField(
+  final Cell<String> cell, {
+  super.key,
+  required final String label,
+  final Widget? help,
+  final bool required = false,
+  final String? description,
+  final bool enabled = true,
+  final bool readOnly = false,
+  final String? errorText,
+  final String? warning,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => bind<String>(
     context,
@@ -1632,34 +1358,20 @@ class ColorField extends StatelessWidget {
 /// the kit's string asset ids: the key is shown as its decimal string, and a
 /// picked id that is not an integer cannot be stored — it is refused with an
 /// assert and never written. [accept] is what the picker takes.
-class AssetField extends StatelessWidget {
-  final Cell<int?> cell;
-  final String label;
-  final Widget? help;
-  final MediaKind kind;
-  final AssetAccept? accept;
-  final bool required;
-  final String? description;
-  final bool enabled;
-  final bool readOnly;
-  final String? errorText;
-  final String? warning;
-
-  const AssetField(
-    this.cell, {
-    super.key,
-    required this.label,
-    this.help,
-    this.kind = MediaKind.image,
-    this.accept,
-    this.required = false,
-    this.description,
-    this.enabled = true,
-    this.readOnly = false,
-    this.errorText,
-    this.warning,
-  });
-
+class const AssetField(
+  final Cell<int?> cell, {
+  super.key,
+  required final String label,
+  final Widget? help,
+  final MediaKind kind = MediaKind.image,
+  final AssetAccept? accept,
+  final bool required = false,
+  final String? description,
+  final bool enabled = true,
+  final bool readOnly = false,
+  final String? errorText,
+  final String? warning,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => bind<int?>(
     context,
@@ -1692,46 +1404,30 @@ class AssetField extends StatelessWidget {
 }
 
 /// A multi-choice field over a string list constrained to [options].
-class MultiSelectField extends StatelessWidget {
-  final Cell<List<String>> cell;
-  final String label;
-  final Widget? help;
-  final List<SelectOption<String>> options;
-  final bool required;
-  final String? description;
-  final bool enabled;
-  final bool readOnly;
-  final String? errorText;
-  final String? warning;
+class const MultiSelectField(
+  final Cell<List<String>> cell, {
+  super.key,
+  required final String label,
+  final Widget? help,
+  required final List<SelectOption<String>> options,
+  final bool required = false,
+  final String? description,
+  final bool enabled = true,
+  final bool readOnly = false,
+  final String? errorText,
+  final String? warning,
 
   /// Makes an option of text typed into the list's filter box; see
   /// [MultiSelectBody.onCreate].
-  final Future<SelectOption<String>?> Function(String text)? onCreate;
+  final Future<SelectOption<String>?> Function(String text)? onCreate,
 
   /// Whether [onCreate] can make an option of the text typed; see
   /// [MultiSelectBody.canCreate].
-  final bool Function(String text)? canCreate;
+  final bool Function(String text)? canCreate,
 
   /// The creating option's label; see [MultiSelectBody.createLabel].
-  final String Function(String text)? createLabel;
-
-  const MultiSelectField(
-    this.cell, {
-    super.key,
-    required this.label,
-    this.help,
-    required this.options,
-    this.required = false,
-    this.description,
-    this.enabled = true,
-    this.readOnly = false,
-    this.errorText,
-    this.warning,
-    this.onCreate,
-    this.canCreate,
-    this.createLabel,
-  });
-
+  final String Function(String text)? createLabel,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => bind<List<String>>(
     context,
@@ -1870,68 +1566,45 @@ class ReferenceField<T, K extends Object> extends StatelessWidget {
 ///
 /// Generic over the related domain type [T] and its id type [K], as a
 /// [ReferenceField] is, which links a list of them.
-class SingleReferenceField<T, K extends Object> extends StatelessWidget {
-  final Cell<K?> cell;
-  final String label;
-  final Widget? help;
-  final K Function(T) idOf;
-  final ReferenceResolver<T, K> resolve;
-  final ReferenceSearch<T> search;
-  final ReferenceTile<T> tile;
+class const SingleReferenceField<T, K extends Object>(
+  final Cell<K?> cell, {
+  super.key,
+  required final String label,
+  final Widget? help,
+  required final K Function(T) idOf,
+  required final ReferenceResolver<T, K> resolve,
+  required final ReferenceSearch<T> search,
+  required final ReferenceTile<T> tile,
 
   /// The record the host already holds for the cell's id, such as the one
   /// a loaded record embeds: its tile shows at once, and [resolve] is not
   /// asked for it. Read once, as the field is first built.
-  final T? seed;
+  final T? seed,
 
   /// The link button's label; "Link…" in the app's language when null.
-  final String? addLabel;
+  final String? addLabel,
 
   /// The search input's placeholder; "Search…" in the app's language when
   /// null.
-  final String? searchHint;
-
-  final bool required;
-  final String? description;
-  final bool enabled;
-  final bool readOnly;
-  final String? errorText;
-  final String? warning;
+  final String? searchHint,
+  final bool required = false,
+  final String? description,
+  final bool enabled = true,
+  final bool readOnly = false,
+  final String? errorText,
+  final String? warning,
 
   /// Makes a record of the text searched for, and returns it; see
   /// [ReferenceBody.onCreate].
-  final Future<T?> Function(String text)? onCreate;
+  final Future<T?> Function(String text)? onCreate,
 
   /// Whether [onCreate] can make a record of the text searched for; see
   /// [ReferenceBody.canCreate].
-  final bool Function(String text)? canCreate;
+  final bool Function(String text)? canCreate,
 
   /// The creating option's label; see [ReferenceBody.createLabel].
-  final String Function(String text)? createLabel;
-
-  const SingleReferenceField(
-    this.cell, {
-    super.key,
-    required this.label,
-    this.help,
-    required this.idOf,
-    required this.resolve,
-    required this.search,
-    required this.tile,
-    this.seed,
-    this.addLabel,
-    this.searchHint,
-    this.required = false,
-    this.description,
-    this.enabled = true,
-    this.readOnly = false,
-    this.errorText,
-    this.warning,
-    this.onCreate,
-    this.canCreate,
-    this.createLabel,
-  });
-
+  final String Function(String text)? createLabel,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => bind<K?>(
     context,
@@ -1975,39 +1648,23 @@ class SingleReferenceField<T, K extends Object> extends StatelessWidget {
 /// required, or folded away while hidden. A `ListRules` over [cell] counts
 /// its rows: "Add at least 1 item" shows under the list, and its link in a
 /// `ValidationSummary` takes focus to the add button of an empty list.
-class RecordListField<H> extends StatelessWidget {
-  final RecordListCell<H> cell;
-  final String label;
-  final Widget? help;
-  final Widget Function(H element) item;
+class const RecordListField<H>(
+  final RecordListCell<H> cell, {
+  super.key,
+  required final String label,
+  final Widget? help,
+  required final Widget Function(H element) item,
 
   /// The add button's label; "Add item" in the app's language when null.
-  final String? addLabel;
-
-  final String Function(H element, int index)? itemLabel;
-  final bool required;
-  final String? description;
-  final bool enabled;
-  final bool readOnly;
-  final String? errorText;
-  final String? warning;
-
-  const RecordListField(
-    this.cell, {
-    super.key,
-    required this.label,
-    this.help,
-    required this.item,
-    this.addLabel,
-    this.itemLabel,
-    this.required = false,
-    this.description,
-    this.enabled = true,
-    this.readOnly = false,
-    this.errorText,
-    this.warning,
-  });
-
+  final String? addLabel,
+  final String Function(H element, int index)? itemLabel,
+  final bool required = false,
+  final String? description,
+  final bool enabled = true,
+  final bool readOnly = false,
+  final String? errorText,
+  final String? warning,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final message = errorText ?? FieldErrorsScope.errorOf(context, cell.id);

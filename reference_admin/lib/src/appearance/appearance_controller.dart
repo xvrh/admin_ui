@@ -11,12 +11,10 @@ import 'themes.dart';
 /// It lives in memory for the whole app, is loaded from the staff member's
 /// prefs as they sign in and saved on every change, and outlives signing
 /// out, so the sign-in page keeps the last look.
-class AppearanceController extends ChangeNotifier {
+class AppearanceController({
   /// Stores the prefs after every change; null while nobody is signed in.
-  Future<void> Function(UserPrefs prefs)? save;
-
-  AppearanceController({this.save});
-
+  var Future<void> Function(UserPrefs prefs)? save,
+}) extends ChangeNotifier {
   AdminAppearance _look = AdminAppearance(theme: irisTheme);
   Locale? _locale;
   bool _reduceMotion = false;

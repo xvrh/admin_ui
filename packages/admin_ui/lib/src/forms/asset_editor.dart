@@ -75,27 +75,18 @@ Future<void> showAssetEditor(
 /// Where the editor's preview stands.
 enum _Preview { none, loading, ready, missing, failed }
 
-class _AssetEditorDialog extends StatefulWidget {
-  final AssetRefCell cell;
-  final String label;
-  final String? title;
-  final AssetAccept accept;
+class const _AssetEditorDialog({
+  required final AssetRefCell cell,
+  required final String label,
+  required final String? title,
+  required final AssetAccept accept,
 
   /// The anchor this dialog is shown on — its close handle.
-  final ModalAnchorController modals;
+  required final ModalAnchorController modals,
 
   /// The opener's [CropDialogScope], read on open.
-  final bool allowStraighten;
-
-  const _AssetEditorDialog({
-    required this.cell,
-    required this.label,
-    required this.title,
-    required this.accept,
-    required this.modals,
-    required this.allowStraighten,
-  });
-
+  required final bool allowStraighten,
+}) extends StatefulWidget {
   @override
   State<_AssetEditorDialog> createState() => _AssetEditorDialogState();
 }
@@ -466,15 +457,11 @@ Future<CropValue?> showCropDialog(
 /// included. An app whose image pipeline draws quarter turns and flips but
 /// no straightening sets [allowStraighten] false over its admin, so no
 /// dialog offers what its pages leave out.
-class CropDialogScope extends InheritedWidget {
-  final bool allowStraighten;
-
-  const CropDialogScope({
-    super.key,
-    this.allowStraighten = true,
-    required super.child,
-  });
-
+class const CropDialogScope({
+  super.key,
+  final bool allowStraighten = true,
+  required super.child,
+}) extends InheritedWidget {
   static bool allowStraightenOf(BuildContext context) =>
       context
           .getInheritedWidgetOfExactType<CropDialogScope>()
@@ -488,18 +475,12 @@ class CropDialogScope extends InheritedWidget {
 
 /// The crop dialog on the kit [Modal]: the chosen [AspectPreset] is kept
 /// and passed back to the cropper as its locked ratio.
-class _CropDialog extends StatefulWidget {
-  final ImageProvider image;
-  final double aspect;
-  final CropValue initial;
-  final bool allowStraighten;
-  const _CropDialog({
-    required this.image,
-    required this.aspect,
-    required this.initial,
-    required this.allowStraighten,
-  });
-
+class const _CropDialog({
+  required final ImageProvider image,
+  required final double aspect,
+  required final CropValue initial,
+  required final bool allowStraighten,
+}) extends StatefulWidget {
   @override
   State<_CropDialog> createState() => _CropDialogState();
 }

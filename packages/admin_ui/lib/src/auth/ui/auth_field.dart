@@ -7,18 +7,12 @@ import '../../common/ui/labeled_field.dart';
 ///
 /// The auth-form spelling of [LabeledField], for a control that takes no label
 /// of its own; an `InputField` or `PasswordField` takes its `label` directly.
-class AuthField extends StatelessWidget {
-  final String label;
-  final Widget? trailing;
-  final Widget child;
-
-  const AuthField({
-    super.key,
-    required this.label,
-    this.trailing,
-    required this.child,
-  });
-
+class const AuthField({
+  super.key,
+  required final String label,
+  final Widget? trailing,
+  required final Widget child,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LabeledField(label: label, trailing: trailing, child: child);
@@ -26,11 +20,8 @@ class AuthField extends StatelessWidget {
 }
 
 /// A red caption under a field for inline validation messages.
-class AuthFieldError extends StatelessWidget {
-  final String message;
-
-  const AuthFieldError(this.message, {super.key});
-
+class const AuthFieldError(final String message, {super.key})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) => FieldErrorText(message);
 }

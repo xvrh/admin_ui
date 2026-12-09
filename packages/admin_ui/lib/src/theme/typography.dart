@@ -16,19 +16,17 @@ import 'text_case.dart';
 /// so a line of text takes the same box in every font, and a control sized
 /// from the line centres its text whatever the font's metrics.
 @immutable
-class AdminTypeStep {
+class const AdminTypeStep(
   /// The font size, in logical pixels at scale 1.
-  final double size;
+  final double size,
 
   /// The height of one line, in logical pixels at scale 1.
-  final double line;
+  final double line, {
 
   /// Letter spacing in logical pixels; [AdminTypeSpec.tracking] is added to
   /// it.
-  final double letterSpacing;
-
-  const AdminTypeStep(this.size, this.line, {this.letterSpacing = 0});
-
+  final double letterSpacing = 0,
+}) {
   /// A copy with the given fields replaced.
   AdminTypeStep copyWith({double? size, double? line, double? letterSpacing}) =>
       AdminTypeStep(
@@ -69,113 +67,86 @@ class AdminTypeStep {
 /// Weights and colours are not here: [AdminTypeSpec] picks the weights, the
 /// palette the colours.
 @immutable
-class AdminTypeRamp {
+class const AdminTypeRamp({
   /// The Material text theme's `displayLarge`.
-  final AdminTypeStep displayLarge;
+  required final AdminTypeStep displayLarge,
 
   /// The Material text theme's `displayMedium`.
-  final AdminTypeStep displayMedium;
+  required final AdminTypeStep displayMedium,
 
   /// The Material text theme's `displaySmall`.
-  final AdminTypeStep displaySmall;
+  required final AdminTypeStep displaySmall,
 
   /// The Material text theme's `headlineMedium`.
-  final AdminTypeStep headlineMedium;
+  required final AdminTypeStep headlineMedium,
 
   /// The Material text theme's `headlineSmall`: a stock dialog's title.
-  final AdminTypeStep headlineSmall;
+  required final AdminTypeStep headlineSmall,
 
   /// The Material text theme's `titleLarge`: a stock app bar's title.
-  final AdminTypeStep titleLarge;
+  required final AdminTypeStep titleLarge,
 
   /// [AdminTypography.pageTitle]: the title at the top of a page.
-  final AdminTypeStep pageTitle;
+  required final AdminTypeStep pageTitle,
 
   /// [AdminTypography.heading]: a card's or a section's heading.
-  final AdminTypeStep heading;
+  required final AdminTypeStep heading,
 
   /// [AdminTypography.dialogTitle]: the title of a `Modal`. Null sets it on
   /// [heading]'s step; a theme whose design system titles a dialog larger
   /// than a card names the step here.
-  final AdminTypeStep? dialogTitle;
+  final AdminTypeStep? dialogTitle,
 
   /// [AdminTypography.sectionLabel]: a small label over a group.
-  final AdminTypeStep sectionLabel;
+  required final AdminTypeStep sectionLabel,
 
   /// [AdminTypography.fieldLabel]: the label over a field.
-  final AdminTypeStep fieldLabel;
+  required final AdminTypeStep fieldLabel,
 
   /// [AdminTypography.fieldText]: the text inside a control. Its line must
   /// fit the theme's smallest control height.
-  final AdminTypeStep fieldText;
+  required final AdminTypeStep fieldText,
 
   /// [AdminTypography.fieldTextLarge]: the text inside a large control. Null
   /// sets it on [fieldText]'s step. Its line must fit the theme's large
   /// control height.
-  final AdminTypeStep? fieldTextLarge;
+  final AdminTypeStep? fieldTextLarge,
 
   /// [AdminTypography.fieldDescription]: the help line under a field's
   /// label.
-  final AdminTypeStep fieldDescription;
+  required final AdminTypeStep fieldDescription,
 
   /// [AdminTypography.fieldMessage]: a field's error or warning line.
-  final AdminTypeStep fieldMessage;
+  required final AdminTypeStep fieldMessage,
 
   /// [AdminTypography.body], and its strong and muted variants.
-  final AdminTypeStep body;
+  required final AdminTypeStep body,
 
   /// [AdminTypography.bodySmall]: dense control text.
-  final AdminTypeStep bodySmall;
+  required final AdminTypeStep bodySmall,
 
   /// [AdminTypography.caption]: supporting text, a field's description.
-  final AdminTypeStep caption;
+  required final AdminTypeStep caption,
 
   /// [AdminTypography.micro]: badges and small capitals.
-  final AdminTypeStep micro;
+  required final AdminTypeStep micro,
 
   /// [AdminTypography.button]: a button's label.
-  final AdminTypeStep button;
+  required final AdminTypeStep button,
 
   /// [AdminTypography.buttonSmall]: a small button's label.
-  final AdminTypeStep buttonSmall;
+  required final AdminTypeStep buttonSmall,
 
   /// [AdminTypography.buttonLarge]: a large button's label. Null sets it on
   /// [button]'s step.
-  final AdminTypeStep? buttonLarge;
+  final AdminTypeStep? buttonLarge,
 
   /// [AdminTypography.mono]: code and structured data.
-  final AdminTypeStep mono;
+  required final AdminTypeStep mono,
 
   /// [AdminTypography.monoSmall]: dense code, a code editor's gutter.
-  final AdminTypeStep monoSmall;
-
-  const AdminTypeRamp({
-    required this.displayLarge,
-    required this.displayMedium,
-    required this.displaySmall,
-    required this.headlineMedium,
-    required this.headlineSmall,
-    required this.titleLarge,
-    required this.pageTitle,
-    required this.heading,
-    this.dialogTitle,
-    required this.sectionLabel,
-    required this.fieldLabel,
-    required this.fieldText,
-    this.fieldTextLarge,
-    required this.fieldDescription,
-    required this.fieldMessage,
-    required this.body,
-    required this.bodySmall,
-    required this.caption,
-    required this.micro,
-    required this.button,
-    required this.buttonSmall,
-    this.buttonLarge,
-    required this.mono,
-    required this.monoSmall,
-  });
-
+  required final AdminTypeStep monoSmall,
+}) {
   /// A copy with the given steps replaced.
   AdminTypeRamp copyWith({
     AdminTypeStep? displayLarge,
@@ -353,18 +324,18 @@ enum LabelInk {
 /// [ramp], scale and tracking; [AdminTypography.from] bakes these into
 /// styles.
 @immutable
-class AdminTypeSpec {
+class const AdminTypeSpec({
   /// Multiplies every size and line in the [ramp] (density / scale).
-  final double scale;
+  final double scale = 1.0,
 
   /// The size, line and letter spacing of each role.
-  final AdminTypeRamp ramp;
+  final AdminTypeRamp ramp = defaultTypeRamp,
 
   /// The family the theme's text is set in (`Inter`, `Segoe UI`), drawn
   /// where the app bundles it and in the platform's font where it does not;
   /// [AdminFonts.resolver] can load it another way. Null draws in the
   /// platform's font.
-  final String? fontFamily;
+  final String? fontFamily,
 
   /// Families to draw a character from when the theme's font has no glyph
   /// for it (a script it does not cover, say), tried in order after the
@@ -390,74 +361,60 @@ class AdminTypeSpec {
   /// fallback reaches their text through the Material text theme
   /// ([applyFontTheme]), whose styles name the platform's font, and the
   /// ambient [DefaultTextStyle] built from it.
-  final List<String>? fontFamilyFallback;
+  final List<String>? fontFamilyFallback,
 
   /// The family of [AdminTypography.mono] and [AdminTypography.monoSmall]:
   /// the platform's monospace family by default, where the platform has one
   /// by that name.
-  final String monoFontFamily;
+  final String monoFontFamily = 'monospace',
 
   /// Families a mono style falls back to, in order, where [monoFontFamily]
   /// is absent: macOS, for one, has no family named `monospace`.
-  final List<String> monoFontFamilyFallback;
+  final List<String> monoFontFamilyFallback = const [
+    'Menlo',
+    'Consolas',
+    'Courier New',
+  ],
 
   /// Weight for headings, section labels, page/section titles.
-  final FontWeight heading;
+  final FontWeight heading = FontWeight.w700,
 
   /// Weight for the large titles, a page's ([AdminTypography.pageTitle]) and
   /// a dialog's ([AdminTypography.dialogTitle]); [heading] when null.
   /// Material and Carbon set a title of that size in regular and keep the
   /// heavier weight for the smaller headings.
-  final FontWeight? title;
+  final FontWeight? title,
 
   /// Weight for a field's label ([AdminTypography.fieldLabel]); [heading]
   /// when null. The reference systems set it lighter than a heading: regular
   /// in Carbon, Fluent, Ant and Material, medium in shadcn.
-  final FontWeight? label;
+  final FontWeight? label,
 
   /// Weight for emphasised body, buttons, micro labels.
-  final FontWeight strong;
+  final FontWeight strong = FontWeight.w600,
 
   /// Weight for plain body, captions.
-  final FontWeight body;
+  final FontWeight body = FontWeight.w400,
 
   /// Weight for a field's error or warning line
   /// ([AdminTypography.fieldMessage]): medium in the kit's own look, regular
   /// in the reference systems.
-  final FontWeight message;
+  final FontWeight message = FontWeight.w500,
 
   /// What a field's label ([AdminTypography.fieldLabel]) is drawn in:
   /// [AdminPalette.foregroundSecondary] in the kit's own look, Material and
   /// Carbon, the foreground in shadcn, Ant and Fluent.
-  final LabelInk labelInk;
+  final LabelInk labelInk = LabelInk.secondary,
 
   /// Added to every style's letter-spacing, on top of the [ramp] step's own.
   /// The shipped themes leave it at 0 and track per step.
-  final double tracking;
+  final double tracking = 0.0,
 
   /// Field labels in capitals, tracked out — the kit's own look. False sets
   /// them in sentence case, as the reference systems do. Every field label
   /// reads it through [AdminTypography.fieldLabelText].
-  final bool uppercaseLabels;
-
-  const AdminTypeSpec({
-    this.scale = 1.0,
-    this.ramp = defaultTypeRamp,
-    this.fontFamily,
-    this.fontFamilyFallback,
-    this.monoFontFamily = 'monospace',
-    this.monoFontFamilyFallback = const ['Menlo', 'Consolas', 'Courier New'],
-    this.heading = FontWeight.w700,
-    this.title,
-    this.label,
-    this.strong = FontWeight.w600,
-    this.body = FontWeight.w400,
-    this.message = FontWeight.w500,
-    this.labelInk = LabelInk.secondary,
-    this.tracking = 0.0,
-    this.uppercaseLabels = true,
-  });
-
+  final bool uppercaseLabels = true,
+}) {
   /// A copy with the given fields replaced.
   AdminTypeSpec copyWith({
     double? scale,

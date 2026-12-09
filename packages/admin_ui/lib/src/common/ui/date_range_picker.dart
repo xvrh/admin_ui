@@ -22,12 +22,10 @@ import 'tappable.dart';
 /// days"). [build] derives the span from the picker's "today" — a date at
 /// midnight — so presets stay relative and a demo can pin them. The picker
 /// keeps the dates of what it returns and clamps them to its bounds.
-class DateRangePreset {
-  final String label;
-  final DateTimeRange Function(DateTime today) build;
-
-  const DateRangePreset(this.label, this.build);
-
+class const DateRangePreset(
+  final String label,
+  final DateTimeRange Function(DateTime today) build,
+) {
   /// The default dashboard spans, labelled in [context]'s language: today,
   /// the last 7 and 30 days, this month, last month and the year to date.
   /// Each is relative to today and ends on it, but last month. The list is
@@ -91,57 +89,43 @@ class DateRangePreset {
 /// before it are one Tab stop: ↑/↓, Home and End move through them and Enter
 /// or Space picks one. Escape closes the popover and returns focus to the
 /// trigger, as does a pick that closes it.
-class DateRangePicker extends StatefulWidget {
-  final DateTimeRange? value;
-  final ValueChanged<DateTimeRange?>? onChanged;
+class const DateRangePicker({
+  super.key,
+  final DateTimeRange? value,
+  final ValueChanged<DateTimeRange?>? onChanged,
 
   /// Selectable bounds, both included; days outside are shown disabled in the
   /// calendar, and presets are clamped to them.
-  final DateTime? min;
-  final DateTime? max;
+  final DateTime? min,
+  final DateTime? max,
 
   /// The day marked as today and the anchor the relative presets are built
   /// from; defaults to the current date. Pass a fixed day where the render
   /// must not depend on the clock, as a demo or a test does.
-  final DateTime? today;
+  final DateTime? today,
 
   /// Overrides the locale of the span and the calendar's names (e.g. `'fr'`);
   /// null follows the ambient locale.
-  final String? locale;
+  final String? locale,
 
   /// Offer a clear (×) affordance when a span is set.
-  final bool clearable;
+  final bool clearable = true,
 
   /// The trigger's text while no span is set; the localized "Select range"
   /// when null.
-  final String? hint;
+  final String? hint,
 
   /// The trigger's height, from the theme's control sizes.
-  final ControlSize size;
+  final ControlSize size = ControlSize.medium,
 
   /// Quick-span shortcuts; null uses [DateRangePreset.defaults], an empty
   /// list hides them.
-  final List<DateRangePreset>? presets;
+  final List<DateRangePreset>? presets,
 
   /// Whether tapping a preset dismisses the popover. False keeps it open so the
   /// preset can be nudged on the calendar (the picked tile stays highlighted).
-  final bool closeOnPreset;
-
-  const DateRangePicker({
-    super.key,
-    this.value,
-    this.onChanged,
-    this.min,
-    this.max,
-    this.today,
-    this.locale,
-    this.clearable = true,
-    this.hint,
-    this.size = ControlSize.medium,
-    this.presets,
-    this.closeOnPreset = true,
-  });
-
+  final bool closeOnPreset = true,
+}) extends StatefulWidget {
   @override
   State<DateRangePicker> createState() => _DateRangePickerState();
 }
@@ -378,23 +362,16 @@ const _presetsWidth = 132.0;
 
 /// The preset column: one Tab stop, on the selected preset or the first
 /// enabled one; ↑/↓, Home and End move between the enabled presets.
-class _PresetList extends StatefulWidget {
-  final List<String> labels;
+class const _PresetList({
+  required final List<String> labels,
 
   /// Per preset, whether any of its span is selectable.
-  final List<bool> enabled;
+  required final List<bool> enabled,
 
   /// Index of the preset matching the value, or -1.
-  final int selected;
-  final ValueChanged<int> onChanged;
-
-  const _PresetList({
-    required this.labels,
-    required this.enabled,
-    required this.selected,
-    required this.onChanged,
-  });
-
+  required final int selected,
+  required final ValueChanged<int> onChanged,
+}) extends StatefulWidget {
   @override
   State<_PresetList> createState() => _PresetListState();
 }
@@ -527,21 +504,14 @@ class _PresetListState extends State<_PresetList> {
   }
 }
 
-class _PresetTile extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final FocusNode focusNode;
+class const _PresetTile({
+  required final String label,
+  required final bool selected,
+  required final FocusNode focusNode,
 
   /// Null for a preset with no selectable day.
-  final VoidCallback? onTap;
-
-  const _PresetTile({
-    required this.label,
-    required this.selected,
-    required this.focusNode,
-    required this.onTap,
-  });
-
+  required final VoidCallback? onTap,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = context.radii.radiusSmall;

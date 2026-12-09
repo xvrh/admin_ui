@@ -12,18 +12,12 @@ import '../motion.dart';
 ///
 /// [builder] gets `show`: true once [loading] has stayed true for [delay],
 /// false again the moment it turns false. A zero [delay] shows at once.
-class DelayedLoading extends StatefulWidget {
-  final bool loading;
-  final Duration delay;
-  final Widget Function(BuildContext context, bool show) builder;
-
-  const DelayedLoading({
-    super.key,
-    required this.loading,
-    this.delay = const Duration(milliseconds: 150),
-    required this.builder,
-  });
-
+class const DelayedLoading({
+  super.key,
+  required final bool loading,
+  final Duration delay = const Duration(milliseconds: 150),
+  required final Widget Function(BuildContext context, bool show) builder,
+}) extends StatefulWidget {
   @override
   State<DelayedLoading> createState() => _DelayedLoadingState();
 }
@@ -72,9 +66,7 @@ class _DelayedLoadingState extends State<DelayedLoading> {
 /// The thin bar a surface runs along its top edge while it reloads: 2px of
 /// indeterminate progress in the primary, on a transparent track so the
 /// content beneath stays in view. Pair it with [DelayedLoading].
-class TopProgressBar extends StatelessWidget {
-  const TopProgressBar({super.key});
-
+class const TopProgressBar({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(

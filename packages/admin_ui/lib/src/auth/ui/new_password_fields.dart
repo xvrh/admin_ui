@@ -20,55 +20,41 @@ import 'password_strength.dart';
 /// attempt through a `GlobalKey` when its submit is pressed, calling
 /// [NewPasswordFieldsState.validate]. Once shown, a message follows the
 /// typing and clears when met.
-class NewPasswordFields extends StatefulWidget {
-  /// Emits the valid password, or null when the inputs aren't yet acceptable.
-  final ValueChanged<String?> onChanged;
-  final VoidCallback? onSubmit;
+class const NewPasswordFields({
+  super.key,
 
-  final int minLength;
-  final bool showStrength;
-  final bool enabled;
+  /// Emits the valid password, or null when the inputs aren't yet acceptable.
+  required final ValueChanged<String?> onChanged,
+  final VoidCallback? onSubmit,
+  final int minLength = 8,
+  final bool showStrength = true,
+  final bool enabled = true,
 
   /// The new password's label; "New password" in the app's language when
   /// null.
-  final String? newLabel;
+  final String? newLabel,
 
   /// The confirmation's label; "Confirm password" in the app's language when
   /// null.
-  final String? confirmLabel;
+  final String? confirmLabel,
 
   /// The new-password input's focus, for a host that moves focus there — from
   /// a field above it, say.
-  final FocusNode? focusNode;
+  final FocusNode? focusNode,
 
   /// A message about the new password from outside the block, such as a
   /// server's that finds it too weak. It is about the password as it stood
   /// when the message was given: it shows under the new password while
   /// that is unchanged and the length rule has none of its own there.
   /// Given again after a null, it is about the password as it stands then.
-  final String? errorText;
+  final String? errorText,
 
   /// The key of the new-password input, to find it by in a test.
-  final Key? newKey;
+  final Key? newKey,
 
   /// The key of the confirmation input, to find it by in a test.
-  final Key? confirmKey;
-
-  const NewPasswordFields({
-    super.key,
-    required this.onChanged,
-    this.onSubmit,
-    this.minLength = 8,
-    this.showStrength = true,
-    this.enabled = true,
-    this.newLabel,
-    this.confirmLabel,
-    this.focusNode,
-    this.errorText,
-    this.newKey,
-    this.confirmKey,
-  });
-
+  final Key? confirmKey,
+}) extends StatefulWidget {
   @override
   State<NewPasswordFields> createState() => NewPasswordFieldsState();
 }

@@ -1,9 +1,7 @@
 import '../../sections/assets_messages.dart';
 
 /// Arabic [AssetsMessages].
-class AssetsMessagesAr extends AssetsMessages {
-  const AssetsMessagesAr([super.localeName = 'ar']);
-
+class const AssetsMessagesAr([super.localeName = 'ar']) extends AssetsMessages {
   @override
   String get assets => 'الملفات';
 

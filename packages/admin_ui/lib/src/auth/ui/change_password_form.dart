@@ -33,69 +33,50 @@ typedef ChangePasswordCallback = void Function(String current, String next);
 /// [ChangePasswordFormState.reset], reached through a `GlobalKey`: the form
 /// cannot tell a change that went through from one the host says nothing
 /// of, and until then it keeps both passwords in its fields.
-class ChangePasswordForm extends StatefulWidget {
-  final ChangePasswordCallback onSubmit;
-  final bool submitting;
+class const ChangePasswordForm({
+  super.key,
+  required final ChangePasswordCallback onSubmit,
+  final bool submitting = false,
 
   /// A refusal that is no one field's, in an alert above the form.
-  final String? errorText;
+  final String? errorText,
 
   /// A refusal of the current password, under its field. The form's own
   /// "is required" shows in its place while the field is empty.
-  final String? currentErrorText;
+  final String? currentErrorText,
 
   /// A refusal of the new password, under its field. The form's own length
   /// rule shows in its place while the password is too short.
-  final String? newErrorText;
-
-  final int minLength;
-  final bool showStrength;
+  final String? newErrorText,
+  final int minLength = 8,
+  final bool showStrength = true,
 
   /// The submit's label; "Change password" in the app's language when null.
-  final String? submitLabel;
+  final String? submitLabel,
 
   /// The current password's label; "Current password" in the app's language
   /// when null.
-  final String? currentLabel;
+  final String? currentLabel,
 
   /// See [NewPasswordFields.newLabel].
-  final String? newLabel;
+  final String? newLabel,
 
   /// The confirmation's label; "Confirm new password" in the app's language
   /// when null.
-  final String? confirmLabel;
+  final String? confirmLabel,
 
   /// The key of the current-password input, to find it by in a test.
-  final Key? currentKey;
+  final Key? currentKey,
 
   /// The key of the new-password input, to find it by in a test.
-  final Key? newKey;
+  final Key? newKey,
 
   /// The key of the confirmation input, to find it by in a test.
-  final Key? confirmKey;
+  final Key? confirmKey,
 
   /// The key of the submit button, to find it by in a test.
-  final Key? submitKey;
-
-  const ChangePasswordForm({
-    super.key,
-    required this.onSubmit,
-    this.submitting = false,
-    this.errorText,
-    this.currentErrorText,
-    this.newErrorText,
-    this.minLength = 8,
-    this.showStrength = true,
-    this.submitLabel,
-    this.currentLabel,
-    this.newLabel,
-    this.confirmLabel,
-    this.currentKey,
-    this.newKey,
-    this.confirmKey,
-    this.submitKey,
-  });
-
+  final Key? submitKey,
+}) extends StatefulWidget {
   @override
   State<ChangePasswordForm> createState() => ChangePasswordFormState();
 }

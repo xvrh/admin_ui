@@ -216,10 +216,7 @@ const _samplePages = [
 
 /// A fuzzy-matching content source with simulated network latency, so the
 /// palette's async loading affordance (progress line + merge-in) is visible.
-class _DelayedSource implements SearchSource {
-  final List<PaletteItem> all;
-  _DelayedSource(this.all);
-
+class _DelayedSource(final List<PaletteItem> all) implements SearchSource {
   @override
   Future<List<PaletteSection>> search(String query) async {
     await Future<void>.delayed(const Duration(milliseconds: 450));

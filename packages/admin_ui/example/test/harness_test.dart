@@ -243,9 +243,7 @@ void main() {
 
 /// A 400-wide page whose menu, open from the start, hangs 200 past its
 /// right edge.
-class _OpenPopoverPage extends StatefulWidget {
-  const _OpenPopoverPage();
-
+class const _OpenPopoverPage() extends StatefulWidget {
   @override
   State<_OpenPopoverPage> createState() => _OpenPopoverPageState();
 }

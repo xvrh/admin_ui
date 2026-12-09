@@ -17,12 +17,7 @@ class CreateFromTextDemo extends StatefulWidget {
   State<CreateFromTextDemo> createState() => _CreateFromTextDemoState();
 }
 
-class _Person {
-  final String id;
-  final String name;
-  final String email;
-  const _Person(this.id, this.name, this.email);
-}
+class const _Person(final String id, final String name, final String email);
 
 const _latency = Duration(milliseconds: 600);
 

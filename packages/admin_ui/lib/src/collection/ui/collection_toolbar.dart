@@ -30,46 +30,33 @@ import '../../theme/tokens.dart';
 /// query across rebuilds and route changes; the legacy [searchValue]/[onSearch]
 /// pair still works for callers without a controller. Pass the existing
 /// [FilterBar] as [filterBar] in the Screen.
-class CollectionToolbar extends StatelessWidget {
-  final Widget? leading;
+class const CollectionToolbar({
+  super.key,
+  final Widget? leading,
 
   /// The durable search binding — preferred over [searchValue]/[onSearch].
-  final TextEditingController? searchController;
-  final String? searchValue;
-  final ValueChanged<String>? onSearch;
+  final TextEditingController? searchController,
+  final String? searchValue,
+  final ValueChanged<String>? onSearch,
 
   /// The search box's placeholder; Material's "Search" by default.
-  final String? searchHint;
+  final String? searchHint,
 
   /// A fixed search width instead of the flexing one.
-  final double? searchWidth;
+  final double? searchWidth,
 
   /// The narrowest the search box gets before the filters wrap under it.
-  final double searchMinWidth;
+  final double searchMinWidth = 200,
 
   /// The widest the search box grows.
-  final double searchMaxWidth;
+  final double searchMaxWidth = 320,
 
   /// Slot for a [FilterBar] (itself a wrap of filter pills).
-  final Widget? filterBar;
+  final Widget? filterBar,
 
   /// Right-aligned actions, gap-separated, level with the first line.
-  final List<Widget> trailing;
-
-  const CollectionToolbar({
-    super.key,
-    this.leading,
-    this.searchController,
-    this.searchValue,
-    this.onSearch,
-    this.searchHint,
-    this.searchWidth,
-    this.searchMinWidth = 200,
-    this.searchMaxWidth = 320,
-    this.filterBar,
-    this.trailing = const [],
-  });
-
+  final List<Widget> trailing = const [],
+}) extends StatelessWidget {
   /// The height of a one-line toolbar and of the [BulkActionBar] that takes
   /// its place: the theme's medium control height and an inset above and
   /// below, taller by as much as a button's label, or the bar's count, grows
@@ -142,30 +129,18 @@ class CollectionToolbar extends StatelessWidget {
 /// With [hasTrailing], the last child sits at the end of the first line,
 /// [trailingGap] clear of the rest: only the first line gives up its width,
 /// and every line after it runs the full width.
-class _ToolbarFlow extends MultiChildRenderObjectWidget {
-  final int flexIndex;
-  final double flexMin;
-  final double flexMax;
-  final double spacing;
-  final double runSpacing;
-  final double lineHeight;
-  final bool hasTrailing;
-  final double trailingGap;
-  final TextDirection textDirection;
-
-  const _ToolbarFlow({
-    required this.flexIndex,
-    required this.flexMin,
-    required this.flexMax,
-    required this.spacing,
-    required this.runSpacing,
-    required this.lineHeight,
-    required this.hasTrailing,
-    required this.trailingGap,
-    required this.textDirection,
-    required super.children,
-  });
-
+class const _ToolbarFlow({
+  required final int flexIndex,
+  required final double flexMin,
+  required final double flexMax,
+  required final double spacing,
+  required final double runSpacing,
+  required final double lineHeight,
+  required final bool hasTrailing,
+  required final double trailingGap,
+  required final TextDirection textDirection,
+  required super.children,
+}) extends MultiChildRenderObjectWidget {
   @override
   _RenderToolbarFlow createRenderObject(BuildContext context) =>
       _RenderToolbarFlow(textDirection)
@@ -202,12 +177,11 @@ class _FlowParentData extends ContainerBoxParentData<RenderBox> {}
 /// offset each, and its own size.
 typedef _Placement = ({List<Size> sizes, List<Offset> offsets, Size size});
 
-class _RenderToolbarFlow extends RenderBox
+class _RenderToolbarFlow(var TextDirection _textDirection)
+    extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _FlowParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _FlowParentData> {
-  _RenderToolbarFlow(this._textDirection);
-
   int _flexIndex = -1;
   set flexIndex(int value) {
     if (value == _flexIndex) return;
@@ -264,7 +238,6 @@ class _RenderToolbarFlow extends RenderBox
     markNeedsLayout();
   }
 
-  TextDirection _textDirection;
   set textDirection(TextDirection value) {
     if (value == _textDirection) return;
     _textDirection = value;

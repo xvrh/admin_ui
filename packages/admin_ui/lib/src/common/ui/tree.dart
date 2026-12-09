@@ -22,49 +22,32 @@ import 'menu_button.dart';
 
 /// A node in a [Tree]. Structure only — the row's content is drawn by the
 /// tree's `itemBuilder`, keyed by [id]; the caller owns the payload.
-class TreeNode {
-  final String id;
-  final List<TreeNode> children;
-
-  const TreeNode({required this.id, this.children = const []});
-}
+class const TreeNode({
+  required final String id,
+  final List<TreeNode> children = const [],
+});
 
 /// A flattened, depth-tagged view of one visible node. Public so the projection
 /// helpers can be unit-tested.
 @immutable
-class TreeFlatNode {
-  final String id;
-  final int depth;
-  final String? parentId;
-  final bool hasChildren;
-  final bool expanded;
-
-  const TreeFlatNode({
-    required this.id,
-    required this.depth,
-    required this.parentId,
-    required this.hasChildren,
-    required this.expanded,
-  });
-}
+class const TreeFlatNode({
+  required final String id,
+  required final int depth,
+  required final String? parentId,
+  required final bool hasChildren,
+  required final bool expanded,
+});
 
 /// Where a drag would land: the gap [index] in the working list, the projected
 /// [depth], and the resolved drop target ([parentId] + [childIndex] among that
 /// parent's children).
 @immutable
-class TreeDrop {
-  final int index;
-  final int depth;
-  final String? parentId;
-  final int childIndex;
-
-  const TreeDrop({
-    required this.index,
-    required this.depth,
-    required this.parentId,
-    required this.childIndex,
-  });
-}
+class const TreeDrop({
+  required final int index,
+  required final int depth,
+  required final String? parentId,
+  required final int childIndex,
+});
 
 /// Depth-first flatten of [roots] into visible rows, skipping the children of
 /// any node in [collapsed].
@@ -166,43 +149,32 @@ TreeDrop projectTreeDrop(
 /// and no [indent], a root no [outdent], and [Tree.maxDepth] stops an
 /// [indent] that would take the row or anything under it past it.
 @immutable
-class TreeRowMoves {
-  final VoidCallback? up;
-  final VoidCallback? down;
-  final VoidCallback? indent;
-  final VoidCallback? outdent;
-
-  const TreeRowMoves({this.up, this.down, this.indent, this.outdent});
-}
+class const TreeRowMoves({
+  final VoidCallback? up,
+  final VoidCallback? down,
+  final VoidCallback? indent,
+  final VoidCallback? outdent,
+});
 
 /// Per-row state handed to a [Tree]'s `itemBuilder`.
 @immutable
-class TreeRowInfo {
-  final int depth;
-  final bool hasChildren;
-  final bool expanded;
+class const TreeRowInfo({
+  required final int depth,
+  required final bool hasChildren,
+  required final bool expanded,
 
   /// This row is the one currently being dragged (the floating avatar).
-  final bool dragging;
+  final bool dragging = false,
 
   /// Descendants riding along under a dragged parent (0 unless [dragging]).
-  final int subtreeCount;
+  final int subtreeCount = 0,
 
   /// The moves open to the row without a drag, null in a tree with no
   /// [Tree.onMove]. The tree binds them to its keys and lists them in the
   /// row's menu itself; a row that is a control of its own
   /// ([Tree.rowControls] false) offers them from here.
-  final TreeRowMoves? moves;
-
-  const TreeRowInfo({
-    required this.depth,
-    required this.hasChildren,
-    required this.expanded,
-    this.dragging = false,
-    this.subtreeCount = 0,
-    this.moves,
-  });
-}
+  final TreeRowMoves? moves,
+});
 
 typedef TreeRowBuilder = Widget Function(
   BuildContext context,
@@ -245,22 +217,18 @@ typedef TreeRowBuilder = Widget Function(
 ///
 /// [rowControls] false leaves the keyboard and the menu to rows that are
 /// controls of their own, as [TreeEditor]'s are.
-class Tree extends StatefulWidget {
-  final List<TreeNode> roots;
-  final TreeRowBuilder itemBuilder;
+class const Tree({
+  super.key,
+  required final List<TreeNode> roots,
+  required final TreeRowBuilder itemBuilder,
 
   /// Shown when [roots] is empty (centered in a short box). Null renders nothing.
-  final Widget? empty;
-
-  /// Caps the tree's height. Below it the tree shrink-wraps its rows; past it the
-  /// rows scroll internally and a drag near an edge auto-scrolls. Null = no cap
-  /// (the tree is as tall as its content and relies on an outer scrollable).
-  final double? maxHeight;
+  final Widget? empty,
 
   /// Called when a drag, a move key or an item of a row's menu commits: move
   /// the node `id` under `newParentId` (null = root) at `index` among that
   /// parent's children.
-  final void Function(String id, String? newParentId, int index)? onMove;
+  final void Function(String id, String? newParentId, int index)? onMove,
 
   /// Whether the tree operates its rows itself: one Tab stop with the arrow
   /// keys between its rows and, with [onMove], the move keys and a ⋯ menu
@@ -270,47 +238,34 @@ class Tree extends StatefulWidget {
   /// offers its [TreeRowInfo.moves] itself as a [TreeEditor] row does, so
   /// that nothing is offered twice: the tree then adds no Tab stop, key or
   /// menu to a row, and each caret is a Tab stop.
-  final bool rowControls;
-
-  final double rowHeight;
-  final double indent;
+  final bool rowControls = true,
+  final double rowHeight = 44,
+  final double indent = 28,
 
   /// Deepest allowed nesting level (0-based). Null = unlimited.
-  final int? maxDepth;
+  final int? maxDepth,
+
+  /// Caps the tree's height. Below it the tree shrink-wraps its rows; past it the
+  /// rows scroll internally and a drag near an edge auto-scrolls. Null = no cap
+  /// (the tree is as tall as its content and relies on an outer scrollable).
+  final double? maxHeight,
 
   /// Nodes collapsed on first build.
-  final Set<String> initiallyCollapsed;
+  final Set<String> initiallyCollapsed = const {},
 
   /// Observe expand/collapse toggles.
-  final ValueChanged<String>? onToggle;
+  final ValueChanged<String>? onToggle,
 
   /// The node whose inline editor panel is open beneath it, or null. Its
   /// [expansionBuilder] is measured and the rows below it are pushed down by
   /// that height (an accordion in place, not a fixed-height row). Suppressed
   /// during a drag — reordering happens against uniform rows.
-  final String? expandedId;
+  final String? expandedId,
 
   /// Builds the variable-height panel rendered under [expandedId]. Null (or a
   /// null [expandedId]) means no inline panel.
-  final Widget Function(BuildContext context, String id)? expansionBuilder;
-
-  const Tree({
-    super.key,
-    required this.roots,
-    required this.itemBuilder,
-    this.empty,
-    this.onMove,
-    this.rowControls = true,
-    this.rowHeight = 44,
-    this.indent = 28,
-    this.maxDepth,
-    this.maxHeight,
-    this.initiallyCollapsed = const {},
-    this.onToggle,
-    this.expandedId,
-    this.expansionBuilder,
-  });
-
+  final Widget Function(BuildContext context, String id)? expansionBuilder,
+}) extends StatefulWidget {
   @override
   State<Tree> createState() => _TreeState();
 }
@@ -1133,30 +1088,19 @@ class _TreeState extends State<Tree> {
 /// caret column of depths `0..d-1`; consecutive same-depth rows make them
 /// continuous. [railX] and the indents count from the start edge, the right
 /// one right to left.
-class _GuidePainter extends CustomPainter {
-  final List<TreeFlatNode> rows;
-  final double rowHeight;
-  final double indent;
-  final double railX;
-  final Color color;
-  final TextDirection textDirection;
+class _GuidePainter({
+  required final List<TreeFlatNode> rows,
+  required final double rowHeight,
+  required final double indent,
+  required final double railX,
+  required final Color color,
+  required final TextDirection textDirection,
 
   /// Rows past [expandedIndex] are shifted down by [extra] (the open inline
   /// panel's height) so the rails line up with the offset rows.
-  final int expandedIndex;
-  final double extra;
-
-  _GuidePainter({
-    required this.rows,
-    required this.rowHeight,
-    required this.indent,
-    required this.railX,
-    required this.color,
-    required this.textDirection,
-    this.expandedIndex = -1,
-    this.extra = 0,
-  });
-
+  final int expandedIndex = -1,
+  final double extra = 0,
+}) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
@@ -1187,11 +1131,10 @@ class _GuidePainter extends CustomPainter {
 
 /// Reports its child's measured size after layout — used to feed the open inline
 /// panel's intrinsic height back so the tree can offset the rows beneath it.
-class _MeasureSize extends SingleChildRenderObjectWidget {
-  final ValueChanged<Size> onChange;
-
-  const _MeasureSize({required this.onChange, required super.child});
-
+class const _MeasureSize({
+  required final ValueChanged<Size> onChange,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
       _MeasureSizeRender(onChange);
@@ -1205,11 +1148,9 @@ class _MeasureSize extends SingleChildRenderObjectWidget {
   }
 }
 
-class _MeasureSizeRender extends RenderProxyBox {
-  ValueChanged<Size> onChange;
+class _MeasureSizeRender(var ValueChanged<Size> onChange)
+    extends RenderProxyBox {
   Size? _old;
-
-  _MeasureSizeRender(this.onChange);
 
   @override
   void performLayout() {
@@ -1224,59 +1165,44 @@ class _MeasureSizeRender extends RenderProxyBox {
 
 /// Where a node sits in a tree: under [parentId], at [index] among
 /// [siblings], with [height] levels under it, 0 for a leaf.
-class _Place {
-  final String? parentId;
-  final List<TreeNode> siblings;
-  final int index;
-  final int height;
-
-  const _Place(this.parentId, this.siblings, this.index, this.height);
-}
+class const _Place(
+  final String? parentId,
+  final List<TreeNode> siblings,
+  final int index,
+  final int height,
+);
 
 /// The four move keys as a row's menu shows them: "Alt+↑".
-class _MoveKeyLabels {
-  final String up;
-  final String down;
-  final String indent;
-  final String outdent;
-
-  const _MoveKeyLabels({
-    required this.up,
-    required this.down,
-    required this.indent,
-    required this.outdent,
-  });
-}
+class const _MoveKeyLabels({
+  required final String up,
+  required final String down,
+  required final String indent,
+  required final String outdent,
+});
 
 /// One row of a tree that operates its rows: the focus node the arrow keys
 /// move between, a Tab stop on the one row that is [tabStop], with the
 /// focus ring and the row's semantics.
-class _RowFocus extends StatefulWidget {
-  final String id;
-  final bool tabStop;
+class const _RowFocus({
+  required final String id,
+  required final bool tabStop,
 
   /// A parent's expanded state; null for a leaf.
-  final bool? expanded;
+  required final bool? expanded,
 
   /// Where the row keeps its focus node, under its [id], while mounted.
-  final Map<String, FocusNode> nodes;
+  required final Map<String, FocusNode> nodes,
 
   /// Focus came to the row, or to a control inside it.
-  final ValueChanged<String> onFocused;
-  final KeyEventResult Function(String id, FocusNode node, KeyEvent event)
-  onKeyEvent;
-  final Widget child;
-
-  const _RowFocus({
-    required this.id,
-    required this.tabStop,
-    required this.expanded,
-    required this.nodes,
-    required this.onFocused,
-    required this.onKeyEvent,
-    required this.child,
-  });
-
+  required final ValueChanged<String> onFocused,
+  required final KeyEventResult Function(
+    String id,
+    FocusNode node,
+    KeyEvent event,
+  )
+  onKeyEvent,
+  required final Widget child,
+}) extends StatefulWidget {
   @override
   State<_RowFocus> createState() => _RowFocusState();
 }
@@ -1361,22 +1287,15 @@ class _RowFocusState extends State<_RowFocus> {
 /// The expand / collapse chevron, a button named for what a press does:
 /// the whole cell is the hit target, and keyboard focus rings the [size]
 /// square around the glyph where the caret is [focusable].
-class _Caret extends StatefulWidget {
-  final bool expanded;
-  final double size;
+class const _Caret({
+  required final bool expanded,
+  required final double size,
 
   /// Whether the caret is a Tab stop: in a tree whose rows are controls of
   /// their own, which have no key for it.
-  final bool focusable;
-  final VoidCallback onTap;
-
-  const _Caret({
-    required this.expanded,
-    required this.size,
-    required this.focusable,
-    required this.onTap,
-  });
-
+  required final bool focusable,
+  required final VoidCallback onTap,
+}) extends StatefulWidget {
   @override
   State<_Caret> createState() => _CaretState();
 }
@@ -1435,21 +1354,13 @@ class _CaretState extends State<_Caret> {
   }
 }
 
-class _DragHandle extends StatelessWidget {
-  final double width;
-  final GestureDragStartCallback onStart;
-  final GestureDragUpdateCallback onUpdate;
-  final GestureDragEndCallback onEnd;
-  final VoidCallback onCancel;
-
-  const _DragHandle({
-    required this.width,
-    required this.onStart,
-    required this.onUpdate,
-    required this.onEnd,
-    required this.onCancel,
-  });
-
+class const _DragHandle({
+  required final double width,
+  required final GestureDragStartCallback onStart,
+  required final GestureDragUpdateCallback onUpdate,
+  required final GestureDragEndCallback onEnd,
+  required final VoidCallback onCancel,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // An immediate multi-drag recognizer claims the pointer eagerly, so the drag
@@ -1488,17 +1399,11 @@ class _DragHandle extends StatelessWidget {
 
 /// Adapts a [MultiDragGestureRecognizer] pointer stream onto the tree's
 /// pan-style drag callbacks.
-class _HandleDrag implements Drag {
-  final GestureDragUpdateCallback onUpdate;
-  final GestureDragEndCallback onEnd;
-  final VoidCallback onCancel;
-
-  _HandleDrag({
-    required this.onUpdate,
-    required this.onEnd,
-    required this.onCancel,
-  });
-
+class _HandleDrag({
+  required final GestureDragUpdateCallback onUpdate,
+  required final GestureDragEndCallback onEnd,
+  required final VoidCallback onCancel,
+}) implements Drag {
   @override
   void update(DragUpdateDetails details) => onUpdate(details);
 

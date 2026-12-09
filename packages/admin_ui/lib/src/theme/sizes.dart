@@ -14,30 +14,21 @@ enum ControlSize { small, medium, large }
 /// and a select sit in one row: each theme picks the ramp of its design
 /// system, and every control reads it.
 @immutable
-class AdminControlSizes {
-  final double small;
-  final double medium;
-  final double large;
+class const AdminControlSizes({
+  required final double small,
+  required final double medium,
+  required final double large,
 
   /// Horizontal padding between a field's edge and its text, or its leading
   /// or trailing glyph.
-  final double fieldPaddingX;
+  final double fieldPaddingX = 12,
 
   /// A field's leading and trailing glyphs.
-  final double fieldIcon;
+  final double fieldIcon = 16,
 
   /// Between a field's glyph and its text.
-  final double fieldIconGap;
-
-  const AdminControlSizes({
-    required this.small,
-    required this.medium,
-    required this.large,
-    this.fieldPaddingX = 12,
-    this.fieldIcon = 16,
-    this.fieldIconGap = 8,
-  });
-
+  final double fieldIconGap = 8,
+}) {
   /// The control height at [size].
   double height(ControlSize size) => switch (size) {
     ControlSize.small => small,
@@ -116,31 +107,23 @@ const defaultControlSizes = AdminControlSizes(small: 28, medium: 36, large: 40);
 /// A field's own leading and trailing glyphs are
 /// [AdminControlSizes.fieldIcon].
 @immutable
-class AdminIconSizes {
+class const AdminIconSizes({
   /// A glyph inside a badge, a chip or a micro label.
-  final double xs;
+  final double xs = 12,
 
   /// A glyph beside caption or small text: a small button, a status line.
-  final double sm;
+  final double sm = 14,
 
   /// The glyph in a control or beside body text: a button, a menu item, a
   /// list row.
-  final double md;
+  final double md = 16,
 
   /// A glyph that leads a larger element: an alert, a toolbar, a nav item.
-  final double lg;
+  final double lg = 20,
 
   /// An empty state's or a tile's glyph.
-  final double xl;
-
-  const AdminIconSizes({
-    this.xs = 12,
-    this.sm = 14,
-    this.md = 16,
-    this.lg = 20,
-    this.xl = 24,
-  });
-
+  final double xl = 24,
+}) {
   /// A copy with the given sizes replaced.
   AdminIconSizes copyWith({
     double? xs,

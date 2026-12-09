@@ -108,12 +108,12 @@ void main() {
   test('these tests, and copyWith, name every field Asset declares', () {
     final source = File('lib/src/assets/ui/asset_library.dart')
         .readAsStringSync();
-    final start = source.indexOf('class Asset {');
+    final start = source.indexOf('class const Asset({');
     expect(start, isNot(-1));
     final body = source.substring(start, source.indexOf('\n}\n', start));
     final declared = [
       for (final m in RegExp(
-        r'^  final [^;=(]+ (\w+);$',
+        r'^  (?:required )?final [^=\n]+? (\w+)(?: = .*)?,$',
         multiLine: true,
       ).allMatches(body))
         m[1]!,

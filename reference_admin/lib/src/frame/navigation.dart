@@ -90,18 +90,12 @@ List<NavEntry> navEntries(
 /// staff member at the foot. The shop's mark sits in the top bar above it,
 /// where the kit's frame puts a logo; the phone's drawer heads itself with
 /// the bar's.
-class FrameSidebar extends StatelessWidget {
-  final List<NavEntry> entries;
-  final Nav? selected;
-  final bool collapsed;
-
-  const FrameSidebar({
-    super.key,
-    required this.entries,
-    this.selected,
-    this.collapsed = false,
-  });
-
+class const FrameSidebar({
+  super.key,
+  required final List<NavEntry> entries,
+  final Nav? selected,
+  final bool collapsed = false,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Sidebar(
@@ -148,9 +142,7 @@ Color staffAvatarColor(BuildContext context, String name) {
 /// The shop's mark and name, at the start of the top bar, in the bar's
 /// palette (Carbon's dark header). A shop not named yet shows the product's
 /// name.
-class ShopMark extends StatelessWidget {
-  const ShopMark({super.key});
-
+class const ShopMark({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final session = context.services.session;
@@ -189,10 +181,7 @@ class ShopMark extends StatelessWidget {
   }
 }
 
-class _SignedIn extends StatelessWidget {
-  final bool collapsed;
-  const _SignedIn({required this.collapsed});
-
+class const _SignedIn({required final bool collapsed}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final user = context.services.session.user;
