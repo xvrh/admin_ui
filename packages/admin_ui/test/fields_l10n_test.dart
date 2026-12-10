@@ -34,13 +34,11 @@ Future<void> _pump(WidgetTester tester, Locale locale, Widget child) async {
 
 /// A [NumberBody] that keeps its value, like a form field, and records what
 /// it reported.
-class _Number extends StatefulWidget {
-  final num? initial;
-  final int decimals;
-  final List<num?> reported;
-
-  const _Number({this.initial, this.decimals = 0, required this.reported});
-
+class const _Number({
+  final num? initial,
+  final int decimals = 0,
+  required final List<num?> reported,
+}) extends StatefulWidget {
   @override
   State<_Number> createState() => _NumberState();
 }

@@ -13,12 +13,10 @@ const _kitLanguages = AdminLanguages([adminEn, adminFr, adminAr]);
 const _teal = Color(0xFF0D9488);
 
 /// A picker that takes each change it hands out, recorded in [changes].
-class _Live extends StatefulWidget {
-  final AdminAppearance initial;
-  final List<AdminAppearance> changes;
-
-  const _Live(this.initial, this.changes);
-
+class const _Live(
+  final AdminAppearance initial,
+  final List<AdminAppearance> changes,
+) extends StatefulWidget {
   @override
   State<_Live> createState() => _LiveState();
 }

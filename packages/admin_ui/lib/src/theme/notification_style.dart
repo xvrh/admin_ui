@@ -30,7 +30,7 @@ enum NotificationTimestampPlacement {
 /// The defaults are the kit's own: an unread row on
 /// [AdminPalette.primaryFaint], its time under its text.
 @immutable
-class AdminNotificationStyle {
+class const AdminNotificationStyle({
   /// An unread row's fill; null is [AdminPalette.primaryFaint]. A
   /// translucent one is laid over the surface. The title, body, time and
   /// unread dot are shaded until they read on it, the text at 4.5:1 and the
@@ -40,16 +40,12 @@ class AdminNotificationStyle {
   /// which debug builds assert: [AdminTheme.from] takes the dark set's as
   /// `darkNotifications`, and gives the dark set none of the light one's.
   /// [AdminTokens.branded] keeps it.
-  final Color? unreadFill;
+  final Color? unreadFill,
 
   /// Where each row's time goes.
-  final NotificationTimestampPlacement timestampPlacement;
-
-  const AdminNotificationStyle({
-    this.unreadFill,
-    this.timestampPlacement = NotificationTimestampPlacement.below,
-  });
-
+  final NotificationTimestampPlacement timestampPlacement =
+      NotificationTimestampPlacement.below,
+}) {
   /// An unread row's fill in [colors].
   Color unreadFillOf(AdminPalette colors) => unreadFill ?? colors.primaryFaint;
 

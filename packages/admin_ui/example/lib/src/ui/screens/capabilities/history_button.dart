@@ -78,9 +78,7 @@ class HistoryDemo extends StatelessWidget {
   }
 }
 
-class _LiveHistory extends StatefulWidget {
-  const _LiveHistory();
-
+class const _LiveHistory() extends StatefulWidget {
   @override
   State<_LiveHistory> createState() => _LiveHistoryState();
 }

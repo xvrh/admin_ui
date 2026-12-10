@@ -129,25 +129,15 @@ enum _Status {
   }
 }
 
-class _Job {
-  final String name;
-  final String branch;
-  final String commit;
-  final String started;
-  final String duration;
-  final String author;
-  final _Status status;
-
-  const _Job(
-    this.name, {
-    required this.branch,
-    required this.commit,
-    required this.started,
-    required this.duration,
-    required this.author,
-    required this.status,
-  });
-}
+class const _Job(
+  final String name, {
+  required final String branch,
+  required final String commit,
+  required final String started,
+  required final String duration,
+  required final String author,
+  required final _Status status,
+});
 
 const _jobs = [
   _Job(
@@ -198,9 +188,7 @@ const _jobs = [
 ];
 
 /// A master list of build jobs beside the picked job's detail.
-class _MasterDetail extends StatefulWidget {
-  const _MasterDetail();
-
+class const _MasterDetail() extends StatefulWidget {
   @override
   State<_MasterDetail> createState() => _MasterDetailState();
 }

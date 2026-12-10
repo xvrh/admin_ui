@@ -173,12 +173,10 @@ class _PopoverResizeDemoState extends State<PopoverResizeDemo> {
 
 /// The cities that match [query], found as a search would: a spinner until
 /// the first answer, then the matches, capped to the popover's room.
-class _Matches extends StatefulWidget {
-  final TextEditingController query;
-  final double width;
-
-  const _Matches({required this.query, required this.width});
-
+class const _Matches({
+  required final TextEditingController query,
+  required final double width,
+}) extends StatefulWidget {
   @override
   State<_Matches> createState() => _MatchesState();
 }
@@ -270,19 +268,12 @@ class _MatchesState extends State<_Matches> {
   }
 }
 
-class _Trigger extends StatelessWidget {
-  final String label;
-  final PopoverSide side;
-  final PopoverAlign align;
-  final Widget? child;
-
-  const _Trigger({
-    required this.label,
-    required this.side,
-    required this.align,
-    this.child,
-  });
-
+class const _Trigger({
+  required final String label,
+  required final PopoverSide side,
+  required final PopoverAlign align,
+  final Widget? child,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Popover(
@@ -299,9 +290,7 @@ class _Trigger extends StatelessWidget {
 /// beside, with the start side's trigger at the start edge flipped to the
 /// end. Each trigger stands in a cell with room for its card, and the cells
 /// wrap onto more lines in a narrow window, so no two cards meet.
-class _PlacementGrid extends StatelessWidget {
-  const _PlacementGrid();
-
+class const _PlacementGrid() extends StatelessWidget {
   static const _aligns = PopoverAlign.values;
 
   /// Across the trigger, a card and its standoff from it: the arrow and the
@@ -408,13 +397,11 @@ class _PlacementGrid extends StatelessWidget {
 
 /// A trigger pinned open on [side], lined up by [align], with an arrow; its
 /// card names where the popover ended up.
-class _Pinned extends StatelessWidget {
-  final PopoverSide side;
-  final PopoverAlign align;
-  final String? label;
-
-  const _Pinned({required this.side, required this.align, this.label});
-
+class const _Pinned({
+  required final PopoverSide side,
+  required final PopoverAlign align,
+  final String? label,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PinnedOpen(
@@ -449,11 +436,8 @@ const _alignNames = {
 
 /// Reads where its popover ended up from [Popover.placementOf]: the side it
 /// opened on, and its alignment or the side it flipped from.
-class _PlacementCard extends StatelessWidget {
-  final PopoverSide asked;
-
-  const _PlacementCard({required this.asked});
-
+class const _PlacementCard({required final PopoverSide asked})
+    extends StatelessWidget {
   static const width = 120.0;
 
   @override
@@ -486,9 +470,7 @@ class _PlacementCard extends StatelessWidget {
   }
 }
 
-class _Card extends StatelessWidget {
-  const _Card();
-
+class const _Card() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PopoverMenuSurface(
@@ -509,9 +491,7 @@ class _Card extends StatelessWidget {
   }
 }
 
-class _ReplyBox extends StatelessWidget {
-  const _ReplyBox();
-
+class const _ReplyBox() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PopoverMenuSurface(

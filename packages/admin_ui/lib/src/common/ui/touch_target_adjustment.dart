@@ -95,31 +95,21 @@ Widget Function(Widget child) carryTouchTargetAdjustment(BuildContext context) {
 }
 
 /// What a [TouchTargetAdjustment] settled on, for the ones inside it.
-class _TouchTargetAdjustmentScope extends InheritedWidget {
-  final bool enabled;
-  final double minSize;
-
-  const _TouchTargetAdjustmentScope({
-    required this.enabled,
-    required this.minSize,
-    required super.child,
-  });
-
+class const _TouchTargetAdjustmentScope({
+  required final bool enabled,
+  required final double minSize,
+  required super.child,
+}) extends InheritedWidget {
   @override
   bool updateShouldNotify(_TouchTargetAdjustmentScope old) =>
       old.enabled != enabled || old.minSize != minSize;
 }
 
-class _TouchTargetAdjustmentBox extends SingleChildRenderObjectWidget {
-  final double minSize;
-  final bool enabled;
-
-  const _TouchTargetAdjustmentBox({
-    required this.minSize,
-    required this.enabled,
-    required Widget super.child,
-  });
-
+class const _TouchTargetAdjustmentBox({
+  required final double minSize,
+  required final bool enabled,
+  required Widget super.child,
+}) extends SingleChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
       _RenderTouchTargetAdjustment(minSize: minSize, enabled: enabled);
@@ -140,9 +130,8 @@ class _TouchTargetAdjustmentBox extends SingleChildRenderObjectWidget {
 /// to. Every enabled [Tappable] is one already; wrap a tap target of your
 /// own, a `GestureDetector` or an `InkWell`, to have it helped the same
 /// way. It draws nothing and takes no room.
-class TouchTarget extends SingleChildRenderObjectWidget {
-  const TouchTarget({super.key, required Widget super.child});
-
+class const TouchTarget({super.key, required Widget super.child})
+    extends SingleChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) => _RenderTouchTarget();
 }
@@ -169,21 +158,20 @@ class _RenderTouchTarget extends RenderProxyBox {
 
 /// The entry a near miss adds to a hit test: the adjustment itself, holding
 /// what the near control would have been hit with.
-class _NearMissEntry extends BoxHitTestEntry {
-  _NearMissEntry(super.target, super.localPosition, this.forwarded);
+class _NearMissEntry(
+  super.target,
+  super.localPosition,
 
   /// The near control's own entries, their transforms from the
   /// adjustment's coordinates.
-  final List<HitTestEntry> forwarded;
-}
+  final List<HitTestEntry> forwarded,
+) extends BoxHitTestEntry;
 
-class _RenderTouchTargetAdjustment extends RenderProxyBox {
-  _RenderTouchTargetAdjustment({required this.minSize, required this.enabled});
-
+class _RenderTouchTargetAdjustment({
   // Neither changes the layout or the paint: the next hit test reads them.
-  double minSize;
-  bool enabled;
-
+  required var double minSize,
+  required var bool enabled,
+}) extends RenderProxyBox {
   /// Whether an adjustment is looking for a near control: one inside it
   /// then leaves the looking to it.
   static bool _probing = false;

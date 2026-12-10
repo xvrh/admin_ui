@@ -28,19 +28,17 @@ import '../../theme/tokens.dart';
 import '../filter.dart';
 
 /// One option in an [OptionsFilterField].
-class FilterOption {
-  final String id;
-  final String label;
+class const FilterOption(
+  final String id,
+  final String label, {
 
   /// A muted line under [label] in the menu, which the filter's summary
   /// leaves out.
-  final String? description;
+  final String? description,
 
   /// The key of the row built for this option, to find it by in a test.
-  final Key? key;
-
-  const FilterOption(this.id, this.label, {this.description, this.key});
-}
+  final Key? key,
+});
 
 /// A filterable field the [FilterBar] can edit. [key] is the [FieldId] carried
 /// into the resulting [FilterCondition].
@@ -48,44 +46,36 @@ class FilterOption {
 /// Each kind is named for the filter it makes, and ends in `FilterField`:
 /// [OptionsFilterField], [NumberRangeFilterField], [DateRangeFilterField],
 /// [BoolFilterField] and [TextFilterField].
-sealed class FilterField {
-  final FieldId key;
-  final String label;
-  const FilterField(this.key, this.label);
-}
+sealed class const FilterField(final FieldId key, final String label);
 
 /// Multi-select over a fixed option set → [OptionsFilter].
-class OptionsFilterField extends FilterField {
-  final List<FilterOption> options;
-  const OptionsFilterField(super.key, super.label, this.options);
-}
+class const OptionsFilterField(
+  super.key,
+  super.label,
+  final List<FilterOption> options,
+) extends FilterField;
 
 /// Min/max numeric range → [NumberRangeFilter].
-class NumberRangeFilterField extends FilterField {
-  const NumberRangeFilterField(super.key, super.label);
-}
+class const NumberRangeFilterField(super.key, super.label) extends FilterField;
 
 /// From/to date range → [DateRangeFilter].
-class DateRangeFilterField extends FilterField {
-  const DateRangeFilterField(super.key, super.label);
-}
+class const DateRangeFilterField(super.key, super.label) extends FilterField;
 
 /// A yes/no choice → [BoolFilter]. [yes] and [no] name the two choices;
 /// by default "Yes" and "No" in the app's language.
-class BoolFilterField extends FilterField {
-  final String? yes;
-  final String? no;
-  const BoolFilterField(super.key, super.label, {this.yes, this.no});
-
+class const BoolFilterField(
+  super.key,
+  super.label, {
+  final String? yes,
+  final String? no,
+}) extends FilterField {
   String _yes(BuildContext context) => yes ?? context.adminL10n.collection.yes;
 
   String _no(BuildContext context) => no ?? context.adminL10n.collection.no;
 }
 
 /// Free-text contains → [TextFilter].
-class TextFilterField extends FilterField {
-  const TextFilterField(super.key, super.label);
-}
+class const TextFilterField(super.key, super.label) extends FilterField;
 
 /// A row of filter controls — one button per [fields] entry that opens its
 /// editor in a popover, showing a summary + clear when active, plus a trailing
@@ -93,18 +83,12 @@ class TextFilterField extends FilterField {
 ///
 /// Summaries follow the app's locale: numbers in its notation, dates as
 /// "Jan 5, 2026" ([DateFormat.yMMMd]), a search term in its quotes.
-class FilterBar extends StatelessWidget {
-  final List<FilterField> fields;
-  final List<FilterCondition> active;
-  final ValueChanged<List<FilterCondition>> onChanged;
-
-  const FilterBar({
-    super.key,
-    required this.fields,
-    required this.active,
-    required this.onChanged,
-  });
-
+class const FilterBar({
+  super.key,
+  required final List<FilterField> fields,
+  required final List<FilterCondition> active,
+  required final ValueChanged<List<FilterCondition>> onChanged,
+}) extends StatelessWidget {
   FilterCondition? _conditionFor(FieldId key) =>
       active.where((c) => c.field == key).firstOrNull;
 
@@ -134,17 +118,11 @@ class FilterBar extends StatelessWidget {
   }
 }
 
-class _FieldButton extends StatelessWidget {
-  final FilterField field;
-  final FilterCondition? condition;
-  final ValueChanged<FilterCondition?> onChanged;
-
-  const _FieldButton({
-    required this.field,
-    required this.condition,
-    required this.onChanged,
-  });
-
+class const _FieldButton({
+  required final FilterField field,
+  required final FilterCondition? condition,
+  required final ValueChanged<FilterCondition?> onChanged,
+}) extends StatelessWidget {
   String? _summary(BuildContext context) {
     final c = condition;
     if (c == null || !c.isActive) return null;
@@ -403,21 +381,14 @@ Widget _drawnCheck(bool checked) => IgnorePointer(
   ),
 );
 
-class _OptionsEditor extends StatefulWidget {
-  final OptionsFilterField field;
-  final Set<String> selected;
-  final ValueChanged<Set<String>> onChanged;
+class const _OptionsEditor({
+  required final OptionsFilterField field,
+  required final Set<String> selected,
+  required final ValueChanged<Set<String>> onChanged,
 
   /// The pill's width, which the list is at least as wide as.
-  final double? anchorWidth;
-
-  const _OptionsEditor({
-    required this.field,
-    required this.selected,
-    required this.onChanged,
-    required this.anchorWidth,
-  });
-
+  required final double? anchorWidth,
+}) extends StatefulWidget {
   @override
   State<_OptionsEditor> createState() => _OptionsEditorState();
 }
@@ -507,12 +478,10 @@ class _OptionsEditorState extends State<_OptionsEditor> {
   }
 }
 
-class _RangeEditor extends StatefulWidget {
-  final NumberRangeFilter? initial;
-  final void Function(num? min, num? max) onApply;
-
-  const _RangeEditor({required this.initial, required this.onApply});
-
+class const _RangeEditor({
+  required final NumberRangeFilter? initial,
+  required final void Function(num? min, num? max) onApply,
+}) extends StatefulWidget {
   @override
   State<_RangeEditor> createState() => _RangeEditorState();
 }
@@ -643,11 +612,10 @@ String _formatDate(BuildContext context, DateTime date) {
   return context.adminFormats.dateFormat(DateFormat.yMMMd(locale)).format(date);
 }
 
-class _DateRangeEditor extends StatefulWidget {
-  final DateRangeFilter? initial;
-  final void Function(DateTime? from, DateTime? to) onApply;
-  const _DateRangeEditor({required this.initial, required this.onApply});
-
+class const _DateRangeEditor({
+  required final DateRangeFilter? initial,
+  required final void Function(DateTime? from, DateTime? to) onApply,
+}) extends StatefulWidget {
   @override
   State<_DateRangeEditor> createState() => _DateRangeEditorState();
 }
@@ -760,21 +728,14 @@ class _DateRangeEditorState extends State<_DateRangeEditor> {
   }
 }
 
-class _BoolEditor extends StatefulWidget {
-  final BoolFilterField field;
-  final bool? value;
-  final ValueChanged<bool> onChanged;
+class const _BoolEditor({
+  required final BoolFilterField field,
+  required final bool? value,
+  required final ValueChanged<bool> onChanged,
 
   /// The pill's width, which the list is at least as wide as.
-  final double? anchorWidth;
-
-  const _BoolEditor({
-    required this.field,
-    required this.value,
-    required this.onChanged,
-    required this.anchorWidth,
-  });
-
+  required final double? anchorWidth,
+}) extends StatefulWidget {
   @override
   State<_BoolEditor> createState() => _BoolEditorState();
 }
@@ -841,11 +802,10 @@ class _BoolEditorState extends State<_BoolEditor> {
   }
 }
 
-class _TextEditor extends StatefulWidget {
-  final String initial;
-  final ValueChanged<String> onApply;
-  const _TextEditor({required this.initial, required this.onApply});
-
+class const _TextEditor({
+  required final String initial,
+  required final ValueChanged<String> onApply,
+}) extends StatefulWidget {
   @override
   State<_TextEditor> createState() => _TextEditorState();
 }
@@ -890,9 +850,8 @@ class _TextEditorState extends State<_TextEditor> {
   }
 }
 
-class _ClearAll extends StatelessWidget {
-  final VoidCallback onTap;
-  const _ClearAll({required this.onTap});
+class const _ClearAll({required final VoidCallback onTap})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Button.ghost(

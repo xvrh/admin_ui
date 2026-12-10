@@ -158,17 +158,12 @@ class _FormGridParentData extends ContainerBoxParentData<RenderBox> {
   bool fullWidth = false;
 }
 
-class _FormGridSlot extends ParentDataWidget<_FormGridParentData> {
-  final int span;
-  final bool fullWidth;
-
-  const _FormGridSlot({
-    super.key,
-    required this.span,
-    required this.fullWidth,
-    required super.child,
-  });
-
+class const _FormGridSlot({
+  super.key,
+  required final int span,
+  required final bool fullWidth,
+  required super.child,
+}) extends ParentDataWidget<_FormGridParentData> {
   @override
   void applyParentData(RenderObject renderObject) {
     final data = renderObject.parentData! as _FormGridParentData;
@@ -183,20 +178,13 @@ class _FormGridSlot extends ParentDataWidget<_FormGridParentData> {
   Type get debugTypicalAncestorWidgetClass => FormGrid;
 }
 
-class _FormGridLayout extends MultiChildRenderObjectWidget {
-  final FormColumns columns;
-  final double columnGap;
-  final double rowGap;
-  final TextDirection textDirection;
-
-  const _FormGridLayout({
-    required this.columns,
-    required this.columnGap,
-    required this.rowGap,
-    required this.textDirection,
-    super.children,
-  });
-
+class const _FormGridLayout({
+  required final FormColumns columns,
+  required final double columnGap,
+  required final double rowGap,
+  required final TextDirection textDirection,
+  super.children,
+}) extends MultiChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) => _RenderFormGrid(
     columns: columns,
@@ -218,19 +206,16 @@ class _FormGridLayout extends MultiChildRenderObjectWidget {
 /// A child's height at a width: laid out, dry or intrinsic.
 typedef _Measure = double Function(RenderBox child, double width);
 
-class _RenderFormGrid extends RenderBox
+class _RenderFormGrid({
+  required var FormColumns _columns,
+  required var double _columnGap,
+  required var double _rowGap,
+  required var TextDirection _textDirection,
+}) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _FormGridParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _FormGridParentData> {
-  _RenderFormGrid({
-    required this._columns,
-    required this._columnGap,
-    required this._rowGap,
-    required this._textDirection,
-  });
-
   FormColumns get columns => _columns;
-  FormColumns _columns;
   set columns(FormColumns value) {
     if (value == _columns) return;
     _columns = value;
@@ -238,7 +223,6 @@ class _RenderFormGrid extends RenderBox
   }
 
   double get columnGap => _columnGap;
-  double _columnGap;
   set columnGap(double value) {
     if (value == _columnGap) return;
     _columnGap = value;
@@ -246,7 +230,6 @@ class _RenderFormGrid extends RenderBox
   }
 
   double get rowGap => _rowGap;
-  double _rowGap;
   set rowGap(double value) {
     if (value == _rowGap) return;
     _rowGap = value;
@@ -254,7 +237,6 @@ class _RenderFormGrid extends RenderBox
   }
 
   TextDirection get textDirection => _textDirection;
-  TextDirection _textDirection;
   set textDirection(TextDirection value) {
     if (value == _textDirection) return;
     _textDirection = value;

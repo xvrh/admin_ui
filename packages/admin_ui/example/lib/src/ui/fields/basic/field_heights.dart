@@ -52,11 +52,7 @@ class FieldHeightsDemo extends StatelessWidget {
   }
 }
 
-class _Column extends StatelessWidget {
-  final bool readOnly;
-
-  const _Column({this.readOnly = false});
-
+class const _Column({final bool readOnly = false}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     void text(String _) {}
@@ -137,9 +133,7 @@ class _Column extends StatelessWidget {
 
 /// The single-line bodies with the pointer resting on each: the outline
 /// steps up alike on every type.
-class _Hovered extends StatelessWidget {
-  const _Hovered();
-
+class const _Hovered() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     void text(String _) {}
@@ -159,9 +153,7 @@ class _Hovered extends StatelessWidget {
 /// A text body holding real focus, beside one at rest: the thicker focus
 /// border is taken from the padding, so the text does not move. Empty, so a
 /// touch platform's selection handle does not show.
-class _Focused extends StatefulWidget {
-  const _Focused();
-
+class const _Focused() extends StatefulWidget {
   @override
   State<_Focused> createState() => _FocusedState();
 }
@@ -204,11 +196,7 @@ class _FocusedState extends State<_Focused> {
 /// The empty collection bodies, down to their add buttons: the same small
 /// ghost button, at the small control height, in each. [hovered] rests a
 /// pointer on each button.
-class _Adds extends StatelessWidget {
-  final bool hovered;
-
-  const _Adds({this.hovered = false});
-
+class const _Adds({final bool hovered = false}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget pin(Widget body) =>
@@ -245,12 +233,10 @@ class _Adds extends StatelessWidget {
 
 /// [bodies] beside their labels, one form column; [hovered] rests a pointer
 /// on each body.
-class _Rows extends StatelessWidget {
-  final List<(String, Widget)> bodies;
-  final bool hovered;
-
-  const _Rows(this.bodies, {this.hovered = false});
-
+class const _Rows(
+  final List<(String, Widget)> bodies, {
+  final bool hovered = false,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = context.type.caption.copyWith(

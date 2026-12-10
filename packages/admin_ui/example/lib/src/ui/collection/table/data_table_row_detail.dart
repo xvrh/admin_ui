@@ -19,22 +19,14 @@ class DataTableRowDetailDemo extends StatefulWidget {
 
 enum _Status { onTime, due, late, onHold }
 
-class _Shipment {
-  final int id;
-  final String reference;
-  final String destination;
-  final String carrier;
-  final _Status status;
-  final List<(String, int)> lines;
-  const _Shipment(
-    this.id,
-    this.reference,
-    this.destination,
-    this.carrier,
-    this.status,
-    this.lines,
-  );
-}
+class const _Shipment(
+  final int id,
+  final String reference,
+  final String destination,
+  final String carrier,
+  final _Status status,
+  final List<(String, int)> lines,
+);
 
 const _shipments = [
   _Shipment(1, 'SH-1042', 'North warehouse', 'Road', _Status.onTime, [

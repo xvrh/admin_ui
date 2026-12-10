@@ -4,11 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A record keyed by a string slug, not an integer id.
-class _Tag {
-  final String slug;
-  final String name;
-  const _Tag(this.slug, this.name);
-}
+class const _Tag(final String slug, final String name);
 
 const _tags = {
   'alpha': _Tag('alpha', 'Alpha'),

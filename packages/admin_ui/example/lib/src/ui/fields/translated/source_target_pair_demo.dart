@@ -170,12 +170,8 @@ class SourceTargetPairNarrowDemo extends StatelessWidget {
 
 /// A chrome-less text editor, as the pair expects: the lane owns the border,
 /// and the kit's field text keeps it on the source's type.
-class _Editor extends StatelessWidget {
-  final String? value;
-  final String? hint;
-
-  const _Editor({this.value, this.hint});
-
+class const _Editor({final String? value, final String? hint})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return TextFormField(
@@ -187,9 +183,7 @@ class _Editor extends StatelessWidget {
   }
 }
 
-class _RichSource extends StatelessWidget {
-  const _RichSource();
-
+class const _RichSource() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final body = fieldTextStyle(context);

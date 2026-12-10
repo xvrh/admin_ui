@@ -7,12 +7,11 @@ import 'package:flutter/widgets.dart';
 ///
 /// The room is the minimum, so give [child] none of its own (`minHeight: 0`
 /// on an `EmptyState`, `ErrorState` or `LoadingPanel`).
-class LoadStateArea extends StatelessWidget {
-  final EdgeInsetsGeometry padding;
-  final Widget child;
-
-  const LoadStateArea({super.key, required this.padding, required this.child});
-
+class const LoadStateArea({
+  super.key,
+  required final EdgeInsetsGeometry padding,
+  required final Widget child,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(

@@ -246,9 +246,7 @@ class BooleanFieldDemo extends StatelessWidget {
 /// One field wired with every capability slot. Toggling the switch updates the
 /// draft, so the history chip flips to "Modified" and the field gains the amber
 /// tint until reverted — showing how the slots tie back to the body's value.
-class _FullyLoaded extends StatefulWidget {
-  const _FullyLoaded();
-
+class const _FullyLoaded() extends StatefulWidget {
   @override
   State<_FullyLoaded> createState() => _FullyLoadedState();
 }
@@ -304,9 +302,7 @@ class _FullyLoadedState extends State<_FullyLoaded> {
 /// dropping the very same [BooleanBody] into each lane of a [TranslatableField].
 /// No boolean-specific code lives in the translatable composer — it just calls
 /// the lane builder.
-class _TranslatedBoolean extends StatefulWidget {
-  const _TranslatedBoolean();
-
+class const _TranslatedBoolean() extends StatefulWidget {
   @override
   State<_TranslatedBoolean> createState() => _TranslatedBooleanState();
 }
@@ -392,21 +388,13 @@ class _TranslatedBooleanState extends State<_TranslatedBoolean> {
   }
 }
 
-class _Live extends StatefulWidget {
-  final String label;
-  final String? description;
-  final BooleanAppearance appearance;
-  final String? onText;
-  final String? offText;
-
-  const _Live({
-    required this.label,
-    this.description,
-    this.appearance = BooleanAppearance.toggle,
-    this.onText,
-    this.offText,
-  });
-
+class const _Live({
+  required final String label,
+  final String? description,
+  final BooleanAppearance appearance = BooleanAppearance.toggle,
+  final String? onText,
+  final String? offText,
+}) extends StatefulWidget {
   @override
   State<_Live> createState() => _LiveState();
 }

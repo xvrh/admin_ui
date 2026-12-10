@@ -2,9 +2,7 @@ import '../../../theme/table_metrics.dart';
 import '../../sections/inputs_messages.dart';
 
 /// Brazilian Portuguese [InputsMessages].
-class InputsMessagesPt extends InputsMessages {
-  const InputsMessagesPt([super.localeName = 'pt']);
-
+class const InputsMessagesPt([super.localeName = 'pt']) extends InputsMessages {
   @override
   String get confirm => 'Confirmar';
 

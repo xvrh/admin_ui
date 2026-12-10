@@ -538,19 +538,12 @@ int _between(DateTime a, DateTime b) => DateTime.utc(
 /// The grid's slots: [columns] weeks of seven from [first], slot `s` the day
 /// `s` days after it. The days shown are the slots [from] to [to], none when
 /// [to] is under [from].
-class _Days {
-  final DateTime first;
-  final int columns;
-  final int from;
-  final int to;
-
-  const _Days({
-    required this.first,
-    required this.columns,
-    required this.from,
-    required this.to,
-  });
-
+class const _Days({
+  required final DateTime first,
+  required final int columns,
+  required final int from,
+  required final int to,
+}) {
   DateTime dayAt(int slot) =>
       DateTime(first.year, first.month, first.day + slot);
 
@@ -560,26 +553,19 @@ class _Days {
 /// The names and week layout a [CalendarHeatGrid] shows: `intl`'s for the
 /// locale, when its date symbols are loaded; else `intl`'s current
 /// locale's.
-class _GridNames {
+class const _GridNames({
   /// A month's short name, standing alone: 'Mar'.
-  final String Function(DateTime day) month;
+  required final String Function(DateTime day) month,
 
   /// A day's date, with its weekday: 'Tue, Mar 3, 2026'.
-  final String Function(DateTime day) date;
+  required final String Function(DateTime day) date,
 
   /// The days' short names, standing alone, Sunday first.
-  final List<String> weekdays;
+  required final List<String> weekdays,
 
   /// 0 for Sunday.
-  final int firstDayOfWeek;
-
-  const _GridNames({
-    required this.month,
-    required this.date,
-    required this.weekdays,
-    required this.firstDayOfWeek,
-  });
-
+  required final int firstDayOfWeek,
+}) {
   factory _GridNames.of(BuildContext context, String? locale) {
     final loaded = dateLocaleOf(
       locale ?? Localizations.maybeLocaleOf(context)?.toString(),

@@ -1,16 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
 /// One demo a test can pump: a catalog page or a preview-only demo.
-class DemoEntry {
+class DemoEntry(
   /// Where the demo lives: its catalog path (`Primitives / Button`), or
   /// `Preview / <@Preview name>` for a demo only the previews show.
-  final String id;
+  final String id,
 
   /// Builds the demo's widget.
-  final Widget Function() build;
-
-  DemoEntry(this.id, this.build);
-
+  final Widget Function() build,
+) {
   @override
   String toString() => id;
 }
@@ -18,17 +16,14 @@ class DemoEntry {
 /// A `@Preview` constructor the catalog does not list, which the tests pump
 /// all the same: the pinned-state demos (a focused trigger, an open menu, a
 /// narrow window) are the states most worth guarding.
-class PreviewOnlyDemo {
+class const PreviewOnlyDemo(
   /// The constructor as the source spells it: `ShellDemo.narrow`.
-  final String constructor;
+  final String constructor,
 
   /// The `name:` its `@Preview` gives.
-  final String name;
-
-  final Widget Function() build;
-
-  const PreviewOnlyDemo(this.constructor, this.name, this.build);
-}
+  final String name,
+  final Widget Function() build,
+);
 
 /// The pages of [catalog], a group tree as `genericCatalog()` returns it, in
 /// catalog order, each id its group path.

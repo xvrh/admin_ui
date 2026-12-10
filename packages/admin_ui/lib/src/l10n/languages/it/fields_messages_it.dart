@@ -1,9 +1,7 @@
 import '../../sections/fields_messages.dart';
 
 /// Italian [FieldsMessages].
-class FieldsMessagesIt extends FieldsMessages {
-  const FieldsMessagesIt([super.localeName = 'it']);
-
+class const FieldsMessagesIt([super.localeName = 'it']) extends FieldsMessages {
   /// Caporali, with no space inside.
   @override
   String quoted(String text) => '«$text»';

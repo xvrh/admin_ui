@@ -2,9 +2,7 @@ import '../../../theme/table_metrics.dart';
 import '../../sections/inputs_messages.dart';
 
 /// Italian [InputsMessages].
-class InputsMessagesIt extends InputsMessages {
-  const InputsMessagesIt([super.localeName = 'it']);
-
+class const InputsMessagesIt([super.localeName = 'it']) extends InputsMessages {
   @override
   String get confirm => 'Conferma';
 

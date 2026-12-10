@@ -77,19 +77,12 @@ const _locales = [
 /// A page with its own source, languages and presence, and no anchor of
 /// its own: its dialogs open on the app's, above all three (as
 /// [AdminScope]'s does), unless [pageAnchor] mounts one below them.
-class _Page extends StatefulWidget {
-  final _Source source;
-  final PresenceChannel presence;
-  final AssetRefCell cell;
-  final bool pageAnchor;
-
-  const _Page({
-    required this.source,
-    required this.presence,
-    required this.cell,
-    this.pageAnchor = false,
-  });
-
+class const _Page({
+  required final _Source source,
+  required final PresenceChannel presence,
+  required final AssetRefCell cell,
+  final bool pageAnchor = false,
+}) extends StatefulWidget {
   @override
   State<_Page> createState() => _PageState();
 }

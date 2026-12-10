@@ -178,11 +178,8 @@ void main() {
   }
 }
 
-class _Host extends StatelessWidget {
-  final Widget child;
-  final AdminTokens tokens;
-  const _Host(this.child, {required this.tokens});
-
+class const _Host(final Widget child, {required final AdminTokens tokens})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
     theme: buildAppTheme(tokens),

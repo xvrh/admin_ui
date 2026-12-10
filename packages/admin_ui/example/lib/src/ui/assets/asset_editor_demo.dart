@@ -15,10 +15,7 @@ const _locales = [
 /// the languages its alt lanes follow, under the app's anchor, as
 /// `AdminScope` mounts it around a page's own scopes: the editor takes
 /// them from the field that opens it.
-class _EditorHost extends StatefulWidget {
-  final Widget child;
-  const _EditorHost({required this.child});
-
+class const _EditorHost({required final Widget child}) extends StatefulWidget {
   @override
   State<_EditorHost> createState() => _EditorHostState();
 }
@@ -56,9 +53,7 @@ class AssetEditorDemo extends StatelessWidget {
   Widget build(BuildContext context) => const _EditorHost(child: _OpenEditor());
 }
 
-class _OpenEditor extends StatefulWidget {
-  const _OpenEditor();
-
+class const _OpenEditor() extends StatefulWidget {
   @override
   State<_OpenEditor> createState() => _OpenEditorState();
 }

@@ -29,18 +29,19 @@ import 'web_roles.dart';
 /// Being a widget, it takes its action as a widget, which the caller builds
 /// and sizes; a [Toast], which is data handed to a scope, takes an action
 /// label and callback instead.
-class Alert extends StatelessWidget {
-  final Severity severity;
-  final String message;
-  final String? title;
-  final Widget? action;
-  final VoidCallback? onDismiss;
+class const Alert(
+  final String message, {
+  super.key,
+  final Severity severity = Severity.info,
+  final String? title,
+  final Widget? action,
+  final VoidCallback? onDismiss,
 
   /// Replaces the severity's leading glyph.
-  final IconData? icon;
+  final IconData? icon,
 
   /// Whether the leading glyph shows; false starts the text at the padding.
-  final bool showIcon;
+  final bool showIcon = true,
 
   /// Whether assistive technology reads the alert out when it appears or
   /// changes — for one shown in response to what the user did, such as an
@@ -50,20 +51,8 @@ class Alert extends StatelessWidget {
   /// too ([SemanticsRole.alert]): the web reads it at once, over what it was
   /// saying, where the other severities wait their turn. Its action and its
   /// close button are read with it there.
-  final bool? liveRegion;
-
-  const Alert(
-    this.message, {
-    super.key,
-    this.severity = Severity.info,
-    this.title,
-    this.action,
-    this.onDismiss,
-    this.icon,
-    this.showIcon = true,
-    this.liveRegion,
-  });
-
+  final bool? liveRegion,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = severityStyleOf(context, severity);
@@ -243,30 +232,17 @@ Widget firstLineRow({
 
 enum _Slot { icon, body, more, trailing }
 
-class _FirstLineRow
-    extends SlottedMultiChildRenderObjectWidget<_Slot, RenderBox> {
-  final Widget? icon;
-  final Widget body;
-  final Widget? more;
-  final Widget? trailing;
-  final double firstLine;
-  final double trailingGap;
-  final bool Function(double width)? overflows;
-  final ValueChanged<bool>? onMoreShown;
-  final TextDirection textDirection;
-
-  const _FirstLineRow({
-    required this.icon,
-    required this.body,
-    required this.more,
-    required this.trailing,
-    required this.firstLine,
-    required this.trailingGap,
-    required this.overflows,
-    required this.onMoreShown,
-    required this.textDirection,
-  });
-
+class const _FirstLineRow({
+  required final Widget? icon,
+  required final Widget body,
+  required final Widget? more,
+  required final Widget? trailing,
+  required final double firstLine,
+  required final double trailingGap,
+  required final bool Function(double width)? overflows,
+  required final ValueChanged<bool>? onMoreShown,
+  required final TextDirection textDirection,
+}) extends SlottedMultiChildRenderObjectWidget<_Slot, RenderBox> {
   @override
   Iterable<_Slot> get slots => _Slot.values;
 
@@ -302,16 +278,13 @@ class _FirstLineRow
   }
 }
 
-class _RenderFirstLineRow extends RenderBox
-    with SlottedContainerRenderObjectMixin<_Slot, RenderBox> {
-  _RenderFirstLineRow({
-    required this._firstLine,
-    required this._trailingGap,
-    required this._overflows,
-    required this.onMoreShown,
-    required this._textDirection,
-  });
-
+class _RenderFirstLineRow({
+  required var double _firstLine,
+  required var double _trailingGap,
+  required var bool Function(double width)? _overflows,
+  required var ValueChanged<bool>? onMoreShown,
+  required var TextDirection _textDirection,
+}) extends RenderBox with SlottedContainerRenderObjectMixin<_Slot, RenderBox> {
   /// Above the first line and below the body: the 12px the row keeps.
   static const _padding = AdminSpacing.lg;
 
@@ -323,31 +296,24 @@ class _RenderFirstLineRow extends RenderBox
 
   /// Between the body and the [_more] toggle.
   static const _moreGap = AdminSpacing.lg;
-
-  double _firstLine;
   set firstLine(double value) {
     if (value == _firstLine) return;
     _firstLine = value;
     markNeedsLayout();
   }
 
-  double _trailingGap;
   set trailingGap(double value) {
     if (value == _trailingGap) return;
     _trailingGap = value;
     markNeedsLayout();
   }
 
-  bool Function(double width)? _overflows;
   set overflows(bool Function(double width)? value) {
     if (value == _overflows) return;
     _overflows = value;
     markNeedsLayout();
   }
 
-  ValueChanged<bool>? onMoreShown;
-
-  TextDirection _textDirection;
   set textDirection(TextDirection value) {
     if (value == _textDirection) return;
     _textDirection = value;

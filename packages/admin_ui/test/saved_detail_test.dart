@@ -5,11 +5,7 @@ import 'package:admin_ui/admin_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-class _Form extends FormController {
-  _Form(this._status);
-
-  final FormStatus _status;
-
+class _Form(final FormStatus _status) extends FormController {
   @override
   FormStatus get status => _status;
 

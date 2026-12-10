@@ -24,36 +24,30 @@ import 'skeleton.dart';
 /// One named data series for [LineChart] / [BarChart]. [values] line up with the
 /// chart's category labels by index. A null [color] is filled from the theme's
 /// categorical ramp ([AdminPalette.chart]) in series order.
-class ChartSeries {
-  final String label;
-  final List<double> values;
-  final Color? color;
-
-  const ChartSeries(this.label, this.values, {this.color});
-}
+class const ChartSeries(
+  final String label,
+  final List<double> values, {
+  final Color? color,
+});
 
 /// One slice for a [DonutChart]. A null [color] takes the next colour of the
 /// theme's categorical ramp, which says nothing about the slice: a slice with
 /// a meaning of its own (a neutral "Pending", a failed share) passes its own,
 /// since any ramp colour may be a red.
-class ChartSlice {
-  final String label;
-  final double value;
-  final Color? color;
-
-  const ChartSlice(this.label, this.value, {this.color});
-}
+class const ChartSlice(
+  final String label,
+  final double value, {
+  final Color? color,
+});
 
 /// One named series for [LineChart.time]: readings at the instants they were
 /// taken, in any order. A null [color] is filled from the theme's categorical
 /// ramp ([AdminPalette.chart]) in series order, as a [ChartSeries]' is.
-class ChartTimeSeries {
-  final String label;
-  final List<(DateTime, double)> points;
-  final Color? color;
-
-  const ChartTimeSeries(this.label, this.points, {this.color});
-}
+class const ChartTimeSeries(
+  final String label,
+  final List<(DateTime, double)> points, {
+  final Color? color,
+});
 
 /// [n] series colours: the palette's categorical [AdminPalette.chart] ramp,
 /// cycled — what every chart here gives a series or slice without its own
@@ -283,30 +277,19 @@ class LineChart extends StatelessWidget {
 ///
 /// While [loading], the plot is a skeleton as tall as [height] under the
 /// series' legend, as a [LineChart]'s is.
-class BarChart extends StatelessWidget {
-  final List<ChartSeries> series;
-  final List<String> labels;
-  final double height;
-  final bool stacked;
-  final bool showLegend;
-  final int yTicks;
-  final String Function(double)? formatY;
+class const BarChart({
+  super.key,
+  required final List<ChartSeries> series,
+  required final List<String> labels,
+  final double height = 220,
+  final bool stacked = false,
+  final bool showLegend = true,
+  final int yTicks = 4,
+  final String Function(double)? formatY,
 
   /// Draws the plot as a skeleton; see [BarChart].
-  final bool loading;
-
-  const BarChart({
-    super.key,
-    required this.series,
-    required this.labels,
-    this.height = 220,
-    this.stacked = false,
-    this.showLegend = true,
-    this.yTicks = 4,
-    this.formatY,
-    this.loading = false,
-  });
-
+  final bool loading = false,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.colors;
@@ -386,22 +369,14 @@ double _valueAt(ChartSeries s, int i) => i < s.values.length ? s.values[i] : 0;
 /// under it, centred and wrapping, where one does not. Under the ring a label
 /// longer than the chart is cut. Given a height too, the legend under the ring
 /// takes what it needs and the ring draws in the rest.
-class DonutChart extends StatelessWidget {
-  final List<ChartSlice> slices;
-  final double size;
-  final double thickness;
-  final Widget? center;
-  final bool showLegend;
-
-  const DonutChart({
-    super.key,
-    required this.slices,
-    this.size = 160,
-    this.thickness = 22,
-    this.center,
-    this.showLegend = true,
-  });
-
+class const DonutChart({
+  super.key,
+  required final List<ChartSlice> slices,
+  final double size = 160,
+  final double thickness = 22,
+  final Widget? center,
+  final bool showLegend = true,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ramp = chartSeriesColors(context.colors, slices.length);
@@ -468,13 +443,12 @@ typedef _DonutPlan = ({
   List<(RenderBox, Offset)> offsets,
 });
 
-class _RenderDonutLayout extends RenderBox
+class _RenderDonutLayout(var TextDirection _textDirection)
+    extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _DonutParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _DonutParentData>,
         DebugOverflowIndicatorMixin {
-  _RenderDonutLayout(this._textDirection);
-
   /// Between the ring and the legend beside it.
   static const _beside = AdminSpacing.xxl;
 
@@ -486,8 +460,6 @@ class _RenderDonutLayout extends RenderBox
   /// chart's legend above its plot wraps on the same two.
   static const _entryGap = AdminSpacing.xl;
   static const _rowGap = AdminSpacing.md;
-
-  TextDirection _textDirection;
   set textDirection(TextDirection value) {
     if (value == _textDirection) return;
     _textDirection = value;
@@ -727,22 +699,14 @@ class _RenderDonutLayout extends RenderBox
 
 /// A single-value progress ring (0..1) — a gauge for completion, usage, or
 /// quota. For a multi-slice breakdown use [DonutChart].
-class ProgressRing extends StatelessWidget {
-  final double value;
-  final double size;
-  final double thickness;
-  final Color? color;
-  final Widget? center;
-
-  const ProgressRing({
-    super.key,
-    required this.value,
-    this.size = 120,
-    this.thickness = 12,
-    this.color,
-    this.center,
-  });
-
+class const ProgressRing({
+  super.key,
+  required final double value,
+  final double size = 120,
+  final double thickness = 12,
+  final Color? color,
+  final Widget? center,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
@@ -762,26 +726,18 @@ class ProgressRing extends StatelessWidget {
 }
 
 /// One row of a [BarList].
-class BarListItem {
-  final String label;
-  final double value;
-  final Color? color;
-  final Widget? leading;
+class const BarListItem(
+  final String label,
+  final double value, {
+  final Color? color,
+  final Widget? leading,
 
   /// A second figure after the value, muted, as the app formats it: a funnel
   /// step's share of the first ('84%'), or a second count ('4,120 times').
   /// The list lines the details up in a column of their own, as it does the
   /// values, so they read down the rows and never cut into the label.
-  final String? detail;
-
-  const BarListItem(
-    this.label,
-    this.value, {
-    this.color,
-    this.leading,
-    this.detail,
-  });
-}
+  final String? detail,
+});
 
 /// A ranked horizontal-bar list — the "top N" dashboard pattern (top pages,
 /// referrers, products): each row is a label on a proportional bar with its
@@ -802,28 +758,18 @@ class BarListItem {
 /// labels. The values are ignored and the rows keep their order. A row given
 /// a [BarListItem.detail], whatever its text, shows a pulsing bar in its
 /// place too.
-class BarList extends StatelessWidget {
-  final List<BarListItem> items;
-  final double? max;
-  final bool sort;
-  final int? maxItems;
-  final double barHeight;
-  final String Function(double)? formatValue;
+class const BarList({
+  super.key,
+  required final List<BarListItem> items,
+  final double? max,
+  final bool sort = true,
+  final int? maxItems,
+  final double barHeight = 30,
+  final String Function(double)? formatValue,
 
   /// Draws the bars and values as skeletons; see [BarList].
-  final bool loading;
-
-  const BarList({
-    super.key,
-    required this.items,
-    this.max,
-    this.sort = true,
-    this.maxItems,
-    this.barHeight = 30,
-    this.formatValue,
-    this.loading = false,
-  });
-
+  final bool loading = false,
+}) extends StatelessWidget {
   /// The share of the width each loading row's bar takes, one per row and
   /// the last for the rest: falling, as a ranked list does.
   static const _loadingBars = [0.92, 0.74, 0.6, 0.48, 0.38, 0.3];
@@ -1018,52 +964,38 @@ class BarList extends StatelessWidget {
 /// [isEmpty] replace the chart alone, so a control that picks what the chart
 /// shows stays where it is, and usable, while its data loads, when the load
 /// failed or when the selection it picked has none.
-class ChartCard extends StatelessWidget {
-  final String title;
-  final String? subtitle;
+class const ChartCard({
+  super.key,
+  required final String title,
+  required final Widget chart,
+  final String? subtitle,
 
   /// A control at the header's end, or under the title when the card is too
   /// narrow for both; see [ChartCard].
-  final Widget? trailing;
-  final Widget chart;
-  final bool loading;
+  final Widget? trailing,
+  final bool loading = false,
 
   /// What this card's load failed with, or null. It is shown in the chart's
   /// place as an [ErrorState]: the localized "Couldn't load" over the error
   /// in words ([ErrorTextScope.describe]), never its raw text. For a
   /// dashboard whose cards load apart; one whose cards share a load shows
   /// one [ErrorState] for the page.
-  final Object? error;
+  final Object? error,
 
   /// Loads again. With an [error], the card shows a Retry button that calls
   /// it; null shows none.
-  final VoidCallback? onRetry;
+  final VoidCallback? onRetry,
 
   /// The key of the Retry button, to find it by in a test.
-  final Key? retryKey;
-  final bool isEmpty;
-
-  /// The narrowest the title gets before [trailing] goes under it.
-  static const minTitleWidth = 200.0;
+  final Key? retryKey,
+  final bool isEmpty = false,
 
   /// Shown when [isEmpty]; the localized "No data for this period" when null.
-  final String? emptyMessage;
-  final double bodyHeight;
-
-  const ChartCard({
-    super.key,
-    required this.title,
-    required this.chart,
-    this.subtitle,
-    this.trailing,
-    this.loading = false,
-    this.error,
-    this.onRetry,
-    this.retryKey,
-    this.isEmpty = false,
-    this.emptyMessage,
-    this.bodyHeight = 220,
-  });
+  final String? emptyMessage,
+  final double bodyHeight = 220,
+}) extends StatelessWidget {
+  /// The narrowest the title gets before [trailing] goes under it.
+  static const minTitleWidth = 200.0;
 
   @override
   Widget build(BuildContext context) {
@@ -1147,22 +1079,14 @@ enum _CardHeaderSlot { title, trailing }
 /// at the top and the trailing widget at the end, while the title keeps
 /// [titleWidth]; otherwise the trailing widget goes under the title, at the
 /// start.
-class _CardHeader
-    extends SlottedMultiChildRenderObjectWidget<_CardHeaderSlot, RenderBox> {
-  final Widget title;
-  final Widget? trailing;
+class const _CardHeader({
+  required final Widget title,
+  required final Widget? trailing,
 
   /// The least the title keeps beside the trailing widget.
-  final double titleWidth;
-  final TextDirection textDirection;
-
-  const _CardHeader({
-    required this.title,
-    required this.trailing,
-    required this.titleWidth,
-    required this.textDirection,
-  });
-
+  required final double titleWidth,
+  required final TextDirection textDirection,
+}) extends SlottedMultiChildRenderObjectWidget<_CardHeaderSlot, RenderBox> {
   @override
   Iterable<_CardHeaderSlot> get slots => _CardHeaderSlot.values;
 
@@ -1187,21 +1111,19 @@ class _CardHeader
   }
 }
 
-class _RenderCardHeader extends RenderBox
+class _RenderCardHeader({
+  required var double _titleWidth,
+  required var TextDirection _textDirection,
+}) extends RenderBox
     with SlottedContainerRenderObjectMixin<_CardHeaderSlot, RenderBox> {
-  _RenderCardHeader({required this._titleWidth, required this._textDirection});
-
   /// Between the title and the trailing widget beside it, or under it.
   static const _gap = AdminSpacing.lg;
-
-  double _titleWidth;
   set titleWidth(double value) {
     if (value == _titleWidth) return;
     _titleWidth = value;
     markNeedsLayout();
   }
 
-  TextDirection _textDirection;
   set textDirection(TextDirection value) {
     if (value == _textDirection) return;
     _textDirection = value;
@@ -1332,9 +1254,7 @@ class _RenderCardHeader extends RenderBox
   }
 }
 
-class _ChartSkeleton extends StatelessWidget {
-  const _ChartSkeleton();
-
+class const _ChartSkeleton() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SkeletonGroup(
@@ -1359,12 +1279,10 @@ class _ChartSkeleton extends StatelessWidget {
 
 /// A [LineChart] or [BarChart] while it loads: its legend, and the plot's
 /// height in skeleton.
-class _LoadingChart extends StatelessWidget {
-  final List<(String, Color)> legend;
-  final double height;
-
-  const _LoadingChart({required this.legend, required this.height});
-
+class const _LoadingChart({
+  required final List<(String, Color)> legend,
+  required final double height,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
@@ -1386,11 +1304,8 @@ class _LoadingChart extends StatelessWidget {
 
 // ── shared ──────────────────────────────────────────────────────────────────
 
-class _Legend extends StatelessWidget {
-  final List<(String, Color)> entries;
-
-  const _Legend({required this.entries});
-
+class const _Legend({required final List<(String, Color)> entries})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Wrap(
@@ -1405,12 +1320,8 @@ class _Legend extends StatelessWidget {
 
 /// One series or slice of a legend: its swatch and its name, on one line. An
 /// entry given less than its width cuts the name, never the swatch.
-class _LegendEntry extends StatelessWidget {
-  final String label;
-  final Color color;
-
-  const _LegendEntry(this.label, this.color);
-
+class const _LegendEntry(final String label, final Color color)
+    extends StatelessWidget {
   /// Even, so it centres on whole pixels beside its label.
   static const _swatch = 8.0;
 
@@ -1450,13 +1361,7 @@ class _LegendEntry extends StatelessWidget {
 /// A "nice" axis scale: rounded min/max bounding the data, divided into [ticks]
 /// even steps that land on human numbers (1/2/5 × 10ⁿ). A fixed `min` or
 /// `max` is kept as given, and the steps divide the range between.
-class _Scale {
-  final double min;
-  final double max;
-  final double step;
-
-  const _Scale(this.min, this.max, this.step);
-
+class const _Scale(final double min, final double max, final double step) {
   factory _Scale.nice(
     double lo,
     double hi,
@@ -1519,19 +1424,15 @@ class _Scale {
 }
 
 /// What an axis chart's x axis runs along.
-sealed class _XAxis {
-  const _XAxis();
-}
+sealed class const _XAxis();
 
 /// [count] categories in order, named by [labels]: on points from edge to
 /// edge of the plot ([points], a line) or centred in equal slots (bars).
-class _Categories extends _XAxis {
-  final List<String> labels;
-  final int count;
-  final bool points;
-
-  const _Categories(this.labels, {required this.count, required this.points});
-}
+class const _Categories(
+  final List<String> labels, {
+  required final int count,
+  required final bool points,
+}) extends _XAxis;
 
 /// Time from [from] to [to], in proportion, ticked on the calendar and
 /// named in the app's locale.
@@ -1696,32 +1597,19 @@ double _instant(DateTime t) => t.microsecondsSinceEpoch.toDouble();
 /// out here at the laid-out width, so the axis labels are real [Text]
 /// (measured, scaled and read like any other text) and the painters only
 /// draw marks.
-class _AxisChart extends StatelessWidget {
-  final double height;
-  final double dataMin;
-  final double dataMax;
+class const _AxisChart({
+  required final double height,
+  required final double dataMin,
+  required final double dataMax,
 
   /// Fixed ends of the value axis, where given.
-  final double? minY;
-  final double? maxY;
-  final int yTicks;
-  final String Function(double) formatY;
-  final _XAxis x;
-
-  final CustomPainter Function(_AxisLayout layout) painter;
-
-  const _AxisChart({
-    required this.height,
-    required this.dataMin,
-    required this.dataMax,
-    this.minY,
-    this.maxY,
-    required this.yTicks,
-    required this.formatY,
-    required this.x,
-    required this.painter,
-  });
-
+  final double? minY,
+  final double? maxY,
+  required final int yTicks,
+  required final String Function(double) formatY,
+  required final _XAxis x,
+  required final CustomPainter Function(_AxisLayout layout) painter,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = DefaultTextStyle.of(context).style.merge(
@@ -2028,29 +1916,17 @@ class _AxisLayout {
   }
 }
 
-class _LineChartPainter extends CustomPainter {
-  final _AxisLayout layout;
-  final List<ChartSeries> series;
-  final List<ChartTimeSeries> timeSeries;
-  final List<Color> colors;
-  final bool area;
-  final bool curved;
-  final bool showDots;
-  final Color grid;
-  final Color dotFill;
-
-  _LineChartPainter({
-    required this.layout,
-    required this.series,
-    required this.timeSeries,
-    required this.colors,
-    required this.area,
-    required this.curved,
-    required this.showDots,
-    required this.grid,
-    required this.dotFill,
-  });
-
+class _LineChartPainter({
+  required final _AxisLayout layout,
+  required final List<ChartSeries> series,
+  required final List<ChartTimeSeries> timeSeries,
+  required final List<Color> colors,
+  required final bool area,
+  required final bool curved,
+  required final bool showDots,
+  required final Color grid,
+  required final Color dotFill,
+}) extends CustomPainter {
   static const _dotRadius = 3.0;
   static const _stroke = 2.0;
 
@@ -2201,27 +2077,18 @@ class _LineChartPainter extends CustomPainter {
       old.dotFill != dotFill;
 }
 
-class _BarChartPainter extends CustomPainter {
-  final _AxisLayout layout;
-  final List<ChartSeries> series;
-  final List<Color> colors;
-  final bool stacked;
-  final Color grid;
+class _BarChartPainter({
+  required final _AxisLayout layout,
+  required final List<ChartSeries> series,
+  required final List<Color> colors,
+  required final bool stacked,
+  required final Color grid,
 
   /// The corner a bar's far end is rounded to, at most half its width (and
   /// no more than its length): the theme's small radius, so square in a
   /// square theme.
-  final double radius;
-
-  _BarChartPainter({
-    required this.layout,
-    required this.series,
-    required this.colors,
-    required this.stacked,
-    required this.grid,
-    required this.radius,
-  });
-
+  required final double radius,
+}) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     layout.mirror(canvas);
@@ -2309,19 +2176,12 @@ class _BarChartPainter extends CustomPainter {
       old.radius != radius;
 }
 
-class _DonutPainter extends CustomPainter {
-  final List<ChartSlice> slices;
-  final List<Color> colors;
-  final double thickness;
-  final Color track;
-
-  _DonutPainter({
-    required this.slices,
-    required this.colors,
-    required this.thickness,
-    required this.track,
-  });
-
+class _DonutPainter({
+  required final List<ChartSlice> slices,
+  required final List<Color> colors,
+  required final double thickness,
+  required final Color track,
+}) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
@@ -2375,19 +2235,12 @@ class _DonutPainter extends CustomPainter {
       old.thickness != thickness;
 }
 
-class _ProgressRingPainter extends CustomPainter {
-  final double value;
-  final Color color;
-  final Color track;
-  final double thickness;
-
-  _ProgressRingPainter({
-    required this.value,
-    required this.color,
-    required this.track,
-    required this.thickness,
-  });
-
+class _ProgressRingPainter({
+  required final double value,
+  required final Color color,
+  required final Color track,
+  required final double thickness,
+}) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final r = (math.min(size.width, size.height) - thickness) / 2;

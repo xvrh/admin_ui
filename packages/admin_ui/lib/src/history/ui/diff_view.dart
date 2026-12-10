@@ -29,27 +29,25 @@ import 'text_diff.dart';
 /// inset, the header's Restore becomes an icon button and the controls wrap,
 /// so the endpoints keep their room and wrap rather than truncate. A host
 /// with no [Material] above it gets the view's own page surface.
-class DiffView extends StatefulWidget {
-  /// The width below which the view lays out for a side sheet.
-  static const compactWidth = 600.0;
-
-  final VersionDiff diff;
-  final DiffLayout initialLayout;
-  final bool initialShowUnchanged;
+class const DiffView({
+  super.key,
+  required final VersionDiff diff,
+  final DiffLayout initialLayout = DiffLayout.unified,
+  final bool initialShowUnchanged = false,
 
   /// When set, a Restore action appears in the header.
-  final VoidCallback? onRestore;
+  final VoidCallback? onRestore,
 
   /// The header's Restore label; the localized "Restore this version" when
   /// null.
-  final String? restoreLabel;
+  final String? restoreLabel,
 
   /// When set, a per-field (and per-record) Restore action appears on each
   /// changed card, rewinding just that part of the draft to the base version.
-  final void Function(RestoreTarget target)? onRestorePart;
+  final void Function(RestoreTarget target)? onRestorePart,
 
   /// Hide the layout / unchanged controls in tight surfaces.
-  final bool showControls;
+  final bool showControls = true,
 
   /// Whether each card names its field's [FieldDiff.fieldKey] after its
   /// label: "Meta description  metaDescription". For readers who know a
@@ -57,19 +55,10 @@ class DiffView extends StatefulWidget {
   /// app's name for the field and is in no reader's language, so a card
   /// reads "Meta description" alone. A restore names the field by its key
   /// either way.
-  final bool showFieldKeys;
-
-  const DiffView({
-    super.key,
-    required this.diff,
-    this.initialLayout = DiffLayout.unified,
-    this.initialShowUnchanged = false,
-    this.onRestore,
-    this.restoreLabel,
-    this.onRestorePart,
-    this.showControls = true,
-    this.showFieldKeys = false,
-  });
+  final bool showFieldKeys = false,
+}) extends StatefulWidget {
+  /// The width below which the view lays out for a side sheet.
+  static const compactWidth = 600.0;
 
   @override
   State<DiffView> createState() => _DiffViewState();
@@ -256,21 +245,13 @@ class _DiffViewState extends State<DiffView> {
   }
 }
 
-class _Header extends StatelessWidget {
-  final VersionDiff diff;
-  final VoidCallback? onRestore;
-  final String restoreLabel;
-  final bool compact;
-  final double inset;
-
-  const _Header({
-    required this.diff,
-    required this.onRestore,
-    required this.restoreLabel,
-    required this.compact,
-    required this.inset,
-  });
-
+class const _Header({
+  required final VersionDiff diff,
+  required final VoidCallback? onRestore,
+  required final String restoreLabel,
+  required final bool compact,
+  required final double inset,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.adminL10n.display;
@@ -359,25 +340,16 @@ class _Header extends StatelessWidget {
   }
 }
 
-class _FieldDiffCard extends StatelessWidget {
-  final FieldDiff field;
-  final DiffLayout layout;
-  final bool showUnchanged;
-  final Set<String> activeLocales;
+class const _FieldDiffCard({
+  required final FieldDiff field,
+  required final DiffLayout layout,
+  required final bool showUnchanged,
+  required final Set<String> activeLocales,
 
   /// Whether the header names the field's key after its label.
-  final bool showKey;
-  final void Function(RestoreTarget target)? onRestorePart;
-
-  const _FieldDiffCard({
-    required this.field,
-    required this.layout,
-    required this.showUnchanged,
-    required this.activeLocales,
-    required this.showKey,
-    this.onRestorePart,
-  });
-
+  required final bool showKey,
+  final void Function(RestoreTarget target)? onRestorePart,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (field.kind == DiffFieldKind.recordList) return _recordCard(context);
@@ -538,27 +510,17 @@ class _FieldDiffCard extends StatelessWidget {
 
 /// One record inside a [DiffFieldKind.recordList] field: an op tag + label (+
 /// move hint), then the record's changed child fields, rendered recursively.
-class _RecordSection extends StatelessWidget {
-  final String fieldKey;
-  final RecordChange record;
-  final DiffLayout layout;
-  final bool showUnchanged;
-  final Set<String> activeLocales;
+class const _RecordSection({
+  required final String fieldKey,
+  required final RecordChange record,
+  required final DiffLayout layout,
+  required final bool showUnchanged,
+  required final Set<String> activeLocales,
 
   /// Whether the record's own fields name their keys.
-  final bool showKeys;
-  final void Function(RestoreTarget target)? onRestorePart;
-
-  const _RecordSection({
-    required this.fieldKey,
-    required this.record,
-    required this.layout,
-    required this.showUnchanged,
-    required this.activeLocales,
-    required this.showKeys,
-    this.onRestorePart,
-  });
-
+  required final bool showKeys,
+  final void Function(RestoreTarget target)? onRestorePart,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tone = DiffOpStyle.of(context, record.op);
@@ -637,12 +599,10 @@ class _RecordSection extends StatelessWidget {
 /// Per-field summary chips: +added −removed ~changed ⇅moved (rich / records), or
 /// a single tag for text-like fields. Announced as one line: "1 added, 2
 /// changed".
-class _CountChips extends StatelessWidget {
-  final FieldDiff field;
-  final Set<String> activeLocales;
-
-  const _CountChips({required this.field, required this.activeLocales});
-
+class const _CountChips({
+  required final FieldDiff field,
+  required final Set<String> activeLocales,
+}) extends StatelessWidget {
   static const _ops = [
     DiffOp.added,
     DiffOp.removed,

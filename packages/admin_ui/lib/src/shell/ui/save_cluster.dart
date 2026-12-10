@@ -40,84 +40,84 @@ import 'save_bar.dart';
 /// too. Given less width than it needs even so, the status's message
 /// ellipsises rather than the row overflowing, or in a compact row, Save's
 /// label (else the commit's).
-class SaveCluster extends StatelessWidget {
-  final SaveState state;
+class const SaveCluster({
+  super.key,
+  final SaveState state = SaveState.clean,
 
   /// A detail after the "Saved" status ("Published" under
   /// [SaveFlow.publish]): `'2m ago'` reads "Saved · 2m ago". It is not the
   /// status's own word, which is the kit's in the app's language: `'Saved'`
   /// here reads "Saved · Saved". Null leaves the status alone. [errorLabel],
   /// by contrast, replaces its message.
-  final String? savedLabel;
+  final String? savedLabel,
 
   /// Overrides the default "Couldn’t save" error message.
-  final String? errorLabel;
+  final String? errorLabel,
 
   /// How many fields are in error. Above zero, unsaved edits are invalid.
-  final int invalidCount;
+  final int invalidCount = 0,
 
   /// The status (and disabled-action hint) for [invalidCount] invalid fields;
   /// "1 field needs attention", "2 fields need attention" in the app's
   /// language when null.
-  final String Function(int count)? invalidLabel;
+  final String Function(int count)? invalidLabel,
 
   /// Called from the invalid status — e.g. to focus the first invalid field.
-  final VoidCallback? onShowInvalid;
-
-  final VoidCallback? onDiscard;
-  final VoidCallback? onSave;
+  final VoidCallback? onShowInvalid,
+  final VoidCallback? onDiscard,
+  final VoidCallback? onSave,
 
   /// The primary action: publishes a draft, or saves an explicit-save form
   /// (see [flow]). Shown whenever it is set.
-  final VoidCallback? onCommit;
+  final VoidCallback? onCommit,
 
   /// Discard's label; "Discard" in the app's language when null.
-  final String? discardLabel;
+  final String? discardLabel,
 
   /// Save's label; Material's save label when null.
-  final String? saveLabel;
+  final String? saveLabel,
 
   /// The commit's label; "Publish" in the app's language when null, whatever
   /// the [flow].
-  final String? commitLabel;
+  final String? commitLabel,
 
   /// The accessible name and tooltip of a split commit's caret; "More
   /// publish options" in the app's language when null.
-  final String? commitMenuLabel;
+  final String? commitMenuLabel,
 
   /// The accessible name and tooltip of the ⋯ overflow menu; "More actions"
   /// in the app's language when null.
-  final String? moreLabel;
+  final String? moreLabel,
 
   /// The commit in flight — spins its button and disables the rest.
-  final bool committing;
+  final bool committing = false,
 
   /// Whether the commit is actionable. When `false` the button is shown
   /// disabled rather than hidden — presence is declared by [onCommit], its
   /// availability by this flag.
-  final bool commitEnabled;
+  final bool commitEnabled = true,
 
   /// Secondary controls between the status and the primary actions: history,
   /// a mode toggle, comments… Separated from the primary actions by a
   /// hairline.
-  final List<Widget> actions;
+  final List<Widget> actions = const [],
 
   /// Less-common actions collapsed into a single ⋯ overflow menu, after
   /// [actions]. Disabled entries (null `onPressed`) still show, greyed.
-  final List<SaveBarAction> overflowActions;
+  final List<SaveBarAction> overflowActions = const [],
 
   /// Alternatives under a split commit button (Schedule, Unpublish…).
-  final List<SaveBarAction> commitMenu;
+  final List<SaveBarAction> commitMenu = const [],
 
   /// Tooltip shown on a disabled commit (e.g. "No changes to publish").
-  final String? commitDisabledHint;
+  final String? commitDisabledHint,
 
   /// See [SaveBar.flow].
-  final SaveFlow flow;
+  final SaveFlow flow = SaveFlow.save,
 
   /// Folds Discard into the overflow menu and shortens the status to its
   /// glyph, for a narrow bar.
-  final bool compact;
+  final bool compact = false,
 
   /// Folds the labelled [IconAction]s among [actions] into the ⋯ menu, ahead
   /// of its other entries, and a split commit's [commitMenu] after Discard,
@@ -126,48 +126,18 @@ class SaveCluster extends StatelessWidget {
   /// discloses something ([IconAction.expanded] set) stays in the row, where
   /// its state shows and a popup anchored to it has an anchor, as does any
   /// other widget among [actions].
-  final bool foldActions;
+  final bool foldActions = false,
 
   /// The key of the Save button, to find it by in a test.
-  final Key? saveKey;
+  final Key? saveKey,
 
   /// The key of the commit button, to find it by in a test.
-  final Key? commitKey;
+  final Key? commitKey,
 
   /// The key of the Discard button, or of its row when a narrow bar folds it
   /// into its menu, to find it by in a test.
-  final Key? discardKey;
-
-  const SaveCluster({
-    super.key,
-    this.state = SaveState.clean,
-    this.savedLabel,
-    this.errorLabel,
-    this.invalidCount = 0,
-    this.invalidLabel,
-    this.onShowInvalid,
-    this.onDiscard,
-    this.onSave,
-    this.onCommit,
-    this.discardLabel,
-    this.saveLabel,
-    this.commitLabel,
-    this.commitMenuLabel,
-    this.moreLabel,
-    this.committing = false,
-    this.commitEnabled = true,
-    this.actions = const [],
-    this.overflowActions = const [],
-    this.commitMenu = const [],
-    this.commitDisabledHint,
-    this.flow = SaveFlow.save,
-    this.compact = false,
-    this.foldActions = false,
-    this.saveKey,
-    this.commitKey,
-    this.discardKey,
-  });
-
+  final Key? discardKey,
+}) extends StatelessWidget {
   bool get _saving => state == SaveState.saving;
   bool get _busy => _saving || committing;
   bool get _dirty => state == SaveState.unsaved || state == SaveState.error;
@@ -352,17 +322,11 @@ class SaveCluster extends StatelessWidget {
 
 /// A ⋯ menu collapsing the cluster's overflow actions; a null entry draws a
 /// divider.
-class _OverflowMenu extends StatelessWidget {
-  final List<SaveBarAction?> actions;
-  final String label;
-  final bool enabled;
-
-  const _OverflowMenu({
-    required this.actions,
-    required this.label,
-    required this.enabled,
-  });
-
+class const _OverflowMenu({
+  required final List<SaveBarAction?> actions,
+  required final String label,
+  required final bool enabled,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Menu(
@@ -396,25 +360,15 @@ class _OverflowMenu extends StatelessWidget {
 /// whole); [compact] keeps the glyph alone, with the message as its tooltip.
 /// With [invalidLabel] the status is that, and a button when [onShowInvalid]
 /// is set.
-class _SaveStatus extends StatelessWidget {
-  final SaveState state;
-  final String? savedLabel;
-  final String? errorLabel;
-  final String? invalidLabel;
-  final VoidCallback? onShowInvalid;
-  final SaveFlow flow;
-  final bool compact;
-
-  const _SaveStatus({
-    required this.state,
-    required this.savedLabel,
-    required this.errorLabel,
-    required this.invalidLabel,
-    required this.onShowInvalid,
-    required this.flow,
-    required this.compact,
-  });
-
+class const _SaveStatus({
+  required final SaveState state,
+  required final String? savedLabel,
+  required final String? errorLabel,
+  required final String? invalidLabel,
+  required final VoidCallback? onShowInvalid,
+  required final SaveFlow flow,
+  required final bool compact,
+}) extends StatelessWidget {
   static const _maxWidth = 240.0;
 
   /// The glyph's box, in a compact status.
@@ -535,9 +489,7 @@ class _SaveStatus extends StatelessWidget {
 
 /// A short vertical hairline separating the secondary controls from the
 /// primary actions.
-class _Divider extends StatelessWidget {
-  const _Divider();
-
+class const _Divider() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -549,11 +501,7 @@ class _Divider extends StatelessWidget {
   }
 }
 
-class _Dot extends StatelessWidget {
-  final Color color;
-
-  const _Dot(this.color);
-
+class const _Dot(final Color color) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(

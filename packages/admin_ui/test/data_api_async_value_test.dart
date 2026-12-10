@@ -361,10 +361,7 @@ void main() {
 }
 
 /// Text with state of its own, to tell a rebuild from a remount.
-class _Counter extends StatefulWidget {
-  final String text;
-  const _Counter(this.text);
-
+class const _Counter(final String text) extends StatefulWidget {
   @override
   State<_Counter> createState() => _CounterState();
 }

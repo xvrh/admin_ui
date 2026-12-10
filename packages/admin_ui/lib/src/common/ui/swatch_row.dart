@@ -6,31 +6,23 @@ import 'tappable.dart';
 import 'tip.dart';
 
 /// One choice in a [SwatchRow].
-class SwatchOption<T> {
-  final T value;
-  final Color color;
-  final String label;
+class const SwatchOption<T>(
+  final T value,
+  final Color color,
+  final String label, {
 
   /// The key of the swatch built for this option, to find it by in a test.
-  final Key? key;
-
-  const SwatchOption(this.value, this.color, this.label, {this.key});
-}
+  final Key? key,
+});
 
 /// A row of color dots for enum props whose values *are* colors (a section's
 /// background tint) — the swatch shows the value better than a label could.
-class SwatchRow<T> extends StatelessWidget {
-  final List<SwatchOption<T>> options;
-  final T value;
-  final ValueChanged<T>? onChanged;
-
-  const SwatchRow({
-    super.key,
-    required this.options,
-    required this.value,
-    this.onChanged,
-  });
-
+class const SwatchRow<T>({
+  super.key,
+  required final List<SwatchOption<T>> options,
+  required final T value,
+  final ValueChanged<T>? onChanged,
+}) extends StatelessWidget {
   /// Each 18px dot sits in a 24px hit box; the gap is shaved by the 6px of
   /// padding so the dots keep their spacing.
   static const _box = 24.0;

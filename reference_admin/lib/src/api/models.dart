@@ -1,4 +1,9 @@
 import 'package:collection/collection.dart';
+import 'package:json_annotation/json_annotation.dart';
+
+import 'wire.dart';
+
+part 'models.g.dart';
 
 /// Text in each of the shop's languages, keyed `en`, `fr`, `ar`. A language
 /// with no entry is missing, not empty.
@@ -45,23 +50,15 @@ extension RoleAccess on Role {
 
 enum StaffStatus { active, invited, deactivated }
 
-class StaffMember {
-  final String id;
-  final String name;
-  final String email;
-  final Role role;
-  final StaffStatus status;
-  final DateTime? lastActiveAt;
-
-  const StaffMember({
-    required this.id,
-    required this.name,
-    required this.email,
-    required this.role,
-    required this.status,
-    this.lastActiveAt,
-  });
-
+@wire
+class const StaffMember({
+  required final String id,
+  required final String name,
+  required final String email,
+  required final Role role,
+  required final StaffStatus status,
+  final DateTime? lastActiveAt,
+}) {
   StaffMember copyWith({
     String? name,
     Role? role,
@@ -76,50 +73,28 @@ class StaffMember {
     lastActiveAt: lastActiveAt ?? this.lastActiveAt,
   );
 
-  Map<String, Object?> toJson() => {
-    'id': id,
-    'name': name,
-    'email': email,
-    'role': role.name,
-    'status': status.name,
-    'lastActiveAt': lastActiveAt?.toIso8601String(),
-  };
+  Map<String, Object?> toJson() => _$StaffMemberToJson(this);
 }
 
-class Session {
-  final String token;
-  final StaffMember staff;
+class const Session({
+  required final String token,
+  required final StaffMember staff,
 
   /// The shop's name as it stood at sign-in: empty until setup names it.
-  final String shopName;
-
-  const Session({
-    required this.token,
-    required this.staff,
-    required this.shopName,
-  });
-
+  required final String shopName,
+}) {
   Session copyWith({String? shopName}) =>
       Session(token: token, staff: staff, shopName: shopName ?? this.shopName);
 }
 
-class Invite {
-  final String token;
-  final String email;
-  final String name;
-  final Role role;
-  final String invitedBy;
-  final DateTime expiresAt;
-
-  const Invite({
-    required this.token,
-    required this.email,
-    required this.name,
-    required this.role,
-    required this.invitedBy,
-    required this.expiresAt,
-  });
-}
+class const Invite({
+  required final String token,
+  required final String email,
+  required final String name,
+  required final Role role,
+  required final String invitedBy,
+  required final DateTime expiresAt,
+});
 
 // ---------------------------------------------------------------------------
 // Preferences
@@ -130,27 +105,19 @@ enum Density { compact, standard, comfortable }
 
 /// One staff member's appearance, stored by the shop so it follows them
 /// from one device to the next.
-class UserPrefs {
-  final String? theme;
-  final AppearanceMode mode;
+@wire
+class const UserPrefs({
+  final String? theme,
+  final AppearanceMode mode = AppearanceMode.system,
 
   /// The accent seed as ARGB, or null for the theme's own primary.
-  final int? accent;
-  final Density density;
+  final int? accent,
+  final Density density = Density.standard,
 
   /// A language tag, or null to follow the device.
-  final String? locale;
-  final bool reduceMotion;
-
-  const UserPrefs({
-    this.theme,
-    this.mode = AppearanceMode.system,
-    this.accent,
-    this.density = Density.standard,
-    this.locale,
-    this.reduceMotion = false,
-  });
-
+  final String? locale,
+  final bool reduceMotion = false,
+}) {
   UserPrefs copyWith({
     String? theme,
     AppearanceMode? mode,
@@ -167,14 +134,7 @@ class UserPrefs {
     reduceMotion: reduceMotion ?? this.reduceMotion,
   );
 
-  Map<String, Object?> toJson() => {
-    'theme': theme,
-    'mode': mode.name,
-    'accent': accent,
-    'density': density.name,
-    'locale': locale,
-    'reduceMotion': reduceMotion,
-  };
+  Map<String, Object?> toJson() => _$UserPrefsToJson(this);
 }
 
 // ---------------------------------------------------------------------------
@@ -182,50 +142,30 @@ class UserPrefs {
 
 enum ProductStatus { draft, active, archived }
 
-class Category {
-  final String id;
-  final Translated name;
-  final String? parentId;
-  const Category({required this.id, required this.name, this.parentId});
-}
+class const Category({
+  required final String id,
+  required final Translated name,
+  final String? parentId,
+});
 
-class Supplier {
-  final String id;
-  final String name;
-  final String email;
-  final String country;
+class const Supplier({
+  required final String id,
+  required final String name,
+  required final String email,
+  required final String country,
 
   /// Payment terms in days.
-  final int terms;
+  required final int terms,
+});
 
-  const Supplier({
-    required this.id,
-    required this.name,
-    required this.email,
-    required this.country,
-    required this.terms,
-  });
-}
-
-class Variant {
-  final String size;
-  final String skuSuffix;
-  final int priceDeltaCents;
-  final int stock;
-
-  const Variant({
-    required this.size,
-    required this.skuSuffix,
-    required this.priceDeltaCents,
-    required this.stock,
-  });
-
-  Map<String, Object?> toJson() => {
-    'size': size,
-    'skuSuffix': skuSuffix,
-    'priceDeltaCents': priceDeltaCents,
-    'stock': stock,
-  };
+@wire
+class const Variant({
+  required final String size,
+  required final String skuSuffix,
+  required final int priceDeltaCents,
+  required final int stock,
+}) {
+  Map<String, Object?> toJson() => _$VariantToJson(this);
 
   @override
   bool operator ==(Object other) =>
@@ -241,29 +181,17 @@ class Variant {
 
 /// A photo's framing: the kept rectangle and the focal point as fractions of
 /// the image, and the turns and flips applied before them.
-class PhotoCrop {
-  final double left;
-  final double top;
-  final double right;
-  final double bottom;
-  final (double, double)? focal;
-  final int quarterTurns;
-  final bool flipH;
-  final bool flipV;
-  final double angle;
-
-  const PhotoCrop({
-    this.left = 0,
-    this.top = 0,
-    this.right = 1,
-    this.bottom = 1,
-    this.focal,
-    this.quarterTurns = 0,
-    this.flipH = false,
-    this.flipV = false,
-    this.angle = 0,
-  });
-
+class const PhotoCrop({
+  final double left = 0,
+  final double top = 0,
+  final double right = 1,
+  final double bottom = 1,
+  final (double, double)? focal,
+  final int quarterTurns = 0,
+  final bool flipH = false,
+  final bool flipV = false,
+  final double angle = 0,
+}) {
   Map<String, Object?> toJson() => {
     'rect': [left, top, right, bottom],
     if (focal case (final x, final y)) 'focal': [x, y],
@@ -300,61 +228,36 @@ class PhotoCrop {
   );
 }
 
-class Product {
-  final String id;
-  final String sku;
-  final Translated name;
-  final Translated description;
-  final String categoryId;
-  final List<String> tags;
-  final int priceCents;
-  final int? compareAtCents;
-  final int stock;
-  final int lowStockAt;
-  final ProductStatus status;
-  final bool featured;
-  final DateTime? availableFrom;
+class const Product({
+  required final String id,
+  required final String sku,
+  required final Translated name,
+  required final Translated description,
+  required final String categoryId,
+  required final List<String> tags,
+  required final int priceCents,
+  final int? compareAtCents,
+  required final int stock,
+  required final int lowStockAt,
+  required final ProductStatus status,
+  required final bool featured,
+  final DateTime? availableFrom,
 
   /// The shelf label's colour, as ARGB.
-  final int labelColor;
+  required final int labelColor,
 
   /// Care instructions: `light`, `water`, … to a short value.
-  final Map<String, String> care;
-  final List<Variant> variants;
-  final List<String> photoIds;
+  required final Map<String, String> care,
+  required final List<Variant> variants,
+  required final List<String> photoIds,
 
   /// How each photo is framed, by asset id; a photo shown whole has none.
-  final Map<String, PhotoCrop> photoCrops;
-  final String supplierId;
-  final int revision;
-  final DateTime updatedAt;
-  final String updatedBy;
-
-  const Product({
-    required this.id,
-    required this.sku,
-    required this.name,
-    required this.description,
-    required this.categoryId,
-    required this.tags,
-    required this.priceCents,
-    this.compareAtCents,
-    required this.stock,
-    required this.lowStockAt,
-    required this.status,
-    required this.featured,
-    this.availableFrom,
-    required this.labelColor,
-    required this.care,
-    required this.variants,
-    required this.photoIds,
-    this.photoCrops = const {},
-    required this.supplierId,
-    required this.revision,
-    required this.updatedAt,
-    required this.updatedBy,
-  });
-
+  final Map<String, PhotoCrop> photoCrops = const {},
+  required final String supplierId,
+  required final int revision,
+  required final DateTime updatedAt,
+  required final String updatedBy,
+}) {
   bool get isLowStock => stock <= lowStockAt;
 
   /// The shop languages [name] or [description] lacks.
@@ -426,7 +329,7 @@ class Product {
     'lowStockAt': lowStockAt,
     'status': status.name,
     'featured': featured,
-    'availableFrom': availableFrom?.toIso8601String(),
+    'availableFrom': availableFrom?.toUtc().toIso8601String(),
     'labelColor': labelColor,
     'care': care,
     'variants': [for (final v in variants) v.toJson()],
@@ -438,77 +341,43 @@ class Product {
       },
     'supplierId': supplierId,
     'revision': revision,
-    'updatedAt': updatedAt.toIso8601String(),
+    'updatedAt': updatedAt.toUtc().toIso8601String(),
     'updatedBy': updatedBy,
   };
 }
 
 /// What `createProduct` takes: the fields the new-product form asks for.
-class ProductDraft {
-  final String sku;
-  final Translated name;
-  final String categoryId;
-  final int priceCents;
-  final int stock;
-  final ProductStatus status;
+class const ProductDraft({
+  required final String sku,
+  required final Translated name,
+  required final String categoryId,
+  required final int priceCents,
+  final int stock = 0,
+  final ProductStatus status = ProductStatus.draft,
+});
 
-  const ProductDraft({
-    required this.sku,
-    required this.name,
-    required this.categoryId,
-    required this.priceCents,
-    this.stock = 0,
-    this.status = ProductStatus.draft,
-  });
-}
-
-class ProductRevision {
-  final String productId;
-  final int version;
-  final DateTime at;
-  final String by;
-  final Product snapshot;
-
-  const ProductRevision({
-    required this.productId,
-    required this.version,
-    required this.at,
-    required this.by,
-    required this.snapshot,
-  });
-}
+class const ProductRevision({
+  required final String productId,
+  required final int version,
+  required final DateTime at,
+  required final String by,
+  required final Product snapshot,
+});
 
 // ---------------------------------------------------------------------------
 // Customers and orders
 
-class Customer {
-  final String id;
-  final String name;
-  final String email;
-  final String city;
-  final String country;
-  final List<String> tags;
-  final DateTime createdAt;
-
-  const Customer({
-    required this.id,
-    required this.name,
-    required this.email,
-    required this.city,
-    required this.country,
-    required this.tags,
-    required this.createdAt,
-  });
-
-  Map<String, Object?> toJson() => {
-    'id': id,
-    'name': name,
-    'email': email,
-    'city': city,
-    'country': country,
-    'tags': tags,
-    'createdAt': createdAt.toIso8601String(),
-  };
+@wire
+class const Customer({
+  required final String id,
+  required final String name,
+  required final String email,
+  required final String city,
+  required final String country,
+  required final List<String> tags,
+  required final DateTime createdAt,
+}) {
+  Map<String, Object?> toJson() => _$CustomerToJson(this);
 }
 
 enum OrderStatus {
@@ -540,6 +409,7 @@ enum PaymentMethod { card, bankTransfer }
 
 enum OrderChannel { online, marketStall, wholesale }
 
+@wire
 class OrderLine {
   final String productId;
 
@@ -579,41 +449,21 @@ class OrderLine {
        photoId = product.photoIds.firstOrNull,
        unitCents = unitCents ?? product.priceCents;
 
+  @JsonKey(includeToJson: false)
   int get totalCents => qty * unitCents;
 
-  Map<String, Object?> toJson() => {
-    'productId': productId,
-    'productName': productName,
-    'sku': sku,
-    'photoId': photoId,
-    'variant': variant,
-    'qty': qty,
-    'unitCents': unitCents,
-  };
+  Map<String, Object?> toJson() => _$OrderLineToJson(this);
 }
 
-class Address {
-  final String name;
-  final String line1;
-  final String postcode;
-  final String city;
-  final String country;
-
-  const Address({
-    required this.name,
-    required this.line1,
-    required this.postcode,
-    required this.city,
-    required this.country,
-  });
-
-  Map<String, Object?> toJson() => {
-    'name': name,
-    'line1': line1,
-    'postcode': postcode,
-    'city': city,
-    'country': country,
-  };
+@wire
+class const Address({
+  required final String name,
+  required final String line1,
+  required final String postcode,
+  required final String city,
+  required final String country,
+}) {
+  Map<String, Object?> toJson() => _$AddressToJson(this);
 }
 
 enum OrderEventKind {
@@ -629,69 +479,40 @@ enum OrderEventKind {
   emailed,
 }
 
-class OrderEvent {
-  final OrderEventKind kind;
-  final DateTime at;
+@wire
+class const OrderEvent({
+  required final OrderEventKind kind,
+  required final DateTime at,
 
   /// Who did it: a staff member's name, or null for the customer or system.
-  final String? by;
+  final String? by,
 
   /// The note's text (with mention tokens), a refund's amount and reason.
-  final String? detail;
-
-  const OrderEvent({
-    required this.kind,
-    required this.at,
-    this.by,
-    this.detail,
-  });
-
-  Map<String, Object?> toJson() => {
-    'kind': kind.name,
-    'at': at.toIso8601String(),
-    'by': by,
-    'detail': detail,
-  };
+  final String? detail,
+}) {
+  Map<String, Object?> toJson() => _$OrderEventToJson(this);
 }
 
-class Order {
+class const Order({
   /// The customer-facing number, shown as `#1042`.
-  final int number;
-  final String customerId;
-  final String customerName;
-  final String customerEmail;
-  final DateTime placedAt;
-  final OrderStatus status;
-  final PaymentMethod payment;
-  final OrderChannel channel;
-  final int refundedCents;
-  final bool refundRequested;
-  final List<OrderLine> lines;
-  final int shippingCents;
-  final Address shipTo;
-  final List<OrderEvent> events;
+  required final int number,
+  required final String customerId,
+  required final String customerName,
+  required final String customerEmail,
+  required final DateTime placedAt,
+  required final OrderStatus status,
+  required final PaymentMethod payment,
+  required final OrderChannel channel,
+  final int refundedCents = 0,
+  final bool refundRequested = false,
+  required final List<OrderLine> lines,
+  required final int shippingCents,
+  required final Address shipTo,
+  required final List<OrderEvent> events,
 
   /// Notes, oldest first, in the kit's mention-token form.
-  final List<String> notes;
-
-  const Order({
-    required this.number,
-    required this.customerId,
-    required this.customerName,
-    required this.customerEmail,
-    required this.placedAt,
-    required this.status,
-    required this.payment,
-    required this.channel,
-    this.refundedCents = 0,
-    this.refundRequested = false,
-    required this.lines,
-    required this.shippingCents,
-    required this.shipTo,
-    required this.events,
-    this.notes = const [],
-  });
-
+  final List<String> notes = const [],
+}) {
   String get label => '#$number';
 
   int get subtotalCents => lines.fold(0, (sum, l) => sum + l.totalCents);
@@ -732,7 +553,7 @@ class Order {
   Map<String, Object?> toJson() => {
     'number': number,
     'customerId': customerId,
-    'placedAt': placedAt.toIso8601String(),
+    'placedAt': placedAt.toUtc().toIso8601String(),
     'status': status.name,
     'payment': payment.name,
     'channel': channel.name,
@@ -758,78 +579,46 @@ enum DashboardRange {
   const DashboardRange(this.days);
 }
 
-class TopProduct {
-  final String productId;
-  final Translated name;
-  final int units;
-  final int revenueCents;
-
-  const TopProduct({
-    required this.productId,
-    required this.name,
-    required this.units,
-    required this.revenueCents,
-  });
-}
+class const TopProduct({
+  required final String productId,
+  required final Translated name,
+  required final int units,
+  required final int revenueCents,
+});
 
 /// What needs someone's attention today.
-class AttentionCounts {
-  final int toShip;
-  final int lowStock;
-  final int missingTranslations;
-  final int refundRequests;
+class const AttentionCounts({
+  required final int toShip,
+  required final int lowStock,
+  required final int missingTranslations,
+  required final int refundRequests,
+});
 
-  const AttentionCounts({
-    required this.toShip,
-    required this.lowStock,
-    required this.missingTranslations,
-    required this.refundRequests,
-  });
-}
-
-class DashboardStats {
-  final DashboardRange range;
+class const DashboardStats({
+  required final DashboardRange range,
 
   /// Revenue net of refunds, cancelled orders left out.
-  final int revenueCents;
-  final int orders;
-  final int averageOrderCents;
-  final int newCustomers;
+  required final int revenueCents,
+  required final int orders,
+  required final int averageOrderCents,
+  required final int newCustomers,
 
   /// The same four over the period before, for the deltas.
-  final int previousRevenueCents;
-  final int previousOrders;
-  final int previousAverageOrderCents;
-  final int previousNewCustomers;
+  required final int previousRevenueCents,
+  required final int previousOrders,
+  required final int previousAverageOrderCents,
+  required final int previousNewCustomers,
 
   /// One value per day of the range, oldest first.
-  final List<int> revenueSeries;
-  final List<int> ordersSeries;
-  final List<int> customersSeries;
-  final List<TopProduct> topProducts;
+  required final List<int> revenueSeries,
+  required final List<int> ordersSeries,
+  required final List<int> customersSeries,
+  required final List<TopProduct> topProducts,
 
   /// Orders per channel over the range.
-  final Map<OrderChannel, int> channels;
-  final AttentionCounts attention;
-
-  const DashboardStats({
-    required this.range,
-    required this.revenueCents,
-    required this.orders,
-    required this.averageOrderCents,
-    required this.newCustomers,
-    required this.previousRevenueCents,
-    required this.previousOrders,
-    required this.previousAverageOrderCents,
-    required this.previousNewCustomers,
-    required this.revenueSeries,
-    required this.ordersSeries,
-    required this.customersSeries,
-    required this.topProducts,
-    required this.channels,
-    required this.attention,
-  });
-
+  required final Map<OrderChannel, int> channels,
+  required final AttentionCounts attention,
+}) {
   /// A shop with nothing sold yet.
   bool get isEmpty => orders == 0 && previousOrders == 0;
 }
@@ -841,31 +630,22 @@ enum NotificationKind { lowStock, newOrder, refundRequest, mention, system }
 
 /// One inbox row. The frame words it from [kind] and [subject] in the app's
 /// language, so a row reads right in French too.
-class AppNotification {
-  final String id;
-  final NotificationKind kind;
+@wire
+class const AppNotification({
+  required final String id,
+  required final NotificationKind kind,
 
   /// What it is about: a product name, an order label, a teammate's note.
-  final Translated subject;
+  required final Translated subject,
 
   /// Who caused it, for a mention.
-  final String? actor;
-  final DateTime at;
-  final bool read;
+  final String? actor,
+  required final DateTime at,
+  required final bool read,
 
   /// The app path it opens, such as `/orders/1042`.
-  final String route;
-
-  const AppNotification({
-    required this.id,
-    required this.kind,
-    required this.subject,
-    this.actor,
-    required this.at,
-    required this.read,
-    required this.route,
-  });
-
+  required final String route,
+}) {
   AppNotification copyWith({String? id, bool? read}) => AppNotification(
     id: id ?? this.id,
     kind: kind,
@@ -876,57 +656,33 @@ class AppNotification {
     route: route,
   );
 
-  Map<String, Object?> toJson() => {
-    'id': id,
-    'kind': kind.name,
-    'subject': subject,
-    'actor': actor,
-    'at': at.toIso8601String(),
-    'read': read,
-    'route': route,
-  };
+  Map<String, Object?> toJson() => _$AppNotificationToJson(this);
 }
 
 /// The counts the navigation shows beside its items.
-class NavBadges {
-  final int toShip;
-  final int unreadNotifications;
-  const NavBadges({required this.toShip, required this.unreadNotifications});
-}
+class const NavBadges({
+  required final int toShip,
+  required final int unreadNotifications,
+});
 
-class SearchHits {
-  final List<Order> orders;
-  final List<Product> products;
-  final List<Customer> customers;
-
-  const SearchHits({
-    this.orders = const [],
-    this.products = const [],
-    this.customers = const [],
-  });
-
+class const SearchHits({
+  final List<Order> orders = const [],
+  final List<Product> products = const [],
+  final List<Customer> customers = const [],
+}) {
   bool get isEmpty => orders.isEmpty && products.isEmpty && customers.isEmpty;
 }
 
 // ---------------------------------------------------------------------------
 // Shop settings
 
-class ShippingZone {
-  final String name;
-  final List<String> countries;
-  final int rateCents;
-
-  const ShippingZone({
-    required this.name,
-    required this.countries,
-    required this.rateCents,
-  });
-
-  Map<String, Object?> toJson() => {
-    'name': name,
-    'countries': countries,
-    'rateCents': rateCents,
-  };
+@wire
+class const ShippingZone({
+  required final String name,
+  required final List<String> countries,
+  required final int rateCents,
+}) {
+  Map<String, Object?> toJson() => _$ShippingZoneToJson(this);
 
   @override
   bool operator ==(Object other) =>
@@ -939,25 +695,16 @@ class ShippingZone {
   int get hashCode => Object.hash(name, Object.hashAll(countries), rateCents);
 }
 
-class ShopSettings {
-  final String name;
-  final String supportEmail;
-  final String currency;
-  final double taxRatePercent;
-  final List<String> languages;
-  final List<ShippingZone> shippingZones;
-  final bool setupComplete;
-
-  const ShopSettings({
-    required this.name,
-    required this.supportEmail,
-    required this.currency,
-    required this.taxRatePercent,
-    required this.languages,
-    required this.shippingZones,
-    required this.setupComplete,
-  });
-
+@wire
+class const ShopSettings({
+  required final String name,
+  required final String supportEmail,
+  required final String currency,
+  required final double taxRatePercent,
+  required final List<String> languages,
+  required final List<ShippingZone> shippingZones,
+  required final bool setupComplete,
+}) {
   static const blank = ShopSettings(
     name: '',
     supportEmail: '',
@@ -986,44 +733,23 @@ class ShopSettings {
     setupComplete: setupComplete ?? this.setupComplete,
   );
 
-  Map<String, Object?> toJson() => {
-    'name': name,
-    'supportEmail': supportEmail,
-    'currency': currency,
-    'taxRatePercent': taxRatePercent,
-    'languages': languages,
-    'shippingZones': [for (final z in shippingZones) z.toJson()],
-    'setupComplete': setupComplete,
-  };
+  Map<String, Object?> toJson() => _$ShopSettingsToJson(this);
 }
 
 // ---------------------------------------------------------------------------
 // Realtime
 
-sealed class ShopEvent {
-  const ShopEvent();
-}
+sealed class const ShopEvent();
 
 /// An order was placed on the storefront.
-final class NewOrderEvent extends ShopEvent {
-  final Order order;
-  const NewOrderEvent(this.order);
-}
+final class const NewOrderEvent(final Order order) extends ShopEvent;
 
 /// A product fell to its low-stock threshold.
-final class StockLowEvent extends ShopEvent {
-  final Product product;
-  const StockLowEvent(this.product);
-}
+final class const StockLowEvent(final Product product) extends ShopEvent;
 
 /// A notification arrived for the signed-in staff member.
-final class NotificationEvent extends ShopEvent {
-  final AppNotification notification;
-  const NotificationEvent(this.notification);
-}
+final class const NotificationEvent(final AppNotification notification)
+    extends ShopEvent;
 
 /// Orders changed on the server, by this session or another.
-final class OrdersChangedEvent extends ShopEvent {
-  final List<int> numbers;
-  const OrdersChangedEvent(this.numbers);
-}
+final class const OrdersChangedEvent(final List<int> numbers) extends ShopEvent;

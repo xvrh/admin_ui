@@ -108,11 +108,8 @@ enum _Pin {
   scrolled,
 }
 
-class _PinnedTable extends StatefulWidget {
-  final _Pin pin;
-
-  const _PinnedTable({super.key, required this.pin});
-
+class const _PinnedTable({super.key, required final _Pin pin})
+    extends StatefulWidget {
   @override
   State<_PinnedTable> createState() => _PinnedTableState();
 }

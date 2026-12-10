@@ -159,11 +159,8 @@ class SkeletonText extends StatelessWidget {
 
 /// Drives every descendant [Skeleton] from a single pulse controller, so a
 /// cluster pulses in sync and only pays for one ticker.
-class SkeletonGroup extends StatefulWidget {
-  final Widget child;
-
-  const SkeletonGroup({super.key, required this.child});
-
+class const SkeletonGroup({super.key, required final Widget child})
+    extends StatefulWidget {
   static Animation<double>? _of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_SkeletonPulse>()?.pulse;
 
@@ -192,11 +189,10 @@ class _SkeletonGroupState extends State<SkeletonGroup>
       _SkeletonPulse(pulse: _controller, child: widget.child);
 }
 
-class _SkeletonPulse extends InheritedWidget {
-  final Animation<double> pulse;
-
-  const _SkeletonPulse({required this.pulse, required super.child});
-
+class const _SkeletonPulse({
+  required final Animation<double> pulse,
+  required super.child,
+}) extends InheritedWidget {
   @override
   bool updateShouldNotify(_SkeletonPulse oldWidget) => pulse != oldWidget.pulse;
 }

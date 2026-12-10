@@ -29,28 +29,18 @@ import '../../theme/tokens.dart';
 /// shimmer instead of text — for pages whose title arrives asynchronously, so
 /// they never flash a placeholder label. Pair it with a [Crumb.loading] tail on
 /// the [breadcrumb].
-class PageHeader extends StatelessWidget {
-  final String title;
-  final String? subtitle;
-  final Widget? leading;
+class const PageHeader(
+  final String title, {
+  super.key,
+  final String? subtitle,
+  final Widget? leading,
 
   /// Inline widget shown right of the title — e.g. a status pill.
-  final Widget? titleTrailing;
-  final Widget? breadcrumb;
-  final bool titleLoading;
-  final List<Widget> actions;
-
-  const PageHeader(
-    this.title, {
-    super.key,
-    this.subtitle,
-    this.leading,
-    this.titleTrailing,
-    this.breadcrumb,
-    this.titleLoading = false,
-    this.actions = const [],
-  });
-
+  final Widget? titleTrailing,
+  final Widget? breadcrumb,
+  final bool titleLoading = false,
+  final List<Widget> actions = const [],
+}) extends StatelessWidget {
   /// The narrowest the title gets before the actions wrap below it.
   static const minTitleWidth = 240.0;
 
@@ -207,26 +197,15 @@ enum _HeaderSlot { leading, title, actions }
 /// keeps [titleWidth]; otherwise the actions wrap under the title, at the
 /// start — pulled back by [wrappedInset] while they keep to one line. The
 /// [gutter] is inside the box, so an action pulled back into it is still hit.
-class _HeaderLayout
-    extends SlottedMultiChildRenderObjectWidget<_HeaderSlot, RenderBox> {
-  final Widget? leading;
-  final Widget title;
-  final Widget? actions;
-  final double titleWidth;
-  final double wrappedInset;
-  final double gutter;
-  final TextDirection textDirection;
-
-  const _HeaderLayout({
-    required this.leading,
-    required this.title,
-    required this.actions,
-    required this.titleWidth,
-    required this.wrappedInset,
-    required this.gutter,
-    required this.textDirection,
-  });
-
+class const _HeaderLayout({
+  required final Widget? leading,
+  required final Widget title,
+  required final Widget? actions,
+  required final double titleWidth,
+  required final double wrappedInset,
+  required final double gutter,
+  required final TextDirection textDirection,
+}) extends SlottedMultiChildRenderObjectWidget<_HeaderSlot, RenderBox> {
   @override
   Iterable<_HeaderSlot> get slots => _HeaderSlot.values;
 
@@ -259,44 +238,37 @@ class _HeaderLayout
   }
 }
 
-class _RenderHeaderLayout extends RenderBox
+class _RenderHeaderLayout({
+  required var double _titleWidth,
+  required var double _wrappedInset,
+  required var double _gutter,
+  required var TextDirection _textDirection,
+}) extends RenderBox
     with SlottedContainerRenderObjectMixin<_HeaderSlot, RenderBox> {
-  _RenderHeaderLayout({
-    required this._titleWidth,
-    required this._wrappedInset,
-    required this._gutter,
-    required this._textDirection,
-  });
-
   /// Between the leading widget and the title. The leading widget takes half
   /// the width at most, so the title always keeps the other half.
   static const _leadingGap = AdminSpacing.md;
 
   /// Between the title and the actions beside it, or wrapped under it.
   static const _gap = AdminSpacing.lg;
-
-  double _titleWidth;
   set titleWidth(double value) {
     if (value == _titleWidth) return;
     _titleWidth = value;
     markNeedsLayout();
   }
 
-  double _wrappedInset;
   set wrappedInset(double value) {
     if (value == _wrappedInset) return;
     _wrappedInset = value;
     markNeedsLayout();
   }
 
-  double _gutter;
   set gutter(double value) {
     if (value == _gutter) return;
     _gutter = value;
     markNeedsLayout();
   }
 
-  TextDirection _textDirection;
   set textDirection(TextDirection value) {
     if (value == _textDirection) return;
     _textDirection = value;

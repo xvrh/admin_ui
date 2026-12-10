@@ -1,9 +1,7 @@
 import '../../sections/shell_messages.dart';
 
 /// Korean [ShellMessages].
-class ShellMessagesKo extends ShellMessages {
-  const ShellMessagesKo([super.localeName = 'ko']);
-
+class const ShellMessagesKo([super.localeName = 'ko']) extends ShellMessages {
   @override
   String get navigation => '탐색';
 

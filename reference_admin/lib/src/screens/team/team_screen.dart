@@ -18,9 +18,7 @@ import 'invite_dialog.dart';
 /// The shop's staff: who is on the team, their role and whether they can
 /// sign in. The owner invites teammates, changes their roles and
 /// deactivates them; nobody changes their own row.
-class TeamScreen extends StatefulWidget {
-  const TeamScreen({super.key});
-
+class const TeamScreen({super.key}) extends StatefulWidget {
   @override
   State<TeamScreen> createState() => _TeamScreenState();
 }
@@ -248,12 +246,10 @@ String _lastActive(BuildContext context, StaffMember member) {
 }
 
 /// A member's avatar, name and email, with "You" on the signed-in row.
-class _MemberIdentity extends StatelessWidget {
-  final StaffMember member;
-  final bool isMe;
-
-  const _MemberIdentity({required this.member, required this.isMe});
-
+class const _MemberIdentity({
+  required final StaffMember member,
+  required final bool isMe,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
@@ -276,13 +272,11 @@ class _MemberIdentity extends StatelessWidget {
 
 /// A member as a card, on a phone: identity, role and status, and the
 /// actions menu in the corner.
-class _MemberCard extends StatelessWidget {
-  final StaffMember member;
-  final bool isMe;
-  final Widget? actions;
-
-  const _MemberCard({required this.member, required this.isMe, this.actions});
-
+class const _MemberCard({
+  required final StaffMember member,
+  required final bool isMe,
+  final Widget? actions,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings;
@@ -332,17 +326,11 @@ class _MemberCard extends StatelessWidget {
 
 /// The actions on a teammate: their role, in a submenu, and deactivating
 /// them.
-class _MemberMenu extends StatelessWidget {
-  final StaffMember member;
-  final ValueChanged<Role> onRole;
-  final VoidCallback onDeactivate;
-
-  const _MemberMenu({
-    required this.member,
-    required this.onRole,
-    required this.onDeactivate,
-  });
-
+class const _MemberMenu({
+  required final StaffMember member,
+  required final ValueChanged<Role> onRole,
+  required final VoidCallback onDeactivate,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings;

@@ -35,32 +35,23 @@ import 'tappable.dart';
 /// box does, and it leaves the Tab order. [readOnly] shows the value at full
 /// contrast without letting it change — still a Tab stop, announced
 /// read-only, with no hover (see `FieldState`).
-class Toggle extends StatelessWidget {
-  final bool value;
-  final ValueChanged<bool>? onChanged;
-  final String? label;
+class const Toggle({
+  super.key,
+  required final bool value,
+  final ValueChanged<bool>? onChanged,
+  final String? label,
 
   /// Names a switch shown without a [label], e.g. "Email notifications" in a
   /// settings row.
-  final String? semanticLabel;
-
-  /// Shows [value] at full contrast, taking no input; see [Toggle].
-  final bool readOnly;
+  final String? semanticLabel,
 
   /// Reports, and can seed, the hovered, pressed and focused states — e.g. to
   /// pin a state in a catalog. Created internally when null.
-  final WidgetStatesController? statesController;
+  final WidgetStatesController? statesController,
 
-  const Toggle({
-    super.key,
-    required this.value,
-    this.onChanged,
-    this.label,
-    this.semanticLabel,
-    this.statesController,
-    this.readOnly = false,
-  });
-
+  /// Shows [value] at full contrast, taking no input; see [Toggle].
+  final bool readOnly = false,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final editable = onChanged != null && !readOnly;

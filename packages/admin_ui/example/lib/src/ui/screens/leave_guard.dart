@@ -94,11 +94,8 @@ extension type _Workspace(FormScope _s) {
 typedef _WorkspaceValue = ({String name, String email, bool listed});
 
 /// The settings page, which owns its form: leaving it drops the edits.
-class _GeneralSettings extends StatefulWidget {
-  final bool prompt;
-
-  const _GeneralSettings({required this.prompt});
-
+class const _GeneralSettings({required final bool prompt})
+    extends StatefulWidget {
   @override
   State<_GeneralSettings> createState() => _GeneralSettingsState();
 }

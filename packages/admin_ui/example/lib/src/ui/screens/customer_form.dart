@@ -39,34 +39,23 @@ class CustomerFormDemo extends StatefulWidget {
 
 // ── The wire DTO + a fake RPC endpoint ───────────────────────────────────────
 
-class ContactDto {
-  final String name;
-  final String email;
-  final bool vip;
-  final List<PhoneDto> phones;
-  const ContactDto({
-    required this.name,
-    required this.email,
-    required this.vip,
-    required this.phones,
-  });
-}
+class const ContactDto({
+  required final String name,
+  required final String email,
+  required final bool vip,
+  required final List<PhoneDto> phones,
+});
 
-class PhoneDto {
-  final String label;
-  final String number;
-  const PhoneDto(this.label, this.number);
-}
+class const PhoneDto(final String label, final String number);
 
 /// Stands in for the generated RPC client, each call taking [latency].
 ///
 /// [failNextSave] makes the next save or create fail as a busy server would,
 /// so the save bar's error and retry can be exercised; [takenEmail] is the
 /// address another contact already has.
-class FakeContactApi {
-  FakeContactApi({this.latency = const Duration(milliseconds: 400)});
-
-  final Duration latency;
+class FakeContactApi({
+  final Duration latency = const Duration(milliseconds: 400),
+}) {
   bool failNextSave = false;
 
   /// The contact [load] returns.
@@ -197,12 +186,11 @@ ValueFormController<ContactDto> contactFormController(
 /// The customer screen over [controller]: the save bar above the fields,
 /// both in the [ValueForm], behind the unsaved-changes guard. [below] goes
 /// under the fields.
-class ContactFormScreen extends StatelessWidget {
-  final ValueFormController<ContactDto> controller;
-  final Widget? below;
-
-  const ContactFormScreen({super.key, required this.controller, this.below});
-
+class const ContactFormScreen({
+  super.key,
+  required final ValueFormController<ContactDto> controller,
+  final Widget? below,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return UnsavedChangesGuard(

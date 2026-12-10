@@ -30,18 +30,17 @@ const _ground = Color(0xFFFFFFFF);
 /// code" when null. It cannot read the code out, so what the code holds
 /// should also be on the page in words for anyone who cannot scan it: the
 /// link itself, or an authenticator's setup key.
-class QrCodeView extends StatefulWidget {
+class const QrCodeView(
   /// The text the code holds.
-  final String data;
+  final String data, {
+  super.key,
 
   /// The side of the square, quiet zone included.
-  final double size;
+  final double size = 176,
 
   /// What a screen reader hears; the localized "QR code" when null.
-  final String? semanticLabel;
-
-  const QrCodeView(this.data, {super.key, this.size = 176, this.semanticLabel});
-
+  final String? semanticLabel,
+}) extends StatefulWidget {
   @override
   State<QrCodeView> createState() => _QrCodeViewState();
 }
@@ -77,17 +76,11 @@ class _QrCodeViewState extends State<QrCodeView> {
   }
 }
 
-class _QrPainter extends CustomPainter {
-  final QrImage image;
-  final double pixelRatio;
-  final double radius;
-
-  _QrPainter({
-    required this.image,
-    required this.pixelRatio,
-    required this.radius,
-  });
-
+class _QrPainter({
+  required final QrImage image,
+  required final double pixelRatio,
+  required final double radius,
+}) extends CustomPainter {
   /// [value] on the device's pixel grid, rounded down.
   double _floor(double value) =>
       (value * pixelRatio).floorToDouble() / pixelRatio;

@@ -8,11 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 /// A menu of two checkbox items the host keeps the values of, and a
 /// disabled one.
-class _Host extends StatefulWidget {
-  final bool keepOpen;
-
-  const _Host({this.keepOpen = false});
-
+class const _Host({final bool keepOpen = false}) extends StatefulWidget {
   @override
   State<_Host> createState() => _HostState();
 }

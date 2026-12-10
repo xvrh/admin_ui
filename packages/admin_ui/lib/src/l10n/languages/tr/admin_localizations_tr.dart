@@ -13,9 +13,8 @@ import 'inputs_messages_tr.dart';
 import 'shell_messages_tr.dart';
 
 /// Turkish [AdminLocalizations].
-class AdminLocalizationsTr extends AdminLocalizations {
-  const AdminLocalizationsTr([super.localeName = 'tr']);
-
+class const AdminLocalizationsTr([super.localeName = 'tr'])
+    extends AdminLocalizations {
   @override
   InputsMessages get inputs => const InputsMessagesTr();
 

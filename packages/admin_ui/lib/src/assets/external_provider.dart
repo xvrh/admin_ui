@@ -8,12 +8,10 @@ enum ProviderOrientation { horizontal, vertical, square }
 enum ProviderImageType { photo, illustration, vector }
 
 /// The search facets a provider tab exposes. `null` = unconstrained.
-class ProviderFilters {
-  final ProviderOrientation? orientation;
-  final ProviderImageType? imageType;
-
-  const ProviderFilters({this.orientation, this.imageType});
-
+class const ProviderFilters({
+  final ProviderOrientation? orientation,
+  final ProviderImageType? imageType,
+}) {
   bool get isEmpty => orientation == null && imageType == null;
 
   ProviderFilters copyWith({
@@ -29,63 +27,38 @@ class ProviderFilters {
 /// not a local asset until [ExternalAssetProvider.import] materialises it.
 /// [preview] is the watermarked comp; [swatch] stands in where no preview image
 /// is available (offline / demos).
-class ProviderItem {
-  final String id;
-  final String? title;
-  final ImageProvider? preview;
-  final String? previewUrl;
-  final Color? swatch;
-  final int? width;
-  final int? height;
-  final String? contributor;
-
-  const ProviderItem({
-    required this.id,
-    this.title,
-    this.preview,
-    this.previewUrl,
-    this.swatch,
-    this.width,
-    this.height,
-    this.contributor,
-  });
-
+class const ProviderItem({
+  required final String id,
+  final String? title,
+  final ImageProvider? preview,
+  final String? previewUrl,
+  final Color? swatch,
+  final int? width,
+  final int? height,
+  final String? contributor,
+}) {
   String? get dimsLabel =>
       (width != null && height != null) ? '$width × $height' : null;
 }
 
 /// A licensable size/format for a [ProviderItem].
-class ProviderSize {
-  final String id;
-  final String label;
-  final int? width;
-  final int? height;
-  final String? format;
-
-  const ProviderSize({
-    required this.id,
-    required this.label,
-    this.width,
-    this.height,
-    this.format,
-  });
-
+class const ProviderSize({
+  required final String id,
+  required final String label,
+  final int? width,
+  final int? height,
+  final String? format,
+}) {
   String? get dimsLabel =>
       (width != null && height != null) ? '$width × $height' : null;
 }
 
 /// One page of provider search results.
-class ProviderSearchResult {
-  final List<ProviderItem> items;
-  final int total;
-  final int page;
-
-  const ProviderSearchResult({
-    required this.items,
-    this.total = 0,
-    this.page = 1,
-  });
-
+class const ProviderSearchResult({
+  required final List<ProviderItem> items,
+  final int total = 0,
+  final int page = 1,
+}) {
   static const empty = ProviderSearchResult(items: [], total: 0, page: 1);
 }
 
@@ -125,15 +98,11 @@ abstract class ExternalAssetProvider {
 
 /// Provides the external providers available to the asset picker. Absent or
 /// empty ⇒ the picker shows only the local library (no provider tabs).
-class ExternalProviderScope extends InheritedWidget {
-  final List<ExternalAssetProvider> providers;
-
-  const ExternalProviderScope({
-    super.key,
-    required this.providers,
-    required super.child,
-  });
-
+class const ExternalProviderScope({
+  super.key,
+  required final List<ExternalAssetProvider> providers,
+  required super.child,
+}) extends InheritedWidget {
   static List<ExternalAssetProvider> of(BuildContext context) =>
       context
           .dependOnInheritedWidgetOfExactType<ExternalProviderScope>()

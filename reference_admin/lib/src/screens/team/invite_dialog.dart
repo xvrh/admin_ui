@@ -37,9 +37,7 @@ extension type InviteFields(FormScope _s) {
 /// An email address and a role, sent as an invitation. The address is
 /// checked as it is typed; the shop refuses one already on the team, and
 /// the refusal shows under the field.
-class InviteDialog extends StatefulWidget {
-  const InviteDialog({super.key});
-
+class const InviteDialog({super.key}) extends StatefulWidget {
   @override
   State<InviteDialog> createState() => _InviteDialogState();
 }

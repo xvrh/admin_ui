@@ -211,23 +211,14 @@ class DescriptionList extends StatelessWidget {
   }
 }
 
-class _Row extends StatelessWidget {
-  final List<DescriptionItem> items;
-  final int columns;
-  final DescriptionLayout layout;
-  final TextStyle labelStyle;
-  final double labelWidth;
-  final String emptyText;
-
-  const _Row({
-    required this.items,
-    required this.columns,
-    required this.layout,
-    required this.labelStyle,
-    required this.labelWidth,
-    required this.emptyText,
-  });
-
+class const _Row({
+  required final List<DescriptionItem> items,
+  required final int columns,
+  required final DescriptionLayout layout,
+  required final TextStyle labelStyle,
+  required final double labelWidth,
+  required final String emptyText,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // A span item, or a single-column list, fills the row on its own.
@@ -256,21 +247,13 @@ class _Row extends StatelessWidget {
   );
 }
 
-class _Cell extends StatelessWidget {
-  final DescriptionItem item;
-  final DescriptionLayout layout;
-  final TextStyle labelStyle;
-  final double labelWidth;
-  final String emptyText;
-
-  const _Cell({
-    required this.item,
-    required this.layout,
-    required this.labelStyle,
-    required this.labelWidth,
-    required this.emptyText,
-  });
-
+class const _Cell({
+  required final DescriptionItem item,
+  required final DescriptionLayout layout,
+  required final TextStyle labelStyle,
+  required final double labelWidth,
+  required final String emptyText,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = Text(item.label, style: labelStyle);

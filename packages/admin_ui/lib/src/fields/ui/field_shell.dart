@@ -52,52 +52,54 @@ import 'history_button.dart';
 /// For assistive technology the body is named by the label, marked required
 /// when [required], and carries the error (or else the description) as its
 /// hint; see [mergeSemantics].
-class FieldShell extends StatefulWidget {
-  final String label;
+class const FieldShell({
+  super.key,
+  required final String label,
+  required final Widget child,
 
   /// Stable id (a [Cell.id]) this field registers under for ⌘K "jump to
   /// field", reports focus and presence with, and looks up its pending check
   /// by. Without one the field still registers, under a key of its own, but
   /// neither reports focus nor shows presence. No registry in scope ⇒ no-op.
-  final String? fieldId;
+  final String? fieldId,
 
   /// Forces the live, primary label on, OR-ed with observed descendant focus.
   /// For bodies that carry no focusable control (e.g. a media grid).
-  final bool active;
+  final bool active = false,
 
   /// Capability shown right beside the label (e.g. a [HelpButton]).
-  final Widget? help;
+  final Widget? help,
 
   /// Capability shown at the far end of the label row (e.g. a language pill).
-  final Widget? language;
+  final Widget? language,
 
   /// Capability shown in the trailing cluster (e.g. a comments button).
-  final Widget? comments;
+  final Widget? comments,
 
   /// Capability shown in the trailing cluster (e.g. a history/draft button).
-  final Widget? history;
+  final Widget? history,
 
   /// The draft differs from the baseline — shows a quiet "Edited" marker in
   /// the label row, unless a [HistoryButton] in [history] already shows it.
-  final bool modified;
+  final bool modified = false,
 
   /// Optional detail appended to the marker, e.g. the changed locale codes
   /// ("FR, NL"). Null shows just "Edited".
-  final String? modifiedDetail;
+  final String? modifiedDetail,
 
   /// Marks the field required: the body is announced as required, and the
   /// label carries the theme's [FieldRequiredMarker].
-  final bool required;
+  final bool required = false,
 
   /// A caption line under the label explaining what to enter.
-  final String? description;
+  final String? description,
 
   /// False disables the body (through the [FieldStateScope]) and dims the
   /// label.
-  final bool enabled;
+  final bool enabled = true,
 
   /// Shows the body's value without letting it change; see [FieldState].
-  final bool readOnly;
+  final bool readOnly = false,
 
   /// Whether the label and the body are merged into one node: right only for
   /// a body that is one control announcing itself as a button — a select
@@ -108,14 +110,12 @@ class FieldShell extends StatefulWidget {
   /// set, a list with remove buttons, per-language lanes) it names a group in
   /// which each control stays a node of its own that can be reached and
   /// pressed.
-  final bool mergeSemantics;
-
-  final Widget child;
+  final bool mergeSemantics = false,
 
   /// Validation line under the body. [errorText] (red) wins over [warning]
   /// (amber); an error also turns the body's outline red.
-  final String? errorText;
-  final String? warning;
+  final String? errorText,
+  final String? warning,
 
   /// Keeps the room of a one-line message under the body while there is
   /// none, so a message appearing on validation does not push the rest of
@@ -123,30 +123,8 @@ class FieldShell extends StatefulWidget {
   ///
   /// Null follows the ambient [FieldFeedbackScope] (a form engine's), and
   /// reserves nothing outside one.
-  final bool? reserveErrorLine;
-
-  const FieldShell({
-    super.key,
-    required this.label,
-    required this.child,
-    this.fieldId,
-    this.active = false,
-    this.help,
-    this.language,
-    this.comments,
-    this.history,
-    this.modified = false,
-    this.modifiedDetail,
-    this.required = false,
-    this.description,
-    this.enabled = true,
-    this.readOnly = false,
-    this.mergeSemantics = false,
-    this.errorText,
-    this.warning,
-    this.reserveErrorLine,
-  });
-
+  final bool? reserveErrorLine,
+}) extends StatefulWidget {
   @override
   State<FieldShell> createState() => _FieldShellState();
 }
@@ -616,18 +594,11 @@ enum _LabelRowSlot { label, capabilities }
 /// shorter), the label ellipsising first; on a field narrower than that the
 /// cluster moves onto a line of its own under the label, still at the end,
 /// rather than overflow.
-class _LabelRow
-    extends SlottedMultiChildRenderObjectWidget<_LabelRowSlot, RenderBox> {
-  final Widget label;
-  final Widget? capabilities;
-  final TextDirection textDirection;
-
-  const _LabelRow({
-    required this.label,
-    required this.capabilities,
-    required this.textDirection,
-  });
-
+class const _LabelRow({
+  required final Widget label,
+  required final Widget? capabilities,
+  required final TextDirection textDirection,
+}) extends SlottedMultiChildRenderObjectWidget<_LabelRowSlot, RenderBox> {
   @override
   Iterable<_LabelRowSlot> get slots => _LabelRowSlot.values;
 
@@ -647,10 +618,9 @@ class _LabelRow
   }
 }
 
-class _RenderLabelRow extends RenderBox
+class _RenderLabelRow({required var TextDirection _textDirection})
+    extends RenderBox
     with SlottedContainerRenderObjectMixin<_LabelRowSlot, RenderBox> {
-  _RenderLabelRow({required this._textDirection});
-
   /// What the label block keeps before the capabilities give way: a dozen
   /// characters of label and its help dot.
   static const labelRoom = 96.0;
@@ -662,8 +632,6 @@ class _RenderLabelRow extends RenderBox
   static const _runGap = AdminSpacing.xs;
 
   static final _line = IconActionSize.inline.box;
-
-  TextDirection _textDirection;
   set textDirection(TextDirection value) {
     if (value == _textDirection) return;
     _textDirection = value;

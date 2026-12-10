@@ -137,9 +137,7 @@ List<MenuEntry> _trashMenu(BuildContext context) => const [
 void _noop() {}
 
 /// The files as a bordered list, the second row right-clicked.
-class _FileList extends StatelessWidget {
-  const _FileList();
-
+class const _FileList() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -177,11 +175,7 @@ class _FileList extends StatelessWidget {
 
 /// One file, whose menu its right-click opens; tinted while the menu is
 /// open, so it is plain which file the menu acts on.
-class _FileRow extends StatefulWidget {
-  final _File file;
-
-  const _FileRow(this.file);
-
+class const _FileRow(final _File file) extends StatefulWidget {
   @override
   State<_FileRow> createState() => _FileRowState();
 }
@@ -243,9 +237,7 @@ class _FileRowState extends State<_FileRow> {
   }
 }
 
-class _TrashTile extends StatelessWidget {
-  const _TrashTile();
-
+class const _TrashTile() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -286,12 +278,10 @@ class _TrashTile extends StatelessWidget {
 /// clicks in the same frame, before any of their menus is up to take the
 /// next click for a click outside it. Its mouse is unplugged when this
 /// leaves the tree.
-class _PinnedRightClick extends StatefulWidget {
-  final AlignmentGeometry at;
-  final Widget child;
-
-  const _PinnedRightClick({required this.at, required this.child});
-
+class const _PinnedRightClick({
+  required final AlignmentGeometry at,
+  required final Widget child,
+}) extends StatefulWidget {
   @override
   State<_PinnedRightClick> createState() => _PinnedRightClickState();
 }

@@ -7,16 +7,11 @@ import '../l10n/ref_strings.dart';
 
 /// The placeholder a work package replaces with its screen: the page's
 /// title over an empty state, so every route opens and lays out from day one.
-class PageStub extends StatelessWidget {
-  final String title;
-  final IconData icon;
-
-  const PageStub({
-    super.key,
-    required this.title,
-    this.icon = Icons.construction_outlined,
-  });
-
+class const PageStub({
+  super.key,
+  required final String title,
+  final IconData icon = Icons.construction_outlined,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PageScaffold(

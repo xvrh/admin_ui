@@ -55,40 +55,31 @@ enum FieldRequiredMark {
 /// The defaults are the kit's own outlined box, focused in the palette's
 /// `focusRing`.
 @immutable
-class AdminFieldStyle {
+class const AdminFieldStyle({
   /// The box a field draws.
-  final FieldVariant variant;
+  final FieldVariant variant = FieldVariant.outlined,
 
   /// Which edge focus and error mark.
-  final FieldFocusIndicator focusIndicator;
+  final FieldFocusIndicator focusIndicator = FieldFocusIndicator.outline,
 
   /// The focused edge (and the halo) in `controlAccent` rather than
   /// `focusRing`: M3's primary outline, Ant's colorPrimary, Fluent's brand
   /// underline.
-  final bool accentFocus;
+  final bool accentFocus = false,
 
   /// The hovered edge in a lighter step of the focus accent rather than a
   /// stronger neutral: Ant's colorPrimaryHover. The accent is eased toward
   /// the fill as far as it keeps 3:1 there (and the resting edge's
   /// contrast), so a hovered field never outweighs a focused one.
-  final bool accentHover;
+  final bool accentHover = false,
 
   /// The opacity of the focus halo's colour, where the theme draws one
   /// (`AdminStroke.fieldFocusHalo`): shadcn's `ring-ring/50` at the default.
-  final double haloOpacity;
+  final double haloOpacity = 0.5,
 
   /// How the label marks a required field, or the optional ones.
-  final FieldRequiredMark requiredMark;
-
-  const AdminFieldStyle({
-    this.variant = FieldVariant.outlined,
-    this.focusIndicator = FieldFocusIndicator.outline,
-    this.accentFocus = false,
-    this.accentHover = false,
-    this.haloOpacity = 0.5,
-    this.requiredMark = FieldRequiredMark.trailing,
-  });
-
+  final FieldRequiredMark requiredMark = FieldRequiredMark.trailing,
+}) {
   /// A copy with the given members replaced.
   AdminFieldStyle copyWith({
     FieldVariant? variant,

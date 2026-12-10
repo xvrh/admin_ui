@@ -11,33 +11,21 @@ import '../text_metrics.dart';
 /// A leading column of a [HeatTable]: its [header], and whether its cells
 /// are figures ([numeric]), which sit at the end of the column in tabular
 /// figures.
-class HeatTableLabel {
-  final String header;
-  final bool numeric;
-
-  const HeatTableLabel(this.header, {this.numeric = false});
-}
+class const HeatTableLabel(final String header, {final bool numeric = false});
 
 /// A value of a [HeatTable]: its [share], 0 to 1 (of a cohort, still
 /// active), which sets how strongly the cell is tinted, and the [text] it
 /// shows, by default [share] as a percentage in the app's locale. A share
 /// outside 0 to 1 is tinted as the nearer end.
-class HeatTableCell {
-  final double share;
-  final String? text;
-
-  const HeatTableCell(this.share, {this.text});
-}
+class const HeatTableCell(final double share, {final String? text});
 
 /// A row of a [HeatTable]: a text for each of its leading columns, and a
 /// cell for each of its value columns. A null cell, or one past the end of
 /// [cells], has no value (a week not reached yet) and is left blank.
-class HeatTableRow {
-  final List<String> labels;
-  final List<HeatTableCell?> cells;
-
-  const HeatTableRow(this.labels, this.cells);
-}
+class const HeatTableRow(
+  final List<String> labels,
+  final List<HeatTableCell?> cells,
+);
 
 /// A table of values tinted by their share, for cohort retention and other
 /// matrices read by intensity: a header row over [rows], a few leading
@@ -54,22 +42,15 @@ class HeatTableRow {
 /// and scroll sideways under the leading ones, which stay put when they
 /// leave a value column room. The table is as tall as its rows, and
 /// mirrors right to left.
-class HeatTable extends StatefulWidget {
-  final List<HeatTableLabel> labels;
-  final List<String> columns;
-  final List<HeatTableRow> rows;
+class const HeatTable({
+  super.key,
+  final List<HeatTableLabel> labels = const [],
+  required final List<String> columns,
+  required final List<HeatTableRow> rows,
 
   /// The hue of the tint; the theme's first chart colour when null.
-  final Color? color;
-
-  const HeatTable({
-    super.key,
-    this.labels = const [],
-    required this.columns,
-    required this.rows,
-    this.color,
-  });
-
+  final Color? color,
+}) extends StatefulWidget {
   @override
   State<HeatTable> createState() => _HeatTableState();
 }

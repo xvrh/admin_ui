@@ -42,19 +42,12 @@ Future<({String name, SavedViewScope scope})?> showSaveViewDialog(
   ),
 );
 
-class _SaveViewDialog extends StatefulWidget {
-  final String initialName;
-  final SavedViewScope initialScope;
-  final bool askScope;
-  final bool rename;
-
-  const _SaveViewDialog({
-    required this.initialName,
-    required this.initialScope,
-    required this.askScope,
-    required this.rename,
-  });
-
+class const _SaveViewDialog({
+  required final String initialName,
+  required final SavedViewScope initialScope,
+  required final bool askScope,
+  required final bool rename,
+}) extends StatefulWidget {
   @override
   State<_SaveViewDialog> createState() => _SaveViewDialogState();
 }

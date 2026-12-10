@@ -868,21 +868,13 @@ class TokensDemo extends StatelessWidget {
 }
 
 /// A foreground drawn on a background, and the contrast it must reach.
-class _Pair {
-  final String foregroundName;
-  final Color foreground;
-  final String backgroundName;
-  final Color background;
-  final double min;
-
-  const _Pair(
-    this.foregroundName,
-    this.foreground,
-    this.backgroundName,
-    this.background, {
-    this.min = 4.5,
-  });
-}
+class const _Pair(
+  final String foregroundName,
+  final Color foreground,
+  final String backgroundName,
+  final Color background, {
+  final double min = 4.5,
+});
 
 String _hex(Color color) {
   final argb = color.toARGB32();
@@ -897,19 +889,12 @@ String _number(double value) =>
 String _percent(double opacity) => '${_number(opacity * 100)}%';
 
 /// [curve] plotted over its unit square: time along, progress up.
-class _CurvePainter extends CustomPainter {
-  final Curve curve;
-  final Color color;
-  final Color axis;
-  final double width;
-
-  const _CurvePainter(
-    this.curve, {
-    required this.color,
-    required this.axis,
-    required this.width,
-  });
-
+class const _CurvePainter(
+  final Curve curve, {
+  required final Color color,
+  required final Color axis,
+  required final double width,
+}) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.drawLine(

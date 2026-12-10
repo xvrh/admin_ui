@@ -26,21 +26,19 @@ enum _Mode { editable, readOnly, disabled, invalid }
 
 /// A body under test: how to build it in a [_Mode], and where its outline
 /// and value are drawn.
-class _Body {
-  final String name;
-  final Widget Function(bool editable) build;
+class const _Body(
+  final String name,
+  final Widget Function(bool editable) build,
 
   /// The outline colour at rest.
-  final Color Function(WidgetTester tester) outline;
+  final Color Function(WidgetTester tester) outline,
 
   /// The fill at rest.
-  final Color Function(WidgetTester tester) fill;
+  final Color Function(WidgetTester tester) fill,
 
   /// The colour the value is drawn in.
-  final Color Function(WidgetTester tester) text;
-
-  const _Body(this.name, this.build, this.outline, this.fill, this.text);
-}
+  final Color Function(WidgetTester tester) text,
+);
 
 InputDecoration _decoration(WidgetTester tester) =>
     tester.widget<TextField>(find.byType(TextField).first).decoration!;

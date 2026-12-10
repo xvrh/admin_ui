@@ -215,17 +215,11 @@ Future<void> _refuse(String _) =>
 
 /// Pins [child]'s [CopyButton] hovered, or taps it once mounted, so a static
 /// preview shows the state.
-class _Pinned extends StatefulWidget {
-  final bool hovered;
-  final bool tapped;
-  final Widget child;
-
-  const _Pinned({
-    this.hovered = false,
-    this.tapped = false,
-    required this.child,
-  });
-
+class const _Pinned({
+  final bool hovered = false,
+  final bool tapped = false,
+  required final Widget child,
+}) extends StatefulWidget {
   @override
   State<_Pinned> createState() => _PinnedState();
 }
@@ -259,12 +253,10 @@ class _PinnedState extends State<_Pinned> {
 /// A line of text with a [CopyButton] stacked over its trailing edge, fading in
 /// on hover. The button is [Positioned], so it takes no layout room of its own —
 /// the text never shifts and nothing reserves space.
-class _OverlayHoverCopy extends StatefulWidget {
-  final Widget child;
-  final String copyText;
-
-  const _OverlayHoverCopy({required this.child, required this.copyText});
-
+class const _OverlayHoverCopy({
+  required final Widget child,
+  required final String copyText,
+}) extends StatefulWidget {
   @override
   State<_OverlayHoverCopy> createState() => _OverlayHoverCopyState();
 }
@@ -312,12 +304,10 @@ class _OverlayHoverCopyState extends State<_OverlayHoverCopy> {
 
 /// A plain line of text with a [CopyButton] that fades in beside it on hover —
 /// no card. The button's space is always reserved so the text doesn't shift.
-class _InlineHoverCopy extends StatefulWidget {
-  final Widget child;
-  final String copyText;
-
-  const _InlineHoverCopy({required this.child, required this.copyText});
-
+class const _InlineHoverCopy({
+  required final Widget child,
+  required final String copyText,
+}) extends StatefulWidget {
   @override
   State<_InlineHoverCopy> createState() => _InlineHoverCopyState();
 }
@@ -351,12 +341,10 @@ class _InlineHoverCopyState extends State<_InlineHoverCopy> {
 
 /// Wraps [child] in a panel that reveals a corner [CopyButton] on hover — the
 /// pattern for code blocks and read-only values.
-class _HoverCopy extends StatefulWidget {
-  final Widget child;
-  final String copyText;
-
-  const _HoverCopy({required this.child, required this.copyText});
-
+class const _HoverCopy({
+  required final Widget child,
+  required final String copyText,
+}) extends StatefulWidget {
   @override
   State<_HoverCopy> createState() => _HoverCopyState();
 }

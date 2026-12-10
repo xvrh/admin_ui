@@ -5,9 +5,7 @@ import 'routes.dart';
 
 /// URL ↔ [AppRoute], both ways: a deep link lands on its page, and the page
 /// writes its URL back.
-class AppRouteParser extends RouteInformationParser<AppRoute> {
-  const AppRouteParser();
-
+class const AppRouteParser() extends RouteInformationParser<AppRoute> {
   @override
   Future<AppRoute> parseRouteInformation(RouteInformation routeInformation) =>
       SynchronousFuture(parse(routeInformation.uri));

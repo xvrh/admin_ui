@@ -23,10 +23,7 @@ const _tree = [
 
 /// A tree the test can reorder: [move] applies [Tree.onMove] as a host
 /// does, so the rows rebuild in their new places.
-class _Model {
-  _Model([this.roots = _tree]);
-
-  List<TreeNode> roots;
+class _Model([var List<TreeNode> roots = _tree]) {
   final moves = <(String, String?, int)>[];
 
   void move(String id, String? parent, int index) {

@@ -641,26 +641,17 @@ class _TappableState extends State<Tappable> {
 /// is a [Tappable], which uses this. `test/selection_cursor_test.dart` refuses
 /// a MouseRegion given the click cursor anywhere else in the repo, and checks
 /// what a drag selects; the example's selection sweep checks every demo.
-class CursorRegion extends StatelessWidget {
-  final MouseCursor cursor;
-  final PointerEnterEventListener? onEnter;
-  final PointerExitEventListener? onExit;
-  final PointerHoverEventListener? onHover;
+class const CursorRegion({
+  super.key,
+  required final MouseCursor cursor,
+  final PointerEnterEventListener? onEnter,
+  final PointerExitEventListener? onExit,
+  final PointerHoverEventListener? onHover,
 
   /// As [MouseRegion.opaque].
-  final bool opaque;
-  final Widget child;
-
-  const CursorRegion({
-    super.key,
-    required this.cursor,
-    this.onEnter,
-    this.onExit,
-    this.onHover,
-    this.opaque = true,
-    required this.child,
-  });
-
+  final bool opaque = true,
+  required final Widget child,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MouseRegion(
     cursor: cursor,

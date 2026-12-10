@@ -9,13 +9,12 @@ import '../../l10n/ref_strings.dart';
 
 /// A note's text with its mentions in the primary colour, as the notes
 /// list and the activity show it. [nameOf] resolves a mention's teammate.
-class NoteText extends StatelessWidget {
-  final String text;
-  final String Function(String id) nameOf;
-  final TextStyle? style;
-
-  const NoteText(this.text, {super.key, required this.nameOf, this.style});
-
+class const NoteText(
+  final String text, {
+  super.key,
+  required final String Function(String id) nameOf,
+  final TextStyle? style,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       MentionText(text, nameOf: nameOf, style: style);
@@ -24,14 +23,13 @@ class NoteText extends StatelessWidget {
 /// Where a note is written: a text box that offers the active team's names
 /// as soon as an `@` is typed, and the button that sends the note with each
 /// mention as its durable token, so the mentioned teammate is notified.
-class NoteComposer extends StatefulWidget {
-  final List<StaffMember> team;
+class const NoteComposer({
+  super.key,
+  required final List<StaffMember> team,
 
   /// Sends the note, in mention-token form; the box clears once it lands.
-  final Future<void> Function(String text) onSubmit;
-
-  const NoteComposer({super.key, required this.team, required this.onSubmit});
-
+  required final Future<void> Function(String text) onSubmit,
+}) extends StatefulWidget {
   @override
   State<NoteComposer> createState() => _NoteComposerState();
 }

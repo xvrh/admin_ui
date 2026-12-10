@@ -31,29 +31,22 @@ const adminAccents = <String, Color>{
 ///
 /// [toJson] and [AdminAppearance.fromJson] persist it by the theme's name.
 @immutable
-class AdminAppearance {
+class const AdminAppearance({
   /// The theme, one of the list the app offers (`adminThemes` unless it
   /// offers others).
-  final AdminTheme theme;
+  required final AdminTheme theme,
 
   /// Light, dark, or the device's setting.
-  final ThemeMode mode;
+  final ThemeMode mode = ThemeMode.system,
 
   /// The brand colour laid over [theme] with [AdminTokens.branded]; null
   /// keeps the theme's own primary.
-  final Color? accent;
+  final Color? accent,
 
   /// How tightly the app's tables pack their rows. It changes no token: the
   /// app passes it to its tables, as `CollectionTable(density:)`.
-  final TableDensity density;
-
-  const AdminAppearance({
-    required this.theme,
-    this.mode = ThemeMode.system,
-    this.accent,
-    this.density = TableDensity.standard,
-  });
-
+  final TableDensity density = TableDensity.standard,
+}) {
   /// Reads what [toJson] wrote. The theme is looked up by name in [themes]
   /// (null is [adminThemes]), and a name none of them has, or none at all,
   /// gives the first; a mode, accent or density that does not read keeps its

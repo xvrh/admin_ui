@@ -1,9 +1,8 @@
 import '../../sections/display_messages.dart';
 
 /// French [DisplayMessages].
-class DisplayMessagesFr extends DisplayMessages {
-  const DisplayMessagesFr([super.localeName = 'fr']);
-
+class const DisplayMessagesFr([super.localeName = 'fr'])
+    extends DisplayMessages {
   @override
   String joinParts(List<String> parts) => parts.join(', ');
 

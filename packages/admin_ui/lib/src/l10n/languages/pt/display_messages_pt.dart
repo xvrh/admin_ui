@@ -1,9 +1,8 @@
 import '../../sections/display_messages.dart';
 
 /// Brazilian Portuguese [DisplayMessages].
-class DisplayMessagesPt extends DisplayMessages {
-  const DisplayMessagesPt([super.localeName = 'pt']);
-
+class const DisplayMessagesPt([super.localeName = 'pt'])
+    extends DisplayMessages {
   @override
   String joinParts(List<String> parts) => parts.join(', ');
 

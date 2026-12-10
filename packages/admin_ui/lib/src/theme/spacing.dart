@@ -49,10 +49,7 @@ class Gap extends LeafRenderObjectWidget {
   }
 }
 
-class _RenderGap extends RenderBox {
-  _RenderGap(this._extent);
-
-  double _extent;
+class _RenderGap(var double _extent) extends RenderBox {
   set extent(double value) {
     if (value == _extent) return;
     _extent = value;

@@ -22,82 +22,55 @@ import 'media_tile.dart';
 /// callbacks; the host owns the query, filters and the search round-trip.
 /// Give it a bounded height: the grid scrolls and pages like
 /// [AssetLibrary]'s (see [MediaGrid]).
-class ProviderBrowser extends StatelessWidget {
-  final String providerLabel;
+class const ProviderBrowser({
+  super.key,
+  required final String providerLabel,
 
   /// Already filtered/searched by the host; rendered as-is.
-  final List<ProviderItem> items;
-
-  final String query;
+  required final List<ProviderItem> items,
+  final String query = '',
 
   /// Reports the search once typing has paused for [searchDebounce].
-  final ValueChanged<String>? onQueryChanged;
+  final ValueChanged<String>? onQueryChanged,
 
   /// How long typing has to pause before [onQueryChanged] reports it;
   /// submitting or clearing reports at once. [Duration.zero] reports every
   /// keystroke.
-  final Duration searchDebounce;
-
-  final ProviderFilters filters;
-  final ValueChanged<ProviderFilters>? onFiltersChanged;
-
-  final String? selectedId;
-  final ValueChanged<ProviderItem>? onSelect;
+  final Duration searchDebounce = const Duration(milliseconds: 300),
+  final ProviderFilters filters = const ProviderFilters(),
+  final ValueChanged<ProviderFilters>? onFiltersChanged,
+  final String? selectedId,
+  final ValueChanged<ProviderItem>? onSelect,
 
   /// Loading with nothing to show yet fills the body with a spinner; loading
   /// over [items] already shown keeps them, under a progress bar.
-  final bool loading;
-  final Object? error;
-  final VoidCallback? onRetry;
+  final bool loading = false,
+  final Object? error,
+  final VoidCallback? onRetry,
 
   /// Words [error] for the error state; [ErrorTextScope.describe] when null.
-  final String Function(Object error)? errorText;
+  final String Function(Object error)? errorText,
 
   /// How many results the provider has for the search, when known.
-  final int? total;
+  final int? total,
 
   /// The provider has more results than [items]: [onLoadMore] fetches the
   /// next page, called as the grid nears its end and from a "Load more"
   /// button.
-  final bool hasMore;
-  final VoidCallback? onLoadMore;
+  final bool hasMore = false,
+  final VoidCallback? onLoadMore,
 
   /// The next page is on its way; [onLoadMore] waits for it.
-  final bool loadingMore;
-
-  final VoidCallback? onCancel;
+  final bool loadingMore = false,
+  final VoidCallback? onCancel,
 
   /// Enabled only when an item is selected; the host runs the license/import.
-  final VoidCallback? onConfirm;
+  final VoidCallback? onConfirm,
 
   /// The confirm action's label; "Use image" in the app's language by
   /// default.
-  final String? confirmLabel;
-
-  const ProviderBrowser({
-    super.key,
-    required this.providerLabel,
-    required this.items,
-    this.query = '',
-    this.onQueryChanged,
-    this.searchDebounce = const Duration(milliseconds: 300),
-    this.filters = const ProviderFilters(),
-    this.onFiltersChanged,
-    this.selectedId,
-    this.onSelect,
-    this.loading = false,
-    this.error,
-    this.onRetry,
-    this.errorText,
-    this.total,
-    this.hasMore = false,
-    this.onLoadMore,
-    this.loadingMore = false,
-    this.onCancel,
-    this.onConfirm,
-    this.confirmLabel,
-  });
-
+  final String? confirmLabel,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.adminL10n.assets;
@@ -226,23 +199,14 @@ class ProviderBrowser extends StatelessWidget {
 
 // ── toolbar ───────────────────────────────────────────────────────────────
 
-class _Toolbar extends StatelessWidget {
-  final String query;
-  final ValueChanged<String>? onQueryChanged;
-  final Duration searchDebounce;
-  final ProviderFilters filters;
-  final ValueChanged<ProviderFilters>? onFiltersChanged;
-  final String providerLabel;
-
-  const _Toolbar({
-    required this.query,
-    required this.onQueryChanged,
-    required this.searchDebounce,
-    required this.filters,
-    required this.onFiltersChanged,
-    required this.providerLabel,
-  });
-
+class const _Toolbar({
+  required final String query,
+  required final ValueChanged<String>? onQueryChanged,
+  required final Duration searchDebounce,
+  required final ProviderFilters filters,
+  required final ValueChanged<ProviderFilters>? onFiltersChanged,
+  required final String providerLabel,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.adminL10n.assets;

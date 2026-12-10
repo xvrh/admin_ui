@@ -61,10 +61,8 @@ List<MenuEntry> statusEntries(
   ];
 }
 
-class OrderStatusPill extends StatelessWidget {
-  final OrderStatus status;
-  const OrderStatusPill(this.status, {super.key});
-
+class const OrderStatusPill(final OrderStatus status, {super.key})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       StatusPill(context.orderStatusMeta(status));
@@ -72,12 +70,11 @@ class OrderStatusPill extends StatelessWidget {
 
 /// How the order was paid, and where its money stands: a refund asked for,
 /// or part of it given back.
-class PaymentSummary extends StatelessWidget {
-  final Order order;
-  final bool compact;
-
-  const PaymentSummary(this.order, {super.key, this.compact = false});
-
+class const PaymentSummary(
+  final Order order, {
+  super.key,
+  final bool compact = false,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings;
@@ -112,12 +109,11 @@ class PaymentSummary extends StatelessWidget {
 
 /// The customer's avatar and name. Under a mouse, resting on it opens a
 /// card with who they are.
-class OrderCustomer extends StatelessWidget {
-  final Order order;
-  final bool hoverCard;
-
-  const OrderCustomer(this.order, {super.key, this.hoverCard = true});
-
+class const OrderCustomer(
+  final Order order, {
+  super.key,
+  final bool hoverCard = true,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final name = Row(
@@ -148,10 +144,8 @@ class OrderCustomer extends StatelessWidget {
 
 /// Who a customer is, in a few lines: the hover card's content. It reads
 /// the customer as it opens.
-class CustomerCard extends StatefulWidget {
-  final String customerId;
-  const CustomerCard({super.key, required this.customerId});
-
+class const CustomerCard({super.key, required final String customerId})
+    extends StatefulWidget {
   @override
   State<CustomerCard> createState() => _CustomerCardState();
 }
@@ -193,15 +187,14 @@ class _CustomerCardState extends State<CustomerCard> {
 }
 
 /// A customer's avatar, name, email and where they live, with their tags.
-class CustomerHeadline extends StatelessWidget {
-  final Customer customer;
+class const CustomerHeadline(
+  final Customer customer, {
+  super.key,
 
   /// Whether the email, the place, the date and the tags show under the
   /// name: false where a list below says them already.
-  final bool details;
-
-  const CustomerHeadline(this.customer, {super.key, this.details = true});
-
+  final bool details = true,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings.orders;
@@ -254,10 +247,8 @@ class CustomerHeadline extends StatelessWidget {
   }
 }
 
-class CustomerTags extends StatelessWidget {
-  final List<String> tags;
-  const CustomerTags(this.tags, {super.key});
-
+class const CustomerTags(final List<String> tags, {super.key})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings.orders;
@@ -277,15 +268,14 @@ class CustomerTags extends StatelessWidget {
 }
 
 /// One order as a card: a phone's list and the fulfilment board.
-class OrderCard extends StatelessWidget {
-  final Order order;
+class const OrderCard(
+  final Order order, {
+  super.key,
 
   /// Whether the card draws its own border, as a board's card does; a
   /// collection's cards get theirs from the collection.
-  final bool framed;
-
-  const OrderCard(this.order, {super.key, this.framed = false});
-
+  final bool framed = false,
+}) extends StatelessWidget {
   /// What the card keeps around its content in a collection.
   static const _inset = AdminSpacing.lg;
 

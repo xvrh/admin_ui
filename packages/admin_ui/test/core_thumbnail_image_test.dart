@@ -19,11 +19,8 @@ Future<Uint8List> _png(int width, int height) async {
 }
 
 /// A provider whose load throws, as a dead URL or a corrupt file would.
-class _ThrowingImage extends ImageProvider<_ThrowingImage> {
-  final bool async;
-
-  const _ThrowingImage({this.async = false});
-
+class const _ThrowingImage({final bool async = false})
+    extends ImageProvider<_ThrowingImage> {
   @override
   Future<_ThrowingImage> obtainKey(ImageConfiguration configuration) =>
       SynchronousFuture(this);

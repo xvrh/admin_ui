@@ -39,71 +39,48 @@ typedef SignInCallback = void Function(String email, String password);
 /// brings one takes focus to its field, the email's first.
 ///
 /// Each label, when null, reads the kit's own in the app's language.
-class SignInForm extends StatefulWidget {
-  final SignInCallback? onSignIn;
-  final bool submitting;
+class const SignInForm({
+  super.key,
+  final SignInCallback? onSignIn,
+  final bool submitting = false,
 
   /// A refusal that is no one field's, in an alert above the form.
-  final String? errorText;
+  final String? errorText,
 
   /// A refusal of the email, under its field. The form's own "is required"
   /// shows in its place while the field is empty.
-  final String? emailErrorText;
+  final String? emailErrorText,
 
   /// A refusal of the password, under its field. The form's own "is
   /// required" shows in its place while the field is empty.
-  final String? passwordErrorText;
-
-  final VoidCallback? onForgotPassword;
+  final String? passwordErrorText,
+  final VoidCallback? onForgotPassword,
 
   /// Buttons that sign in through an identity provider, below the
   /// credential block: a [ProviderButton], or one the host builds.
-  final List<Widget> providerButtons;
-
-  final String initialEmail;
-  final String initialPassword;
-  final String? emailLabel;
-  final String? passwordLabel;
-  final String? submitLabel;
-  final String? forgotLabel;
+  final List<Widget> providerButtons = const [],
+  final String initialEmail = '',
+  final String initialPassword = '',
+  final String? emailLabel,
+  final String? passwordLabel,
+  final String? submitLabel,
+  final String? forgotLabel,
 
   /// Label on the "or" separator between credentials and providers.
-  final String? dividerLabel;
+  final String? dividerLabel,
 
   /// The key of the email input, to find it by in a test.
-  final Key? emailKey;
+  final Key? emailKey,
 
   /// The key of the password input, to find it by in a test.
-  final Key? passwordKey;
+  final Key? passwordKey,
 
   /// The key of the submit button, to find it by in a test.
-  final Key? submitKey;
+  final Key? submitKey,
 
   /// The key of the forgot-password link, to find it by in a test.
-  final Key? forgotKey;
-
-  const SignInForm({
-    super.key,
-    this.onSignIn,
-    this.submitting = false,
-    this.errorText,
-    this.emailErrorText,
-    this.passwordErrorText,
-    this.onForgotPassword,
-    this.providerButtons = const [],
-    this.initialEmail = '',
-    this.initialPassword = '',
-    this.emailLabel,
-    this.passwordLabel,
-    this.submitLabel,
-    this.forgotLabel,
-    this.dividerLabel,
-    this.emailKey,
-    this.passwordKey,
-    this.submitKey,
-    this.forgotKey,
-  });
-
+  final Key? forgotKey,
+}) extends StatefulWidget {
   @override
   State<SignInForm> createState() => _SignInFormState();
 }
@@ -274,11 +251,7 @@ class _SignInFormState extends State<SignInForm> {
 }
 
 /// A horizontal rule with a centred label — "or" between credentials and SSO.
-class _OrDivider extends StatelessWidget {
-  final String label;
-
-  const _OrDivider(this.label);
-
+class const _OrDivider(final String label) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final line = Expanded(child: Divider(height: context.stroke.hairline));
@@ -297,12 +270,11 @@ class _OrDivider extends StatelessWidget {
 
 /// A flat text link (the "forgot password?" affordance): a focusable link
 /// with a 24px-tall hit area, underlined under the pointer.
-class _LinkText extends StatelessWidget {
-  final String label;
-  final VoidCallback? onTap;
-
-  const _LinkText(this.label, {super.key, this.onTap});
-
+class const _LinkText(
+  final String label, {
+  super.key,
+  final VoidCallback? onTap,
+}) extends StatelessWidget {
   /// The link's target height, WCAG 2.5.8's minimum.
   static const _height = 24.0;
 

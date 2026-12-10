@@ -19,52 +19,31 @@ import '../src/ui/translation_kit.dart';
 enum CueStyle { spine, tint, badge }
 
 // ── the field ───────────────────────────────────────────────────────────────
-class LaneField extends StatefulWidget {
-  final String label;
-  final String? help;
-
-  final List<LocaleInfo> locales;
-  final String sourceLocale;
+class const LaneField({
+  super.key,
+  required final String label,
+  required final List<LocaleInfo> locales,
+  required final String sourceLocale,
 
   /// The language expanded (and focused) on first render. Others start as rows.
-  final String activeLocale;
-
-  final Map<String, String> values;
-  final Map<String, String> published;
+  required final String activeLocale,
+  required final Map<String, String> values,
+  required final Map<String, String> published,
+  required final void Function(String code, String value) onChanged,
+  final String? help,
 
   /// Also start the source language open as a reference above the active lane
   /// (the "translator" default). Off = only the active lane opens.
-  final bool sourceReference;
-
-  final CueStyle cue;
-  final int maxLines;
-  final String? hint;
-  final String? errorText;
-
-  final void Function(String code, String value) onChanged;
+  final bool sourceReference = false,
+  final CueStyle cue = CueStyle.spine,
+  final int maxLines = 1,
+  final String? hint,
+  final String? errorText,
 
   /// Optional non-text body per lane (a select, a switch…), to prove the model
   /// is orthogonal to field type.
-  final Widget Function(LocaleInfo lane)? laneBuilder;
-
-  const LaneField({
-    super.key,
-    required this.label,
-    required this.locales,
-    required this.sourceLocale,
-    required this.activeLocale,
-    required this.values,
-    required this.published,
-    required this.onChanged,
-    this.help,
-    this.sourceReference = false,
-    this.cue = CueStyle.spine,
-    this.maxLines = 1,
-    this.hint,
-    this.errorText,
-    this.laneBuilder,
-  });
-
+  final Widget Function(LocaleInfo lane)? laneBuilder,
+}) extends StatefulWidget {
   @override
   State<LaneField> createState() => _LaneFieldState();
 }
@@ -533,31 +512,18 @@ class _LaneFieldState extends State<LaneField> {
 }
 
 // ── a single collapsed peer row ───────────────────────────────────────────────
-class _LaneRow extends StatelessWidget {
-  final LocaleInfo lane;
-  final String value;
-  final bool modified;
-  final bool source;
-  final bool diffOpen;
-  final bool revealDiff;
-  final VoidCallback onOpen;
-  final VoidCallback? onToggleDiff;
-  final Widget? action;
-  final Widget? diff;
-
-  const _LaneRow({
-    required this.lane,
-    required this.value,
-    required this.modified,
-    required this.source,
-    required this.diffOpen,
-    required this.revealDiff,
-    required this.onOpen,
-    this.onToggleDiff,
-    this.action,
-    this.diff,
-  });
-
+class const _LaneRow({
+  required final LocaleInfo lane,
+  required final String value,
+  required final bool modified,
+  required final bool source,
+  required final bool diffOpen,
+  required final bool revealDiff,
+  required final VoidCallback onOpen,
+  final VoidCallback? onToggleDiff,
+  final Widget? action,
+  final Widget? diff,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -697,18 +663,12 @@ class _LaneRow extends StatelessWidget {
 }
 
 // ── the inline "what changed" diff ────────────────────────────────────────────
-class InlineDiff extends StatelessWidget {
-  final String was;
-  final String now;
-  final VoidCallback? onClose;
-
-  const InlineDiff({
-    super.key,
-    required this.was,
-    required this.now,
-    this.onClose,
-  });
-
+class const InlineDiff({
+  super.key,
+  required final String was,
+  required final String now,
+  final VoidCallback? onClose,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -797,11 +757,7 @@ class InlineDiff extends StatelessWidget {
 
 enum _DiffKind { equal, removed, added }
 
-class _Chunk {
-  final String text;
-  final _DiffKind kind;
-  const _Chunk(this.text, this.kind);
-}
+class const _Chunk(final String text, final _DiffKind kind);
 
 /// A tiny word-level LCS diff — enough to read a headline change at a glance.
 List<_Chunk> _wordDiff(String o, String n) {
@@ -843,19 +799,12 @@ List<_Chunk> _wordDiff(String o, String n) {
 // ── little shared bits ────────────────────────────────────────────────────────
 enum _HintTone { info, warn }
 
-class _WorkflowHint extends StatelessWidget {
-  final IconData icon;
-  final String text;
-  final _HintTone tone;
-  final VoidCallback onTap;
-
-  const _WorkflowHint({
-    required this.icon,
-    required this.text,
-    required this.onTap,
-    this.tone = _HintTone.info,
-  });
-
+class const _WorkflowHint({
+  required final IconData icon,
+  required final String text,
+  required final VoidCallback onTap,
+  final _HintTone tone = _HintTone.info,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -885,17 +834,11 @@ class _WorkflowHint extends StatelessWidget {
   }
 }
 
-class _MiniIcon extends StatelessWidget {
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onTap;
-
-  const _MiniIcon({
-    required this.icon,
-    required this.tooltip,
-    required this.onTap,
-  });
-
+class const _MiniIcon({
+  required final IconData icon,
+  required final String tooltip,
+  required final VoidCallback onTap,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Tip(
     message: tooltip,

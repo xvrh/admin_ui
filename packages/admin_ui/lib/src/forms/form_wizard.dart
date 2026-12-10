@@ -21,24 +21,16 @@ import 'value_form_controller.dart';
 /// One step of a [FormWizard]: its [title] (and [subtitle]) in the steps
 /// indicator, the [fields] it validates before the wizard moves on, and the
 /// [builder] of its form.
-class FormWizardStep {
-  final String title;
-  final String? subtitle;
+class const FormWizardStep({
+  required final String title,
+  final String? subtitle,
 
   /// The cells whose rules must pass before the wizard leaves this step;
   /// those a rule hides are skipped. A step with none always passes. A
   /// record list is one: its `ListRules` count its rows.
-  final List<Cell> fields;
-
-  final WidgetBuilder builder;
-
-  const FormWizardStep({
-    required this.title,
-    this.subtitle,
-    required this.fields,
-    required this.builder,
-  });
-}
+  required final List<Cell> fields,
+  required final WidgetBuilder builder,
+});
 
 /// A form split into [steps] over one [controller]: each step's fields are
 /// validated before the next step shows, and the last step submits.
@@ -440,20 +432,13 @@ class _FormWizardState extends State<FormWizard>
 /// app gives a button can equal one.
 enum _FooterSlot { back, gap, next }
 
-class _StepBody extends StatelessWidget {
-  final String id;
-  final bool shown;
-  final TabSelection selection;
-  final WidgetBuilder builder;
-
-  const _StepBody({
-    super.key,
-    required this.id,
-    required this.shown,
-    required this.selection,
-    required this.builder,
-  });
-
+class const _StepBody({
+  super.key,
+  required final String id,
+  required final bool shown,
+  required final TabSelection selection,
+  required final WidgetBuilder builder,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Offstage(

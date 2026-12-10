@@ -15,25 +15,18 @@ import 'text_diff.dart';
 /// position shift. In [DiffLayout.split] each row shows before | after; in
 /// [DiffLayout.unified] one interleaved column. Unchanged blocks are hidden
 /// unless [showUnchanged].
-class BlockDiff extends StatelessWidget {
-  final List<BlockChange> blocks;
-  final DiffLayout layout;
-  final bool showUnchanged;
+class const BlockDiff({
+  super.key,
+  required final List<BlockChange> blocks,
+  final DiffLayout layout = DiffLayout.unified,
+  final bool showUnchanged = false,
 
   /// The language the body is written in, such as 'ar' or 'pt-BR': each
   /// block's text takes that language's direction and locale
   /// ([LaneLanguage]), while its marker and labels stay in the admin's. Null
   /// or empty keeps the ambient direction.
-  final String? language;
-
-  const BlockDiff({
-    super.key,
-    required this.blocks,
-    this.layout = DiffLayout.unified,
-    this.showUnchanged = false,
-    this.language,
-  });
-
+  final String? language,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final visible = [
@@ -60,17 +53,11 @@ class BlockDiff extends StatelessWidget {
   }
 }
 
-class _BlockRow extends StatelessWidget {
-  final BlockChange change;
-  final DiffLayout layout;
-  final String? language;
-
-  const _BlockRow({
-    required this.change,
-    required this.layout,
-    required this.language,
-  });
-
+class const _BlockRow({
+  required final BlockChange change,
+  required final DiffLayout layout,
+  required final String? language,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;

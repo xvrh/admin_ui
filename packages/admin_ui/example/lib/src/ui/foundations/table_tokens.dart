@@ -71,13 +71,11 @@ String _px(double v) => v.toStringAsFixed(0);
 /// A mock grid on the page surface: the header, then one row per entry —
 /// its checkbox, its role, and its contrast against the page — or, with a
 /// [control], a button of that size in the last cell.
-class _Grid extends StatelessWidget {
-  final double rowHeight;
-  final List<(String, Color, bool)> rows;
-  final ControlSize? control;
-
-  const _Grid({required this.rowHeight, required this.rows, this.control});
-
+class const _Grid({
+  required final double rowHeight,
+  required final List<(String, Color, bool)> rows,
+  final ControlSize? control,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;

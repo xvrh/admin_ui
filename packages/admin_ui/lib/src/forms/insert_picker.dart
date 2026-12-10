@@ -17,42 +17,31 @@ import '../theme/tokens.dart';
 /// One entry in an [InsertPicker]: something a host can insert, such as a
 /// section of a page or a block in prose. Surface-agnostic: a layout gallery
 /// and a prose insert menu both build these from their catalogs.
-class InsertPickerEntry {
-  final String id;
-  final String label;
-  final String description;
-  final IconData icon;
+class const InsertPickerEntry({
+  required final String id,
+  required final String label,
+  required final IconData icon,
 
   /// A pre-built icon widget shown in place of [icon] — for catalogs whose icons
   /// aren't [IconData] (e.g. appflowy's SVG glyphs). [icon] stays the fallback.
-  final Widget? iconWidget;
+  final Widget? iconWidget,
+  final String description = '',
 
   /// Section header this entry groups under. Entries sharing a category render
   /// together; category order follows first appearance. Empty groups the entry
   /// under no header.
-  final String category;
+  final String category = '',
 
   /// Extra search terms beyond [label]/[description].
-  final List<String> keywords;
+  final List<String> keywords = const [],
 
   /// Builds a live preview of this entry for the picker's preview pane, shown
   /// when this entry is highlighted. Null marks an entry with no preview
   /// (rendered as an inline-insert hint instead). Built lazily per selection,
   /// so the builder may own throwaway state (a scratch model) it disposes when
   /// unmounted.
-  final WidgetBuilder? preview;
-
-  const InsertPickerEntry({
-    required this.id,
-    required this.label,
-    required this.icon,
-    this.iconWidget,
-    this.description = '',
-    this.category = '',
-    this.keywords = const [],
-    this.preview,
-  });
-}
+  final WidgetBuilder? preview,
+});
 
 /// A searchable, sectioned insert picker, like a slash menu or a block
 /// inserter: type to fuzzy-filter, ↑/↓ (and Home/End, PageUp/PageDown) to
@@ -67,38 +56,25 @@ class InsertPickerEntry {
 /// When some entry has an [InsertPickerEntry.preview], the preview sits in a
 /// second pane beside the list — or, where [width] + [previewWidth] does not
 /// fit, below it on demand, behind a Preview toggle by the search field.
-class InsertPicker extends StatefulWidget {
-  final List<InsertPickerEntry> entries;
+class const InsertPicker({
+  super.key,
+  required final List<InsertPickerEntry> entries,
 
   /// Called with the entry the user picks.
-  final ValueChanged<InsertPickerEntry> onSelect;
-
-  final VoidCallback? onDismiss;
+  required final ValueChanged<InsertPickerEntry> onSelect,
+  final VoidCallback? onDismiss,
 
   /// The search field's placeholder; null reads "Search…" in the app's
   /// language.
-  final String? hint;
+  final String? hint,
 
   /// The accessible name of the list; null reads "Choices" in the app's
   /// language. A host names what its entries are ("Blocks").
-  final String? semanticLabel;
-
-  final double width;
-  final double maxListHeight;
-  final double previewWidth;
-
-  const InsertPicker({
-    super.key,
-    required this.entries,
-    required this.onSelect,
-    this.onDismiss,
-    this.hint,
-    this.semanticLabel,
-    this.width = 360,
-    this.maxListHeight = 420,
-    this.previewWidth = 300,
-  });
-
+  final String? semanticLabel,
+  final double width = 360,
+  final double maxListHeight = 420,
+  final double previewWidth = 300,
+}) extends StatefulWidget {
   @override
   State<InsertPicker> createState() => _InsertPickerState();
 }

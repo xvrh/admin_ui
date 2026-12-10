@@ -27,25 +27,15 @@ enum SaveFlow { save, publish }
 /// A typed secondary action for the [SaveBar]: shown as a menu item under the ⋯
 /// overflow, or as an alternative under a split commit. A null [onPressed]
 /// renders it disabled; [tooltip] explains why.
-class SaveBarAction {
-  final String label;
-  final IconData? icon;
-  final VoidCallback? onPressed;
-  final String? tooltip;
-  final bool danger;
-
+class const SaveBarAction({
   /// The key of the menu row built for this action, to find it by in a test.
-  final Key? key;
-
-  const SaveBarAction({
-    this.key,
-    required this.label,
-    this.icon,
-    this.onPressed,
-    this.tooltip,
-    this.danger = false,
-  });
-}
+  final Key? key,
+  required final String label,
+  final IconData? icon,
+  final VoidCallback? onPressed,
+  final String? tooltip,
+  final bool danger = false,
+});
 
 /// Where the bar sits, so its hairline draws on the correct edge: under a top
 /// bar, or above a bottom-docked action strip.
@@ -66,63 +56,62 @@ enum SaveBarPlacement { top, bottom }
 /// A bar narrower than the theme's medium breakpoint
 /// (`context.breakpoints.medium`) compacts, and one narrower than
 /// [phoneWidth] folds its command actions into the ⋯ menu too.
-class SaveBar extends StatelessWidget {
-  final Widget? leading;
+class const SaveBar({
+  super.key,
+  final Widget? leading,
 
   /// A caller-provided doc-status tag (e.g. `Tag('Draft', …)`), shown by the
   /// leading slot.
-  final Widget? status;
-
-  final SaveState state;
+  final Widget? status,
+  final SaveState state = SaveState.clean,
 
   /// A detail after the "Saved" status ("Published" under
   /// [SaveFlow.publish]): `'2m ago'` reads "Saved · 2m ago". It is not the
   /// status's own word, which is the kit's in the app's language: `'Saved'`
   /// here reads "Saved · Saved". Null leaves the status alone. [errorLabel],
   /// by contrast, replaces its message.
-  final String? savedLabel;
+  final String? savedLabel,
 
   /// Overrides the default "Couldn’t save" error message.
-  final String? errorLabel;
+  final String? errorLabel,
 
   /// See [SaveCluster.invalidCount].
-  final int invalidCount;
+  final int invalidCount = 0,
 
   /// See [SaveCluster.invalidLabel].
-  final String Function(int count)? invalidLabel;
+  final String Function(int count)? invalidLabel,
 
   /// See [SaveCluster.onShowInvalid].
-  final VoidCallback? onShowInvalid;
-
-  final VoidCallback? onDiscard;
-  final VoidCallback? onSave;
+  final VoidCallback? onShowInvalid,
+  final VoidCallback? onDiscard,
+  final VoidCallback? onSave,
 
   /// The primary action: publishes a draft, or saves an explicit-save form
   /// (see [flow]). Shown whenever it is set.
-  final VoidCallback? onCommit;
+  final VoidCallback? onCommit,
 
   /// See [SaveCluster.discardLabel].
-  final String? discardLabel;
+  final String? discardLabel,
 
   /// See [SaveCluster.saveLabel].
-  final String? saveLabel;
+  final String? saveLabel,
 
   /// See [SaveCluster.commitLabel].
-  final String? commitLabel;
+  final String? commitLabel,
 
   /// See [SaveCluster.commitMenuLabel].
-  final String? commitMenuLabel;
+  final String? commitMenuLabel,
 
   /// See [SaveCluster.moreLabel].
-  final String? moreLabel;
+  final String? moreLabel,
 
   /// The commit in flight — spins its button and disables the bar.
-  final bool committing;
+  final bool committing = false,
 
   /// Whether the commit is actionable. When `false` the button is shown
   /// disabled (greyed) rather than hidden — presence is declared by
   /// [onCommit], its availability by this flag.
-  final bool commitEnabled;
+  final bool commitEnabled = true,
 
   /// Secondary controls living *inside* the bar, between the save indicator and
   /// the primary actions: history, a mode toggle, comments, an overflow menu…
@@ -131,67 +120,35 @@ class SaveBar extends StatelessWidget {
   /// [IconAction.selected], no [IconAction.expanded] — fold into the ⋯ menu;
   /// a toggle, a disclosure and any other widget stay in the row (see
   /// [SaveCluster.foldActions]).
-  final List<Widget> actions;
+  final List<Widget> actions = const [],
 
   /// Less-common actions collapsed into a single ⋯ overflow menu, appended after
   /// [actions]. Disabled entries (null `onPressed`) still show, greyed.
-  final List<SaveBarAction> overflowActions;
+  final List<SaveBarAction> overflowActions = const [],
 
   /// Alternatives under a split commit button (Schedule, Unpublish…). When
   /// non-empty, the commit renders as a [SplitButton] whose caret opens this
   /// menu; below [phoneWidth] they join the ⋯ menu instead.
-  final List<SaveBarAction> commitMenu;
+  final List<SaveBarAction> commitMenu = const [],
 
   /// Tooltip shown on a disabled commit (e.g. "No changes to publish").
-  final String? commitDisabledHint;
+  final String? commitDisabledHint,
 
   /// What a commit does, and so what the status says: [SaveFlow.save] by
   /// default, [SaveFlow.publish] for a draft-backed editor.
-  final SaveFlow flow;
-
-  final SaveBarPlacement placement;
+  final SaveFlow flow = SaveFlow.save,
+  final SaveBarPlacement placement = SaveBarPlacement.top,
 
   /// The key of the Save button, to find it by in a test.
-  final Key? saveKey;
+  final Key? saveKey,
 
   /// The key of the commit button, to find it by in a test.
-  final Key? commitKey;
+  final Key? commitKey,
 
   /// The key of the Discard button, or of its row when a narrow bar folds it
   /// into its menu, to find it by in a test.
-  final Key? discardKey;
-
-  const SaveBar({
-    super.key,
-    this.leading,
-    this.status,
-    this.state = SaveState.clean,
-    this.savedLabel,
-    this.errorLabel,
-    this.invalidCount = 0,
-    this.invalidLabel,
-    this.onShowInvalid,
-    this.onDiscard,
-    this.onSave,
-    this.onCommit,
-    this.discardLabel,
-    this.saveLabel,
-    this.commitLabel,
-    this.commitMenuLabel,
-    this.moreLabel,
-    this.committing = false,
-    this.commitEnabled = true,
-    this.actions = const [],
-    this.overflowActions = const [],
-    this.commitMenu = const [],
-    this.commitDisabledHint,
-    this.flow = SaveFlow.save,
-    this.placement = SaveBarPlacement.top,
-    this.saveKey,
-    this.commitKey,
-    this.discardKey,
-  });
-
+  final Key? discardKey,
+}) extends StatelessWidget {
   static const height = 56.0;
 
   /// Below this bar width, a phone's, the command [IconAction]s among
@@ -265,12 +222,10 @@ class SaveBar extends StatelessWidget {
 /// both. The tag takes what the title leaves, so a `Tag` ellipsises inside
 /// its pill — until that is less than [_statusFloor], where the tag steps
 /// aside rather than draw an empty pill.
-class _LeadingSide extends StatelessWidget {
-  final Widget? leading;
-  final Widget? status;
-
-  const _LeadingSide({required this.leading, required this.status});
-
+class const _LeadingSide({
+  required final Widget? leading,
+  required final Widget? status,
+}) extends StatelessWidget {
   /// What the title keeps before the tag may take any of it.
   static const _titleRoom = 160.0;
 

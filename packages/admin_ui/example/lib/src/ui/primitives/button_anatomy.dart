@@ -200,11 +200,7 @@ class _ButtonAnatomyDemoState extends State<ButtonAnatomyDemo> {
   }
 }
 
-class _RowLabel extends StatelessWidget {
-  final String text;
-
-  const _RowLabel(this.text);
-
+class const _RowLabel(final String text) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     text,
@@ -212,12 +208,10 @@ class _RowLabel extends StatelessWidget {
   );
 }
 
-class _Grid extends StatelessWidget {
-  final List<String> columns;
-  final List<List<Widget>> rows;
-
-  const _Grid({required this.columns, required this.rows});
-
+class const _Grid({
+  required final List<String> columns,
+  required final List<List<Widget>> rows,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget cell(Widget child) => Padding(

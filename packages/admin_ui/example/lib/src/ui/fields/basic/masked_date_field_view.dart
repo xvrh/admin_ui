@@ -83,21 +83,13 @@ class MaskedDateFieldDemo extends StatelessWidget {
   ];
 }
 
-class _Live extends StatefulWidget {
-  final String label;
-  final DateGranularity granularity;
-  final DateTime? initial;
-  final String? locale;
-  final DateEditorStyle editor;
-
-  const _Live({
-    required this.label,
-    this.granularity = DateGranularity.date,
-    this.initial,
-    this.locale,
-    this.editor = DateEditorStyle.masked,
-  });
-
+class const _Live({
+  required final String label,
+  final DateGranularity granularity = DateGranularity.date,
+  final DateTime? initial,
+  final String? locale,
+  final DateEditorStyle editor = DateEditorStyle.masked,
+}) extends StatefulWidget {
   @override
   State<_Live> createState() => _LiveState();
 }
@@ -123,9 +115,7 @@ class _LiveState extends State<_Live> {
 
 /// One value behind two triggers — open each popover to compare the segmented
 /// cells against the masked field.
-class _Pair extends StatefulWidget {
-  const _Pair();
-
+class const _Pair() extends StatefulWidget {
   @override
   State<_Pair> createState() => _PairState();
 }

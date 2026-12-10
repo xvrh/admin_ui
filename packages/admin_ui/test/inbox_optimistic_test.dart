@@ -5,12 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// A row with an identity apart from its content, so a patched copy is a new
 /// object under the same key.
-class _Row {
-  final int id;
-  final String name;
-
-  const _Row(this.id, this.name);
-
+class const _Row(final int id, final String name) {
   _Row renamed(String name) => _Row(id, name);
 
   @override

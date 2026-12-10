@@ -22,16 +22,14 @@ import 'icon_action.dart';
 /// It takes no glyph size, unlike [CopyButton.iconSize] and
 /// [MenuButton.iconSize]: its glyph is the inline [IconAction]'s, so it lines
 /// up with a field's other inline affordances.
-class ClearButton extends StatelessWidget {
-  final VoidCallback? onPressed;
-
-  final Color? color;
+class const ClearButton({
+  super.key,
+  final VoidCallback? onPressed,
+  final Color? color,
 
   /// The accessible name and tooltip; the localized "Clear text" when null.
-  final String? label;
-
-  const ClearButton({super.key, this.onPressed, this.color, this.label});
-
+  final String? label,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = FieldStateScope.of(context);

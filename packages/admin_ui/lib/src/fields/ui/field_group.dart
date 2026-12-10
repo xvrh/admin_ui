@@ -18,46 +18,34 @@ import 'form_grid.dart';
 ///
 /// The [title] is heading type — a step above the field labels, announced as
 /// a heading — with the [description] under it in muted body type.
-class FieldGroup extends StatefulWidget {
-  final String? title;
-  final String? description;
+class const FieldGroup({
+  super.key,
+  final String? title,
+  final String? description,
 
   /// Trailing widgets in the header row — a button, a menu, a status tag.
-  final List<Widget> actions;
+  final List<Widget> actions = const [],
 
   /// The fields, stacked vertically and separated by [spacing], or placed
   /// on the grid of [columns].
-  final List<Widget> children;
+  required final List<Widget> children,
 
   /// Lays [children] out on a [FormGrid] of these columns, [spacing] apart
   /// row from row; a [FormGridItem] child spans columns. Null stacks them.
-  final FormColumns? columns;
+  final FormColumns? columns,
 
   /// Wraps the header + body in a bordered [Panel] card.
-  final bool boxed;
+  final bool boxed = false,
 
   /// Makes the header a toggle that expands/collapses the body.
-  final bool collapsible;
-  final bool initiallyExpanded;
+  final bool collapsible = false,
+  final bool initiallyExpanded = true,
 
   /// Vertical gap between [children], or between the grid's rows; the
   /// [FormGrid]'s row gap when null, which is closer under a form that
   /// keeps each field's message line.
-  final double? spacing;
-
-  const FieldGroup({
-    super.key,
-    this.title,
-    this.description,
-    this.actions = const [],
-    required this.children,
-    this.columns,
-    this.boxed = false,
-    this.collapsible = false,
-    this.initiallyExpanded = true,
-    this.spacing,
-  });
-
+  final double? spacing,
+}) extends StatefulWidget {
   @override
   State<FieldGroup> createState() => _FieldGroupState();
 }

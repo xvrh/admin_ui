@@ -1,9 +1,8 @@
 import '../../sections/display_messages.dart';
 
 /// Dutch [DisplayMessages].
-class DisplayMessagesNl extends DisplayMessages {
-  const DisplayMessagesNl([super.localeName = 'nl']);
-
+class const DisplayMessagesNl([super.localeName = 'nl'])
+    extends DisplayMessages {
   @override
   String joinParts(List<String> parts) => parts.join(', ');
 

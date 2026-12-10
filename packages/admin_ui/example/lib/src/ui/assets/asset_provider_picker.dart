@@ -359,10 +359,7 @@ class _ProviderImportSheetDemoState extends State<ProviderImportSheetDemo> {
 
 /// The picker's surface chrome, so a standalone browser reads like it does
 /// inside the dialog.
-class _Framed extends StatelessWidget {
-  final Widget child;
-  const _Framed({required this.child});
-
+class const _Framed({required final Widget child}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(

@@ -14,11 +14,8 @@ import 'field_shell.dart';
 /// inline help. Drops into a field's label row as a passed-in widget; it owns
 /// its own overlay and needs nothing from the field. Inside a [FieldShell] it
 /// is named after the field: "Help for Title".
-class HelpButton extends StatelessWidget {
-  final String text;
-
-  const HelpButton({super.key, required this.text});
-
+class const HelpButton({super.key, required final String text})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final field = context.findAncestorWidgetOfExactType<FieldShell>()?.label;
@@ -42,13 +39,11 @@ class HelpButton extends StatelessWidget {
 }
 
 /// The `(?)` dot, 18px, centred in the inline 24px hit box.
-class _Dot extends StatelessWidget {
-  final String label;
-  final bool on;
-  final VoidCallback onTap;
-
-  const _Dot({required this.label, required this.on, required this.onTap});
-
+class const _Dot({
+  required final String label,
+  required final bool on,
+  required final VoidCallback onTap,
+}) extends StatelessWidget {
   static const _dot = 18.0;
 
   @override
@@ -108,11 +103,7 @@ class _Dot extends StatelessWidget {
   }
 }
 
-class _Card extends StatelessWidget {
-  final String text;
-
-  const _Card({required this.text});
-
+class const _Card({required final String text}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PopoverMenuSurface(

@@ -42,21 +42,13 @@ Future<String?> showProviderImport(
   );
 }
 
-class _ImportSheet extends StatefulWidget {
-  final ProviderItem item;
-  final String providerLabel;
-  final bool choosesSize;
-  final Future<List<ProviderSize>> Function() loadSizes;
-  final Future<String> Function(ProviderSize? size) onImport;
-
-  const _ImportSheet({
-    required this.item,
-    required this.providerLabel,
-    required this.choosesSize,
-    required this.loadSizes,
-    required this.onImport,
-  });
-
+class const _ImportSheet({
+  required final ProviderItem item,
+  required final String providerLabel,
+  required final bool choosesSize,
+  required final Future<List<ProviderSize>> Function() loadSizes,
+  required final Future<String> Function(ProviderSize? size) onImport,
+}) extends StatefulWidget {
   @override
   State<_ImportSheet> createState() => _ImportSheetState();
 }
@@ -228,17 +220,11 @@ class _ImportSheetState extends State<_ImportSheet> {
 
 /// One licensable size: a radio row whose hover, press and focus paint over
 /// its fill, chosen or not.
-class _SizeRow extends StatelessWidget {
-  final ProviderSize size;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  const _SizeRow({
-    required this.size,
-    required this.selected,
-    required this.onTap,
-  });
-
+class const _SizeRow({
+  required final ProviderSize size,
+  required final bool selected,
+  required final VoidCallback? onTap,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -316,10 +302,8 @@ class _SizeRow extends StatelessWidget {
   }
 }
 
-class _Preview extends StatelessWidget {
-  final ProviderItem item;
-  const _Preview({required this.item});
-
+class const _Preview({required final ProviderItem item})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(

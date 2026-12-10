@@ -531,11 +531,7 @@ class SavedViewsBar extends StatelessWidget {
 /// [child], then the room a view tab's menu caret takes, for the "All" tab,
 /// which has no menu: so it stands as far from the tab after it as the views
 /// do from each other.
-class _CaretRoom extends StatelessWidget {
-  final Widget? child;
-
-  const _CaretRoom({required this.child});
-
+class const _CaretRoom({required final Widget? child}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final room = SizedBox(width: IconActionSize.inline.glyph);
@@ -550,11 +546,8 @@ class _CaretRoom extends StatelessWidget {
 
 /// The default star and the unsaved-changes dot, each at least 3:1 on the
 /// bar, and named for assistive technology.
-class _Badges extends StatelessWidget {
-  final bool isDefault;
-  final bool dirty;
-  const _Badges({required this.isDefault, required this.dirty});
-
+class const _Badges({required final bool isDefault, required final bool dirty})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -596,13 +589,11 @@ class _Badges extends StatelessWidget {
 
 /// A failed store call, in words, under the strip with its retry and
 /// dismiss — announced as it appears.
-class _ErrorNote extends StatelessWidget {
-  final Object error;
-  final VoidCallback? onRetry;
-  final VoidCallback? onDismiss;
-
-  const _ErrorNote({required this.error, this.onRetry, this.onDismiss});
-
+class const _ErrorNote({
+  required final Object error,
+  final VoidCallback? onRetry,
+  final VoidCallback? onDismiss,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;

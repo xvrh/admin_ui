@@ -49,12 +49,11 @@ class OpenerScopes {
 /// Used by `showAssetDetail` and `showAssetEditor`, so an editor opened from
 /// the detail sheet finds the same scopes the sheet did.
 @internal
-class RelayedScopes extends StatefulWidget {
-  final OpenerScopes opener;
-  final Widget child;
-
-  const RelayedScopes({super.key, required this.opener, required this.child});
-
+class const RelayedScopes({
+  super.key,
+  required final OpenerScopes opener,
+  required final Widget child,
+}) extends StatefulWidget {
   @override
   State<RelayedScopes> createState() => _RelayedScopesState();
 }

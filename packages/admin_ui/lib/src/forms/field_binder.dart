@@ -16,9 +16,7 @@ import 'cell.dart';
 /// [Cell] but neither [ValueCell] nor [TranslatedCell], gets rendered: its
 /// binder's [bind] takes it, and returns null for the cells it leaves to the
 /// kit.
-abstract class FieldBinder {
-  const FieldBinder();
-
+abstract class const FieldBinder() {
   /// The widget that edits [cell] in place of the kit's field, or null for
   /// the kit's. [binding] carries what the preset asked `bind` for: its
   /// label and options, and the body that edits one lane.
@@ -58,44 +56,26 @@ abstract class FieldBinder {
 ///
 /// Visibility is not the binder's concern: while the form's rules hide the
 /// cell, `bind` folds away whatever the binder rendered.
-class FieldBinding<V> {
-  final String label;
-  final Widget? help;
-  final bool required;
-  final String? description;
-  final bool enabled;
-  final bool readOnly;
-  final String? errorText;
-  final String? warning;
-  final bool mergeSemantics;
-  final Widget Function(ValueCell<V> lane) body;
-  final Widget Function(ValueCell<V> lane, String lang)? laneBody;
-
-  const FieldBinding({
-    required this.label,
-    required this.body,
-    this.help,
-    this.required = false,
-    this.description,
-    this.enabled = true,
-    this.readOnly = false,
-    this.errorText,
-    this.warning,
-    this.mergeSemantics = false,
-    this.laneBody,
-  });
-}
+class const FieldBinding<V>({
+  required final String label,
+  required final Widget Function(ValueCell<V> lane) body,
+  final Widget? help,
+  final bool required = false,
+  final String? description,
+  final bool enabled = true,
+  final bool readOnly = false,
+  final String? errorText,
+  final String? warning,
+  final bool mergeSemantics = false,
+  final Widget Function(ValueCell<V> lane, String lang)? laneBody,
+});
 
 /// Provides a [FieldBinder] to every field beneath it.
-class FieldBinderScope extends InheritedWidget {
-  final FieldBinder binder;
-
-  const FieldBinderScope({
-    super.key,
-    required this.binder,
-    required super.child,
-  });
-
+class const FieldBinderScope({
+  super.key,
+  required final FieldBinder binder,
+  required super.child,
+}) extends InheritedWidget {
   /// The nearest scope's binder; throws when there is none.
   static FieldBinder of(BuildContext context) {
     final binder = maybeOf(context);

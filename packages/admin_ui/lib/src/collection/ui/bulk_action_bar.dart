@@ -13,26 +13,17 @@ import 'collection_toolbar.dart';
 
 /// One action in a [BulkActionBar]. [primary]/[danger] pick the button weight;
 /// a null [onPressed] disables it.
-class BulkAction {
-  final String label;
-  final IconData? icon;
-  final VoidCallback? onPressed;
-  final bool primary;
-  final bool danger;
+class const BulkAction(
+  final String label, {
 
   /// The key of the button built for this action, or of its row when the bar
   /// folds it into its menu, to find it by in a test.
-  final Key? key;
-
-  const BulkAction(
-    this.label, {
-    this.key,
-    this.icon,
-    this.onPressed,
-    this.primary = false,
-    this.danger = false,
-  });
-}
+  final Key? key,
+  final IconData? icon,
+  final VoidCallback? onPressed,
+  final bool primary = false,
+  final bool danger = false,
+});
 
 /// The selection toolbar: the tinted bar that takes the toolbar's place once
 /// rows are selected. Shows the count, a clear (×), an optional
@@ -54,46 +45,34 @@ class BulkAction {
 /// app-driven: pass [onSelectAllMatching] (with [matchingTotal]) to offer it,
 /// and flip [allMatchingSelected] once the Screen has switched to whole-query
 /// mode.
-class BulkActionBar extends StatelessWidget {
-  final int count;
-  final List<BulkAction> actions;
-  final VoidCallback onClear;
+class const BulkActionBar({
+  super.key,
+  required final int count,
+  required final List<BulkAction> actions,
+  required final VoidCallback onClear,
 
   /// Overrides the "{count} selected" label, as in "3 products selected".
   /// In whole-query mode, unless [allSelectedLabel] is set, it is given
   /// [matchingTotal] and read as all of them: "All 137 products selected".
-  final String Function(int count)? selectedLabel;
+  final String Function(int count)? selectedLabel,
 
   /// Overrides the whole-query label, "All {total} selected", as in "All
   /// 137 products selected".
-  final String Function(int total)? allSelectedLabel;
+  final String Function(int total)? allSelectedLabel,
 
   /// Total rows matching the active query — shown in the select-all link / mode.
-  final int? matchingTotal;
+  final int? matchingTotal,
 
   /// True once the whole query is selected (not just the page).
-  final bool allMatchingSelected;
+  final bool allMatchingSelected = false,
 
   /// Offers "Select all {matchingTotal}" when non-null and not already in
   /// whole-query mode. The Screen wires it to its own bulk-by-query path.
-  final VoidCallback? onSelectAllMatching;
+  final VoidCallback? onSelectAllMatching,
 
   /// The key of the button that clears the selection, to find it by in a test.
-  final Key? clearKey;
-
-  const BulkActionBar({
-    super.key,
-    required this.count,
-    required this.actions,
-    required this.onClear,
-    this.selectedLabel,
-    this.allSelectedLabel,
-    this.matchingTotal,
-    this.allMatchingSelected = false,
-    this.onSelectAllMatching,
-    this.clearKey,
-  });
-
+  final Key? clearKey,
+}) extends StatelessWidget {
   static const _padX = AdminSpacing.md;
 
   bool get _wholeQuery => allMatchingSelected && matchingTotal != null;
@@ -296,11 +275,10 @@ class BulkActionBar extends StatelessWidget {
   }
 }
 
-class _Link extends StatelessWidget {
-  final String label;
-  final VoidCallback onTap;
-  const _Link({required this.label, required this.onTap});
-
+class const _Link({
+  required final String label,
+  required final VoidCallback onTap,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;

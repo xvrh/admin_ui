@@ -10,9 +10,7 @@ void main() {
   runDebugApp(const _CatalogApp());
 }
 
-class _CatalogApp extends StatelessWidget {
-  const _CatalogApp();
-
+class const _CatalogApp() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return UICatalog(

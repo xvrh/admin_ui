@@ -13,9 +13,8 @@ import 'inputs_messages_nl.dart';
 import 'shell_messages_nl.dart';
 
 /// Dutch [AdminLocalizations].
-class AdminLocalizationsNl extends AdminLocalizations {
-  const AdminLocalizationsNl([super.localeName = 'nl']);
-
+class const AdminLocalizationsNl([super.localeName = 'nl'])
+    extends AdminLocalizations {
   @override
   InputsMessages get inputs => const InputsMessagesNl();
 

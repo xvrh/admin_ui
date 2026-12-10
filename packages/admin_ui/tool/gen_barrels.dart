@@ -27,43 +27,40 @@ final _formatter = DartFormatter(
   languageVersion: DartFormatter.latestLanguageVersion,
 );
 
-class ExportLine {
-  final String uri;
-  final List<String>? show; // null => export everything (no combinator)
-  final List<String> hide; // only without [show]: a pass-through's leftovers
-  ExportLine(this.uri, this.show, [this.hide = const []]);
-}
+class ExportLine(
+  final String uri,
 
-class BarrelData {
-  final String doc;
-  final List<ExportLine> lines;
+  /// Null exports everything (no combinator).
+  final List<String>? show, [
+
+  /// Only without [show]: a pass-through's leftovers.
+  final List<String> hide = const [],
+]);
+
+class BarrelData(
+  final String doc,
+  final List<ExportLine> lines, {
 
   /// What the barrel exports, by name: whether it is deprecated. For an
   /// umbrella, the barrels it re-exports.
-  final Map<String, bool> symbols;
+  final Map<String, bool> symbols = const {},
 
   /// Whether a combinator names a deprecated symbol, which the analyzer
   /// counts as a use of it.
-  final bool namesDeprecated;
-
-  BarrelData(
-    this.doc,
-    this.lines, {
-    this.symbols = const {},
-    this.namesDeprecated = false,
-  });
-}
+  final bool namesDeprecated = false,
+});
 
 /// A curated barrel built from leaf sources (paths relative to `lib/src`).
 /// A source ending in `.dart` is a single file; otherwise it is a directory
 /// scanned non-recursively for `*.dart`.
-class BarrelDef {
-  final String out;
-  final String doc;
-  final List<String> sources;
-  final Set<String> exclude; // basenames skipped within scanned dirs
-  const BarrelDef(this.out, this.doc, this.sources, {this.exclude = const {}});
-}
+class const BarrelDef(
+  final String out,
+  final String doc,
+  final List<String> sources, {
+
+  /// Basenames skipped within scanned dirs.
+  final Set<String> exclude = const {},
+});
 
 const curated = <BarrelDef>[
   BarrelDef(
@@ -397,9 +394,9 @@ Map<String, SymbolInfo> _publicSymbols(CompilationUnit unit) {
 
   for (final d in unit.declarations) {
     switch (d) {
-      case ClassDeclaration() || EnumDeclaration():
-        // analyzer 13 holds the class/enum name in `namePart`.
-        add((d as dynamic).namePart.beginToken.lexeme as String, d);
+      case ClassDeclaration(:final namePart) ||
+          EnumDeclaration(:final namePart):
+        add(namePart.typeName.lexeme, d);
       case MixinDeclaration():
         add(d.name.lexeme, d);
       case ExtensionDeclaration():

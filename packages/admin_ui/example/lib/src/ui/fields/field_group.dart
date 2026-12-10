@@ -201,9 +201,7 @@ class _FieldGroupDemoState extends State<FieldGroupDemo> {
 /// Two fields side by side, one with every label-row capability and one with
 /// none: their label rows, and so their inputs, line up. Narrower than the
 /// grid's medium width, as on a phone, they stack.
-class _CapabilityFields extends StatelessWidget {
-  const _CapabilityFields();
-
+class const _CapabilityFields() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FieldGroup(
@@ -239,9 +237,7 @@ class _CapabilityFields extends StatelessWidget {
 
 /// The field-level options every preset takes, one per row, with the
 /// validation messages of the last rows coming from a [FieldErrorsScope].
-class _FieldStates extends StatefulWidget {
-  const _FieldStates();
-
+class const _FieldStates() extends StatefulWidget {
   @override
   State<_FieldStates> createState() => _FieldStatesState();
 }
@@ -311,13 +307,9 @@ class _FieldStatesState extends State<_FieldStates> {
   }
 }
 
-class _Cell extends ValueCell<String> with ChangeNotifier {
-  @override
-  final String id;
-  String _value;
-
-  _Cell(this.id, this._value);
-
+class _Cell(@override final String id, var String _value)
+    extends ValueCell<String>
+    with ChangeNotifier {
   @override
   String get value => _value;
 

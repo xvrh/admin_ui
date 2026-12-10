@@ -1,9 +1,8 @@
 import '../../sections/collection_messages.dart';
 
 /// Korean [CollectionMessages].
-class CollectionMessagesKo extends CollectionMessages {
-  const CollectionMessagesKo([super.localeName = 'ko']);
-
+class const CollectionMessagesKo([super.localeName = 'ko'])
+    extends CollectionMessages {
   @override
   String get nothingHereYet => '아직 항목이 없습니다';
 

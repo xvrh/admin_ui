@@ -196,11 +196,10 @@ class _SavedViewsInspectorDemoState extends State<SavedViewsInspectorDemo> {
   ];
 }
 
-class _JsonBlock extends StatelessWidget {
-  final String label;
-  final String json;
-  const _JsonBlock({required this.label, required this.json});
-
+class const _JsonBlock({
+  required final String label,
+  required final String json,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(

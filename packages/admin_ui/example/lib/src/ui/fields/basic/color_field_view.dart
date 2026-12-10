@@ -131,21 +131,13 @@ class ColorFieldDemo extends StatelessWidget {
   }
 }
 
-class _Live extends StatefulWidget {
-  final String label;
-  final String? initial;
-  final String? hint;
-  final List<String>? palette;
-  final bool allowCustomHex;
-
-  const _Live({
-    required this.label,
-    this.initial,
-    this.hint,
-    this.palette,
-    this.allowCustomHex = true,
-  });
-
+class const _Live({
+  required final String label,
+  final String? initial,
+  final String? hint,
+  final List<String>? palette,
+  final bool allowCustomHex = true,
+}) extends StatefulWidget {
   @override
   State<_Live> createState() => _LiveState();
 }
@@ -183,9 +175,7 @@ class _LiveState extends State<_Live> {
   }
 }
 
-class _FullyLoaded extends StatefulWidget {
-  const _FullyLoaded();
-
+class const _FullyLoaded() extends StatefulWidget {
   @override
   State<_FullyLoaded> createState() => _FullyLoadedState();
 }

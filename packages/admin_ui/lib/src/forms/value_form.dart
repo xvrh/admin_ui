@@ -39,37 +39,27 @@ import 'value_form_controller.dart';
 ///
 /// The save bar or submit button reads the controller directly; put it
 /// inside the form when it should reach the fields.
-class ValueForm extends StatefulWidget {
-  final ValueFormController controller;
+class const ValueForm({
+  super.key,
+  required final ValueFormController controller,
 
   /// The fields' registry; the one of a [FormFieldScope] above, or one of
   /// the form's own, when null.
-  final FormFieldRegistry? fields;
+  final FormFieldRegistry? fields,
 
   /// False disables every field.
-  final bool enabled;
+  final bool enabled = true,
 
   /// Shows every field's value without letting it change.
-  final bool readOnly;
+  final bool readOnly = false,
 
   /// Keeps each field's message line while it has none, so a message
   /// appearing does not move the fields below. Every field keeps it, one no
   /// rule names too, so the fields are evenly spaced whichever are checked;
   /// a [FormGrid] or [FieldGroup] beneath spaces its rows for that line.
-  final bool reserveErrorLine;
-
-  final Widget child;
-
-  const ValueForm({
-    super.key,
-    required this.controller,
-    this.fields,
-    this.enabled = true,
-    this.readOnly = false,
-    this.reserveErrorLine = true,
-    required this.child,
-  });
-
+  final bool reserveErrorLine = true,
+  required final Widget child,
+}) extends StatefulWidget {
   @override
   State<ValueForm> createState() => _ValueFormState();
 }

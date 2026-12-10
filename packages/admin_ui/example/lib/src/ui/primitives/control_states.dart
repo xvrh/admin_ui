@@ -406,11 +406,7 @@ const _segments = [
   SegmentOption('board', 'Board'),
 ];
 
-class _RowLabel extends StatelessWidget {
-  final String label;
-
-  const _RowLabel(this.label);
-
+class const _RowLabel(final String label) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     label,
@@ -421,17 +417,11 @@ class _RowLabel extends StatelessWidget {
 /// A caption row over rows of controls, one control per column. With
 /// [scrolls], a page too narrow for every column scrolls sideways rather
 /// than cutting the last ones off.
-class _Grid extends StatelessWidget {
-  final List<String> columns;
-  final List<List<Widget>> rows;
-  final bool scrolls;
-
-  const _Grid({
-    required this.columns,
-    required this.rows,
-    this.scrolls = false,
-  });
-
+class const _Grid({
+  required final List<String> columns,
+  required final List<List<Widget>> rows,
+  final bool scrolls = false,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget cell(Widget child) => Padding(

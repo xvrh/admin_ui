@@ -23,12 +23,11 @@ import 'test_app.dart';
 /// `wrapper:` (see `preview_shell.dart`). Opt-in by composition — a demo that
 /// should ignore theming can be wrapped in plain [TestApp] instead. Pass
 /// [themes] to narrow the list (defaults to [adminThemes]).
-class ThemableTestApp extends StatelessWidget {
-  final Widget child;
-  final List<AdminTheme>? themes;
-
-  const ThemableTestApp({super.key, required this.child, this.themes});
-
+class const ThemableTestApp({
+  super.key,
+  required final Widget child,
+  final List<AdminTheme>? themes,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final themes = this.themes ?? adminThemes;

@@ -123,11 +123,8 @@ const _columns = [
 const _layout = ColumnLayout(order: ['title', 'status']);
 
 /// Controls in one row, the fields at a common width.
-class _Row extends StatelessWidget {
-  final List<Widget> children;
-
-  const _Row({required this.children});
-
+class const _Row({required final List<Widget> children})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Wrap(
@@ -140,25 +137,15 @@ class _Row extends StatelessWidget {
 }
 
 /// A raw [TextField] on [fieldInputDecoration], owning its controller.
-class _Input extends StatefulWidget {
-  final ControlSize size;
-  final String? hint;
-  final String text;
-  final IconData? leadingIcon;
-  final bool clear;
-  final bool chevron;
-  final bool hovered;
-
-  const _Input({
-    required this.size,
-    this.hint,
-    this.text = '',
-    this.leadingIcon,
-    this.clear = false,
-    this.chevron = false,
-    this.hovered = false,
-  });
-
+class const _Input({
+  required final ControlSize size,
+  final String? hint,
+  final String text = '',
+  final IconData? leadingIcon,
+  final bool clear = false,
+  final bool chevron = false,
+  final bool hovered = false,
+}) extends StatefulWidget {
   @override
   State<_Input> createState() => _InputState();
 }
@@ -200,17 +187,11 @@ class _InputState extends State<_Input> {
 
 /// A [FieldTrigger] with a chevron over a one-line menu, or the bare
 /// [FieldChrome] with its hover pinned.
-class _Trigger extends StatelessWidget {
-  final ControlSize size;
-  final String label;
-  final bool hovered;
-
-  const _Trigger({
-    required this.size,
-    required this.label,
-    this.hovered = false,
-  });
-
+class const _Trigger({
+  required final ControlSize size,
+  required final String label,
+  final bool hovered = false,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Text(

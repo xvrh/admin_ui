@@ -111,8 +111,4 @@ Future<Version> _latest(http.Client client, String package) async {
   return Version.parse(latest['version']! as String);
 }
 
-final class _Unreachable implements Exception {
-  _Unreachable(this.cause);
-
-  final Object cause;
-}
+final class _Unreachable(final Object cause) implements Exception;

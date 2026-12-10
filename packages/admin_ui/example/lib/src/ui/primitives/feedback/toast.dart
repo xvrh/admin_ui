@@ -33,12 +33,10 @@ class _ToastDemoState extends State<ToastDemo> {
   }
 }
 
-class _Body extends StatelessWidget {
-  final ToastPosition position;
-  final ValueChanged<ToastPosition> onPosition;
-
-  const _Body({required this.position, required this.onPosition});
-
+class const _Body({
+  required final ToastPosition position,
+  required final ValueChanged<ToastPosition> onPosition,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final toasts = ToastScope.of(context);
@@ -312,12 +310,8 @@ class _Body extends StatelessWidget {
 }
 
 /// A pinned stack under its section label, as wide as the stack.
-class _Pinned extends StatelessWidget {
-  final String title;
-  final PinnedToastStack stack;
-
-  const _Pinned(this.title, this.stack);
-
+class const _Pinned(final String title, final PinnedToastStack stack)
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
@@ -361,25 +355,17 @@ ToastPosition _at(bool top, _Side side) => switch ((top, side)) {
 /// preview shows the stack as it lands on a narrow screen. [onShown] gets
 /// their handles right after, to update or dismiss some before the first
 /// frame shows them.
-class PinnedToastStack extends StatefulWidget {
-  final double width;
+class const PinnedToastStack({
+  super.key,
+  required final double width,
 
   /// The box's height; null fits it to the toasts once they have landed,
   /// in whatever the theme and the text size make of them.
-  final double? height;
-  final ToastPosition position;
-  final List<Toast> toasts;
-  final ValueChanged<List<ToastHandle>>? onShown;
-
-  const PinnedToastStack({
-    super.key,
-    required this.width,
-    this.height,
-    this.position = ToastPosition.topEnd,
-    required this.toasts,
-    this.onShown,
-  });
-
+  final double? height,
+  final ToastPosition position = ToastPosition.topEnd,
+  required final List<Toast> toasts,
+  final ValueChanged<List<ToastHandle>>? onShown,
+}) extends StatefulWidget {
   @override
   State<PinnedToastStack> createState() => _PinnedToastStackState();
 }

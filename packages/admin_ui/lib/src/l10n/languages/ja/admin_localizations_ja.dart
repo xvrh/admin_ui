@@ -13,9 +13,8 @@ import 'inputs_messages_ja.dart';
 import 'shell_messages_ja.dart';
 
 /// Japanese [AdminLocalizations].
-class AdminLocalizationsJa extends AdminLocalizations {
-  const AdminLocalizationsJa([super.localeName = 'ja']);
-
+class const AdminLocalizationsJa([super.localeName = 'ja'])
+    extends AdminLocalizations {
   @override
   InputsMessages get inputs => const InputsMessagesJa();
 

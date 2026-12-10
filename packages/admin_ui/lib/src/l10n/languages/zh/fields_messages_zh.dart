@@ -1,9 +1,7 @@
 import '../../sections/fields_messages.dart';
 
 /// Simplified Chinese [FieldsMessages].
-class FieldsMessagesZh extends FieldsMessages {
-  const FieldsMessagesZh([super.localeName = 'zh']);
-
+class const FieldsMessagesZh([super.localeName = 'zh']) extends FieldsMessages {
   @override
   String quoted(String text) => '“$text”';
 

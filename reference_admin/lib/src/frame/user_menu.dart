@@ -10,9 +10,7 @@ import 'navigation.dart';
 
 /// The signed-in staff member's avatar, opening their menu: profile, the
 /// appearance submenus (theme, mode, language) and sign out.
-class UserMenu extends StatelessWidget {
-  const UserMenu({super.key});
-
+class const UserMenu({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final services = context.services;

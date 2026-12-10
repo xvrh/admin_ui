@@ -5,11 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-class _Card {
-  final String id;
-  final String column;
-  const _Card(this.id, this.column);
-}
+class const _Card(final String id, final String column);
 
 Future<void> _pump(
   WidgetTester tester,

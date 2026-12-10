@@ -76,17 +76,11 @@ Future<T?> showSideSheet<T>(
   );
 }
 
-class _SideSheetHost extends StatelessWidget {
-  final SideSheetSide side;
-  final double width;
-  final Widget child;
-
-  const _SideSheetHost({
-    required this.side,
-    required this.width,
-    required this.child,
-  });
-
+class const _SideSheetHost({
+  required final SideSheetSide side,
+  required final double width,
+  required final Widget child,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final capped = math.min(width, MediaQuery.sizeOf(context).width);
@@ -124,51 +118,38 @@ class _SideSheetHost extends StatelessWidget {
 /// at the sheet's outer edge. With [safeArea] false the body's insets are
 /// left to [child], for one that paints its own background under them and
 /// keeps its content clear itself, as a `Sidebar` does in its own colour.
-class SideSheet extends StatelessWidget {
-  final String? title;
+class const SideSheet({
+  super.key,
+  final String? title,
 
   /// Trailing header widgets, shown before the close button.
-  final List<Widget> actions;
-
-  final Widget child;
+  final List<Widget> actions = const [],
+  required final Widget child,
 
   /// Pinned bottom row, split from the body by a hairline (often an action row).
-  final Widget? footer;
+  final Widget? footer,
 
   /// Dismiss handler for the × button. Defaults to popping the route, so the
   /// header always shows the button.
-  final VoidCallback? onDismiss;
+  final VoidCallback? onDismiss,
+
+  /// The key of the close button, to find it by in a test.
+  final Key? closeKey,
 
   /// The edge the sheet sits on. Where the theme rings a modal
   /// (`AdminOverlayStyle.modalOutline`), a hairline runs along the other,
   /// inner edge.
-  final SideSheetSide side;
+  final SideSheetSide side = SideSheetSide.end,
 
   /// Whether the sheet keeps its body out of the device's insets. False
   /// leaves them to [child]; the header and footer keep out of theirs
   /// either way.
-  final bool safeArea;
+  final bool safeArea = true,
 
   /// The dialog's name for assistive technology when there is no [title]:
   /// for a sheet whose content heads itself.
-  final String? semanticLabel;
-
-  /// The key of the close button, to find it by in a test.
-  final Key? closeKey;
-
-  const SideSheet({
-    super.key,
-    this.title,
-    this.actions = const [],
-    required this.child,
-    this.footer,
-    this.onDismiss,
-    this.closeKey,
-    this.side = SideSheetSide.end,
-    this.safeArea = true,
-    this.semanticLabel,
-  });
-
+  final String? semanticLabel,
+}) extends StatelessWidget {
   bool get _hasHeader => title != null || actions.isNotEmpty;
 
   @override

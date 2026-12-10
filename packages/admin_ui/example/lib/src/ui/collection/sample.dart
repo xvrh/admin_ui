@@ -3,41 +3,23 @@ import 'package:material_ui/material_ui.dart';
 
 /// Shared fake content for the Collection demos (states, cells, selection,
 /// pagination). Plain data — the demos pass it into the pure [CollectionTable].
-class Product {
-  final int id;
-  final String name;
-  final String sku;
-  final Color swatch;
-  final String status;
-  final Severity tone;
-  final String category;
-  final double price;
-  final int? stock;
-  final String author;
-  final String updated;
-  final DateTime updatedAt;
-  final Map<String, LocaleStatus?> locales;
-  final List<String> tags;
-  final bool featured;
-
-  const Product({
-    required this.id,
-    required this.name,
-    required this.sku,
-    required this.swatch,
-    required this.status,
-    required this.tone,
-    required this.category,
-    required this.price,
-    required this.stock,
-    required this.author,
-    required this.updated,
-    required this.updatedAt,
-    required this.locales,
-    required this.tags,
-    required this.featured,
-  });
-}
+class const Product({
+  required final int id,
+  required final String name,
+  required final String sku,
+  required final Color swatch,
+  required final String status,
+  required final Severity tone,
+  required final String category,
+  required final double price,
+  required final int? stock,
+  required final String author,
+  required final String updated,
+  required final DateTime updatedAt,
+  required final Map<String, LocaleStatus?> locales,
+  required final List<String> tags,
+  required final bool featured,
+});
 
 const _names = [
   'Aurora Wool Coat',

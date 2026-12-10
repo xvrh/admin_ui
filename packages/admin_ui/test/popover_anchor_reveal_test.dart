@@ -12,9 +12,7 @@ const _above = 400.0;
 /// A text field that opens a list below it on a tap or ArrowDown, as an
 /// app's own autocomplete would on a [Popover]: the field reveals itself as
 /// it takes focus, which moves the page under the open list.
-class _FieldWithList extends StatelessWidget {
-  const _FieldWithList();
-
+class const _FieldWithList() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Popover(

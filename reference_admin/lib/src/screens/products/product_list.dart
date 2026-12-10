@@ -20,12 +20,12 @@ import 'catalogue_widgets.dart';
 
 /// `/products`: the catalogue as a list, its saved views, filters, columns
 /// and bulk status changes, with stock edited in place.
-class ProductListScreen extends StatefulWidget {
+class const ProductListScreen({
+  super.key,
+
   /// The saved view the route names, applied once the views are loaded.
-  final String? savedView;
-
-  const ProductListScreen({super.key, this.savedView});
-
+  final String? savedView,
+}) extends StatefulWidget {
   @override
   State<ProductListScreen> createState() => _ProductListScreenState();
 }
@@ -469,11 +469,8 @@ class _ProductListScreenState extends State<ProductListScreen> {
 }
 
 /// A stock count, flagged when it has reached the product's alert level.
-class _StockCell extends StatelessWidget {
-  final Product product;
-
-  const _StockCell({super.key, required this.product});
-
+class const _StockCell({super.key, required final Product product})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final count = Text(context.adminFormats.integer(product.stock));

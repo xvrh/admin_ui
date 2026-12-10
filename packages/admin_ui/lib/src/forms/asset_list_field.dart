@@ -16,28 +16,17 @@ import 'value_form.dart';
 /// anchor is (see `showAssetEditor`). In a [ValueForm] it follows the rules
 /// for the list's id, as a bound field does: required, its message, or folded
 /// away while hidden; `ListRules` count its items.
-class AssetListField<H> extends StatelessWidget {
-  final RecordListCell<H> cell;
-  final String label;
-  final AssetRefCell Function(H element) image;
-  final Widget? help;
-  final bool cover;
-  final int? maxItems;
-  final AssetAccept accept;
-  final bool required;
-
-  const AssetListField(
-    this.cell, {
-    super.key,
-    required this.label,
-    required this.image,
-    this.help,
-    this.cover = false,
-    this.maxItems,
-    this.accept = AssetAccept.images,
-    this.required = false,
-  });
-
+class const AssetListField<H>(
+  final RecordListCell<H> cell, {
+  super.key,
+  required final String label,
+  required final AssetRefCell Function(H element) image,
+  final Widget? help,
+  final bool cover = false,
+  final int? maxItems,
+  final AssetAccept accept = AssetAccept.images,
+  final bool required = false,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final required =

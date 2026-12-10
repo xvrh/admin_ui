@@ -50,54 +50,40 @@ enum CalendarMode {
 /// follows the focused day. Enter or Space picks it. Each day is announced as
 /// a button with its full date, whether it is selected, today, or a range's
 /// start or end.
-class Calendar extends StatefulWidget {
-  final CalendarMode mode;
+class const Calendar({
+  super.key,
+  final CalendarMode mode = CalendarMode.single,
 
   /// Selected day, single mode.
-  final DateTime? value;
+  final DateTime? value,
 
   /// Called with the picked day, single mode.
-  final ValueChanged<DateTime>? onChanged;
+  final ValueChanged<DateTime>? onChanged,
 
   /// Selected span, range mode; its [DateTimeRange.end] is included.
-  final DateTimeRange? range;
-  final ValueChanged<DateTimeRange>? onRangeChanged;
+  final DateTimeRange? range,
+  final ValueChanged<DateTimeRange>? onRangeChanged,
 
   /// Selectable bounds, both included; days outside are disabled.
-  final DateTime? min;
-  final DateTime? max;
+  final DateTime? min,
+  final DateTime? max,
 
   /// An `intl` locale for the names and the week layout, e.g. `'fr'`; null
   /// follows the app's.
-  final String? locale;
+  final String? locale,
 
   /// The first column, as a weekday counted from Sunday (0 is Sunday,
   /// 1 Monday … 6 Saturday); null takes the locale's.
-  final int? firstDayOfWeek;
+  final int? firstDayOfWeek,
 
   /// The day marked as today; defaults to the current date. Pass a fixed day
   /// where the render must not depend on the clock, as a demo or a test does.
-  final DateTime? today;
+  final DateTime? today,
 
   /// Moves focus to the grid's Tab stop once it is first laid out — for a
   /// popover opened from the keyboard.
-  final bool autofocus;
-
-  const Calendar({
-    super.key,
-    this.mode = CalendarMode.single,
-    this.value,
-    this.onChanged,
-    this.range,
-    this.onRangeChanged,
-    this.min,
-    this.max,
-    this.locale,
-    this.firstDayOfWeek,
-    this.today,
-    this.autofocus = false,
-  });
-
+  final bool autofocus = false,
+}) extends StatefulWidget {
   @override
   State<Calendar> createState() => _CalendarState();
 }
@@ -599,25 +585,17 @@ class _CalendarState extends State<Calendar> {
 
 /// The names and week layout a [Calendar] shows: `intl`'s for the locale,
 /// when its date symbols are loaded, else intl's current locale's.
-class _CalendarNames {
-  final String Function(DateTime month) monthYear;
-  final String Function(DateTime day) fullDate;
-  final String Function(DateTime day) dayNumber;
+class const _CalendarNames({
+  required final String Function(DateTime month) monthYear,
+  required final String Function(DateTime day) fullDate,
+  required final String Function(DateTime day) dayNumber,
 
   /// Sunday first.
-  final List<String> narrowWeekdays;
+  required final List<String> narrowWeekdays,
 
   /// 0 for Sunday.
-  final int firstDayOfWeek;
-
-  const _CalendarNames({
-    required this.monthYear,
-    required this.fullDate,
-    required this.dayNumber,
-    required this.narrowWeekdays,
-    required this.firstDayOfWeek,
-  });
-
+  required final int firstDayOfWeek,
+}) {
   factory _CalendarNames.of(BuildContext context, String? locale) {
     final loaded = dateLocaleOf(
       locale ?? Localizations.maybeLocaleOf(context)?.toString(),

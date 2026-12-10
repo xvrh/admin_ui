@@ -26,11 +26,8 @@ import 'order_widgets.dart';
 ///
 /// Holds the list's controllers for as long as `/orders` is open, the board
 /// included, so switching between the two keeps the query.
-class OrdersScreen extends StatefulWidget {
-  final Orders route;
-
-  const OrdersScreen({super.key, required this.route});
-
+class const OrdersScreen({super.key, required final Orders route})
+    extends StatefulWidget {
   @override
   State<OrdersScreen> createState() => _OrdersScreenState();
 }
@@ -588,12 +585,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
 /// What an export made: how many orders, the first lines of the file, and
 /// a copy of it to take elsewhere.
-class ExportDialog extends StatelessWidget {
-  final Uint8List bytes;
-  final int rows;
-
-  const ExportDialog({super.key, required this.bytes, required this.rows});
-
+class const ExportDialog({
+  super.key,
+  required final Uint8List bytes,
+  required final int rows,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings.orders;
@@ -620,11 +616,9 @@ class ExportDialog extends StatelessWidget {
 /// The head of a CSV file as it will read in a spreadsheet's import: its
 /// name, then its first lines in a monospaced block, left to right whatever
 /// the page's direction.
-class CsvPreview extends StatelessWidget {
-  final Uint8List bytes;
+class const CsvPreview({super.key, required final Uint8List bytes})
+    extends StatelessWidget {
   static const lines = 8;
-
-  const CsvPreview({super.key, required this.bytes});
 
   @override
   Widget build(BuildContext context) {

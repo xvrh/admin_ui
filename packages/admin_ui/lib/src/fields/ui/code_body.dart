@@ -39,41 +39,25 @@ enum CodeLanguage { json, plain }
 /// Code reads left to right in every language, so in a right-to-left app the
 /// editor and its gutter keep that layout, gutter on the left, while the
 /// footer mirrors with the rest of the page.
-class CodeBody extends StatefulWidget {
-  final String value;
-  final ValueChanged<String>? onChanged;
+class const CodeBody({
+  super.key,
+  required final String value,
+  final ValueChanged<String>? onChanged,
 
   /// Notified whenever validity flips. [CodeLanguage.plain] is always valid.
-  final ValueChanged<bool>? onValidChanged;
-
-  final CodeLanguage language;
-  final bool showLineNumbers;
-  final bool showFooter;
+  final ValueChanged<bool>? onValidChanged,
+  final CodeLanguage language = CodeLanguage.json,
+  final bool showLineNumbers = true,
+  final bool showFooter = true,
 
   /// Auto-close brackets and quotes (with type-over and paired backspace) as you
   /// type. Auto-indent on Enter and Tab indentation are always on.
-  final bool autoClosePairs;
-
-  final double minHeight;
-  final double maxHeight;
-  final String? hint;
-  final bool enabled;
-
-  const CodeBody({
-    super.key,
-    required this.value,
-    this.onChanged,
-    this.onValidChanged,
-    this.language = CodeLanguage.json,
-    this.showLineNumbers = true,
-    this.showFooter = true,
-    this.autoClosePairs = true,
-    this.minHeight = 120,
-    this.maxHeight = 420,
-    this.hint,
-    this.enabled = true,
-  });
-
+  final bool autoClosePairs = true,
+  final double minHeight = 120,
+  final double maxHeight = 420,
+  final String? hint,
+  final bool enabled = true,
+}) extends StatefulWidget {
   @override
   State<CodeBody> createState() => _CodeBodyState();
 }
@@ -454,23 +438,14 @@ double _lineHeight(BuildContext context) {
 /// Scroll-synced line-number column. Repaints as the editor scrolls so numbers
 /// track the text rows exactly: each in [AdminTypography.monoSmall], on its
 /// line's baseline.
-class _Gutter extends StatelessWidget {
-  final ScrollController scroll;
-  final int lineCount;
-  final Color color;
-  final Color background;
-  final int? errorLine;
-  final Color errorColor;
-
-  const _Gutter({
-    required this.scroll,
-    required this.lineCount,
-    required this.color,
-    required this.background,
-    required this.errorColor,
-    this.errorLine,
-  });
-
+class const _Gutter({
+  required final ScrollController scroll,
+  required final int lineCount,
+  required final Color color,
+  required final Color background,
+  required final Color errorColor,
+  final int? errorLine,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final type = context.type;
@@ -508,34 +483,22 @@ class _Gutter extends StatelessWidget {
   }
 }
 
-class _GutterPainter extends CustomPainter {
-  final int lineCount;
-  final double offset;
+class _GutterPainter({
+  required final int lineCount,
+  required final double offset,
 
   /// The editor's text, whose lines the numbers sit on, and the height of
   /// one of them.
-  final TextStyle line;
-  final double lineHeight;
-  final TextStyle number;
-  final TextStyle error;
-  final int? errorLine;
+  required final TextStyle line,
+  required final double lineHeight,
+  required final TextStyle number,
+  required final TextStyle error,
 
   /// The width of the bar that marks the error line.
-  final double marker;
-  final TextScaler textScaler;
-
-  _GutterPainter({
-    required this.lineCount,
-    required this.offset,
-    required this.line,
-    required this.lineHeight,
-    required this.number,
-    required this.error,
-    required this.marker,
-    required this.textScaler,
-    this.errorLine,
-  });
-
+  required final double marker,
+  required final TextScaler textScaler,
+  final int? errorLine,
+}) extends CustomPainter {
   /// The distance from the top of a line in [style] to its baseline.
   double _baseline(TextStyle style) {
     final painter = TextPainter(
@@ -597,10 +560,7 @@ class _GutterPainter extends CustomPainter {
 }
 
 /// Tab / Shift-Tab inside the editor: indent or [outdent] the current line(s).
-class _IndentIntent extends Intent {
-  final bool outdent;
-  const _IndentIntent(this.outdent);
-}
+class const _IndentIntent(final bool outdent) extends Intent;
 
 /// A [TextEditingController] that colours JSON tokens by overriding
 /// [buildTextSpan]. Unrecognised / partial input falls back to the base style,
@@ -660,13 +620,7 @@ List<TextSpan> _highlightJson(String src, TextStyle base, AdminPalette colors) {
 enum JsonTokenKind { key, string, number, literal, punctuation, plain }
 
 /// A half-open `[start, end)` slice of the source and its [kind].
-class JsonToken {
-  final int start;
-  final int end;
-  final JsonTokenKind kind;
-
-  const JsonToken(this.start, this.end, this.kind);
-}
+class const JsonToken(final int start, final int end, final JsonTokenKind kind);
 
 /// Splits [src] into contiguous, non-overlapping [JsonToken]s covering every
 /// character. Deliberately forgiving — it lexes partial / invalid JSON so a
@@ -746,17 +700,11 @@ bool _isLetter(String c) {
 }
 
 /// A JSON parse failure mapped to a 1-based line/column for the footer.
-class CodeError {
-  final int line;
-  final int column;
-  final String message;
-
-  const CodeError({
-    required this.line,
-    required this.column,
-    required this.message,
-  });
-
+class const CodeError({
+  required final int line,
+  required final int column,
+  required final String message,
+}) {
   factory CodeError._fromFormatException(String src, FormatException e) {
     final offset = (e.offset ?? 0).clamp(0, src.length);
     var line = 1;

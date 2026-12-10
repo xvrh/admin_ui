@@ -49,11 +49,8 @@ class TimelineEntry {
 /// A vertical activity feed: [entries] on a connecting rail, newest-first by
 /// convention (the caller orders them) — for audit logs, comment threads,
 /// status changes.
-class Timeline extends StatelessWidget {
-  final List<TimelineEntry> entries;
-
-  const Timeline({super.key, required this.entries});
-
+class const Timeline({super.key, required final List<TimelineEntry> entries})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -87,13 +84,11 @@ const _railWidth = 2.0;
 /// The rail's run of line above a node.
 const _railLead = AdminSpacing.xxs;
 
-class _Entry extends StatelessWidget {
-  final TimelineEntry entry;
-  final bool first;
-  final bool last;
-
-  const _Entry({required this.entry, required this.first, required this.last});
-
+class const _Entry({
+  required final TimelineEntry entry,
+  required final bool first,
+  required final bool last,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // The node and the title's first line share a centre: whichever is

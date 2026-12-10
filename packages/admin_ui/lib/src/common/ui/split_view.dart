@@ -447,52 +447,34 @@ class _SplitViewState extends State<SplitView> {
 
 /// One divider: the drag target, the Tab stop and the slider a screen
 /// reader hears, and the menu a right-click opens.
-class _Divider extends StatefulWidget {
-  final SplitAxis axis;
-  final double thickness;
+class const _Divider({
+  required final SplitAxis axis,
+  required final double thickness,
 
   /// The size of the pane the divider resizes, between [smallest] and
   /// [largest], out of [pair], the two panes it parts together.
-  final double size;
-  final double smallest;
-  final double largest;
-  final double pair;
+  required final double size,
+  required final double smallest,
+  required final double largest,
+  required final double pair,
 
   /// Whether that pane is the one before the divider, which grows as the
   /// divider moves toward the end edge.
-  final bool leads;
+  required final bool leads,
 
   /// What one key press moves, and how close to a limit counts as on it.
-  final double step;
-  final double slack;
+  required final double step,
+  required final double slack,
 
   /// Whether Enter collapsed the pane, and restores it next.
-  final bool collapsed;
-
-  final ValueChanged<double> onDrag;
-  final VoidCallback onEnd;
+  required final bool collapsed,
+  required final ValueChanged<double> onDrag,
+  required final VoidCallback onEnd,
 
   /// Takes the pane to a size, which the view keeps within its limits.
-  final ValueChanged<double> onResize;
-  final VoidCallback onToggleCollapsed;
-
-  const _Divider({
-    required this.axis,
-    required this.thickness,
-    required this.size,
-    required this.smallest,
-    required this.largest,
-    required this.pair,
-    required this.leads,
-    required this.step,
-    required this.slack,
-    required this.collapsed,
-    required this.onDrag,
-    required this.onEnd,
-    required this.onResize,
-    required this.onToggleCollapsed,
-  });
-
+  required final ValueChanged<double> onResize,
+  required final VoidCallback onToggleCollapsed,
+}) extends StatefulWidget {
   @override
   State<_Divider> createState() => _DividerState();
 }

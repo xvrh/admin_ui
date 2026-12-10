@@ -21,13 +21,11 @@ typedef FakeCall = Future<T> Function<T>(
 /// [browse] answers `where` as a server would, before it pages: a
 /// [BoolFilter] on `inUse` keeps the assets a product uses, or those none
 /// does. It refuses a condition it does not know.
-class FakeAssetSource implements AssetSource {
-  final FakeShopDb _db;
-  final FakeCall _call;
-  final void Function(Permission permission) _require;
-
-  FakeAssetSource(this._db, this._call, this._require);
-
+class FakeAssetSource(
+  final FakeShopDb _db,
+  final FakeCall _call,
+  final void Function(Permission permission) _require,
+) implements AssetSource {
   @override
   Future<Asset?> resolve(String id) =>
       _call(Endpoint.resolveAsset, {'id': id}, () {
@@ -127,12 +125,8 @@ class FakeAssetSource implements AssetSource {
 }
 
 /// Saved views per collection key, in the fake shop.
-class FakeSavedViews implements SavedViewsStore {
-  final FakeShopDb _db;
-  final FakeCall _call;
-
-  FakeSavedViews(this._db, this._call);
-
+class FakeSavedViews(final FakeShopDb _db, final FakeCall _call)
+    implements SavedViewsStore {
   List<SavedView> _bucket(String key) => _db.savedViews[key] ??= [];
 
   @override

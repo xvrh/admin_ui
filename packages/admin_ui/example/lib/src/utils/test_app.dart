@@ -23,15 +23,16 @@ import 'package:material_ui/material_ui.dart';
 /// takes the locale's. A package built on the kit whose widgets bring
 /// strings of their own passes [localizationsDelegates], listing the kit's
 /// among them.
-class TestApp extends StatelessWidget {
-  final Widget child;
-  final ThemeData? theme;
-  final ThemeData? darkTheme;
-  final ThemeMode? themeMode;
-  final Locale? locale;
-  final TextDirection? textDirection;
-  final Iterable<LocalizationsDelegate<Object?>>? localizationsDelegates;
-
+class const TestApp({
+  super.key,
+  required final Widget child,
+  final ThemeData? theme,
+  final ThemeData? darkTheme,
+  final ThemeMode? themeMode,
+  final Locale? locale,
+  final TextDirection? textDirection,
+  final Iterable<LocalizationsDelegate<Object?>>? localizationsDelegates,
+}) extends StatelessWidget {
   /// The kit's languages a demo can be rendered in.
   static const languages = AdminLanguages([
     adminEn,
@@ -73,17 +74,6 @@ class TestApp extends StatelessWidget {
     Locale('tr'),
     Locale('he'),
   ];
-
-  const TestApp({
-    super.key,
-    required this.child,
-    this.theme,
-    this.darkTheme,
-    this.themeMode,
-    this.locale,
-    this.textDirection,
-    this.localizationsDelegates,
-  });
 
   @override
   Widget build(BuildContext context) {

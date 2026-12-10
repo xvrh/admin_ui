@@ -21,9 +21,7 @@ import 'tappable.dart';
 
 /// One entry in a [Menu]: a [MenuItem], a [MenuCheckboxItem], a
 /// [MenuSubmenu], a [MenuDivider], or a [MenuHeader].
-sealed class MenuEntry {
-  const MenuEntry();
-}
+sealed class const MenuEntry();
 
 /// A selectable row. A null [onSelect] renders it disabled; [danger] tints it
 /// red for destructive actions; [shortcut] shows a muted hint at the end, read
@@ -34,45 +32,30 @@ sealed class MenuEntry {
 /// new tab", "open in split view"). Left click follows the link — opening a new
 /// tab when [target] is [LinkTarget.blank] — and still closes the menu;
 /// [onSelect] is ignored when [uri] is set.
-class MenuItem extends MenuEntry {
-  final String label;
+class const MenuItem(
+  final String label, {
+
+  /// The key of the row built for this item, to find it by in a test.
+  final Key? key,
 
   /// A second, muted line under [label] saying what the item does, as M3's
   /// supporting text and Fluent's secondary content. It wraps rather than
   /// widening the menu past its maximum width.
-  final String? description;
-
-  final IconData? icon;
-  final String? shortcut;
+  final String? description,
+  final IconData? icon,
+  final String? shortcut,
 
   /// Called when the item is chosen, after the menu closes.
-  final VoidCallback? onSelect;
-
-  final bool danger;
-  final Uri? uri;
-  final LinkTarget target;
+  final VoidCallback? onSelect,
+  final bool danger = false,
+  final Uri? uri,
+  final LinkTarget target = LinkTarget.defaultTarget,
 
   /// Makes the item one choice of a single-select group, a menu radio item,
   /// and marks the chosen one with a trailing check. Null, it is a plain
   /// action.
-  final bool? checked;
-
-  /// The key of the row built for this item, to find it by in a test.
-  final Key? key;
-
-  const MenuItem(
-    this.label, {
-    this.key,
-    this.description,
-    this.icon,
-    this.shortcut,
-    this.onSelect,
-    this.danger = false,
-    this.uri,
-    this.target = LinkTarget.defaultTarget,
-    this.checked,
-  });
-
+  final bool? checked,
+}) extends MenuEntry {
   bool get _enabled => uri != null || onSelect != null;
 }
 
@@ -85,32 +68,20 @@ class MenuItem extends MenuEntry {
 /// menu stays open on it instead, for a menu that toggles several options
 /// in a row, such as the columns a table shows; the host rebuilds it with
 /// the new [checked].
-class MenuCheckboxItem extends MenuEntry {
-  final String label;
-  final bool checked;
-  final ValueChanged<bool>? onChanged;
-  final IconData? icon;
-  final String? shortcut;
-
-  /// A second, muted line under [label], as [MenuItem.description].
-  final String? description;
-
-  final bool keepOpen;
+class const MenuCheckboxItem(
+  final String label, {
 
   /// The key of the row built for this item, to find it by in a test.
-  final Key? key;
+  final Key? key,
+  required final bool checked,
+  required final ValueChanged<bool>? onChanged,
+  final IconData? icon,
+  final String? shortcut,
 
-  const MenuCheckboxItem(
-    this.label, {
-    this.key,
-    required this.checked,
-    required this.onChanged,
-    this.icon,
-    this.shortcut,
-    this.description,
-    this.keepOpen = false,
-  });
-}
+  /// A second, muted line under [label], as [MenuItem.description].
+  final String? description,
+  final bool keepOpen = false,
+}) extends MenuEntry;
 
 /// A row that opens a nested menu of [entries] beside it, as Radix's `Sub`
 /// and M3's cascading menus. The row ends in a chevron toward its end side,
@@ -125,33 +96,21 @@ class MenuCheckboxItem extends MenuEntry {
 /// and ← (→) or Escape closes it back to the row. Choosing an item in it
 /// closes every level. A submenu that is not [enabled], or has no entries,
 /// is skipped by the arrow keys but still announced, as disabled.
-class MenuSubmenu extends MenuEntry {
-  final String label;
-  final IconData? icon;
-
-  /// A second, muted line under [label], as [MenuItem.description].
-  final String? description;
-
-  final List<MenuEntry> entries;
-  final bool enabled;
+class const MenuSubmenu(
+  final String label, {
 
   /// The key of the row that opens this submenu, to find it by in a test.
-  final Key? key;
+  final Key? key,
+  final IconData? icon,
 
-  const MenuSubmenu(
-    this.label, {
-    this.key,
-    this.icon,
-    this.description,
-    required this.entries,
-    this.enabled = true,
-  });
-}
+  /// A second, muted line under [label], as [MenuItem.description].
+  final String? description,
+  required final List<MenuEntry> entries,
+  final bool enabled = true,
+}) extends MenuEntry;
 
 /// A hairline separating groups of items.
-class MenuDivider extends MenuEntry {
-  const MenuDivider();
-}
+class const MenuDivider() extends MenuEntry;
 
 /// A caption labelling a group of items, cased by the theme: in small
 /// capitals where its type spec sets [AdminTypeSpec.uppercaseLabels], as
@@ -159,10 +118,7 @@ class MenuDivider extends MenuEntry {
 /// `DropdownMenuLabel`, Ant's group title and Fluent's `MenuGroupHeader` are.
 /// Screen readers get the label as written. A [Listbox]'s group headings
 /// look the same.
-class MenuHeader extends MenuEntry {
-  final String label;
-  const MenuHeader(this.label);
-}
+class const MenuHeader(final String label) extends MenuEntry;
 
 /// The rows a menu's keys and pointer move between, and what they show.
 extension on MenuEntry {
@@ -409,24 +365,16 @@ class _MenuState extends State<Menu> {
 }
 
 /// What every level of one open menu shares.
-class _MenuTree {
+class const _MenuTree({
   /// Closes every level.
-  final VoidCallback close;
+  required final VoidCallback close,
 
   /// Closes every level and moves focus on from the trigger: forward when
   /// true, back when false.
-  final ValueChanged<bool> tabOut;
-
-  final double minWidth;
-  final double maxWidth;
-
-  const _MenuTree({
-    required this.close,
-    required this.tabOut,
-    required this.minWidth,
-    required this.maxWidth,
-  });
-}
+  required final ValueChanged<bool> tabOut,
+  required final double minWidth,
+  required final double maxWidth,
+});
 
 /// A panel's handle on one of its [MenuSubmenu] rows: the row's popover once
 /// it is built, and the panel it opens.
@@ -451,13 +399,11 @@ class _SubmenuLink {
 /// The way from a submenu's row to the open submenu, which the pointer may
 /// cross over other rows without closing it, as Radix's pointer grace: the
 /// triangle from where the pointer left the row to the submenu's near edge.
-class _PointerGrace {
-  final Offset from;
-  final Offset top;
-  final Offset bottom;
-
-  const _PointerGrace(this.from, this.top, this.bottom);
-
+class const _PointerGrace(
+  final Offset from,
+  final Offset top,
+  final Offset bottom,
+) {
   /// The grace from [exit], where the pointer left the row, to [submenu].
   /// Its tip stands a little behind the exit, so the pointer's next move,
   /// however slight, is inside it.
@@ -485,41 +431,29 @@ class _PointerGrace {
 
 /// One level of the open menu: the surface, its rows, and the keyboard and
 /// pointer model over them.
-class _MenuPanel extends StatefulWidget {
-  final List<MenuEntry> entries;
+class const _MenuPanel({
+  super.key,
+  required final List<MenuEntry> entries,
 
   /// [Menu.header]; a submenu has none.
-  final Widget? header;
+  final Widget? header,
 
   /// This level's popover.
-  final PopoverController controller;
-
-  final _MenuTree tree;
-  final bool startOnLast;
+  required final PopoverController controller,
+  required final _MenuTree tree,
+  final bool startOnLast = false,
 
   /// A submenu's panel: ← (→ in a right-to-left app) closes it, and a
   /// pointer open leaves focus on its row in the parent.
-  final bool submenu;
+  final bool submenu = false,
 
   /// Called as the pointer enters a submenu's panel, which keeps it open.
-  final VoidCallback? onPointerEnter;
+  final VoidCallback? onPointerEnter,
 
   /// Answers Escape in place of the popover, which closes it and focuses its
   /// trigger.
-  final VoidCallback? onEscape;
-
-  const _MenuPanel({
-    super.key,
-    required this.entries,
-    this.header,
-    required this.controller,
-    required this.tree,
-    this.startOnLast = false,
-    this.submenu = false,
-    this.onPointerEnter,
-    this.onEscape,
-  });
-
+  final VoidCallback? onEscape,
+}) extends StatefulWidget {
   @override
   State<_MenuPanel> createState() => _MenuPanelState();
 }
@@ -1011,42 +945,29 @@ class _MenuPanelState extends State<_MenuPanel> {
 
 /// A row that takes focus: a [MenuItem], a [MenuCheckboxItem] or a
 /// [MenuSubmenu], whose row also anchors its submenu's popover.
-class _MenuRow extends StatefulWidget {
-  final MenuEntry entry;
-  final _MenuTree tree;
+class const _MenuRow({
+  required final MenuEntry entry,
+  required final _MenuTree tree,
 
   /// Set inside a [Menu], whose panel moves focus between rows; the row is
   /// then a menu item, highlighted while it holds focus.
-  final FocusNode? focusNode;
-  final ValueChanged<Offset>? onPointerMove;
-  final ValueChanged<Offset>? onPointerExit;
+  final FocusNode? focusNode,
+  final ValueChanged<Offset>? onPointerMove,
+  final ValueChanged<Offset>? onPointerExit,
 
   /// A [MenuSubmenu] row's link to its panel, which opens and closes the
   /// submenu for the pointer and the keys; outside a [Menu] a tap toggles
   /// it.
-  final _SubmenuLink? submenu;
-  final VoidCallback? onSubmenuClick;
-  final VoidCallback? onSubmenuEntered;
-  final FocusOnKeyEventCallback? onSubmenuKey;
+  final _SubmenuLink? submenu,
+  final VoidCallback? onSubmenuClick,
+  final VoidCallback? onSubmenuEntered,
+  final FocusOnKeyEventCallback? onSubmenuKey,
 
   /// Whether a row of the same menu carries an icon: a row without one then
   /// keeps its place empty, so every label starts in one column, as
   /// Fluent's and Carbon's menus line them up.
-  final bool iconColumn;
-
-  const _MenuRow({
-    required this.entry,
-    required this.tree,
-    this.focusNode,
-    this.onPointerMove,
-    this.onPointerExit,
-    this.submenu,
-    this.onSubmenuClick,
-    this.onSubmenuEntered,
-    this.onSubmenuKey,
-    this.iconColumn = false,
-  });
-
+  final bool iconColumn = false,
+}) extends StatefulWidget {
   @override
   State<_MenuRow> createState() => _MenuRowState();
 }
@@ -1331,9 +1252,7 @@ class _MenuRowState extends State<_MenuRow> {
   }
 }
 
-class _MenuDividerRow extends StatelessWidget {
-  const _MenuDividerRow();
-
+class const _MenuDividerRow() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(

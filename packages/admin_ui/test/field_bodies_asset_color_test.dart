@@ -20,12 +20,11 @@ Widget _host(Widget child, {AdminRadii? radii}) => MaterialApp(
 
 /// An in-memory library of [assets]; an id it lacks resolves to null, one in
 /// [failing] throws.
-class _Source implements AssetSource {
-  final Map<String, Asset> assets;
-  final Set<String> failing;
+class _Source(
+  final Map<String, Asset> assets, {
+  final Set<String> failing = const {},
+}) implements AssetSource {
   final resolved = <String>[];
-
-  _Source(this.assets, {this.failing = const {}});
 
   @override
   Future<Asset?> resolve(String id) async {

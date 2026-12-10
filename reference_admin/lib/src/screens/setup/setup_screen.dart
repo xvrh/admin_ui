@@ -15,9 +15,7 @@ import 'shop_form.dart';
 /// `/setup`: the first run of a blank shop, in three steps over one form
 /// (details, shipping, review). Nothing is saved before Finish, which
 /// completes the setup in one call.
-class SetupScreen extends StatefulWidget {
-  const SetupScreen({super.key});
-
+class const SetupScreen({super.key}) extends StatefulWidget {
   @override
   State<SetupScreen> createState() => _SetupScreenState();
 }
@@ -170,11 +168,8 @@ class _SetupScreenState extends State<SetupScreen> {
 }
 
 /// The wizard's last step: every value entered, to check before finishing.
-class ShopReview extends StatelessWidget {
-  final ShopSettings shop;
-
-  const ShopReview({super.key, required this.shop});
-
+class const ShopReview({super.key, required final ShopSettings shop})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings;
@@ -229,10 +224,7 @@ class ShopReview extends StatelessWidget {
 }
 
 /// The shop once set up: where to go next.
-class _Ready extends StatelessWidget {
-  final ShopSettings shop;
-  const _Ready({required this.shop});
-
+class const _Ready({required final ShopSettings shop}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings.access;

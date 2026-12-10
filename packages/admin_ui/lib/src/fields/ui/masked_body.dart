@@ -226,64 +226,45 @@ List<_Slot> _parse(String mask) {
 /// A null [onChanged] (managed mode) renders it read-only — full contrast,
 /// focusable and selectable, see [FieldState]. [enabled] false, or a disabled
 /// [FieldStateScope], disables it.
-class MaskedBody extends StatefulWidget {
-  final String mask;
-  final TextEditingController? controller;
-  final FocusNode? focusNode;
-  final String? value;
-  final ValueChanged<String>? onChanged;
+class const MaskedBody({
+  super.key,
+  required final String mask,
+  final TextEditingController? controller,
+  final FocusNode? focusNode,
+  final String? value,
+  final ValueChanged<String>? onChanged,
 
   /// Overrides the auto-generated fill-in template hint.
-  final String? hint;
+  final String? hint,
 
   /// Show the mask template (`(___) ___-____`) as the placeholder when empty.
   /// Ignored when [ghostMask] is on.
-  final bool showTemplate;
+  final bool showTemplate = true,
 
   /// Keep the unfilled positions visible at all times as a faint inline ghost —
   /// typing `15` over `##:##` shows `15` solid with `:__` trailing in grey. The
   /// ghost suffix sits exactly where the next character will land.
-  final bool ghostMask;
+  final bool ghostMask = false,
 
   /// The string the ghost draws when [ghostMask] is on — must match the mask
   /// length and literal positions. Lets a date field show `MM/DD/YYYY` instead
   /// of `__/__/____`. Defaults to the `_`-filled template.
-  final String? ghostTemplate;
+  final String? ghostTemplate,
 
   /// Reveal a separator as soon as its group is filled (`15` → `15:`). Off by
   /// default; see [MaskFormatter.eager].
-  final bool eager;
-
-  final TextInputType? keyboardType;
+  final bool eager = false,
+  final TextInputType? keyboardType,
 
   /// Forces read-only regardless of how it's driven. Null uses the default —
   /// read-only only in managed mode with a null [onChanged].
-  final bool? readOnly;
-
-  final bool enabled;
+  final bool? readOnly,
+  final bool enabled = true,
 
   /// A custom formatter (e.g. a clamping date formatter) in place of the default
   /// [MaskFormatter] built from [mask] + [eager]. Must format the same [mask].
-  final MaskFormatter? formatter;
-
-  const MaskedBody({
-    super.key,
-    required this.mask,
-    this.controller,
-    this.focusNode,
-    this.value,
-    this.onChanged,
-    this.hint,
-    this.showTemplate = true,
-    this.ghostMask = false,
-    this.ghostTemplate,
-    this.eager = false,
-    this.keyboardType,
-    this.readOnly,
-    this.enabled = true,
-    this.formatter,
-  });
-
+  final MaskFormatter? formatter,
+}) extends StatefulWidget {
   @override
   State<MaskedBody> createState() => _MaskedBodyState();
 }

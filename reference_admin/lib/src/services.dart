@@ -13,19 +13,17 @@ import 'session/session_controller.dart';
 ///
 /// Provided above the Navigator (`MaterialApp.builder`), so the dialogs and
 /// sheets pushed as routes reach it too.
-class AppServices {
-  final ShopApi api;
+class AppServices({
+  required final ShopApi api,
 
   /// The fake behind [api], when it is one: what dev tooling and scenarios
   /// arm faults on and read the database of.
-  final FakeShopApi? fake;
+  final FakeShopApi? fake,
 
   /// The accounts a sign-in page may offer to fill in, on a demo build
   /// only. Null over a real shop, whose sign-in page then shows no hint.
-  final DemoSignIns? demoSignIns;
-
-  AppServices({required this.api, this.fake, this.demoSignIns});
-
+  final DemoSignIns? demoSignIns,
+}) {
   /// The app over an in-memory shop seeded with [seed], optionally already
   /// signed in as the first active staff member with [signInAs].
   factory AppServices.fake({
@@ -82,24 +80,18 @@ class AppServices {
 }
 
 /// Test sign-ins a demo build lists under its sign-in card.
-class DemoSignIns {
-  final List<({String email, Role role})> accounts;
+class const DemoSignIns({
+  required final List<({String email, Role role})> accounts,
 
   /// The password every one of [accounts] takes.
-  final String password;
+  required final String password,
+});
 
-  const DemoSignIns({required this.accounts, required this.password});
-}
-
-class AppServicesScope extends InheritedWidget {
-  final AppServices services;
-
-  const AppServicesScope({
-    super.key,
-    required this.services,
-    required super.child,
-  });
-
+class const AppServicesScope({
+  super.key,
+  required final AppServices services,
+  required super.child,
+}) extends InheritedWidget {
   static AppServices of(BuildContext context) {
     final scope = context.getInheritedWidgetOfExactType<AppServicesScope>();
     assert(scope != null, 'No AppServicesScope above $context');

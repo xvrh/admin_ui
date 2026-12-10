@@ -767,33 +767,19 @@ const _deep = DeepCollectionEquality();
 bool _same(Object? a, Object? b) => _deep.equals(a, b);
 
 /// What a listener of a [ValueFormController] can see, as last notified.
-class _Observed {
-  final FormStatus status;
-  final bool dirty;
-  final Map<String, String> errors;
-  final Set<String> pending;
-  final Set<String> hidden;
-  final Set<String> required;
-  final Set<String> ruleFields;
-  final String? submitError;
-  final Object? submitFailure;
-  final int revealRequest;
-  final bool submitAttempted;
-
-  const _Observed({
-    required this.status,
-    required this.dirty,
-    required this.errors,
-    required this.pending,
-    required this.hidden,
-    required this.required,
-    required this.ruleFields,
-    required this.submitError,
-    required this.submitFailure,
-    required this.revealRequest,
-    required this.submitAttempted,
-  });
-
+class const _Observed({
+  required final FormStatus status,
+  required final bool dirty,
+  required final Map<String, String> errors,
+  required final Set<String> pending,
+  required final Set<String> hidden,
+  required final Set<String> required,
+  required final Set<String> ruleFields,
+  required final String? submitError,
+  required final Object? submitFailure,
+  required final int revealRequest,
+  required final bool submitAttempted,
+}) {
   bool same(_Observed o) =>
       status == o.status &&
       dirty == o.dirty &&
@@ -928,12 +914,11 @@ class _FieldState {
 
 /// The cells handed out under one scope, record element or sub-scope, keyed
 /// by their path within it.
-class _Node {
-  _Node(this.within);
-
+class _Node(
   /// The record lists this node's cells are in a row of, outermost first;
   /// none for the form's own.
-  final List<_ListEntry> within;
+  final List<_ListEntry> within,
+) {
   final values = <String, _Entry>{};
   final lists = <String, _ListEntry>{};
   final translated = <String, Object>{};
@@ -971,11 +956,10 @@ class _Entry {
 }
 
 /// A tracked record list and the nodes of its elements, by element id.
-class _ListEntry {
-  _ListEntry(this.within);
-
+class _ListEntry(
   /// The record lists this one is in a row of.
-  final List<_ListEntry> within;
+  final List<_ListEntry> within,
+) {
   late final RecordListCell<Object?> cell;
   late final VoidCallback listener;
 
@@ -1015,11 +999,10 @@ typedef _Visit = void Function(
   Object? first,
 );
 
-class _Tracker {
-  _Tracker(this._onValue, this._onStructure);
-
-  final void Function(_Entry) _onValue;
-  final void Function(_ListEntry, Set<String> dropped) _onStructure;
+class _Tracker(
+  final void Function(_Entry) _onValue,
+  final void Function(_ListEntry, Set<String> dropped) _onStructure,
+) {
   final root = _Node(const []);
   final entries = <_Entry>[];
   final lists = <_ListEntry>[];
@@ -1240,14 +1223,12 @@ class _Tracker {
 }
 
 /// A [FormScope] that hands out its inner scope's cells and tracks each.
-class _TrackedScope implements FormScope {
-  _TrackedScope(this._inner, this._fixedNode, this._prefix, this._tracker);
-
-  final FormScope _inner;
-  final _Node? _fixedNode;
-  final String _prefix;
-  final _Tracker _tracker;
-
+class _TrackedScope(
+  final FormScope _inner,
+  final _Node? _fixedNode,
+  final String _prefix,
+  final _Tracker _tracker,
+) implements FormScope {
   /// Where the cells handed out are tracked.
   _Node get _node => _fixedNode!;
 
@@ -1353,12 +1334,10 @@ class _TrackedRecordScope extends _TrackedScope implements RecordScope {
 }
 
 /// A translated cell whose lanes are tracked as they are handed out.
-class _TrackedTranslatedCell<V> extends TranslatedCell<V> {
-  _TrackedTranslatedCell(this.inner, this._onLane);
-
-  final TranslatedCell<V> inner;
-  final ValueCell<V> Function(String lang, ValueCell<V> lane) _onLane;
-
+class _TrackedTranslatedCell<V>(
+  final TranslatedCell<V> inner,
+  final ValueCell<V> Function(String lang, ValueCell<V> lane) _onLane,
+) extends TranslatedCell<V> {
   @override
   String get id => inner.id;
 
@@ -1368,22 +1347,15 @@ class _TrackedTranslatedCell<V> extends TranslatedCell<V> {
 
 /// An asset reference whose parts are tracked, each an edit of the
 /// reference too.
-class _TrackedAssetRef implements AssetRefCell {
-  _TrackedAssetRef(
-    this.inner, {
-    required this.assetId,
-    required this.alt,
-    required this.crop,
-  });
+class _TrackedAssetRef(
+  final AssetRefCell inner, {
 
-  final AssetRefCell inner;
+  @override required final ValueCell<String?> assetId,
 
+  @override required final TranslatedCell<String> alt,
+
+  @override required final ValueCell<CropValue?> crop,
+}) implements AssetRefCell {
   @override
   String get id => inner.id;
-  @override
-  final ValueCell<String?> assetId;
-  @override
-  final TranslatedCell<String> alt;
-  @override
-  final ValueCell<CropValue?> crop;
 }

@@ -114,9 +114,7 @@ class PanelDemo extends StatelessWidget {
 
 /// Built inside the footer strip, so `context.type` and `context.colors` give
 /// the strip's colours: the note's muted text reads on the band.
-class _AddressFooter extends StatelessWidget {
-  const _AddressFooter();
-
+class const _AddressFooter() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(

@@ -70,9 +70,7 @@ Rect _chip(WidgetTester tester, String row) => tester
 final _probed = <Size>[];
 
 /// Content that reads its room and nothing else.
-class _Probe extends StatelessWidget {
-  const _Probe();
-
+class const _Probe() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     _probed.add(CollectionCards.checkRoomOf(context));

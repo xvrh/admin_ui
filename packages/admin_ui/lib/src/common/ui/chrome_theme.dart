@@ -15,12 +15,11 @@ import '../../theme/tokens.dart';
 /// Given the page's own palette it changes nothing: the theme above is
 /// passed on as it is.
 @internal
-class ChromeTheme extends StatefulWidget {
-  final AdminPalette palette;
-  final Widget child;
-
-  const ChromeTheme({super.key, required this.palette, required this.child});
-
+class const ChromeTheme({
+  super.key,
+  required final AdminPalette palette,
+  required final Widget child,
+}) extends StatefulWidget {
   /// [context], or the context above the outermost [ChromeTheme] around
   /// it: the page's. A route takes on the themes around the context that
   /// opens it, and a modal or a sheet opened from chrome (the sidebar's

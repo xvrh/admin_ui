@@ -19,20 +19,13 @@ enum SettingsSection { appearance, profile, shop }
 ///
 /// The sidebar has one Settings item; the strip is how its pages reach each
 /// other. The shop settings page takes it too, so the three read as one place.
-class SettingsScaffold extends StatelessWidget {
-  final SettingsSection section;
-  final String? subtitle;
-  final Widget body;
-  final Widget? bottomBar;
-
-  const SettingsScaffold({
-    super.key,
-    required this.section,
-    this.subtitle,
-    required this.body,
-    this.bottomBar,
-  });
-
+class const SettingsScaffold({
+  super.key,
+  required final SettingsSection section,
+  final String? subtitle,
+  required final Widget body,
+  final Widget? bottomBar,
+}) extends StatelessWidget {
   /// The widest a settings page's content grows: the app's one page width.
   static const maxWidth = pageMaxWidth;
 
@@ -50,11 +43,8 @@ class SettingsScaffold extends StatelessWidget {
 }
 
 /// The strip of settings pages; the shop's only for a role that manages it.
-class SettingsTabs extends StatelessWidget {
-  final SettingsSection current;
-
-  const SettingsTabs({super.key, required this.current});
-
+class const SettingsTabs({super.key, required final SettingsSection current})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings.settings;
@@ -95,18 +85,12 @@ class SettingsTabs extends StatelessWidget {
 
 /// One card of a settings page: a titled, bordered group whose [children]
 /// stack with the kit's field rhythm.
-class SettingsCard extends StatelessWidget {
-  final String title;
-  final String? description;
-  final List<Widget> children;
-
-  const SettingsCard({
-    super.key,
-    required this.title,
-    this.description,
-    required this.children,
-  });
-
+class const SettingsCard({
+  super.key,
+  required final String title,
+  final String? description,
+  required final List<Widget> children,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FieldGroup(

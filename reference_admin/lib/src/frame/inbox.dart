@@ -17,20 +17,14 @@ import '../services.dart';
 /// A window wide enough drops the inbox down from the bell. On a phone the
 /// bell opens it in a sheet as wide as the screen, above the frame, which
 /// follows [notifications] as they change.
-class FrameInbox extends StatelessWidget {
-  final ValueListenable<List<AppNotification>> notifications;
+class const FrameInbox({
+  super.key,
+  required final ValueListenable<List<AppNotification>> notifications,
 
   /// Marks one read here, before the shop answers.
-  final void Function(String id) onRead;
-  final VoidCallback onAllRead;
-
-  const FrameInbox({
-    super.key,
-    required this.notifications,
-    required this.onRead,
-    required this.onAllRead,
-  });
-
+  required final void Function(String id) onRead,
+  required final VoidCallback onAllRead,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final compact = AdminBreakpoint.of(context).isCompact;

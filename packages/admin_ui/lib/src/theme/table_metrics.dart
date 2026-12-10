@@ -71,76 +71,58 @@ enum TableRule {
 /// standard row leaves room for a medium control and its breathing space, so
 /// an inline select or button never crowds the row rules.
 @immutable
-class AdminTableMetrics {
+class const AdminTableMetrics({
   /// A row at [TableDensity.compact].
-  final double rowCompact;
+  required final double rowCompact,
 
   /// A row at [TableDensity.standard], the default.
-  final double rowStandard;
+  required final double rowStandard,
 
   /// A row at [TableDensity.comfortable].
-  final double rowComfortable;
+  required final double rowComfortable,
 
   /// The header row, at every density.
-  final double headerHeight;
+  required final double headerHeight,
 
   /// Horizontal inset of a cell's content from its column's edges, header
   /// included.
-  final double cellPaddingX;
+  required final double cellPaddingX,
 
   /// The least room above and below a cell's content in a table whose rows
   /// fit their content (`CollectionTable.rowsFitContent`): a row that grew
   /// past the standard height is its tallest cell with this above and
   /// below, and in every row a cell aligned to the top sits this far under
   /// its rule.
-  final double cellPaddingY;
+  final double cellPaddingY = 8,
 
   /// The width of the checkbox column a selectable table leads with.
-  final double selectionColumnWidth;
+  required final double selectionColumnWidth,
 
   /// The hit strip a resizable column's boundary answers to, centred on the
   /// boundary.
-  final double resizeHandleWidth;
+  final double resizeHandleWidth = 8,
 
   /// The sort arrow beside a sortable header's label.
-  final double sortIconSize;
+  final double sortIconSize = 16,
 
   /// Between a header's label and its sort arrow.
-  final double sortIconGap;
+  final double sortIconGap = 4,
 
   /// The style the column headers are set in.
-  final TableHeaderText headerText;
+  final TableHeaderText headerText = TableHeaderText.label,
 
   /// What the header row is filled with.
-  final TableHeaderFill headerFill;
+  final TableHeaderFill headerFill = TableHeaderFill.muted,
 
   /// What the column headers are written in.
-  final TableHeaderInk headerInk;
+  final TableHeaderInk headerInk = TableHeaderInk.muted,
 
   /// The rule under the header row.
-  final TableRule headerRule;
+  final TableRule headerRule = TableRule.border,
 
   /// The rule under each body row.
-  final TableRule rowRule;
-
-  const AdminTableMetrics({
-    required this.rowCompact,
-    required this.rowStandard,
-    required this.rowComfortable,
-    required this.headerHeight,
-    required this.cellPaddingX,
-    this.cellPaddingY = 8,
-    required this.selectionColumnWidth,
-    this.resizeHandleWidth = 8,
-    this.sortIconSize = 16,
-    this.sortIconGap = 4,
-    this.headerText = TableHeaderText.label,
-    this.headerFill = TableHeaderFill.muted,
-    this.headerInk = TableHeaderInk.muted,
-    this.headerRule = TableRule.border,
-    this.rowRule = TableRule.subtle,
-  });
-
+  final TableRule rowRule = TableRule.subtle,
+}) {
   /// The style of a column header in [type], before its colour: the caption
   /// at semibold, or the body at the strong or at its own weight.
   TextStyle headerStyleOf(AdminTypography type) => switch (headerText) {

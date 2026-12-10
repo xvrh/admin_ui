@@ -26,11 +26,8 @@ import 'user_menu.dart';
 ///
 /// It stays mounted while the route changes, so its scopes, its inbox and
 /// its subscription to the shop's events outlive every page.
-class AppFrame extends StatefulWidget {
-  final AppRoute route;
-
-  const AppFrame({super.key, required this.route});
-
+class const AppFrame({super.key, required final AppRoute route})
+    extends StatefulWidget {
   @override
   State<AppFrame> createState() => _AppFrameState();
 }
@@ -247,10 +244,8 @@ class _AppFrameState extends State<AppFrame> {
 /// timer, which draws no frame, so a scenario settling on frames would
 /// photograph the page before its data. The bar animates while it shows,
 /// which keeps frames coming exactly until the data lands.
-class _InFlightBar extends StatefulWidget {
-  final ValueListenable<int> inFlight;
-  const _InFlightBar(this.inFlight);
-
+class const _InFlightBar(final ValueListenable<int> inFlight)
+    extends StatefulWidget {
   @override
   State<_InFlightBar> createState() => _InFlightBarState();
 }

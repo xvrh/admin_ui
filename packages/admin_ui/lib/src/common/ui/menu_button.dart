@@ -26,51 +26,37 @@ import 'tip.dart';
 /// - **overlay** ([maskColor] set, [revealed] driven by a parent's hover): a
 ///   caret that floats over content, shown only while hovered, focused or
 ///   open, with a gradient that masks whatever it covers.
-class MenuButton extends StatelessWidget {
-  final IconData icon;
-  final List<MenuEntry> entries;
+class const MenuButton({
+  super.key,
+  required final IconData icon,
+  required final List<MenuEntry> entries,
 
   /// Glyph size of the overlay shape.
-  final double iconSize;
+  final double iconSize = 18,
 
   /// The standalone trigger's box and glyph.
-  final IconActionSize size;
-  final Color? color;
-  final PopoverSide side;
-  final PopoverAlign align;
+  final IconActionSize size = IconActionSize.small,
+  final Color? color,
+  final PopoverSide side = PopoverSide.bottom,
+  final PopoverAlign align = PopoverAlign.end,
 
   /// The accessible name, and the tooltip. The localized "More" when null;
   /// the overlay shape shows a tooltip only when this is set.
-  final String? tooltip;
+  final String? tooltip,
 
   /// When false the trigger shows only while its menu is open or it holds
   /// keyboard focus — for a caret revealed by a parent's hover state. It stays
   /// in the Tab order either way, and takes no pointer while hidden. Defaults
   /// to always visible.
-  final bool revealed;
+  final bool revealed = true,
 
   /// Start-to-end gradient to [maskColor] behind the icon, so it can overlay
   /// content without colliding with it. Null = no mask (standalone use).
-  final Color? maskColor;
+  final Color? maskColor,
 
   /// Fixed width of the masked overlay; null hugs the icon.
-  final double? width;
-
-  const MenuButton({
-    super.key,
-    required this.icon,
-    required this.entries,
-    this.iconSize = 18,
-    this.size = IconActionSize.small,
-    this.color,
-    this.side = PopoverSide.bottom,
-    this.align = PopoverAlign.end,
-    this.tooltip,
-    this.revealed = true,
-    this.maskColor,
-    this.width,
-  });
-
+  final double? width,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Menu(
@@ -151,12 +137,11 @@ class MenuButton extends StatelessWidget {
 /// Shows its child while [open] or while focus is inside it; otherwise keeps
 /// it laid out, focusable and announced, but unpainted and deaf to the
 /// pointer.
-class _Revealable extends StatefulWidget {
-  final bool open;
-  final Widget Function(bool shown, ValueChanged<bool> onFocusChange) builder;
-
-  const _Revealable({required this.open, required this.builder});
-
+class const _Revealable({
+  required final bool open,
+  required final Widget Function(bool shown, ValueChanged<bool> onFocusChange)
+  builder,
+}) extends StatefulWidget {
   @override
   State<_Revealable> createState() => _RevealableState();
 }

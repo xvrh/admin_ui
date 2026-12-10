@@ -18,22 +18,16 @@ import '../../theme/tokens.dart';
 /// with open threads the glyph and their count sit side by side in the same
 /// 24px height, in the warning tone, so the count never leaves the label row.
 /// The tone is held to 4.5:1 on a page or panel, hovered or pressed.
-class CommentFieldButton extends StatelessWidget {
-  final int count;
-  final VoidCallback onTap;
+class const CommentFieldButton({
+  super.key,
+  required final int count,
+  required final VoidCallback onTap,
 
   /// With no threads, the button shows only while the pointer is on its
   /// field or focus is in the field or on the button. It keeps its place and
   /// its Tab stop meanwhile. Outside a field it always shows.
-  final bool addOnHover;
-
-  const CommentFieldButton({
-    super.key,
-    required this.count,
-    required this.onTap,
-    this.addOnHover = false,
-  });
-
+  final bool addOnHover = false,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = context.adminL10n.fields.commentOnField(math.max(0, count));
@@ -103,11 +97,8 @@ class CommentFieldButton extends StatelessWidget {
 
 /// The margin pin the body editor shows beside a commented text range;
 /// tapping opens the range's thread in the sidebar.
-class CommentAnnotationPin extends StatelessWidget {
-  final VoidCallback onTap;
-
-  const CommentAnnotationPin({super.key, required this.onTap});
-
+class const CommentAnnotationPin({super.key, required final VoidCallback onTap})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = context.adminL10n.fields.openThread;
@@ -142,11 +133,8 @@ class CommentAnnotationPin extends StatelessWidget {
   }
 }
 
-class _OnFieldHover extends StatefulWidget {
-  final Widget child;
-
-  const _OnFieldHover({required this.child});
-
+class const _OnFieldHover({required final Widget child})
+    extends StatefulWidget {
   @override
   State<_OnFieldHover> createState() => _OnFieldHoverState();
 }

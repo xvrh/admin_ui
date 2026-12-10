@@ -333,11 +333,8 @@ void main() {
   });
 }
 
-class _Counter extends StatefulWidget {
-  final String label;
-
-  const _Counter({super.key, required this.label});
-
+class const _Counter({super.key, required final String label})
+    extends StatefulWidget {
   @override
   State<_Counter> createState() => _CounterState();
 }

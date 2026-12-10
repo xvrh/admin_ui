@@ -107,11 +107,7 @@ class ThumbnailImage extends StatelessWidget {
 /// The default [ThumbnailImage.fallback]: a broken-image glyph at half the
 /// box's shorter side (12–32), in [AdminPalette.foregroundMuted] lifted to 3:1
 /// on the `surfaceMuted` fill it sits on.
-class _BrokenImage extends StatelessWidget {
-  final double? extent;
-
-  const _BrokenImage({this.extent});
-
+class const _BrokenImage({final double? extent}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -141,13 +137,11 @@ class _BrokenImage extends StatelessWidget {
 /// leaves a landscape source too short to cover a square; given both it
 /// fits inside the box or stretches to it.
 @immutable
-class _CoverResizeImage extends ImageProvider<_CoverResizeKey> {
-  final ImageProvider<Object> provider;
-  final int width;
-  final int? height;
-
-  const _CoverResizeImage(this.provider, this.width, this.height);
-
+class const _CoverResizeImage(
+  final ImageProvider<Object> provider,
+  final int width,
+  final int? height,
+) extends ImageProvider<_CoverResizeKey> {
   /// [provider] resized to cover [width] × [height], or unchanged when no
   /// width is known or it already resizes itself.
   static ImageProvider<Object> resizeIfNeeded(
@@ -228,13 +222,11 @@ class _CoverResizeImage extends ImageProvider<_CoverResizeKey> {
 }
 
 @immutable
-class _CoverResizeKey {
-  final Object providerKey;
-  final int width;
-  final int? height;
-
-  const _CoverResizeKey(this.providerKey, this.width, this.height);
-
+class const _CoverResizeKey(
+  final Object providerKey,
+  final int width,
+  final int? height,
+) {
   @override
   bool operator ==(Object other) =>
       other is _CoverResizeKey &&

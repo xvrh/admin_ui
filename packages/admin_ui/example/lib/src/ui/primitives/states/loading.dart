@@ -51,9 +51,7 @@ class LoadingDemo extends StatelessWidget {
   }
 }
 
-class _OverlayDemo extends StatefulWidget {
-  const _OverlayDemo();
-
+class const _OverlayDemo() extends StatefulWidget {
   @override
   State<_OverlayDemo> createState() => _OverlayDemoState();
 }
@@ -95,9 +93,7 @@ class _OverlayDemoState extends State<_OverlayDemo> {
 }
 
 /// The stale content the overlay dims.
-class _Rows extends StatelessWidget {
-  const _Rows();
-
+class const _Rows() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(

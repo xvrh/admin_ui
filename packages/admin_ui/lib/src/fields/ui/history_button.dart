@@ -14,50 +14,32 @@ import '../../theme/tokens.dart';
 
 /// One point in a field's version history (presentational; the host maps its
 /// own history onto it).
-class FieldVersion {
-  final String label;
-  final String author;
-  final String initials;
-  final Color color;
-  final String time;
-  final bool current;
-
-  const FieldVersion({
-    required this.label,
-    required this.author,
-    required this.initials,
-    required this.color,
-    required this.time,
-    this.current = false,
-  });
-}
+class const FieldVersion({
+  required final String label,
+  required final String author,
+  required final String initials,
+  required final Color color,
+  required final String time,
+  final bool current = false,
+});
 
 /// History / draft capability for one field+locale. Quiet when the draft matches
 /// the [baseline]; stands out as "Edited" when it differs, opening a popup that
 /// compares the draft with the baseline, reverts, and lists past versions.
-class HistoryButton extends StatelessWidget {
-  final String draft;
+class const HistoryButton({
+  super.key,
+  required final String draft,
 
   /// The value the draft is compared with, such as the last saved or released
   /// one; null when there is none.
-  final String? baseline;
+  final String? baseline,
 
   /// The baseline's label beside the draft in the popup; null reads the kit's
   /// default for the app's language.
-  final String? baselineLabel;
-
-  final List<FieldVersion> versions;
-  final VoidCallback? onRevert;
-
-  const HistoryButton({
-    super.key,
-    required this.draft,
-    this.baseline,
-    this.baselineLabel,
-    this.versions = const [],
-    this.onRevert,
-  });
-
+  final String? baselineLabel,
+  final List<FieldVersion> versions = const [],
+  final VoidCallback? onRevert,
+}) extends StatelessWidget {
   /// The draft differs from the [baseline] — the button shows "Edited", so a
   /// [FieldShell] drops its own marker.
   bool get modified => baseline != null && draft != baseline;
@@ -88,17 +70,11 @@ class HistoryButton extends StatelessWidget {
   }
 }
 
-class _Anchor extends StatelessWidget {
-  final bool modified;
-  final bool on;
-  final VoidCallback onTap;
-
-  const _Anchor({
-    required this.modified,
-    required this.on,
-    required this.onTap,
-  });
-
+class const _Anchor({
+  required final bool modified,
+  required final bool on,
+  required final VoidCallback onTap,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = context.adminL10n.fields.versionHistory;
@@ -167,23 +143,14 @@ class _Anchor extends StatelessWidget {
   }
 }
 
-class _Panel extends StatelessWidget {
-  final String draft;
-  final String? baseline;
-  final String? baselineLabel;
-  final List<FieldVersion> versions;
-  final bool modified;
-  final VoidCallback? onRevert;
-
-  const _Panel({
-    required this.draft,
-    required this.baseline,
-    required this.baselineLabel,
-    required this.versions,
-    required this.modified,
-    required this.onRevert,
-  });
-
+class const _Panel({
+  required final String draft,
+  required final String? baseline,
+  required final String? baselineLabel,
+  required final List<FieldVersion> versions,
+  required final bool modified,
+  required final VoidCallback? onRevert,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PopoverMenuSurface(

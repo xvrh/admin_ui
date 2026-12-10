@@ -17,31 +17,19 @@ import 'sizes.dart';
 ///
 /// A radius of 999 is full: a pill, or a stadium on a button.
 @immutable
-class AdminRadii {
-  final double radiusSmall;
-  final double radius;
-  final double radiusLarge;
+class const AdminRadii({
+  required final double radiusSmall,
+  required final double radius,
+  required final double radiusLarge,
 
   // authored roles; null means derived (see the getters)
-  final double? _radiusMenu;
-  final double? _radiusDialog;
-  final double? _radiusPill;
-  final double? _radiusField;
-  final double? _radiusButton;
-  final double? _radiusCheck;
-
-  const AdminRadii({
-    required this.radiusSmall,
-    required this.radius,
-    required this.radiusLarge,
-    this._radiusMenu,
-    this._radiusDialog,
-    this._radiusPill,
-    this._radiusField,
-    this._radiusButton,
-    this._radiusCheck,
-  });
-
+  final double? _radiusMenu,
+  final double? _radiusDialog,
+  final double? _radiusPill,
+  final double? _radiusField,
+  final double? _radiusButton,
+  final double? _radiusCheck,
+}) {
   /// Menus, popovers, pickers, the command palette and toasts: authored, or
   /// [radius].
   double get radiusMenu => _radiusMenu ?? radius;

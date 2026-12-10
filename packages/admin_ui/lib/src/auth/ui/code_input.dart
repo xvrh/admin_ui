@@ -24,48 +24,34 @@ import '../../l10n/admin_ui_localizations.dart';
 /// ends with it, the same one again included, takes focus back to the
 /// field with the code selected, for the next one to replace it.
 @internal
-class CodeInput extends StatefulWidget {
+class const CodeInput({
+  super.key,
+
   /// The characters of a code; null for a recovery code, any text.
-  final int? length;
+  required final int? length,
 
   /// The characters a code is made of; null for digits. See
   /// [OneTimeCodeForm.alphabet].
-  final String? alphabet;
+  final String? alphabet,
 
   /// Shows the code in groups of this many characters, a dash between
   /// them. See [OneTimeCodeForm.groupSize].
-  final int? groupSize;
+  final int? groupSize,
 
   /// Submits once [length] characters are in, typed or pasted.
-  final bool autoSubmit;
-
-  final String label;
-  final String? description;
-  final String? errorText;
-  final bool submitting;
-  final bool autofocus;
+  final bool autoSubmit = false,
+  required final String label,
+  final String? description,
+  final String? errorText,
+  final bool submitting = false,
+  final bool autofocus = false,
 
   /// Called with the trimmed code once it is whole.
-  final ValueChanged<String> onSubmit;
+  required final ValueChanged<String> onSubmit,
 
   /// The key of the input, to find it by in a test.
-  final Key? fieldKey;
-
-  const CodeInput({
-    super.key,
-    required this.length,
-    this.alphabet,
-    this.groupSize,
-    this.autoSubmit = false,
-    required this.label,
-    this.description,
-    this.errorText,
-    this.submitting = false,
-    this.autofocus = false,
-    required this.onSubmit,
-    this.fieldKey,
-  });
-
+  final Key? fieldKey,
+}) extends StatefulWidget {
   @override
   State<CodeInput> createState() => CodeInputState();
 }

@@ -89,11 +89,8 @@ Future<T?> showModal<T>(
 /// `overlayStyle.modalMotion` names, on the same curves as the fade. A
 /// motion that only fades leaves the card alone. Under reduced motion the
 /// route takes no time, so the card is in place at once.
-class _ModalArrival extends StatefulWidget {
-  final Widget child;
-
-  const _ModalArrival({required this.child});
-
+class const _ModalArrival({required final Widget child})
+    extends StatefulWidget {
   @override
   State<_ModalArrival> createState() => _ModalArrivalState();
 }
@@ -163,11 +160,7 @@ class _ModalArrivalState extends State<_ModalArrival> {
   }
 }
 
-class _ModalFrame extends StatefulWidget {
-  final Widget child;
-
-  const _ModalFrame({required this.child});
-
+class const _ModalFrame({required final Widget child}) extends StatefulWidget {
   @override
   State<_ModalFrame> createState() => _ModalFrameState();
 }
@@ -219,35 +212,24 @@ class _ModalFrameState extends State<_ModalFrame> {
 /// so the margin never shows for a frame first. Each modal puts one without
 /// a [fullscreen] over its own content, so a modal opened from inside it (a
 /// `ModalAnchor` in its body) leaves the outer frame alone.
-class _ModalFrameScope extends InheritedWidget {
-  final ValueNotifier<bool>? fullscreen;
+class const _ModalFrameScope({
+  final ValueNotifier<bool>? fullscreen,
 
   /// The screen's safe area, which the frame takes out of the [MediaQuery].
-  final EdgeInsets? safeArea;
-
-  const _ModalFrameScope({
-    this.fullscreen,
-    this.safeArea,
-    required super.child,
-  });
-
+  final EdgeInsets? safeArea,
+  required super.child,
+}) extends InheritedWidget {
   @override
   bool updateShouldNotify(_ModalFrameScope old) =>
       old.fullscreen != fullscreen || old.safeArea != safeArea;
 }
 
-class _ModalMargin extends SingleChildRenderObjectWidget {
-  final ValueListenable<bool> fullscreen;
-  final EdgeInsets insets;
-  final EdgeInsets safeArea;
-
-  const _ModalMargin({
-    required this.fullscreen,
-    required this.insets,
-    required this.safeArea,
-    required super.child,
-  });
-
+class const _ModalMargin({
+  required final ValueListenable<bool> fullscreen,
+  required final EdgeInsets insets,
+  required final EdgeInsets safeArea,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
   @override
   _RenderModalMargin createRenderObject(BuildContext context) =>
       _RenderModalMargin(
@@ -380,29 +362,17 @@ Future<bool> showConfirmDialog(
   return result ?? false;
 }
 
-class _ConfirmDialog extends StatefulWidget {
-  final String title;
-  final String message;
-  final String confirmLabel;
-  final String cancelLabel;
-  final Key? confirmKey;
-  final Key? cancelKey;
-  final bool danger;
-  final Future<void> Function()? onConfirm;
-  final String Function(Object error)? errorText;
-
-  const _ConfirmDialog({
-    required this.title,
-    required this.message,
-    required this.confirmLabel,
-    required this.cancelLabel,
-    required this.confirmKey,
-    required this.cancelKey,
-    required this.danger,
-    required this.onConfirm,
-    required this.errorText,
-  });
-
+class const _ConfirmDialog({
+  required final String title,
+  required final String message,
+  required final String confirmLabel,
+  required final String cancelLabel,
+  required final Key? confirmKey,
+  required final Key? cancelKey,
+  required final bool danger,
+  required final Future<void> Function()? onConfirm,
+  required final String Function(Object error)? errorText,
+}) extends StatefulWidget {
   @override
   State<_ConfirmDialog> createState() => _ConfirmDialogState();
 }
@@ -880,23 +850,15 @@ class _Ping extends ChangeNotifier {
 
 /// The modal's content region: scrolls when it outgrows the card and draws a
 /// full-bleed separator along an edge while content lies beyond it.
-class _ScrollingBody extends StatelessWidget {
-  final ScrollController controller;
+class const _ScrollingBody({
+  required final ScrollController controller,
 
   /// Pinged when the content or viewport size changes without a scroll, so
   /// the hairlines repaint.
-  final _Ping metrics;
-
-  final Color separator;
-  final Widget child;
-
-  const _ScrollingBody({
-    required this.controller,
-    required this.metrics,
-    required this.separator,
-    required this.child,
-  });
-
+  required final _Ping metrics,
+  required final Color separator,
+  required final Widget child,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return NotificationListener<ScrollMetricsNotification>(
@@ -955,16 +917,11 @@ class _EdgeHairlines extends CustomPainter {
 /// The footer's actions: a row at the end while they fit on one line;
 /// otherwise a stack, each stretched to the full width and the last (the
 /// primary) on top, so the stack reads as one block.
-class _ActionBar extends MultiChildRenderObjectWidget {
-  final double spacing;
-  final TextDirection textDirection;
-
-  const _ActionBar({
-    required this.spacing,
-    required this.textDirection,
-    required super.children,
-  });
-
+class const _ActionBar({
+  required final double spacing,
+  required final TextDirection textDirection,
+  required super.children,
+}) extends MultiChildRenderObjectWidget {
   @override
   _RenderActionBar createRenderObject(BuildContext context) =>
       _RenderActionBar(spacing: spacing, textDirection: textDirection);
@@ -979,20 +936,19 @@ class _ActionBar extends MultiChildRenderObjectWidget {
 
 class _ActionBarParentData extends ContainerBoxParentData<RenderBox> {}
 
-class _RenderActionBar extends RenderBox
+class _RenderActionBar({
+  required var double _spacing,
+  required var TextDirection _textDirection,
+}) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _ActionBarParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _ActionBarParentData> {
-  _RenderActionBar({required this._spacing, required this._textDirection});
-
-  double _spacing;
   set spacing(double value) {
     if (value == _spacing) return;
     _spacing = value;
     markNeedsLayout();
   }
 
-  TextDirection _textDirection;
   set textDirection(TextDirection value) {
     if (value == _textDirection) return;
     _textDirection = value;

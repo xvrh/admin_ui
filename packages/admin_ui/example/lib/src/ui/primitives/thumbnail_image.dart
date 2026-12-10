@@ -67,11 +67,8 @@ class ThumbnailImageDemo extends StatelessWidget {
   }
 }
 
-class _Row extends StatelessWidget {
-  final List<Widget> children;
-
-  const _Row({required this.children});
-
+class const _Row({required final List<Widget> children})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Wrap(

@@ -188,9 +188,7 @@ class DiffSheetDemo extends StatelessWidget {
 }
 
 /// The page being edited, under the sheet.
-class _StandInEditor extends StatelessWidget {
-  const _StandInEditor();
-
+class const _StandInEditor() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;

@@ -11,33 +11,24 @@ import 'button.dart';
 /// empty/error triad alongside [LoadingPanel] / [EmptyState].
 ///
 /// This is the full-area version; for an inline banner use [Alert].
-class ErrorState extends StatelessWidget {
+class const ErrorState({
+  super.key,
+
   /// The headline; the localized "Something went wrong" when null.
-  final String? title;
-  final String? message;
-  final VoidCallback? onRetry;
+  final String? title,
+  final String? message,
+  final VoidCallback? onRetry,
 
   /// The retry button's label; the localized "Retry" when null.
-  final String? retryLabel;
+  final String? retryLabel,
 
   /// The key of the retry button, to find it by in a test.
-  final Key? retryKey;
+  final Key? retryKey,
 
   /// The glyph over the title; the theme's `context.icons.error` when null.
-  final IconData? icon;
-  final double minHeight;
-
-  const ErrorState({
-    super.key,
-    this.title,
-    this.message,
-    this.onRetry,
-    this.retryLabel,
-    this.retryKey,
-    this.icon,
-    this.minHeight = 160,
-  });
-
+  final IconData? icon,
+  final double minHeight = 160,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.adminL10n;

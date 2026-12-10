@@ -62,17 +62,11 @@ class _Source implements AssetSource {
 
 /// A page under the frame's AdminScope that mounts its own language and
 /// asset scopes, and no anchor, and opens the asset from inside them.
-class _Page extends StatefulWidget {
-  final AssetSource source;
-  final void Function(BuildContext context) onOpen;
-  final ValueChanged<Set<String>> onVisible;
-
-  const _Page({
-    required this.source,
-    required this.onOpen,
-    required this.onVisible,
-  });
-
+class const _Page({
+  required final AssetSource source,
+  required final void Function(BuildContext context) onOpen,
+  required final ValueChanged<Set<String>> onVisible,
+}) extends StatefulWidget {
   @override
   State<_Page> createState() => _PageState();
 }

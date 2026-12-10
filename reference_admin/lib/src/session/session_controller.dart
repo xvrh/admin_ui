@@ -9,12 +9,10 @@ import '../appearance/appearance_controller.dart';
 /// `readOnly: true` to forms; the shop refuses the same calls with
 /// `ShopError.forbidden` all the same.
 // FRICTION(F-014): the kit has no permission model beyond a read-only form.
-class SessionController extends ChangeNotifier {
-  final ShopApi _api;
-  final AppearanceController _appearance;
-
-  SessionController(this._api, this._appearance);
-
+class SessionController(
+  final ShopApi _api,
+  final AppearanceController _appearance,
+) extends ChangeNotifier {
   Session? _session;
 
   Session? get session => _session;

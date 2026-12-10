@@ -35,31 +35,20 @@ enum SelectAppearance {
 /// One choice in a [Select]: the [value] it stands for and the [label] people
 /// read. An optional [swatch] dot or leading [icon] carries status colour or
 /// meaning; [description] shows under the label.
-class SelectOption<T> {
-  final T value;
-  final String label;
-  final String? description;
-  final IconData? icon;
-  final Color? swatch;
+class const SelectOption<T>({
+  /// The key of the row, radio or pill built for this option, to find it by
+  /// in a test.
+  final Key? key,
+  required final T value,
+  required final String label,
+  final String? description,
+  final IconData? icon,
+  final Color? swatch,
 
   /// The heading this option is listed under in the dropdown, or null for
   /// none; see [Select] for the order the groups are listed in.
-  final String? group;
-
-  /// The key of the row, radio or pill built for this option, to find it by
-  /// in a test.
-  final Key? key;
-
-  const SelectOption({
-    this.key,
-    required this.value,
-    required this.label,
-    this.description,
-    this.icon,
-    this.swatch,
-    this.group,
-  });
-}
+  final String? group,
+});
 
 /// Picks one value of [options]: by default a button that opens a list, or
 /// a row of pills or a list of radios ([appearance]).
@@ -107,74 +96,73 @@ class SelectOption<T> {
 /// focusable at full contrast, with no chevron or clear, never opening.
 /// [enabled] false, or a disabled [FieldStateScope], disables it, and an
 /// invalid one draws the error outline.
-class Select<T> extends StatelessWidget {
-  static const _searchThreshold = 12;
+class const Select<T>({
+  super.key,
 
   /// The options; the ones the list starts from with [onSearch], which may
   /// leave them empty.
-  final List<SelectOption<T>> options;
+  final List<SelectOption<T>> options = const [],
 
   /// The selected value; null selects none.
-  final T? value;
+  final T? value,
 
   /// Called with the value picked, or null when cleared; see [Select].
-  final ValueChanged<T>? onChanged;
-
-  final SelectAppearance appearance;
+  final ValueChanged<T>? onChanged,
+  final SelectAppearance appearance = SelectAppearance.dropdown,
 
   /// The dropdown's placeholder while nothing is selected; the localized
   /// "Select…" when null.
-  final String? hint;
+  final String? hint,
 
   /// Whether the dropdown's list has a filter box: null shows one past 12
   /// options. [onSearch] and [onCreate] always show it.
-  final bool? searchable;
+  final bool? searchable,
 
   /// The filter box's placeholder; "Filter…", "Search…" with [onSearch] or
   /// "Filter or add…" with [onCreate], in the app's language, when null.
-  final String? searchHint;
+  final String? searchHint,
 
   /// Fetches the options matching what is typed in the filter box,
   /// replacing the local filter; see [Select].
-  final Future<List<SelectOption<T>>> Function(String query)? onSearch;
+  final Future<List<SelectOption<T>>> Function(String query)? onSearch,
 
   /// The label of a [value] found neither in [options] nor among the options
   /// picked or fetched so far — needed when [onSearch] is the only source.
-  final String Function(T value)? labelFor;
+  final String Function(T value)? labelFor,
 
   /// Shows a × that clears the selection back to null while there is one;
   /// `T` must then be nullable.
-  final bool clearable;
+  final bool clearable = false,
 
   /// Fixed width; null stretches to the parent's constraints.
-  final double? width;
+  final double? width,
 
   /// The dropdown button's height and type.
-  final ControlSize size;
+  final ControlSize size = ControlSize.medium,
 
   /// False disables it; see [Select].
-  final bool enabled;
+  final bool enabled = true,
 
   /// Shows the value without changing it; see [Select].
-  final bool readOnly;
+  final bool readOnly = false,
 
   /// The dropdown button's focus.
-  final FocusNode? focusNode;
+  final FocusNode? focusNode,
 
   /// Focuses the dropdown button as it is first built.
-  final bool autofocus;
+  final bool autofocus = false,
 
   /// The dropdown button's accessible name, read ahead of its value. When
   /// null, a field label around it names it, or else what it shows does.
-  final String? semanticLabel;
+  final String? semanticLabel,
 
   /// Shown when nothing matches: the localized "No matches" when null, or
   /// "No results" for an [onSearch].
-  final String? emptyText;
+  final String? emptyText,
 
   /// Shown when [onSearch] fails, beside a retry; the localized "Couldn’t
   /// load results" when null.
-  final String? errorText;
+  final String? errorText,
 
   /// Makes a value of text typed into the filter box that no option is
   /// labelled, and returns its option, or null to add nothing. The box
@@ -191,41 +179,17 @@ class Select<T> extends StatelessWidget {
   /// Null leaves the list as it was. A throw turns the row into the failure,
   /// highlighted, reopening the list on the text if it closed: picking it
   /// tries again. Only [SelectAppearance.dropdown] takes it.
-  final Future<SelectOption<T>?> Function(String text)? onCreate;
+  final Future<SelectOption<T>?> Function(String text)? onCreate,
 
   /// Whether [onCreate] can make a value of [text], trimmed: an email
   /// address, say. Null accepts any.
-  final bool Function(String text)? canCreate;
+  final bool Function(String text)? canCreate,
 
   /// The creating option's label for [text]; "Create “text”" in the app's
   /// language when null.
-  final String Function(String text)? createLabel;
-
-  const Select({
-    super.key,
-    this.options = const [],
-    this.value,
-    this.onChanged,
-    this.appearance = SelectAppearance.dropdown,
-    this.hint,
-    this.searchable,
-    this.searchHint,
-    this.onSearch,
-    this.labelFor,
-    this.clearable = false,
-    this.width,
-    this.size = ControlSize.medium,
-    this.enabled = true,
-    this.readOnly = false,
-    this.focusNode,
-    this.autofocus = false,
-    this.semanticLabel,
-    this.emptyText,
-    this.errorText,
-    this.onCreate,
-    this.canCreate,
-    this.createLabel,
-  });
+  final String Function(String text)? createLabel,
+}) extends StatelessWidget {
+  static const _searchThreshold = 12;
 
   @override
   Widget build(BuildContext context) {
@@ -249,12 +213,11 @@ class Select<T> extends StatelessWidget {
 }
 
 /// A leading status dot or icon, sized to sit inline with a label.
-class Glyph extends StatelessWidget {
-  final SelectOption<Object?> option;
-  final Color color;
-
-  const Glyph({super.key, required this.option, required this.color});
-
+class const Glyph({
+  super.key,
+  required final SelectOption<Object?> option,
+  required final Color color,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (option.icon != null) {
@@ -271,11 +234,8 @@ class Glyph extends StatelessWidget {
 bool _hasGlyph(SelectOption<Object?> option) =>
     option.icon != null || option.swatch != null;
 
-class _Dropdown<T> extends StatefulWidget {
-  final Select<T> select;
-
-  const _Dropdown({super.key, required this.select});
-
+class const _Dropdown<T>({super.key, required final Select<T> select})
+    extends StatefulWidget {
   @override
   State<_Dropdown<T>> createState() => _DropdownState<T>();
 }
@@ -897,9 +857,7 @@ class _DropdownState<T> extends State<_Dropdown<T>> {
   }
 }
 
-class _LoadingRow extends StatelessWidget {
-  const _LoadingRow();
-
+class const _LoadingRow() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _MessageRow(
@@ -909,19 +867,12 @@ class _LoadingRow extends StatelessWidget {
   }
 }
 
-class _MessageRow extends StatelessWidget {
-  final Widget? leading;
-  final String text;
-  final Widget? trailing;
-  final Color? color;
-
-  const _MessageRow({
-    this.leading,
-    required this.text,
-    this.trailing,
-    this.color,
-  });
-
+class const _MessageRow({
+  final Widget? leading,
+  required final String text,
+  final Widget? trailing,
+  final Color? color,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sizes = context.sizes;
@@ -951,12 +902,10 @@ class _MessageRow extends StatelessWidget {
   }
 }
 
-class _ErrorRow extends StatelessWidget {
-  final String text;
-  final VoidCallback onRetry;
-
-  const _ErrorRow({required this.text, required this.onRetry});
-
+class const _ErrorRow({
+  required final String text,
+  required final VoidCallback onRetry,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -1000,11 +949,8 @@ EdgeInsets _optionPadding(
   );
 }
 
-class _Segmented<T> extends StatelessWidget {
-  final Select<T> select;
-
-  const _Segmented({super.key, required this.select});
-
+class const _Segmented<T>({super.key, required final Select<T> select})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = FieldStateScope.of(context);
@@ -1085,11 +1031,8 @@ class _Segmented<T> extends StatelessWidget {
 /// One Tab stop for the group, on the checked option (the first when none
 /// is): the arrow keys move focus and the check between options, like a
 /// native radio group.
-class _RadioList<T> extends StatefulWidget {
-  final Select<T> select;
-
-  const _RadioList({super.key, required this.select});
-
+class const _RadioList<T>({super.key, required final Select<T> select})
+    extends StatefulWidget {
   @override
   State<_RadioList<T>> createState() => _RadioListState<T>();
 }

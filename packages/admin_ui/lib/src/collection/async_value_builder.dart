@@ -22,29 +22,22 @@ import 'async_value_controller.dart';
 ///   value that failed to refresh does not pass for current.
 ///
 /// It passes its constraints to [builder]'s widget as they are.
-class AsyncValueBuilder<T> extends StatelessWidget {
-  final AsyncValueController<T> controller;
+class const AsyncValueBuilder<T>({
+  super.key,
+  required final AsyncValueController<T> controller,
 
   /// Builds the loaded value.
-  final Widget Function(BuildContext context, T value) builder;
+  required final Widget Function(BuildContext context, T value) builder,
 
   /// Shown from the first frame until the first value lands: give it the
   /// value's size, as a skeleton has, so nothing moves when the value
   /// lands. When null, a [LoadingPanel] shows once the load has run 150ms,
   /// so a quick one never flashes a spinner.
-  final Widget? placeholder;
+  final Widget? placeholder,
 
   /// Builds the error body from the thrown error and a retry callback.
-  final Widget Function(Object error, VoidCallback retry)? errorBuilder;
-
-  const AsyncValueBuilder({
-    super.key,
-    required this.controller,
-    required this.builder,
-    this.placeholder,
-    this.errorBuilder,
-  });
-
+  final Widget Function(Object error, VoidCallback retry)? errorBuilder,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(

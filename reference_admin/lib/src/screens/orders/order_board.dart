@@ -21,11 +21,10 @@ const boardStatuses = [
 /// Fulfilment as a board: every paid order not yet delivered, by status.
 /// Dragging a card to another column moves the order there at once, and
 /// back if the shop refuses.
-class OrderBoard extends StatefulWidget {
-  final void Function(Order order) onOpen;
-
-  const OrderBoard({super.key, required this.onOpen});
-
+class const OrderBoard({
+  super.key,
+  required final void Function(Order order) onOpen,
+}) extends StatefulWidget {
   @override
   State<OrderBoard> createState() => _OrderBoardState();
 }

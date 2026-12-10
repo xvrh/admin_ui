@@ -1,9 +1,8 @@
 import '../../sections/collection_messages.dart';
 
 /// Arabic [CollectionMessages].
-class CollectionMessagesAr extends CollectionMessages {
-  const CollectionMessagesAr([super.localeName = 'ar']);
-
+class const CollectionMessagesAr([super.localeName = 'ar'])
+    extends CollectionMessages {
   @override
   String get nothingHereYet => 'لا يوجد شيء هنا بعد';
 

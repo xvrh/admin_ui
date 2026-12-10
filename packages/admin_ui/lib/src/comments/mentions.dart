@@ -7,12 +7,10 @@
 library;
 
 /// One mentionable user, from the entity's author directory.
-class MentionCandidate {
-  final String id;
-  final String name;
-
-  const MentionCandidate({required this.id, required this.name});
-}
+class const MentionCandidate({
+  required final String id,
+  required final String name,
+});
 
 String mentionToken(String id) => '<@$id>';
 

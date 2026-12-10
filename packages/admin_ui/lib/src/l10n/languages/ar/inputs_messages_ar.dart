@@ -2,9 +2,7 @@ import '../../../theme/table_metrics.dart';
 import '../../sections/inputs_messages.dart';
 
 /// Arabic [InputsMessages].
-class InputsMessagesAr extends InputsMessages {
-  const InputsMessagesAr([super.localeName = 'ar']);
-
+class const InputsMessagesAr([super.localeName = 'ar']) extends InputsMessages {
   @override
   String get confirm => 'تأكيد';
 

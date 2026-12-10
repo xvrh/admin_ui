@@ -23,56 +23,44 @@ enum SegmentedVariant {
 /// The defaults are the kit's own: a track, its knob 3 in from the edge and
 /// ringed in a hairline.
 @immutable
-class AdminSegmentedStyle {
+class const AdminSegmentedStyle({
   /// Track and knob, or joined segments.
-  final SegmentedVariant variant;
+  final SegmentedVariant variant = SegmentedVariant.track,
 
   /// The gap between a track's edge and its knob. The knob's corner is the
   /// track's less this, so the two stay concentric.
-  final double inset;
+  final double inset = 3,
 
   /// Rings the track in a hairline: Fluent's Segmented.
-  final bool trackOutline;
+  final bool trackOutline = false,
 
   /// Rings the knob in a hairline as well as lifting it on a shadow. A dark
   /// palette, where a shadow does not read, always rings it.
-  final bool knobOutline;
+  final bool knobOutline = true,
 
   /// A short accent bar under the selected segment's label, on the knob:
   /// Fluent's selection indicator.
-  final bool indicator;
+  final bool indicator = false,
 
   /// A check before the selected segment's label, in place of its icon: M3.
   /// Every label-only segment keeps room for it, so selecting one never
   /// moves the others.
-  final bool checkmark;
+  final bool checkmark = false,
 
   /// Fills the selected segment of a [SegmentedVariant.joined] control with
   /// the foreground, inside an outline in the foreground: Carbon's
   /// high-contrast content switcher. Otherwise the selection takes the soft
   /// fill, inside a field's resting edge.
-  final bool inverse;
+  final bool inverse = false,
 
   /// The control's corner where it is not a button's at the same size:
   /// Carbon's content switcher rounds 4 where its buttons are square.
-  final double? radius;
+  final double? radius,
 
   /// The weight of every label, selected or not, so selecting never changes
   /// a segment's width.
-  final FontWeight labelWeight;
-
-  const AdminSegmentedStyle({
-    this.variant = SegmentedVariant.track,
-    this.inset = 3,
-    this.trackOutline = false,
-    this.knobOutline = true,
-    this.indicator = false,
-    this.checkmark = false,
-    this.inverse = false,
-    this.radius,
-    this.labelWeight = FontWeight.w500,
-  });
-
+  final FontWeight labelWeight = FontWeight.w500,
+}) {
   /// A copy with the given members replaced.
   AdminSegmentedStyle copyWith({
     SegmentedVariant? variant,

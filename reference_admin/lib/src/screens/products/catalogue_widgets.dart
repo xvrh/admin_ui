@@ -9,12 +9,10 @@ import '../../api/shop_api.dart';
 /// What the catalogue's screens look products' photos and categories up in:
 /// one browse of the media library and one read of the categories, shared
 /// by every row instead of a call per row.
-class CatalogueLookups {
-  final Map<String, Asset> media;
-  final Map<String, Category> categories;
-
-  const CatalogueLookups({this.media = const {}, this.categories = const {}});
-
+class const CatalogueLookups({
+  final Map<String, Asset> media = const {},
+  final Map<String, Category> categories = const {},
+}) {
   // FRICTION(F-026): AssetSource resolves one id per call, so a list of
   // rows reads the library page by page once instead of an id per row.
   static Future<CatalogueLookups> load(ShopApi api) async {
@@ -47,12 +45,11 @@ class CatalogueLookups {
 }
 
 /// A product's cover photo, or a leaf where it has none.
-class ProductThumb extends StatelessWidget {
-  final ImageProvider? image;
-  final double size;
-
-  const ProductThumb({super.key, this.image, this.size = 32});
-
+class const ProductThumb({
+  super.key,
+  final ImageProvider? image,
+  final double size = 32,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       TableThumb(image: image, icon: Icons.local_florist_outlined, size: size);

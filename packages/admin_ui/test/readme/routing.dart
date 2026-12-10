@@ -13,23 +13,19 @@ void main() => runApp(const MyAdmin());
 enum Section { home, orders }
 
 /// Every page: its URL, and the destination the sidebar lights for it.
-sealed class AppRoute {
-  const AppRoute();
+sealed class const AppRoute() {
   Uri get uri;
   Section get section;
 }
 
-class HomeRoute extends AppRoute {
-  const HomeRoute();
+class const HomeRoute() extends AppRoute {
   @override
   Uri get uri => Uri(path: '/');
   @override
   Section get section => Section.home;
 }
 
-class OrderRoute extends AppRoute {
-  final int? number;
-  const OrderRoute([this.number]);
+class const OrderRoute([final int? number]) extends AppRoute {
   @override
   Uri get uri => Uri(path: number == null ? '/orders' : '/orders/$number');
   @override
@@ -94,12 +90,11 @@ class AppRouter extends RouterDelegate<AppRoute>
   );
 }
 
-class Frame extends StatelessWidget {
-  final AppRoute route;
-  final AppRouter router;
-
-  const Frame({super.key, required this.route, required this.router});
-
+class const Frame({
+  super.key,
+  required final AppRoute route,
+  required final AppRouter router,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Shell(
@@ -132,9 +127,7 @@ class Frame extends StatelessWidget {
   }
 }
 
-class MyAdmin extends StatefulWidget {
-  const MyAdmin({super.key});
-
+class const MyAdmin({super.key}) extends StatefulWidget {
   @override
   State<MyAdmin> createState() => _MyAdminState();
 }

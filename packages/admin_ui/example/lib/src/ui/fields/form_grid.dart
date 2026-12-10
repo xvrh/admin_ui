@@ -60,14 +60,12 @@ extension type _Contact(FormScope _s) {
 }
 
 /// A card at most [width] wide holding the form.
-class _Frame extends StatefulWidget {
-  final double width;
+class const _Frame({
+  required final double width,
 
   /// Pins focus on the last name.
-  final bool focused;
-
-  const _Frame({required this.width, this.focused = false});
-
+  final bool focused = false,
+}) extends StatefulWidget {
   @override
   State<_Frame> createState() => _FrameState();
 }

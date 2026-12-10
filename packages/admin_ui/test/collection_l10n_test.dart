@@ -37,10 +37,7 @@ BulkActionBar _bar(int count, {String Function(int)? label}) => BulkActionBar(
   selectedLabel: label,
 );
 
-class _Row {
-  final String name;
-  const _Row(this.name);
-}
+class const _Row(final String name);
 
 void main() {
   testWidgets('the pager reads its range in Material\'s French', (

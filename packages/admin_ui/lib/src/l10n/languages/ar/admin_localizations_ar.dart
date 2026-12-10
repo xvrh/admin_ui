@@ -13,9 +13,8 @@ import 'inputs_messages_ar.dart';
 import 'shell_messages_ar.dart';
 
 /// Arabic [AdminLocalizations].
-class AdminLocalizationsAr extends AdminLocalizations {
-  const AdminLocalizationsAr([super.localeName = 'ar']);
-
+class const AdminLocalizationsAr([super.localeName = 'ar'])
+    extends AdminLocalizations {
   @override
   InputsMessages get inputs => const InputsMessagesAr();
 

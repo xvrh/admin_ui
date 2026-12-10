@@ -17,32 +17,21 @@ enum AvatarShape { circle, rounded }
 /// Give it a [name] and it derives the initials, the colour and the accessible
 /// name from it. Without a [name] or [semanticLabel] the avatar is decorative
 /// and silent — the usual case beside a visible name.
-class Avatar extends StatelessWidget {
-  final String? initials;
+class const Avatar({
+  super.key,
+  final String? initials,
 
   /// The person or entity: the source of [initials] when those are omitted,
   /// the seed of the auto colour, and the accessible name.
-  final String? name;
-
-  final ImageProvider? image;
-  final Color? color;
-  final double size;
-  final AvatarShape shape;
+  final String? name,
+  final ImageProvider? image,
+  final Color? color,
+  final double size = 28,
+  final AvatarShape shape = AvatarShape.circle,
 
   /// The accessible name, instead of [name].
-  final String? semanticLabel;
-
-  const Avatar({
-    super.key,
-    this.initials,
-    this.name,
-    this.image,
-    this.color,
-    this.size = 28,
-    this.shape = AvatarShape.circle,
-    this.semanticLabel,
-  });
-
+  final String? semanticLabel,
+}) extends StatelessWidget {
   /// The first letters of the first and last words of [name].
   static String _initialsOf(String name) {
     final words = name.trim().split(RegExp(r'\s+'));

@@ -34,14 +34,12 @@ Widget _host(
   ),
 );
 
-class _Harness {
-  final WidgetTester tester;
-  final TextEditingController controller;
-  final FocusNode focus;
-  final List<String> sent;
-
-  _Harness(this.tester, this.controller, this.focus, this.sent);
-
+class _Harness(
+  final WidgetTester tester,
+  final TextEditingController controller,
+  final FocusNode focus,
+  final List<String> sent,
+) {
   Finder get field => find.byType(TextField);
 
   /// Types [text] as a user would: the whole value, caret at its end.

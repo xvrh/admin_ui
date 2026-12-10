@@ -15,27 +15,19 @@ const deviceLanguage = 'device';
 
 /// The appearance page's content, without the page around it: every choice
 /// applies the moment it is made, through the callbacks.
-class AppearanceView extends StatelessWidget {
+class const AppearanceView({
+  super.key,
+
   /// The theme, mode, accent and density, edited by the kit's picker.
-  final AdminAppearance appearance;
-  final ValueChanged<AdminAppearance> onChanged;
+  required final AdminAppearance appearance,
+  required final ValueChanged<AdminAppearance> onChanged,
 
   /// The language select's cell: its value is a language code or
   /// [deviceLanguage].
-  final ValueCell<String> language;
-
-  final bool reduceMotion;
-  final ValueChanged<bool> onReduceMotion;
-
-  const AppearanceView({
-    super.key,
-    required this.appearance,
-    required this.onChanged,
-    required this.language,
-    required this.reduceMotion,
-    required this.onReduceMotion,
-  });
-
+  required final ValueCell<String> language,
+  required final bool reduceMotion,
+  required final ValueChanged<bool> onReduceMotion,
+}) extends StatelessWidget {
   /// The narrowest content width that takes two columns.
   static const twoColumnsMin = 820.0;
 
@@ -140,9 +132,7 @@ class AppearanceView extends StatelessWidget {
 /// A few of the theme's parts, drawn with the kit's own widgets in the
 /// colours on screen: the primary and secondary buttons, a status, and the
 /// palette's main roles.
-class ThemePreview extends StatelessWidget {
-  const ThemePreview({super.key});
-
+class const ThemePreview({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings.settings;

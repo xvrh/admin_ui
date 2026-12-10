@@ -6,18 +6,16 @@ import 'package:flutter/widgets.dart';
 /// shipped themes take [defaultElevation] in light mode and
 /// [defaultDarkElevation] in dark, and a theme may pass its own set instead.
 @immutable
-class AdminElevation {
+class const AdminElevation({
   /// Resting lift — dropdowns, hover cards.
-  final List<BoxShadow> sm;
+  required final List<BoxShadow> sm,
 
   /// Floating surfaces — popovers, menus.
-  final List<BoxShadow> md;
+  required final List<BoxShadow> md,
 
   /// Overlay surfaces — modals, dialogs.
-  final List<BoxShadow> lg;
-
-  const AdminElevation({required this.sm, required this.md, required this.lg});
-
+  required final List<BoxShadow> lg,
+}) {
   static AdminElevation lerp(AdminElevation a, AdminElevation b, double t) {
     return AdminElevation(
       sm: BoxShadow.lerpList(a.sm, b.sm, t) ?? const [],

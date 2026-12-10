@@ -11,11 +11,7 @@ const _kitLanguages = AdminLanguages([adminEn, adminFr, adminAr]);
 // button or that record's row, never both, and the row's Replace button
 // opens the picker to choose another in its place.
 
-class _Maker {
-  final String id;
-  final String name;
-  const _Maker(this.id, this.name);
-}
+class const _Maker(final String id, final String name);
 
 const _makers = [
   _Maker('m-1', 'Northwind'),

@@ -29,46 +29,34 @@ enum TagVariant {
 /// given one. The corners are the theme's pill radius, the label is in the
 /// theme's `AdminTagStyle`, and a label longer than the room it gets ends in
 /// an ellipsis.
-class Tag extends StatelessWidget {
-  final String label;
+class const Tag(
+  final String label, {
+  super.key,
 
   /// Drawn after [label], a space apart, in the same colour and style: a
   /// tag that fits looks as `Tag('$label $value')` does. Where it does not
   /// fit, the label ends in an ellipsis and the value stays whole, so keep
   /// it short: a number, a score, a unit. The two are read as one, as that
   /// joined text was.
-  final String? value;
-  final Color? color;
-  final Severity? severity;
-  final TagVariant variant;
+  final String? value,
+  final Color? color,
+  final Severity? severity,
+  final TagVariant variant = TagVariant.soft,
 
   /// Leading status dot.
-  final bool dot;
+  final bool dot = false,
 
   /// Leading icon (takes precedence over [dot]).
-  final IconData? icon;
+  final IconData? icon,
 
   /// Arbitrary leading widget (e.g. a colour swatch); takes precedence over
   /// [icon] and [dot].
-  final Widget? leading;
+  final Widget? leading,
 
   /// When set, shows a trailing × that calls this — turns the tag into a chip.
   /// The × is announced as the localized "Remove [label]".
-  final VoidCallback? onRemove;
-
-  const Tag(
-    this.label, {
-    super.key,
-    this.value,
-    this.color,
-    this.severity,
-    this.variant = TagVariant.soft,
-    this.dot = false,
-    this.icon,
-    this.leading,
-    this.onRemove,
-  });
-
+  final VoidCallback? onRemove,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;

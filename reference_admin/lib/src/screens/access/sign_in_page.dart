@@ -11,11 +11,8 @@ import 'auth_chrome.dart';
 
 /// `/sign-in`: staff sign in with an email and a password. The router
 /// swaps to the frame (or the page asked for) once the session opens.
-class SignInPage extends StatefulWidget {
-  final SignIn route;
-
-  const SignInPage({super.key, required this.route});
-
+class const SignInPage({super.key, required final SignIn route})
+    extends StatefulWidget {
   @override
   State<SignInPage> createState() => _SignInPageState();
 }

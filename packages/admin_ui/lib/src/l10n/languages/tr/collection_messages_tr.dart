@@ -1,9 +1,8 @@
 import '../../sections/collection_messages.dart';
 
 /// Turkish [CollectionMessages].
-class CollectionMessagesTr extends CollectionMessages {
-  const CollectionMessagesTr([super.localeName = 'tr']);
-
+class const CollectionMessagesTr([super.localeName = 'tr'])
+    extends CollectionMessages {
   @override
   String get nothingHereYet => 'Henüz burada bir şey yok';
 

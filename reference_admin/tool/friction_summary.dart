@@ -7,27 +7,18 @@
 import 'dart:io';
 
 /// One `### F-NNN · claim` (or `T-NNN`) entry of FRICTION.md.
-class FrictionEntry {
-  final String id;
-  final String claim;
-  final String kind;
-  final String severity;
+class const FrictionEntry({
+  required final String id,
+  required final String claim,
+  required final String kind,
+  required final String severity,
 
   /// The status as written, e.g. `open (verified in source)`.
-  final String status;
+  required final String status,
 
   /// Where the claim shows: a scenario and shot, or a step address.
-  final String evidence;
-
-  const FrictionEntry({
-    required this.id,
-    required this.claim,
-    required this.kind,
-    required this.severity,
-    required this.status,
-    required this.evidence,
-  });
-
+  required final String evidence,
+}) {
   /// The status's first word: open, suspected, fixed, …: what the guards
   /// check.
   String get state => status.split(RegExp(r'[\s(]')).first.toLowerCase();

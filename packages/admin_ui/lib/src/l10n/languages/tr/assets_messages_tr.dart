@@ -1,9 +1,7 @@
 import '../../sections/assets_messages.dart';
 
 /// Turkish [AssetsMessages].
-class AssetsMessagesTr extends AssetsMessages {
-  const AssetsMessagesTr([super.localeName = 'tr']);
-
+class const AssetsMessagesTr([super.localeName = 'tr']) extends AssetsMessages {
   @override
   String get assets => 'Medya';
 

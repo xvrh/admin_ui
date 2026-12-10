@@ -6,31 +6,18 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-class _Item {
-  final int id;
-  final String name;
-  final double price;
-  const _Item(this.id, this.name, this.price);
-}
+class const _Item(final int id, final String name, final double price);
 
 final _items = [for (var i = 0; i < 30; i++) _Item(i, 'Item $i', 10.0 + i)];
 
 /// A table between two buttons, 800 × 400: a 44px header over 52px rows.
-class _Harness extends StatefulWidget {
-  final List<_Item> rows;
-  final void Function(_Item row)? onRowTap;
-  final void Function(String key, bool ascending)? onSort;
-  final void Function(String key, double width)? onColumnResize;
-  final void Function(String key, double width)? onColumnResizeEnd;
-
-  const _Harness({
-    required this.rows,
-    this.onRowTap,
-    this.onSort,
-    this.onColumnResize,
-    this.onColumnResizeEnd,
-  });
-
+class const _Harness({
+  required final List<_Item> rows,
+  final void Function(_Item row)? onRowTap,
+  final void Function(String key, bool ascending)? onSort,
+  final void Function(String key, double width)? onColumnResize,
+  final void Function(String key, double width)? onColumnResizeEnd,
+}) extends StatefulWidget {
   @override
   State<_Harness> createState() => _HarnessState();
 }

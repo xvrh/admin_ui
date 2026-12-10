@@ -16,13 +16,10 @@ import 'package:admin_ui/src/theme/tokens.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-class _Source implements AssetSource {
-  final int count;
+class _Source(final int count) implements AssetSource {
   bool failFirst = false;
   bool failMore = false;
   final calls = <({int index, String? query, AssetType? filter, int where})>[];
-
-  _Source(this.count);
 
   @override
   Future<AssetBrowseResult> browse({

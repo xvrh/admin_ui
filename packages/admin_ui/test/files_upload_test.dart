@@ -12,10 +12,7 @@ String _hex(List<int> bytes) =>
 Uint8List _pattern(int length) =>
     Uint8List.fromList([for (var i = 0; i < length; i++) (i * 31 + 7) & 0xff]);
 
-class _Received {
-  _Received(this.request);
-
-  final HttpRequest request;
+class _Received(final HttpRequest request) {
   final body = BytesBuilder(copy: false);
   final done = Completer<void>();
   Object? error;

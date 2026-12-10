@@ -11,12 +11,8 @@ const _locked = 'This account is locked';
 const _wrong = 'Wrong password';
 
 /// The form, with what its host knows of the last submit.
-class _Host extends StatefulWidget {
-  final String? email;
-  final String? password;
-
-  const _Host({super.key, this.email, this.password});
-
+class const _Host({super.key, final String? email, final String? password})
+    extends StatefulWidget {
   @override
   State<_Host> createState() => _HostState();
 }

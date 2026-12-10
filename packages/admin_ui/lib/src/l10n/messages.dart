@@ -9,13 +9,11 @@ import 'package:intl/intl.dart';
 /// value as a parameter and places it itself, since word order differs
 /// between languages: `String selected(int count)`, not a prefix the caller
 /// concatenates.
-abstract class AdminMessages {
-  const AdminMessages(this.localeName);
-
+abstract class const AdminMessages(
   /// The intl locale the messages are written in, such as 'en', 'fr' or
   /// 'ar'. It picks the plural rules and the digits of [number].
-  final String localeName;
-
+  final String localeName,
+) {
   /// One of the forms for [count], chosen by the plural rules of
   /// [localeName]. [other] is required; a form a language does not use is
   /// left out, and a missing one falls back to [other].

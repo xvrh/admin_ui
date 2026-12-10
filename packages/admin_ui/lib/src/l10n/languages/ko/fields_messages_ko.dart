@@ -1,9 +1,7 @@
 import '../../sections/fields_messages.dart';
 
 /// Korean [FieldsMessages].
-class FieldsMessagesKo extends FieldsMessages {
-  const FieldsMessagesKo([super.localeName = 'ko']);
-
+class const FieldsMessagesKo([super.localeName = 'ko']) extends FieldsMessages {
   @override
   String quoted(String text) => '“$text”';
 

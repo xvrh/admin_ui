@@ -12,11 +12,10 @@ const _status = OptionsFilterField('status', 'Status', [
 
 const _featured = BoolFilterField('featured', 'Featured');
 
-class _Harness extends StatefulWidget {
-  final AdminTokens tokens;
-  final List<FilterCondition> initial;
-  const _Harness({required this.tokens, this.initial = const []});
-
+class const _Harness({
+  required final AdminTokens tokens,
+  final List<FilterCondition> initial = const [],
+}) extends StatefulWidget {
   @override
   State<_Harness> createState() => _HarnessState();
 }

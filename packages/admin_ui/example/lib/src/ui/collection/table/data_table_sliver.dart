@@ -123,14 +123,13 @@ class DataTableSliverDemo extends StatelessWidget {
   }
 }
 
-class _LogEntry {
-  final int id;
-  final Product product;
-  final String day;
-  final int change;
-  final String note;
-  const _LogEntry(this.id, this.product, this.day, this.change, this.note);
-}
+class const _LogEntry(
+  final int id,
+  final Product product,
+  final String day,
+  final int change,
+  final String note,
+);
 
 const _notes = [
   'Counted on arrival.',

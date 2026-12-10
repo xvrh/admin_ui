@@ -18,60 +18,40 @@ import 'input_field.dart';
 /// It takes the [InputField]'s size, state and message set, and its rule for
 /// [value]: controlled unless a [controller] is passed, in which case the
 /// controller's text is the one source of truth.
-class SearchField extends StatefulWidget {
-  final String value;
-  final ValueChanged<String>? onChanged;
-  final ValueChanged<String>? onSubmitted;
+class const SearchField({
+  super.key,
+  final String value = '',
+  final ValueChanged<String>? onChanged,
+  final ValueChanged<String>? onSubmitted,
 
   /// The placeholder; the localized "Search" when null.
-  final String? hint;
+  final String? hint,
 
   /// Fixed width; null stretches to the parent's constraints.
-  final double? width;
+  final double? width,
 
   /// Validation message under the input; also turns its border red.
-  final String? errorText;
+  final String? errorText,
+  final ControlSize size = ControlSize.medium,
+  final TextEditingController? controller,
+  final FocusNode? focusNode,
 
-  final ControlSize size;
-
-  final TextEditingController? controller;
-  final FocusNode? focusNode;
-  final bool autofocus;
-  final bool enabled;
-  final bool readOnly;
+  /// The key of the clear button the field shows once it holds text, to find it
+  /// by in a test.
+  final Key? clearKey,
+  final bool autofocus = false,
+  final bool enabled = true,
+  final bool readOnly = false,
 
   /// The keyboard's action key; a search key by default.
-  final TextInputAction textInputAction;
+  final TextInputAction textInputAction = TextInputAction.search,
 
   /// When set, [onChanged] fires once the text has been still for this long,
   /// rather than on every keystroke — for a search that queries a backend.
   /// Submitting and clearing report at once; text typed and taken back
   /// within the window never reports.
-  final Duration? debounce;
-
-  /// The key of the clear button the field shows once it holds text, to find it
-  /// by in a test.
-  final Key? clearKey;
-
-  const SearchField({
-    super.key,
-    this.value = '',
-    this.onChanged,
-    this.onSubmitted,
-    this.hint,
-    this.width,
-    this.errorText,
-    this.size = ControlSize.medium,
-    this.controller,
-    this.focusNode,
-    this.clearKey,
-    this.autofocus = false,
-    this.enabled = true,
-    this.readOnly = false,
-    this.textInputAction = TextInputAction.search,
-    this.debounce,
-  });
-
+  final Duration? debounce,
+}) extends StatefulWidget {
   @override
   State<SearchField> createState() => _SearchFieldState();
 }

@@ -45,12 +45,10 @@ abstract class TextCell extends ValueCell<String> {
 /// One lane of a translated text field: a [TextCell] forwarding to its
 /// [controller]. The controller IS the value; `value`/`set` are the non-editor
 /// view (the editor binds the controller directly for live collab).
-class TextLane implements TextCell {
-  @override
-  final String id;
-  @override
-  final TextEditingController controller;
-  TextLane(this.id, this.controller);
+class TextLane(
+  @override final String id,
+  @override final TextEditingController controller,
+) implements TextCell {
   @override
   String get value => controller.text;
   @override
@@ -164,11 +162,8 @@ abstract class RecordScope implements FormScope {
 
 /// A [FormScope] that prepends `<prefix>.` to every field key and delegates to
 /// [parent] (which owns the cells, so this holds no state).
-class _PrefixedScope implements FormScope {
-  final FormScope parent;
-  final String prefix;
-  _PrefixedScope(this.parent, this.prefix);
-
+class _PrefixedScope(final FormScope parent, final String prefix)
+    implements FormScope {
   @override
   TranslatedCell<String> translated(String field) =>
       parent.translated('$prefix$field');
@@ -539,11 +534,9 @@ class _LocalIntList extends ValueNotifier<List<int>>
   void set(List<int> v) => value = v;
 }
 
-class _LocalTranslatedCell extends TranslatedCell<String> {
-  @override
-  final String id;
+class _LocalTranslatedCell(@override final String id)
+    extends TranslatedCell<String> {
   final _lanes = <String, TextLane>{};
-  _LocalTranslatedCell(this.id);
   @override
   TextCell lane(String lang) => _lanes.putIfAbsent(
     lang,
@@ -570,13 +563,10 @@ class _LocalNumber extends ValueNotifier<int> implements ValueCell<int> {
 /// only, so the repeater rebuilds without churning per keystroke. Removed
 /// elements' cells stay cached until dispose (safe against teardown-frame
 /// reads, matching the draft backend).
-class _LocalRecordListCell<H> extends ChangeNotifier
-    implements RecordListCell<H> {
-  _LocalRecordListCell(this.id, this._build);
-
-  @override
-  final String id;
-  final H Function(RecordScope) _build;
+class _LocalRecordListCell<H>(
+  @override final String id,
+  final H Function(RecordScope) _build,
+) extends ChangeNotifier implements RecordListCell<H> {
   final _ids = <String>[];
   final _cells = <String, Object>{};
   var _counter = 0;
@@ -629,12 +619,10 @@ class _LocalRecordListCell<H> extends ChangeNotifier
 /// One element of a [_LocalRecordListCell], seen as a [RecordScope]: each field
 /// is a memoized local cell keyed by the element's stable id, so a handle read
 /// across [RecordListCell.elements] rebuilds lands on the same cell.
-class _LocalRecordElement implements RecordScope {
-  _LocalRecordElement(this._list, this.id);
-  final _LocalRecordListCell _list;
-  @override
-  final String id;
-
+class _LocalRecordElement(
+  final _LocalRecordListCell _list,
+  @override final String id,
+) implements RecordScope {
   String get _base => '${_list.id}/$id';
 
   @override

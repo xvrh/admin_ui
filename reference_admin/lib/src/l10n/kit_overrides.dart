@@ -5,20 +5,17 @@ import 'package:admin_ui/l10n/fr.dart';
 // The kit's documented override path, used for one phrase: its generic
 // "Search…" becomes this shop's, wherever the kit shows it.
 
-class PottingShedKitStringsEn extends AdminLocalizationsEn {
-  const PottingShedKitStringsEn();
+class const PottingShedKitStringsEn() extends AdminLocalizationsEn {
   @override
   String get searchPlaceholder => 'Search orders, plants, customers…';
 }
 
-class PottingShedKitStringsFr extends AdminLocalizationsFr {
-  const PottingShedKitStringsFr();
+class const PottingShedKitStringsFr() extends AdminLocalizationsFr {
   @override
   String get searchPlaceholder => 'Rechercher commandes, plantes, clients…';
 }
 
-class PottingShedKitStringsAr extends AdminLocalizationsAr {
-  const PottingShedKitStringsAr();
+class const PottingShedKitStringsAr() extends AdminLocalizationsAr {
   @override
   String get searchPlaceholder => 'ابحث في الطلبات والنباتات والعملاء…';
 }

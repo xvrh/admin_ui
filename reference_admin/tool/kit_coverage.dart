@@ -13,26 +13,20 @@ import 'dart:io';
 
 import 'package:yaml/yaml.dart';
 
-class KitSymbol {
-  final String barrel;
-  final String name;
-  const KitSymbol(this.barrel, this.name);
-}
+class const KitSymbol(final String barrel, final String name);
 
-class KitCoverage {
-  final List<KitSymbol> symbols;
+class const KitCoverage(
+  final List<KitSymbol> symbols,
 
   /// Symbol name → the first lib/ file using it, package-relative.
-  final Map<String, String> usedIn;
+  final Map<String, String> usedIn,
 
   /// Symbol name → the exclusion group explaining why it is left out.
-  final Map<String, String> exclusions;
+  final Map<String, String> exclusions,
 
   /// Exclusion group → its reason.
-  final Map<String, String> reasons;
-
-  const KitCoverage(this.symbols, this.usedIn, this.exclusions, this.reasons);
-
+  final Map<String, String> reasons,
+) {
   List<KitSymbol> get unused => [
     for (final s in symbols)
       if (!usedIn.containsKey(s.name)) s,

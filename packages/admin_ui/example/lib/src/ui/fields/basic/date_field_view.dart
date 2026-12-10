@@ -213,31 +213,18 @@ class DateFieldOpenDemo extends StatelessWidget {
   }
 }
 
-class _Live extends StatefulWidget {
-  final String label;
-  final DateTime? initial;
-  final DateGranularity granularity;
-  final DateTime? min;
-  final DateTime? max;
-  final String? locale;
-  final String? hint;
-  final bool modified;
-  final String? warning;
-  final String? error;
-
-  const _Live({
-    required this.label,
-    this.initial,
-    this.granularity = DateGranularity.date,
-    this.min,
-    this.max,
-    this.locale,
-    this.hint,
-    this.modified = false,
-    this.warning,
-    this.error,
-  });
-
+class const _Live({
+  required final String label,
+  final DateTime? initial,
+  final DateGranularity granularity = DateGranularity.date,
+  final DateTime? min,
+  final DateTime? max,
+  final String? locale,
+  final String? hint,
+  final bool modified = false,
+  final String? warning,
+  final String? error,
+}) extends StatefulWidget {
   @override
   State<_Live> createState() => _LiveState();
 }
@@ -269,9 +256,7 @@ class _LiveState extends State<_Live> {
 /// One field wired with every capability slot. Picking a time updates the
 /// draft, flipping the history chip to "Modified" and tinting the field until
 /// reverted.
-class _FullyLoaded extends StatefulWidget {
-  const _FullyLoaded();
-
+class const _FullyLoaded() extends StatefulWidget {
   @override
   State<_FullyLoaded> createState() => _FullyLoadedState();
 }

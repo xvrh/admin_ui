@@ -20,24 +20,16 @@ enum SavedViewScope { personal, shared }
 /// transient). [pageSize] is optional: when null it isn't compared for dirtiness
 /// (a view that doesn't pin rows-per-page).
 @immutable
-class ViewState {
-  final List<FilterCondition> filters;
-  final FieldId? sortKey;
-  final bool ascending;
-  final int? pageSize;
+class const ViewState({
+  final List<FilterCondition> filters = const [],
+  final FieldId? sortKey,
+  final bool ascending = true,
+  final int? pageSize,
 
   /// The table's column layout (order + hidden). Null when the view doesn't pin
   /// columns — presentation, not query, so it's excluded from [matchesQuery].
-  final ColumnLayout? columns;
-
-  const ViewState({
-    this.filters = const [],
-    this.sortKey,
-    this.ascending = true,
-    this.pageSize,
-    this.columns,
-  });
-
+  final ColumnLayout? columns,
+}) {
   factory ViewState.from(CollectionQuery q, {ColumnLayout? columns}) =>
       ViewState(
         filters: q.filters,
@@ -101,23 +93,14 @@ class ViewState {
 /// A named [ViewState] plus presentation metadata. Pure data — stored by a
 /// [SavedViewsStore], rendered by a `SavedViewsBar`.
 @immutable
-class SavedView {
-  final String id;
-  final String name;
-  final SavedViewScope scope;
-  final ViewState state;
-  final bool isDefault;
-  final int position;
-
-  const SavedView({
-    required this.id,
-    required this.name,
-    this.scope = SavedViewScope.personal,
-    this.state = const ViewState(),
-    this.isDefault = false,
-    this.position = 0,
-  });
-
+class const SavedView({
+  required final String id,
+  required final String name,
+  final SavedViewScope scope = SavedViewScope.personal,
+  final ViewState state = const ViewState(),
+  final bool isDefault = false,
+  final int position = 0,
+}) {
   SavedView copyWith({
     String? id,
     String? name,

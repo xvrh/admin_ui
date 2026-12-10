@@ -23,28 +23,19 @@ export '../../common/ui/tappable.dart';
 /// named by [label] ("Add row", "Link…"). It keeps its own width at the start
 /// of its column, flush with it: its glyph lines up with the rows above (see
 /// `Button.flush`). A null [onPressed] disables it.
-class AddRowButton extends StatelessWidget {
-  final String label;
-  final VoidCallback? onPressed;
+class const AddRowButton({
+  super.key,
+  required final String label,
+  required final VoidCallback? onPressed,
 
   /// The leading glyph; the theme's `context.icons.add` when null.
-  final IconData? icon;
+  final IconData? icon,
 
   /// Whether the popover the button opens is showing, announced as its
   /// expanded state; null for a button that adds in place.
-  final bool? expanded;
-
-  final FocusNode? focusNode;
-
-  const AddRowButton({
-    super.key,
-    required this.label,
-    required this.onPressed,
-    this.icon,
-    this.expanded,
-    this.focusNode,
-  });
-
+  final bool? expanded,
+  final FocusNode? focusNode,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Align(
@@ -69,13 +60,12 @@ class AddRowButton extends StatelessWidget {
 /// [FieldStateScope], with an optional [leading] glyph and a × that calls
 /// [onRemove]. The tags and multi-select bodies both draw it, so their chips
 /// match in every theme.
-class FieldToken extends StatelessWidget {
-  final String label;
-  final Widget? leading;
-  final VoidCallback? onRemove;
-
-  const FieldToken(this.label, {super.key, this.leading, this.onRemove});
-
+class const FieldToken(
+  final String label, {
+  super.key,
+  final Widget? leading,
+  final VoidCallback? onRemove,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -92,26 +82,17 @@ class FieldToken extends StatelessWidget {
 /// Small circular icon button (remove / retry) overlaid on tiles and rows: a
 /// 22px bordered disc in a 24px hit box. [label] is its accessible name and
 /// tooltip.
-class CircleButton extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback onTap;
-  final String label;
+class const CircleButton({
+  super.key,
+  required final IconData icon,
+  required final VoidCallback onTap,
+  required final String label,
 
   /// Whether the popover the button opens is showing, announced as its
   /// expanded state; null for a button that opens none.
-  final bool? expanded;
-
-  final FocusNode? focusNode;
-
-  const CircleButton({
-    super.key,
-    required this.icon,
-    required this.onTap,
-    required this.label,
-    this.expanded,
-    this.focusNode,
-  });
-
+  final bool? expanded,
+  final FocusNode? focusNode,
+}) extends StatelessWidget {
   static const _disc = 22.0;
 
   @override
@@ -175,20 +156,13 @@ class CircleButton extends StatelessWidget {
 ///
 /// The scope is always there, so a flag that flips while the user types (a
 /// value going out of range) never rebuilds the control underneath it.
-class FieldBodyScope extends StatelessWidget {
-  final bool enabled;
-  final bool readOnly;
-  final bool invalid;
-  final WidgetBuilder builder;
-
-  const FieldBodyScope({
-    super.key,
-    this.enabled = true,
-    this.readOnly = false,
-    this.invalid = false,
-    required this.builder,
-  });
-
+class const FieldBodyScope({
+  super.key,
+  final bool enabled = true,
+  final bool readOnly = false,
+  final bool invalid = false,
+  required final WidgetBuilder builder,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FieldStateScope(

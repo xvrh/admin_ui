@@ -39,21 +39,14 @@ class SidebarGroupDemo extends StatelessWidget {
 }
 
 /// A sidebar of three items and a Developer group, opening on [page].
-class _Variant extends StatefulWidget {
-  final String caption;
-  final String page;
+class const _Variant(
+  final String caption, {
+  required final String page,
 
   /// The demo keeps the group's state itself, and starts it closed.
-  final bool controlled;
-  final bool collapsed;
-
-  const _Variant(
-    this.caption, {
-    required this.page,
-    this.controlled = false,
-    this.collapsed = false,
-  });
-
+  final bool controlled = false,
+  final bool collapsed = false,
+}) extends StatefulWidget {
   @override
   State<_Variant> createState() => _VariantState();
 }

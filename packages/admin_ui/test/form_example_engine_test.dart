@@ -12,24 +12,13 @@ import 'package:material_ui/material_ui.dart';
 
 const _kitLanguages = AdminLanguages([adminEn, adminFr, adminAr]);
 
-class Invoice {
-  final String customer;
-  final String email;
-  final List<Line> lines;
+class const Invoice({
+  required final String customer,
+  required final String email,
+  required final List<Line> lines,
+});
 
-  const Invoice({
-    required this.customer,
-    required this.email,
-    required this.lines,
-  });
-}
-
-class Line {
-  final String item;
-  final String amount;
-
-  const Line(this.item, this.amount);
-}
+class const Line(final String item, final String amount);
 
 extension type InvoiceFields(FormScope _s) {
   ValueCell<String> get customer => _s.text('customer');

@@ -34,32 +34,24 @@ enum MediaTileCheck {
 /// What a media tile shows: [image] decoded at the size it is drawn (a
 /// broken-image glyph where it fails to load), else a [swatch] gradient
 /// standing one in, else [icon] on a neutral fill. Fills its parent.
-class MediaThumb extends StatelessWidget {
-  final ImageProvider? image;
+class const MediaThumb({
+  super.key,
+  final ImageProvider? image,
 
   /// A stand-in colour for a picture with no [image] — demos and fixtures.
-  final Color? swatch;
+  final Color? swatch,
 
   /// The glyph on a [swatch] or on the neutral fill; the theme's
   /// `context.icons.image` when null.
-  final IconData? icon;
+  final IconData? icon,
 
   /// The [icon]'s size; the theme's extra-large icon when null.
-  final double? iconSize;
+  final double? iconSize,
 
   /// How [image] fills the box: cropped to cover it in a grid, whole in a
   /// preview.
-  final BoxFit fit;
-
-  const MediaThumb({
-    super.key,
-    this.image,
-    this.swatch,
-    this.icon,
-    this.iconSize,
-    this.fit = BoxFit.cover,
-  });
-
+  final BoxFit fit = BoxFit.cover,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -127,40 +119,28 @@ class MediaThumb extends StatelessWidget {
 /// Given a fixed height, the square takes what the caption leaves (a
 /// [MediaGrid] sizes the tile so that is exactly its width); otherwise the
 /// square is as tall as the tile is wide.
-class MediaTile extends StatelessWidget {
+class const MediaTile({
+  super.key,
+
   /// The square's content, usually a [MediaThumb].
-  final Widget thumbnail;
-  final String title;
-  final String? subtitle;
+  required final Widget thumbnail,
+  required final String title,
+  final String? subtitle,
 
   /// Whether the item is picked; null where nothing can be picked.
-  final bool? selected;
-  final MediaTileCheck check;
-  final VoidCallback? onTap;
+  final bool? selected,
+  final MediaTileCheck check = MediaTileCheck.none,
+  final VoidCallback? onTap,
 
   /// Run by Enter in place of [onTap]: pick this item and confirm the pick.
-  final VoidCallback? onConfirm;
-  final String? semanticLabel;
-  final FocusNode? focusNode;
+  final VoidCallback? onConfirm,
+  final String? semanticLabel,
+  final FocusNode? focusNode,
 
   /// Reports, and can seed, the hovered, pressed and focused states — e.g.
   /// to pin one in a catalog.
-  final WidgetStatesController? statesController;
-
-  const MediaTile({
-    super.key,
-    required this.thumbnail,
-    required this.title,
-    this.subtitle,
-    this.selected,
-    this.check = MediaTileCheck.none,
-    this.onTap,
-    this.onConfirm,
-    this.semanticLabel,
-    this.focusNode,
-    this.statesController,
-  });
-
+  final WidgetStatesController? statesController,
+}) extends StatelessWidget {
   static TextStyle _titleStyle(BuildContext context) => context.type
       .weighted(context.type.caption, FontWeight.w600)
       .copyWith(color: context.colors.foreground);
@@ -250,19 +230,12 @@ class MediaTile extends StatelessWidget {
 
 /// The square of a [MediaTile]: [child] clipped to the theme radius, with
 /// the edge, the ring and the check drawn over it.
-class _Frame extends StatelessWidget {
-  final Set<WidgetState> states;
-  final bool selected;
-  final MediaTileCheck check;
-  final Widget child;
-
-  const _Frame({
-    required this.states,
-    required this.selected,
-    required this.check,
-    required this.child,
-  });
-
+class const _Frame({
+  required final Set<WidgetState> states,
+  required final bool selected,
+  required final MediaTileCheck check,
+  required final Widget child,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -388,10 +361,7 @@ Widget _withConfirm(VoidCallback? onConfirm, Widget child) {
 /// square box on a picture reads as part of the image), sits on a
 /// translucent surface wash rather than the field fill, and is no control of
 /// its own — the tile takes the tap, the focus and the checked state.
-class _CheckDisc extends StatelessWidget {
-  final bool selected;
-  const _CheckDisc({required this.selected});
-
+class const _CheckDisc({required final bool selected}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -426,37 +396,25 @@ class _CheckDisc extends StatelessWidget {
 /// the pointer lays the neutral hover and press overlays over whatever fill
 /// the row has. Keyboard focus outlines the row inside its edge, where a
 /// list that clips its rows still shows all of it.
-class MediaListTile extends StatelessWidget {
+class const MediaListTile({
+  super.key,
+
   /// The 40px square's content, usually a [MediaThumb].
-  final Widget thumbnail;
-  final String title;
-  final String? subtitle;
+  required final Widget thumbnail,
+  required final String title,
+  final String? subtitle,
 
   /// Whether the item is picked; null where nothing can be picked.
-  final bool? selected;
-  final MediaTileCheck check;
-  final VoidCallback? onTap;
+  final bool? selected,
+  final MediaTileCheck check = MediaTileCheck.none,
+  final VoidCallback? onTap,
 
   /// Run by Enter in place of [onTap]: pick this item and confirm the pick.
-  final VoidCallback? onConfirm;
-  final String? semanticLabel;
-  final FocusNode? focusNode;
-  final WidgetStatesController? statesController;
-
-  const MediaListTile({
-    super.key,
-    required this.thumbnail,
-    required this.title,
-    this.subtitle,
-    this.selected,
-    this.check = MediaTileCheck.none,
-    this.onTap,
-    this.onConfirm,
-    this.semanticLabel,
-    this.focusNode,
-    this.statesController,
-  });
-
+  final VoidCallback? onConfirm,
+  final String? semanticLabel,
+  final FocusNode? focusNode,
+  final WidgetStatesController? statesController,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label =
@@ -924,19 +882,12 @@ class _MediaGridState extends State<MediaGrid> {
 }
 
 /// Tells the grid while item [index] is built.
-class _Slot extends StatefulWidget {
-  final int index;
-  final ValueChanged<int> onMount;
-  final ValueChanged<int> onUnmount;
-  final Widget child;
-
-  const _Slot({
-    required this.index,
-    required this.onMount,
-    required this.onUnmount,
-    required this.child,
-  });
-
+class const _Slot({
+  required final int index,
+  required final ValueChanged<int> onMount,
+  required final ValueChanged<int> onUnmount,
+  required final Widget child,
+}) extends StatefulWidget {
   @override
   State<_Slot> createState() => _SlotState();
 }
@@ -967,19 +918,12 @@ class _SlotState extends State<_Slot> {
   Widget build(BuildContext context) => widget.child;
 }
 
-class _StatusBar extends StatelessWidget {
-  final String? status;
-  final bool loadingMore;
-  final VoidCallback? onLoadMore;
-  final String? loadMoreLabel;
-
-  const _StatusBar({
-    required this.status,
-    required this.loadingMore,
-    required this.onLoadMore,
-    required this.loadMoreLabel,
-  });
-
+class const _StatusBar({
+  required final String? status,
+  required final bool loadingMore,
+  required final VoidCallback? onLoadMore,
+  required final String? loadMoreLabel,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -1038,30 +982,20 @@ class _StatusBar extends StatelessWidget {
 /// [status] reads in the foreground colour, or muted while [muted] (nothing
 /// picked yet, or a hint), wrapping to a second line where the bar is narrow; a
 /// screen reader hears it change.
-class SelectionFooter extends StatelessWidget {
-  final String status;
-  final IconData? icon;
-  final bool muted;
+class const SelectionFooter({
+  super.key,
+  required final String status,
+  final IconData? icon,
+  final bool muted = false,
 
   /// The label of the cancel action; Material's "Cancel" by default.
-  final String? cancelLabel;
-  final VoidCallback? onCancel;
-  final String confirmLabel;
+  final String? cancelLabel,
+  final VoidCallback? onCancel,
+  required final String confirmLabel,
 
   /// Null disables the confirm action — with nothing picked, say.
-  final VoidCallback? onConfirm;
-
-  const SelectionFooter({
-    super.key,
-    required this.status,
-    this.icon,
-    this.muted = false,
-    this.cancelLabel,
-    this.onCancel,
-    required this.confirmLabel,
-    this.onConfirm,
-  });
-
+  final VoidCallback? onConfirm,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -1119,13 +1053,11 @@ class SelectionFooter extends StatelessWidget {
 }
 
 /// One choice of a [FilterMenuButton].
-class FilterMenuOption<T> {
-  final T value;
-  final String label;
-  final IconData? icon;
-
-  const FilterMenuOption(this.value, this.label, {this.icon});
-}
+class const FilterMenuOption<T>(
+  final T value,
+  final String label, {
+  final IconData? icon,
+});
 
 /// A toolbar filter that picks one of [options] from a [Menu]: a trigger at
 /// the theme's medium control height, level with a search field and a
@@ -1138,25 +1070,17 @@ class FilterMenuOption<T> {
 /// its edges in the primary. [tooltip] says what it
 /// filters by — the tooltip, and with the current choice the accessible
 /// name. A null [onChanged] disables it.
-class FilterMenuButton<T> extends StatelessWidget {
-  final T value;
-  final List<FilterMenuOption<T>> options;
-  final ValueChanged<T>? onChanged;
-  final String tooltip;
+class const FilterMenuButton<T>({
+  super.key,
+  required final T value,
+  required final List<FilterMenuOption<T>> options,
+  required final ValueChanged<T>? onChanged,
+  required final String tooltip,
 
   /// The trigger's glyph while unfiltered, or when the choice has none; the
   /// theme's `context.icons.filter` when null.
-  final IconData? icon;
-
-  const FilterMenuButton({
-    super.key,
-    required this.value,
-    required this.options,
-    required this.onChanged,
-    required this.tooltip,
-    this.icon,
-  });
-
+  final IconData? icon,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     assert(options.isNotEmpty, 'FilterMenuButton needs at least one option');

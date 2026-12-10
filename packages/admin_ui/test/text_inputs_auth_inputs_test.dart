@@ -750,11 +750,10 @@ void main() {
 }
 
 /// A value held above a field, for a message that follows what is typed.
-class _LiveError extends StatefulWidget {
-  final Widget Function(String value, ValueChanged<String> onChanged) builder;
-
-  const _LiveError({required this.builder});
-
+class const _LiveError({
+  required final Widget Function(String value, ValueChanged<String> onChanged)
+  builder,
+}) extends StatefulWidget {
   @override
   State<_LiveError> createState() => _LiveErrorState();
 }

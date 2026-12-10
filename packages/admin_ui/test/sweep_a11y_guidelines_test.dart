@@ -13,19 +13,17 @@ const _targetSize = MinimumTapTargetGuideline(
 );
 
 /// One kit surface on a page of its own.
-class _Exhibit {
-  final String name;
-  final Widget Function() build;
+class const _Exhibit(
+  final String name,
+  final Widget Function() build, {
 
   /// Brings the surface into the state under test — opens a menu, shows a
   /// toast — once the page is up.
-  final Future<void> Function(WidgetTester tester)? setUp;
+  final Future<void> Function(WidgetTester tester)? setUp,
 
   /// Winds down whatever [setUp] left running.
-  final Future<void> Function(WidgetTester tester)? tearDown;
-
-  const _Exhibit(this.name, this.build, {this.setUp, this.tearDown});
-}
+  final Future<void> Function(WidgetTester tester)? tearDown,
+});
 
 void _noop() {}
 

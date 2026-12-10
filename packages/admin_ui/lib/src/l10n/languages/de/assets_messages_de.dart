@@ -1,9 +1,7 @@
 import '../../sections/assets_messages.dart';
 
 /// German [AssetsMessages].
-class AssetsMessagesDe extends AssetsMessages {
-  const AssetsMessagesDe([super.localeName = 'de']);
-
+class const AssetsMessagesDe([super.localeName = 'de']) extends AssetsMessages {
   @override
   String get assets => 'Mediendateien';
 

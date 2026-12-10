@@ -21,50 +21,35 @@ enum TrendDirection { up, down, flat }
 
 /// One line of a [StatCard]'s [StatCard.breakdown]: a marker, the [count] in
 /// bold and what it counts, such as "2 urgent" under 7 open alerts.
-class StatCount {
-  final String count;
+class const StatCount(
+  final String count,
 
   /// What [count] counts, after it.
-  final String label;
+  final String label, {
 
   /// The marker's colour, and the line's when [tinted]; muted without.
-  final Color? color;
+  final Color? color,
 
   /// A ring rather than a dot: what is under way rather than waiting.
-  final bool ring;
+  final bool ring = false,
 
   /// An icon in place of the dot.
-  final IconData? icon;
+  final IconData? icon,
 
   /// The line is written in [color] too, shaded to read on the card.
-  final bool tinted;
-
-  const StatCount(
-    this.count,
-    this.label, {
-    this.color,
-    this.ring = false,
-    this.icon,
-    this.tinted = false,
-  });
-}
+  final bool tinted = false,
+});
 
 /// A change indicator on a [StatCard] — the delta label plus its direction.
 ///
 /// [goodWhenUp] carries the semantics: revenue rising is good (green), bounce
 /// rate rising is bad (red). Direction sets the arrow; the pairing of direction
 /// and [goodWhenUp] sets the colour.
-class StatDelta {
-  final String label;
-  final TrendDirection direction;
-  final bool goodWhenUp;
-
-  const StatDelta(
-    this.label, {
-    this.direction = TrendDirection.up,
-    this.goodWhenUp = true,
-  });
-}
+class const StatDelta(
+  final String label, {
+  final TrendDirection direction = TrendDirection.up,
+  final bool goodWhenUp = true,
+});
 
 /// A dashboard KPI tile: a muted [label], a large [value], an optional trend
 /// [delta] and a [caption] beneath, and a small [trend] chart. Fills its slot
@@ -322,11 +307,8 @@ class StatCard extends StatelessWidget {
 
 /// A [StatCard]'s [StatCard.breakdown]: a line per count, a rule between
 /// groups.
-class _Breakdown extends StatelessWidget {
-  final List<List<StatCount>> groups;
-
-  const _Breakdown(this.groups);
-
+class const _Breakdown(final List<List<StatCount>> groups)
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -400,26 +382,16 @@ enum _StatSlot { label, figure, details, trend }
 /// stands beside the figure while it is no taller than the figure and the
 /// figure keeps [figureWidth] beside it, and otherwise goes under the rest,
 /// along the bottom edge of the height the card is given.
-class _StatBody
-    extends SlottedMultiChildRenderObjectWidget<_StatSlot, RenderBox> {
-  final Widget label;
-  final Widget figure;
-  final Widget? details;
-  final Widget? trend;
+class const _StatBody({
+  required final Widget label,
+  required final Widget figure,
+  required final Widget? details,
+  required final Widget? trend,
 
   /// The least the figure keeps beside the trend.
-  final double figureWidth;
-  final TextDirection textDirection;
-
-  const _StatBody({
-    required this.label,
-    required this.figure,
-    required this.details,
-    required this.trend,
-    required this.figureWidth,
-    required this.textDirection,
-  });
-
+  required final double figureWidth,
+  required final TextDirection textDirection,
+}) extends SlottedMultiChildRenderObjectWidget<_StatSlot, RenderBox> {
   @override
   Iterable<_StatSlot> get slots => _StatSlot.values;
 
@@ -443,25 +415,23 @@ class _StatBody
   }
 }
 
-class _RenderStatBody extends RenderBox
+class _RenderStatBody({
+  required var double _figureWidth,
+  required var TextDirection _textDirection,
+}) extends RenderBox
     with SlottedContainerRenderObjectMixin<_StatSlot, RenderBox> {
-  _RenderStatBody({required this._figureWidth, required this._textDirection});
-
   /// Between the label, the figure and the details.
   static const _gap = AdminSpacing.md;
 
   /// Between the figure and the trend beside it, or the details and the
   /// trend under them.
   static const _trendGap = AdminSpacing.lg;
-
-  double _figureWidth;
   set figureWidth(double value) {
     if (value == _figureWidth) return;
     _figureWidth = value;
     markNeedsLayout();
   }
 
-  TextDirection _textDirection;
   set textDirection(TextDirection value) {
     if (value == _textDirection) return;
     _textDirection = value;
@@ -621,11 +591,7 @@ class _RenderStatBody extends RenderBox
 
 /// A loading [StatCard.trend]: a pulsing block the size the trend lays out
 /// at, in its place. The trend itself is laid out, not shown.
-class _SkeletonTrend extends StatelessWidget {
-  final Widget trend;
-
-  const _SkeletonTrend(this.trend);
-
+class const _SkeletonTrend(final Widget trend) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Stack(
@@ -644,11 +610,9 @@ class _SkeletonTrend extends StatelessWidget {
 /// grow with the text size, not the padding or the arrow, so a pill drawn in
 /// proportion to its height would outgrow the chip, and a narrow card, at a
 /// large text size.
-class _SkeletonDeltaChip extends StatelessWidget {
+class const _SkeletonDeltaChip() extends StatelessWidget {
   /// The words of a short delta, which the pill is as wide as.
   static const _sample = '12%';
-
-  const _SkeletonDeltaChip();
 
   @override
   Widget build(BuildContext context) {
@@ -668,7 +632,8 @@ class _SkeletonDeltaChip extends StatelessWidget {
   }
 }
 
-class _DeltaChip extends StatelessWidget {
+class const _DeltaChip({required final StatDelta delta})
+    extends StatelessWidget {
   /// A Tag's padding, so the two read as one kind of chip.
   static const padding = EdgeInsetsDirectional.fromSTEB(
     AdminSpacing.sm,
@@ -683,10 +648,6 @@ class _DeltaChip extends StatelessWidget {
   /// The words' style, before their colour.
   static TextStyle labelStyle(BuildContext context) =>
       context.type.weighted(context.type.caption, FontWeight.w700);
-
-  final StatDelta delta;
-
-  const _DeltaChip({required this.delta});
 
   @override
   Widget build(BuildContext context) {
@@ -754,18 +715,12 @@ class _DeltaChip extends StatelessWidget {
 ///   ],
 /// )
 /// ```
-class StatGrid extends StatelessWidget {
-  final List<Widget> children;
-  final double minTileWidth;
-  final double spacing;
-
-  const StatGrid({
-    super.key,
-    required this.children,
-    this.minTileWidth = 200,
-    this.spacing = AdminSpacing.lg,
-  });
-
+class const StatGrid({
+  super.key,
+  required final List<Widget> children,
+  final double minTileWidth = 200,
+  final double spacing = AdminSpacing.lg,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (children.isEmpty) return const SizedBox.shrink();

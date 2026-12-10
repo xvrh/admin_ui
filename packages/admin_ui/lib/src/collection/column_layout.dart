@@ -14,31 +14,24 @@ const _eq = DeepCollectionEquality();
 /// to the code after the layout was saved) appends after the known ones and is
 /// visible by default, so new columns never silently disappear from old views.
 @immutable
-class ColumnLayout {
+class const ColumnLayout({
   /// Column keys in display order. Keys not listed here are unknown to the
   /// layout and sort after the known ones in their declared order.
-  final List<String> order;
+  final List<String> order = const [],
 
   /// Keys explicitly hidden. A key absent from both [order] and [hidden] is a
   /// new column — shown by default.
-  final Set<String> hidden;
+  final Set<String> hidden = const {},
 
   /// Explicit pixel widths set by resizing, keyed by column key. A key absent
   /// keeps its declared (fixed/flex) sizing. Passed straight to
   /// `CollectionTable.columnWidths`.
-  final Map<String, double> widths;
+  final Map<String, double> widths = const {},
 
   /// Pinning the user chose, keyed by column key, over each column's
   /// declared [TableColumn.pinned]. A key absent keeps its declaration.
-  final Map<String, bool> pins;
-
-  const ColumnLayout({
-    this.order = const [],
-    this.hidden = const {},
-    this.widths = const {},
-    this.pins = const {},
-  });
-
+  final Map<String, bool> pins = const {},
+}) {
   /// The default layout for [columns]: declared order, nothing hidden.
   static ColumnLayout of<T>(List<TableColumn<T>> columns) =>
       ColumnLayout(order: [for (final c in columns) c.key]);

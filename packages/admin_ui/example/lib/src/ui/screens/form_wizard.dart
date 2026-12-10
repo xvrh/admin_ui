@@ -222,11 +222,7 @@ class _FormWizardDemoState extends State<FormWizardDemo> {
 }
 
 /// A step's fields, one under the other.
-class _Fields extends StatelessWidget {
-  final List<Widget> children;
-
-  const _Fields(this.children);
-
+class const _Fields(final List<Widget> children) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -242,12 +238,10 @@ class _Fields extends StatelessWidget {
 }
 
 /// A new password bound to [cell], hidden until revealed.
-class _PasswordField extends StatelessWidget {
-  final ValueCell<String> cell;
-  final String label;
-
-  const _PasswordField(this.cell, {required this.label});
-
+class const _PasswordField(
+  final ValueCell<String> cell, {
+  required final String label,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => bind<String>(
     context,
@@ -266,11 +260,7 @@ class _PasswordField extends StatelessWidget {
 }
 
 /// The values entered, to check before creating the account.
-class _Review extends StatelessWidget {
-  final _SignUpFields f;
-
-  const _Review(this.f);
-
+class const _Review(final _SignUpFields f) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(

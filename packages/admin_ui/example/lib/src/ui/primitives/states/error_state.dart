@@ -36,9 +36,7 @@ class ErrorStateDemo extends StatelessWidget {
 
 enum _Phase { error, loading, loaded }
 
-class _RetryFlow extends StatefulWidget {
-  const _RetryFlow();
-
+class const _RetryFlow() extends StatefulWidget {
   @override
   State<_RetryFlow> createState() => _RetryFlowState();
 }

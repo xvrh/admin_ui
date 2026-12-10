@@ -277,27 +277,16 @@ class MultiSelectFieldDemo extends StatelessWidget {
 }
 
 /// Live variant: owns the selection set and drives UI updates.
-class _Live extends StatefulWidget {
-  final String label;
-  final List<SelectOption<String>> options;
-  final Set<String> initial;
-  final MultiSelectAppearance appearance;
-  final int? maxItems;
-  final bool creatable;
-  final String? hint;
-  final String? error;
-
-  const _Live({
-    required this.label,
-    required this.options,
-    required this.initial,
-    this.appearance = MultiSelectAppearance.tokens,
-    this.maxItems,
-    this.creatable = false,
-    this.hint,
-    this.error,
-  });
-
+class const _Live({
+  required final String label,
+  required final List<SelectOption<String>> options,
+  required final Set<String> initial,
+  final MultiSelectAppearance appearance = MultiSelectAppearance.tokens,
+  final int? maxItems,
+  final bool creatable = false,
+  final String? hint,
+  final String? error,
+}) extends StatefulWidget {
   @override
   State<_Live> createState() => _LiveState();
 }
@@ -325,9 +314,7 @@ class _LiveState extends State<_Live> {
 
 /// Fully wired: every capability slot. Editing the channels updates the draft,
 /// flipping the history chip to "Modified" and tinting the field.
-class _FullyLoaded extends StatefulWidget {
-  const _FullyLoaded();
-
+class const _FullyLoaded() extends StatefulWidget {
   @override
   State<_FullyLoaded> createState() => _FullyLoadedState();
 }

@@ -360,11 +360,7 @@ void main() {
 }
 
 /// Calls [onMount] as its state is created.
-class _Mounts extends StatefulWidget {
-  final VoidCallback onMount;
-
-  const _Mounts(this.onMount);
-
+class const _Mounts(final VoidCallback onMount) extends StatefulWidget {
   @override
   State<_Mounts> createState() => _MountsState();
 }

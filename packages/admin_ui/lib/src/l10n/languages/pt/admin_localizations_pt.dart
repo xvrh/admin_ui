@@ -13,9 +13,8 @@ import 'inputs_messages_pt.dart';
 import 'shell_messages_pt.dart';
 
 /// Brazilian Portuguese [AdminLocalizations].
-class AdminLocalizationsPt extends AdminLocalizations {
-  const AdminLocalizationsPt([super.localeName = 'pt']);
-
+class const AdminLocalizationsPt([super.localeName = 'pt'])
+    extends AdminLocalizations {
   @override
   InputsMessages get inputs => const InputsMessagesPt();
 

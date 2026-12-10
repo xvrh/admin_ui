@@ -89,12 +89,13 @@ Future<void> showAssetDetail(
 /// lane chrome follow the admin's global switcher, and each lane's status
 /// says whether the asset has alt text in it); otherwise any existing alt
 /// shows read-only.
-class AssetDetailView extends StatelessWidget {
-  final Asset asset;
-  final VoidCallback? onDelete;
+class const AssetDetailView({
+  super.key,
+  required final Asset asset,
+  final VoidCallback? onDelete,
 
   /// Close handler for the sheet's × button (see [SideSheet.onDismiss]).
-  final VoidCallback? onDismiss;
+  final VoidCallback? onDismiss,
 
   /// Persists the edited default alt; returns the updated [Asset] (null =
   /// failed, the editor stays dirty).
@@ -106,33 +107,22 @@ class AssetDetailView extends StatelessWidget {
   /// cleared it, and with every language cleared it is empty. So store the
   /// map in place of the one that was there: merged into it, a cleared
   /// language comes back.
-  final Future<Asset?> Function(Map<String, String> alt)? onSaveAlt;
+  final Future<Asset?> Function(Map<String, String> alt)? onSaveAlt,
 
   /// The header's own controls, before its close button: an `IconAction`
   /// that downloads the file, say (see [SideSheet.actions]).
-  final List<Widget> actions;
+  final List<Widget> actions = const [],
 
   /// The app's actions on the asset, such as Crop, in the footer at its end
   /// edge, in order; a short note may stand beside them. Delete keeps the
   /// start. They wrap onto a second line when the sheet is too narrow.
-  final List<Widget> footerActions;
+  final List<Widget> footerActions = const [],
 
   /// The app's own blocks in the body, after the details, the alt text and
   /// the URL, in order, with the body's gap before each: where the asset is
   /// used, say. Each takes the body's width.
-  final List<Widget> sections;
-
-  const AssetDetailView({
-    super.key,
-    required this.asset,
-    this.onDelete,
-    this.onDismiss,
-    this.onSaveAlt,
-    this.actions = const [],
-    this.footerActions = const [],
-    this.sections = const [],
-  });
-
+  final List<Widget> sections = const [],
+}) extends StatelessWidget {
   bool get _altEditable => onSaveAlt != null;
 
   Widget? _footer(BuildContext context) {
@@ -226,10 +216,7 @@ class AssetDetailView extends StatelessWidget {
   }
 }
 
-class _Preview extends StatelessWidget {
-  final Asset asset;
-  const _Preview({required this.asset});
-
+class const _Preview({required final Asset asset}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -272,12 +259,11 @@ class _Preview extends StatelessWidget {
 /// follows the global language switcher. Edits stay local until the explicit
 /// Save — this touches a live library record, not a draft — and [onSave]
 /// returning null keeps the edits dirty so nothing is silently lost.
-class _AltEditor extends StatefulWidget {
-  final Map<String, String> initial;
-  final Future<Asset?> Function(Map<String, String> alt) onSave;
-
-  const _AltEditor({super.key, required this.initial, required this.onSave});
-
+class const _AltEditor({
+  super.key,
+  required final Map<String, String> initial,
+  required final Future<Asset?> Function(Map<String, String> alt) onSave,
+}) extends StatefulWidget {
   @override
   State<_AltEditor> createState() => _AltEditorState();
 }
@@ -382,10 +368,7 @@ class _AltEditorState extends State<_AltEditor> {
   }
 }
 
-class _UrlRow extends StatelessWidget {
-  final String url;
-  const _UrlRow({required this.url});
-
+class const _UrlRow({required final String url}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(

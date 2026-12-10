@@ -9,54 +9,54 @@ typedef FieldId = String;
 /// A single active filter condition. [field] is the [FieldId] the fetcher reads.
 /// Values are typed per variant so the fetcher pattern-matches without casting.
 @immutable
-sealed class FilterCondition {
-  final FieldId field;
-  final String? label;
-  const FilterCondition(this.field, {this.label});
-
+sealed class const FilterCondition(final FieldId field, {final String? label}) {
   /// True when this condition carries a usable value (else it's a no-op the
   /// controller drops rather than sending).
   bool get isActive;
 }
 
 /// Free-text match on one field.
-class TextFilter extends FilterCondition {
-  final String value;
-  const TextFilter(super.field, this.value, {super.label});
+class const TextFilter(super.field, final String value, {super.label})
+    extends FilterCondition {
   @override
   bool get isActive => value.isNotEmpty;
 }
 
 /// Multi-select over a fixed option set; [selected] holds option ids.
-class OptionsFilter extends FilterCondition {
-  final Set<String> selected;
-  const OptionsFilter(super.field, this.selected, {super.label});
+class const OptionsFilter(
+  super.field,
+  final Set<String> selected, {
+  super.label,
+}) extends FilterCondition {
   @override
   bool get isActive => selected.isNotEmpty;
 }
 
 /// Numeric range; either bound may be null (open-ended).
-class NumberRangeFilter extends FilterCondition {
-  final num? min;
-  final num? max;
-  const NumberRangeFilter(super.field, {this.min, this.max, super.label});
+class const NumberRangeFilter(
+  super.field, {
+  final num? min,
+  final num? max,
+  super.label,
+}) extends FilterCondition {
   @override
   bool get isActive => min != null || max != null;
 }
 
 /// Date range; either bound may be null (open-ended).
-class DateRangeFilter extends FilterCondition {
-  final DateTime? from;
-  final DateTime? to;
-  const DateRangeFilter(super.field, {this.from, this.to, super.label});
+class const DateRangeFilter(
+  super.field, {
+  final DateTime? from,
+  final DateTime? to,
+  super.label,
+}) extends FilterCondition {
   @override
   bool get isActive => from != null || to != null;
 }
 
 /// A required boolean state.
-class BoolFilter extends FilterCondition {
-  final bool value;
-  const BoolFilter(super.field, this.value, {super.label});
+class const BoolFilter(super.field, final bool value, {super.label})
+    extends FilterCondition {
   @override
   bool get isActive => true;
 }

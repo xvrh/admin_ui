@@ -30,13 +30,11 @@ class SidebarLeadingDemo extends StatelessWidget {
   }
 }
 
-class _Variant extends StatefulWidget {
-  final String caption;
-  final String page;
-  final bool collapsed;
-
-  const _Variant(this.caption, {required this.page, this.collapsed = false});
-
+class const _Variant(
+  final String caption, {
+  required final String page,
+  final bool collapsed = false,
+}) extends StatefulWidget {
   @override
   State<_Variant> createState() => _VariantState();
 }
@@ -92,9 +90,7 @@ class _VariantState extends State<_Variant> {
 
 /// A mark of the app's own, as an SVG icon would be: drawn in the colour
 /// and at the size the row gives an icon.
-class _Mark extends StatelessWidget {
-  const _Mark();
-
+class const _Mark() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final icon = IconTheme.of(context);
@@ -106,11 +102,7 @@ class _Mark extends StatelessWidget {
   }
 }
 
-class _MarkPainter extends CustomPainter {
-  final Color color;
-
-  const _MarkPainter(this.color);
-
+class const _MarkPainter(final Color color) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;

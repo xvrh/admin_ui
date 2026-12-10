@@ -526,27 +526,21 @@ class ToastScopeState extends State<ToastScope> {
   }
 }
 
-class _ToastScopeMarker extends InheritedWidget {
-  final ToastScopeState state;
-
-  const _ToastScopeMarker({required this.state, required super.child});
-
+class const _ToastScopeMarker({
+  required final ToastScopeState state,
+  required super.child,
+}) extends InheritedWidget {
   @override
   bool updateShouldNotify(_ToastScopeMarker old) => state != old.state;
 }
 
-class _Entry implements ToastHandle {
-  final ToastScopeState _scope;
-  final Key key;
-  Toast toast;
-
+class _Entry(final ToastScopeState _scope, final Key key, var Toast toast)
+    implements ToastHandle {
   /// Bumped by every [update], so the card starts its countdown over.
   int revision = 0;
 
   ToastDismissReason? reason;
   final _done = Completer<ToastDismissReason>();
-
-  _Entry(this._scope, this.key, this.toast);
 
   @override
   bool get isActive => reason == null;
@@ -570,19 +564,13 @@ class _Entry implements ToastHandle {
 /// the newest nearest its edge. As wide as a toast should be (356) and never
 /// wider than the space less its gutters; taps outside the cards fall
 /// through to the app.
-class _ToastStack extends StatelessWidget {
-  final ToastPosition position;
-  final EdgeInsetsGeometry margin;
+class const _ToastStack({
+  required final ToastPosition position,
+  required final EdgeInsetsGeometry margin,
 
   /// Oldest first.
-  final List<Widget> children;
-
-  const _ToastStack({
-    required this.position,
-    required this.margin,
-    required this.children,
-  });
-
+  required final List<Widget> children,
+}) extends StatelessWidget {
   static const _gutter = AdminSpacing.xl;
   static const _width = 356.0;
 
@@ -651,31 +639,21 @@ class _ToastStack extends StatelessWidget {
   }
 }
 
-class _ToastCard extends StatefulWidget {
-  final Toast toast;
-  final int revision;
+class const _ToastCard({
+  super.key,
+  required final Toast toast,
+  required final int revision,
 
   /// Why the toast is leaving, once it is.
-  final ToastDismissReason? leaving;
-
-  final ToastPosition position;
+  required final ToastDismissReason? leaving,
+  required final ToastPosition position,
 
   /// Asks the scope to take the toast down.
-  final ValueChanged<ToastDismissReason> onDismiss;
+  required final ValueChanged<ToastDismissReason> onDismiss,
 
   /// The exit animation is over.
-  final VoidCallback onGone;
-
-  const _ToastCard({
-    super.key,
-    required this.toast,
-    required this.revision,
-    required this.leaving,
-    required this.position,
-    required this.onDismiss,
-    required this.onGone,
-  });
-
+  required final VoidCallback onGone,
+}) extends StatefulWidget {
   @override
   State<_ToastCard> createState() => _ToastCardState();
 }

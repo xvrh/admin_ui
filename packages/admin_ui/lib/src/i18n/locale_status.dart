@@ -93,28 +93,20 @@ Map<LocaleStatus, StatusMeta> localeStatusMeta(BuildContext context) {
 /// One locale as the language chrome shows it. Equal by value, so a scope
 /// holding a list of these can tell when a status changed.
 @immutable
-class LocaleInfo {
+class const LocaleInfo({
   /// The language's code, such as 'es' or 'pt-BR', in any case.
-  final String code;
+  required final String code,
 
   /// The language's name for itself, such as 'Español', for the host's own
   /// labels. The kit's chrome names a language from its [code] instead, in
   /// the app's language ([languageNameOf]).
-  final String native;
-
-  final LocaleStatus status;
+  final String native = '',
+  required final LocaleStatus status,
 
   /// The direction the language is written in, where [direction] should not
   /// derive it from [code].
-  final TextDirection? textDirection;
-
-  const LocaleInfo({
-    required this.code,
-    this.native = '',
-    required this.status,
-    this.textDirection,
-  });
-
+  final TextDirection? textDirection,
+}) {
   /// The direction text in this language runs, which its lane is laid out
   /// in: [textDirection], else right to left for a right-to-left language
   /// such as Arabic, Hebrew, Persian or Urdu (intl's `Bidi.isRtlLanguage`).
@@ -165,11 +157,8 @@ String? modifiedLocalesDetail(List<LocaleInfo> locales, Set<String> changed) {
 }
 
 /// Labelled status pill — colour always paired with a word.
-class LocaleStatusPill extends StatelessWidget {
-  final LocaleStatus status;
-
-  const LocaleStatusPill({super.key, required this.status});
-
+class const LocaleStatusPill({super.key, required final LocaleStatus status})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       StatusPill(localeStatusMeta(context)[status]!);
@@ -245,14 +234,8 @@ bool _sameLanguage(Locale ambient, Locale lane) =>
     (lane.countryCode == null || lane.countryCode == ambient.countryCode);
 
 /// Answers, for any locale, the localization of [type] already loaded above.
-class _Loaded extends LocalizationsDelegate<Object?> {
-  const _Loaded(this.type, this.resources);
-
-  @override
-  final Type type;
-
-  final Object resources;
-
+class const _Loaded(@override final Type type, final Object resources)
+    extends LocalizationsDelegate<Object?> {
   @override
   bool isSupported(Locale locale) => true;
 

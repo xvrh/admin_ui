@@ -205,26 +205,16 @@ class MenuEditorDemo extends StatelessWidget {
   }
 }
 
-class _Entry {
-  _Entry(
-    this.id,
-    this.title, {
-    this.parentId,
-    this.isHeader = false,
-    this.visible = true,
-    this.badge,
-  });
-  final String id;
-  String? parentId;
-  String title;
-  bool isHeader;
-  bool visible;
-  TreeEntryBadge? badge;
-}
+class _Entry(
+  final String id,
+  var String title, {
+  var String? parentId,
+  var bool isHeader = false,
+  var bool visible = true,
+  var TreeEntryBadge? badge,
+});
 
-class _Live extends StatefulWidget {
-  const _Live();
-
+class const _Live() extends StatefulWidget {
   @override
   State<_Live> createState() => _LiveState();
 }
@@ -348,12 +338,10 @@ class _LiveState extends State<_Live> {
 
 /// A stand-in for the connected per-entry editor (Slice E splices the real
 /// title / kind / LinkField + host payload form here).
-class _Detail extends StatelessWidget {
-  final _Entry entry;
-  final VoidCallback onChanged;
-
-  const _Detail({required this.entry, required this.onChanged});
-
+class const _Detail({
+  required final _Entry entry,
+  required final VoidCallback onChanged,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(

@@ -117,9 +117,7 @@ class _UploadZoneDemoState extends State<UploadZoneDemo> {
   }
 }
 
-class _LiveUpload extends StatefulWidget {
-  const _LiveUpload();
-
+class const _LiveUpload() extends StatefulWidget {
   @override
   State<_LiveUpload> createState() => _LiveUploadState();
 }

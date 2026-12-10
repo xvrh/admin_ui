@@ -78,9 +78,7 @@ class DataTableCellsDemo extends StatelessWidget {
   }
 }
 
-class _Tags extends StatelessWidget {
-  final List<String> tags;
-  const _Tags(this.tags);
+class const _Tags(final List<String> tags) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (tags.isEmpty) {
@@ -103,9 +101,7 @@ class _Tags extends StatelessWidget {
   }
 }
 
-class _Bool extends StatelessWidget {
-  final bool value;
-  const _Bool(this.value);
+class const _Bool(final bool value) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Icon(

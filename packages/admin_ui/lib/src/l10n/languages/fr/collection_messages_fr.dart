@@ -1,9 +1,8 @@
 import '../../sections/collection_messages.dart';
 
 /// French [CollectionMessages].
-class CollectionMessagesFr extends CollectionMessages {
-  const CollectionMessagesFr([super.localeName = 'fr']);
-
+class const CollectionMessagesFr([super.localeName = 'fr'])
+    extends CollectionMessages {
   @override
   String get nothingHereYet => 'Rien pour l’instant';
 

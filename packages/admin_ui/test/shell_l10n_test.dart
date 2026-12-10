@@ -39,12 +39,8 @@ Future<void> _pumpBar(
   await tester.pumpWidget(_app(Column(children: [bar]), locale: locale));
 }
 
-class _Form extends FormController {
-  _Form({this.status = FormStatus.clean});
-
-  @override
-  FormStatus status;
-
+class _Form({@override var FormStatus status = FormStatus.clean})
+    extends FormController {
   @override
   Map<String, String?> errors = const {};
 
@@ -69,9 +65,7 @@ String? _tipOn(WidgetTester tester, String label) => tester
     ?.message;
 
 /// The strength labels of a meter, as the German strings an app might load.
-class _GermanShell extends ShellMessagesEn {
-  const _GermanShell();
-
+class const _GermanShell() extends ShellMessagesEn {
   @override
   String get strengthWeak => 'Schwach';
 
@@ -85,16 +79,13 @@ class _GermanShell extends ShellMessagesEn {
   String get strengthStrong => 'Ausgezeichnet';
 }
 
-class _GermanL10n extends AdminLocalizationsEn {
-  const _GermanL10n();
-
+class const _GermanL10n() extends AdminLocalizationsEn {
   @override
   ShellMessages get shell => const _GermanShell();
 }
 
-class _GermanDelegate extends LocalizationsDelegate<AdminLocalizations> {
-  const _GermanDelegate();
-
+class const _GermanDelegate()
+    extends LocalizationsDelegate<AdminLocalizations> {
   @override
   bool isSupported(Locale locale) => true;
 

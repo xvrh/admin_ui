@@ -232,11 +232,8 @@ class PageScaffold extends StatelessWidget {
 /// gutter, its text a muted caption unless it sets its own: how a
 /// [PageScaffold] draws the [Shell]'s `footer`, and how a screen outside
 /// the shell, such as signing in, ends with the same words.
-class PageFooter extends StatelessWidget {
-  final Widget child;
-
-  const PageFooter({super.key, required this.child});
-
+class const PageFooter({super.key, required final Widget child})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,

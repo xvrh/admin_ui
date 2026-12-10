@@ -310,9 +310,7 @@ void main() {
   });
 }
 
-class _Rows extends StatelessWidget {
-  const _Rows();
-
+class const _Rows() extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Repeater(
     itemCount: 2,

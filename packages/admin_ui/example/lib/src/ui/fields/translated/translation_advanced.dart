@@ -69,15 +69,10 @@ const _natives = {
   'de': 'Deutsch',
 };
 
-class _Flagship extends StatefulWidget {
-  final Set<String> initialVisible;
-  final String initialActive;
-
-  const _Flagship({
-    this.initialVisible = const {'en', 'fr', 'nl', 'de'},
-    this.initialActive = 'fr',
-  });
-
+class const _Flagship({
+  final Set<String> initialVisible = const {'en', 'fr', 'nl', 'de'},
+  final String initialActive = 'fr',
+}) extends StatefulWidget {
   @override
   State<_Flagship> createState() => _FlagshipState();
 }
@@ -215,9 +210,7 @@ class _FlagshipState extends State<_Flagship> {
   }
 }
 
-class _Inheritable extends StatefulWidget {
-  const _Inheritable();
-
+class const _Inheritable() extends StatefulWidget {
   @override
   State<_Inheritable> createState() => _InheritableState();
 }
@@ -357,9 +350,7 @@ class _InheritableState extends State<_Inheritable> {
   }
 }
 
-class _TranslatedSelect extends StatefulWidget {
-  const _TranslatedSelect();
-
+class const _TranslatedSelect() extends StatefulWidget {
   @override
   State<_TranslatedSelect> createState() => _TranslatedSelectState();
 }
@@ -409,9 +400,7 @@ class _TranslatedSelectState extends State<_TranslatedSelect> {
   }
 }
 
-class _WithError extends StatefulWidget {
-  const _WithError();
-
+class const _WithError() extends StatefulWidget {
   @override
   State<_WithError> createState() => _WithErrorState();
 }
@@ -442,20 +431,14 @@ class _WithErrorState extends State<_WithError> {
 
 /// [child] in an admin running in [locale] — its strings and its direction —
 /// whatever the preview's axes say.
-class _AdminIn extends StatelessWidget {
-  final Locale locale;
-  final Widget child;
-
-  const _AdminIn(this.locale, {required this.child});
-
+class const _AdminIn(final Locale locale, {required final Widget child})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       Localizations.override(context: context, locale: locale, child: child);
 }
 
-class _RtlTargets extends StatefulWidget {
-  const _RtlTargets();
-
+class const _RtlTargets() extends StatefulWidget {
   @override
   State<_RtlTargets> createState() => _RtlTargetsState();
 }
@@ -502,9 +485,7 @@ class _RtlTargetsState extends State<_RtlTargets> {
   }
 }
 
-class _FrenchTarget extends StatefulWidget {
-  const _FrenchTarget();
-
+class const _FrenchTarget() extends StatefulWidget {
   @override
   State<_FrenchTarget> createState() => _FrenchTargetState();
 }

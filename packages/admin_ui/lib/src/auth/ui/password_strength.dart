@@ -40,16 +40,11 @@ PasswordStrength passwordStrength(String password, {int minLength = 8}) {
 /// primary. The label, in the app's language, takes the width of the
 /// longest one, so the bar never changes length as the rating does and no
 /// translation is cut short.
-class PasswordStrengthMeter extends StatelessWidget {
-  final String password;
-  final int minLength;
-
-  const PasswordStrengthMeter({
-    super.key,
-    required this.password,
-    this.minLength = 8,
-  });
-
+class const PasswordStrengthMeter({
+  super.key,
+  required final String password,
+  final int minLength = 8,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;

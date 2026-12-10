@@ -4,13 +4,11 @@ import 'package:material_ui/material_ui.dart';
 /// Shared demo identities + sample data, so demo files stop re-typing the same
 /// authors, palette, and "You" reply.
 
-class DemoAuthor {
-  final String name;
-  final String initials;
-  final Color color;
-
-  const DemoAuthor(this.name, this.initials, this.color);
-}
+class const DemoAuthor(
+  final String name,
+  final String initials,
+  final Color color,
+);
 
 const demoYou = DemoAuthor('You', 'Yo', Color(0xFF5b5bd6));
 const demoMarina = DemoAuthor('Marina Cole', 'MC', Color(0xFF9333a8));

@@ -32,7 +32,44 @@ import 'popover_menu.dart';
 /// shows. Its content must not be the only way to reach an action or a fact —
 /// let [child] lead to the full record, and offer the card's actions there
 /// too.
-class HoverCard extends StatefulWidget {
+class const HoverCard({
+  super.key,
+
+  /// The trigger: a mention, a reference chip, a link.
+  required final Widget child,
+
+  /// The card's content, inside its padding. Content taller than the room
+  /// the card has scrolls.
+  required final WidgetBuilder content,
+
+  /// How long the pointer rests on [child] before the card opens;
+  /// [defaultOpenDelay] unless given.
+  final Duration openDelay = defaultOpenDelay,
+
+  /// How long an [interactive] card stays after the pointer has left it and
+  /// [child]; [defaultCloseDelay] unless given.
+  final Duration closeDelay = defaultCloseDelay,
+
+  /// Whether the pointer can move onto the card; true unless given. A card
+  /// that is not lets the pointer through to what lies under it, and closes
+  /// as soon as the pointer leaves [child], whatever [closeDelay] says.
+  final bool interactive = true,
+
+  /// The side of [child] the card opens on; it flips where that side has
+  /// no room, as a [Popover] does.
+  final PopoverSide side = PopoverSide.bottom,
+  final PopoverAlign align = PopoverAlign.center,
+
+  /// Whether the card points at [child] with an arrow.
+  final bool showArrow = false,
+
+  /// The card's width, padding included. Beside [child], it narrows to the
+  /// room there.
+  final double width = 320,
+
+  /// Called as the card opens (true) and closes (false).
+  final ValueChanged<bool>? onOpenChanged,
+}) extends StatefulWidget {
   /// The [openDelay] of a card that is given none: 700 ms, long enough that
   /// a pointer crossing a list of triggers opens nothing.
   ///
@@ -44,56 +81,6 @@ class HoverCard extends StatefulWidget {
   /// The [closeDelay] of a card that is given none: 300 ms, the time a
   /// pointer has to cross from [child] onto the card.
   static const defaultCloseDelay = Duration(milliseconds: 300);
-
-  /// The trigger: a mention, a reference chip, a link.
-  final Widget child;
-
-  /// The card's content, inside its padding. Content taller than the room
-  /// the card has scrolls.
-  final WidgetBuilder content;
-
-  /// How long the pointer rests on [child] before the card opens;
-  /// [defaultOpenDelay] unless given.
-  final Duration openDelay;
-
-  /// How long an [interactive] card stays after the pointer has left it and
-  /// [child]; [defaultCloseDelay] unless given.
-  final Duration closeDelay;
-
-  /// Whether the pointer can move onto the card; true unless given. A card
-  /// that is not lets the pointer through to what lies under it, and closes
-  /// as soon as the pointer leaves [child], whatever [closeDelay] says.
-  final bool interactive;
-
-  /// The side of [child] the card opens on; it flips where that side has
-  /// no room, as a [Popover] does.
-  final PopoverSide side;
-
-  final PopoverAlign align;
-
-  /// Whether the card points at [child] with an arrow.
-  final bool showArrow;
-
-  /// The card's width, padding included. Beside [child], it narrows to the
-  /// room there.
-  final double width;
-
-  /// Called as the card opens (true) and closes (false).
-  final ValueChanged<bool>? onOpenChanged;
-
-  const HoverCard({
-    super.key,
-    required this.child,
-    required this.content,
-    this.openDelay = defaultOpenDelay,
-    this.closeDelay = defaultCloseDelay,
-    this.interactive = true,
-    this.side = PopoverSide.bottom,
-    this.align = PopoverAlign.center,
-    this.showArrow = false,
-    this.width = 320,
-    this.onOpenChanged,
-  });
 
   @override
   State<HoverCard> createState() => _HoverCardState();
@@ -268,11 +255,7 @@ final _modifiers = {
 };
 
 /// Fades the card in as it opens, at once under reduced motion.
-class _FadeIn extends StatelessWidget {
-  final Widget child;
-
-  const _FadeIn({required this.child});
-
+class const _FadeIn({required final Widget child}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final motion = context.motion;

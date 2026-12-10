@@ -2,19 +2,12 @@ import 'package:admin_ui/admin_ui.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class Contact {
-  final String name;
-  final String email;
-  final bool vip;
-  final List<Phone> phones;
-
-  const Contact({
-    this.name = '',
-    this.email = '',
-    this.vip = false,
-    this.phones = const [],
-  });
-
+class const Contact({
+  final String name = '',
+  final String email = '',
+  final bool vip = false,
+  final List<Phone> phones = const [],
+}) {
   @override
   bool operator ==(Object other) =>
       other is Contact &&
@@ -31,12 +24,7 @@ class Contact {
       [for (var i = 0; i < a.length; i++) a[i] == b[i]].every((s) => s);
 }
 
-class Phone {
-  final String label;
-  final String number;
-
-  const Phone(this.label, this.number);
-
+class const Phone(final String label, final String number) {
   @override
   bool operator ==(Object other) =>
       other is Phone && other.label == label && other.number == number;

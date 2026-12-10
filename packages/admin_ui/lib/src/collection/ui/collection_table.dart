@@ -202,21 +202,22 @@ enum TableGroupStyle {
 /// Content a [CollectionTable] shows under one of its rows, across the
 /// table: see [CollectionTable.rowDetail].
 @immutable
-class TableRowDetail {
+class const TableRowDetail({
   /// Builds the content, given where the table's columns lie to line it up
   /// with them ([TableColumnGeometry.span]).
-  final Widget Function(BuildContext context, TableColumnGeometry columns)
-  builder;
+  required final Widget Function(
+    BuildContext context,
+    TableColumnGeometry columns,
+  )
+  builder,
 
   /// The detail's background; null takes its row's.
-  final Color? fill;
+  final Color? fill,
 
   /// Whether the row's accent edge ([CollectionTable.rowAccent]) runs on
   /// down the detail.
-  final bool accent;
-
-  const TableRowDetail({required this.builder, this.fill, this.accent = true});
-}
+  final bool accent = true,
+});
 
 /// Where a [CollectionTable]'s columns lie across a row, for content laid
 /// out under them: a row's detail ([CollectionTable.rowDetail]).
@@ -293,11 +294,7 @@ class TableColumnGeometry {
 /// The active sort: which column [key] and direction. The view is controlled —
 /// it renders this and reports changes through [CollectionTable.onSort]; it never
 /// reorders [CollectionTable.rows] itself.
-class TableSort {
-  final FieldId key;
-  final bool ascending;
-  const TableSort(this.key, {this.ascending = true});
-}
+class const TableSort(final FieldId key, {final bool ascending = true});
 
 /// A presentational, virtualized data table built on `TableView`
 /// (two_dimensional_scrollables): pinned header, optional pinned leading
@@ -750,93 +747,95 @@ class CollectionTable<T> extends StatefulWidget {
 ///
 /// The table measures its rows for the page's width: a row's height follows
 /// its width, so a page that changes width measures its rows anew.
-class SliverCollectionTable<T> extends StatelessWidget {
+class const SliverCollectionTable<T>({
+  super.key,
+
   /// See [CollectionTable.rows].
-  final List<T> rows;
+  required final List<T> rows,
 
   /// See [CollectionTable.columns].
-  final List<TableColumn<T>> columns;
+  required final List<TableColumn<T>> columns,
 
   /// See [CollectionTable.sort].
-  final TableSort? sort;
+  final TableSort? sort,
 
   /// See [CollectionTable.onSort].
-  final void Function(FieldId key, bool ascending)? onSort;
+  final void Function(FieldId key, bool ascending)? onSort,
 
   /// See [CollectionTable.onRowTap].
-  final void Function(T row)? onRowTap;
+  final void Function(T row)? onRowTap,
 
   /// See [CollectionTable.canOpen].
-  final bool Function(T row)? canOpen;
+  final bool Function(T row)? canOpen,
 
   /// See [CollectionTable.editTrigger].
-  final TableEditTrigger editTrigger;
+  final TableEditTrigger editTrigger = TableEditTrigger.auto,
 
   /// See [CollectionTable.selected].
-  final Set<T>? selected;
+  final Set<T>? selected,
 
   /// See [CollectionTable.onSelectionChanged].
-  final ValueChanged<Set<T>>? onSelectionChanged;
+  final ValueChanged<Set<T>>? onSelectionChanged,
 
   /// See [CollectionTable.columnWidths].
-  final Map<String, double>? columnWidths;
+  final Map<String, double>? columnWidths,
 
   /// See [CollectionTable.onColumnResize].
-  final void Function(String key, double width)? onColumnResize;
+  final void Function(String key, double width)? onColumnResize,
 
   /// See [CollectionTable.onHideColumn].
-  final void Function(String key)? onHideColumn;
+  final void Function(String key)? onHideColumn,
 
   /// See [CollectionTable.onPinColumn].
-  final void Function(String key, bool pinned)? onPinColumn;
+  final void Function(String key, bool pinned)? onPinColumn,
 
   /// See [CollectionTable.onManageColumns].
-  final VoidCallback? onManageColumns;
+  final VoidCallback? onManageColumns,
 
   /// Dims the rows under a top progress bar on the header, or shows three
   /// skeleton rows when there are none yet. See [CollectionTable.loading].
-  final bool loading;
+  final bool loading = false,
 
   /// Shown under the header, at its own height, when [rows] is empty and
   /// not [loading] or [error]. See [CollectionTable.empty].
-  final Widget? empty;
+  final Widget? empty,
 
   /// Shown under the header, at its own height. See [CollectionTable.error].
-  final Widget? error;
+  final Widget? error,
 
   /// See [CollectionTable.rowKey]. A sliver table also keeps its rows'
   /// heights by it, so a refresh that brings fresh objects, or moves the
   /// rows, keeps the page where it stood: give it for any list that
   /// refreshes.
-  final Object Function(T row)? rowKey;
+  final Object Function(T row)? rowKey,
 
   /// See [CollectionTable.density].
-  final TableDensity density;
+  final TableDensity density = TableDensity.standard,
 
   /// See [CollectionTable.striped].
-  final bool striped;
+  final bool striped = false,
 
   /// See [CollectionTable.filtered].
-  final bool filtered;
+  final bool filtered = false,
 
   /// See [CollectionTable.onClearFilters].
-  final VoidCallback? onClearFilters;
+  final VoidCallback? onClearFilters,
 
   /// See [CollectionTable.onClearSort].
-  final VoidCallback? onClearSort;
+  final VoidCallback? onClearSort,
 
   /// See [CollectionTable.onColumnResizeEnd].
-  final void Function(String key, double width)? onColumnResizeEnd;
+  final void Function(String key, double width)? onColumnResizeEnd,
 
   /// See [CollectionTable.rowHeight]: the height of every row, or with
   /// [rowsFitContent] the least height of one.
-  final double? rowHeight;
+  final double? rowHeight,
 
   /// See [CollectionTable.headerHeight].
-  final double? headerHeight;
+  final double? headerHeight,
 
   /// See [CollectionTable.rowMenu].
-  final List<MenuEntry> Function(T row)? rowMenu;
+  final List<MenuEntry> Function(T row)? rowMenu,
 
   /// Where the page starts in the table, once it has rows: it scrolls the
   /// row [CollectionPosition.opened] to [CollectionPosition.openedTop]
@@ -844,7 +843,7 @@ class SliverCollectionTable<T> extends StatelessWidget {
   /// focus; or else it scrolls [CollectionPosition.offset] into the rows,
   /// by their heights known or estimated. Read once, as the table is first
   /// built.
-  final CollectionPosition? initialPosition;
+  final CollectionPosition? initialPosition,
 
   /// Called as the table leaves the screen, with where the page stood in
   /// it: how far it had scrolled into the rows, and the opened row while
@@ -853,15 +852,15 @@ class SliverCollectionTable<T> extends StatelessWidget {
   /// opened row lands where it was, whatever the heights of the rows above
   /// it, where an offset restored by the page lands on the row the heights
   /// known then put there.
-  final ValueChanged<CollectionPosition>? onLeave;
+  final ValueChanged<CollectionPosition>? onLeave,
 
   /// See [CollectionTable.ringOnReturn].
-  final bool ringOnReturn;
+  final bool ringOnReturn = true,
 
   /// What names the rows asked for, as [CollectionTable.scrollToTopOn]:
   /// when it changes, a page scrolled past the table's top scrolls back to
   /// it.
-  final Object? scrollToTopOn;
+  final Object? scrollToTopOn,
 
   /// Whether each row is as tall as its tallest cell, as
   /// [CollectionTable.rowsFitContent] makes them: a row is measured as it
@@ -871,65 +870,24 @@ class SliverCollectionTable<T> extends StatelessWidget {
   /// Only the columns' cells of the rows in view are built, the ones
   /// scrolled out of sight sideways included, so a row keeps its height as
   /// the table scrolls sideways.
-  final bool rowsFitContent;
+  final bool rowsFitContent = false,
 
   /// See [CollectionTable.groupOf].
-  final String? Function(T row)? groupOf;
+  final String? Function(T row)? groupOf,
 
   /// See [CollectionTable.groupStyle].
-  final TableGroupStyle groupStyle;
+  final TableGroupStyle groupStyle = TableGroupStyle.band,
 
   /// See [CollectionTable.rowAccent].
-  final Color? Function(T row)? rowAccent;
+  final Color? Function(T row)? rowAccent,
 
   /// See [CollectionTable.rowFill].
-  final Color? Function(T row)? rowFill;
+  final Color? Function(T row)? rowFill,
 
   /// See [CollectionTable.rowDetail]: a detail is measured as it comes into
   /// view, as a row that fits its content is, whether or not the rows do.
-  final TableRowDetail? Function(T row)? rowDetail;
-
-  const SliverCollectionTable({
-    super.key,
-    required this.rows,
-    required this.columns,
-    this.sort,
-    this.onSort,
-    this.onRowTap,
-    this.canOpen,
-    this.editTrigger = TableEditTrigger.auto,
-    this.selected,
-    this.onSelectionChanged,
-    this.columnWidths,
-    this.onColumnResize,
-    this.onHideColumn,
-    this.onPinColumn,
-    this.onManageColumns,
-    this.loading = false,
-    this.empty,
-    this.error,
-    this.rowKey,
-    this.density = TableDensity.standard,
-    this.striped = false,
-    this.filtered = false,
-    this.onClearFilters,
-    this.onClearSort,
-    this.onColumnResizeEnd,
-    this.rowHeight,
-    this.headerHeight,
-    this.rowMenu,
-    this.initialPosition,
-    this.onLeave,
-    this.ringOnReturn = true,
-    this.scrollToTopOn,
-    this.rowsFitContent = false,
-    this.groupOf,
-    this.groupStyle = TableGroupStyle.band,
-    this.rowAccent,
-    this.rowFill,
-    this.rowDetail,
-  });
-
+  final TableRowDetail? Function(T row)? rowDetail,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CollectionTable<T>._sliver(
     rows: rows,
@@ -2923,9 +2881,7 @@ TextStyle tableMutedStyle(BuildContext context, [TextStyle? style]) {
 
 /// The keyboard focus ring of a grid cell, drawn inside the cell so its
 /// neighbours never cover it.
-class _CellRing extends StatelessWidget {
-  const _CellRing();
-
+class const _CellRing() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final spec = context.focus;
@@ -2981,42 +2937,27 @@ mixin _CursorWatch<W extends StatefulWidget> on State<W> {
 /// A data cell: its content over the row's hover wash, under the focus ring.
 /// Hover and focus are read from [signals], so only the cells whose state
 /// changed rebuild — never [child].
-class _BodyCell extends StatefulWidget {
-  final _Signals signals;
-  final Map<_Cell, _BodyCellState> registry;
-  final _Cell cell;
-  final bool selected;
+class const _BodyCell({
+  required final _Signals signals,
+  required final Map<_Cell, _BodyCellState> registry,
+  required final _Cell cell,
+  required final bool selected,
 
   /// The row's accent edge, drawn on the first cell.
-  final Color? accent;
+  final Color? accent,
 
   /// Whether a rule lies under the row: the washes stop short of it.
-  final bool ruled;
-  final VoidCallback onPointerDown;
+  final bool ruled = true,
+  required final VoidCallback onPointerDown,
 
   /// Opens the row's context menu at a global position: a right-click, or
   /// a finger's long press.
-  final ValueChanged<Offset>? onContextMenu;
-  final VoidCallback? onTap;
-  final VoidCallback? onDoubleTap;
-  final bool tapSemantics;
-  final Widget child;
-
-  const _BodyCell({
-    required this.signals,
-    required this.registry,
-    required this.cell,
-    required this.selected,
-    this.accent,
-    this.ruled = true,
-    required this.onPointerDown,
-    required this.onContextMenu,
-    required this.onTap,
-    required this.onDoubleTap,
-    required this.tapSemantics,
-    required this.child,
-  });
-
+  required final ValueChanged<Offset>? onContextMenu,
+  required final VoidCallback? onTap,
+  required final VoidCallback? onDoubleTap,
+  required final bool tapSemantics,
+  required final Widget child,
+}) extends StatefulWidget {
   @override
   State<_BodyCell> createState() => _BodyCellState();
 }
@@ -3177,11 +3118,7 @@ class _BodyCellState extends State<_BodyCell> with _CursorWatch<_BodyCell> {
 
 /// A row's accent edge: a strip down the leading edge of the cell it is
 /// laid over, which takes no pointer.
-class _AccentEdge extends StatelessWidget {
-  final Color color;
-
-  const _AccentEdge({required this.color});
-
+class const _AccentEdge({required final Color color}) extends StatelessWidget {
   /// As wide in every theme: a mark, not a theme's rule.
   static const _width = 3.0;
 
@@ -3198,23 +3135,14 @@ class _AccentEdge extends StatelessWidget {
 /// A row's detail: its content, the row's accent edge and, while the
 /// keyboard is on it, the focus ring around it. Its content keeps its own
 /// pointers: a pointer landing on it only moves the focused cell there.
-class _DetailCell extends StatefulWidget {
-  final _Signals signals;
-  final Map<int, _DetailCellState> registry;
-  final _Cell cell;
-  final VoidCallback onPointerDown;
-  final Color? accent;
-  final Widget child;
-
-  const _DetailCell({
-    required this.signals,
-    required this.registry,
-    required this.cell,
-    required this.onPointerDown,
-    required this.accent,
-    required this.child,
-  });
-
+class const _DetailCell({
+  required final _Signals signals,
+  required final Map<int, _DetailCellState> registry,
+  required final _Cell cell,
+  required final VoidCallback onPointerDown,
+  required final Color? accent,
+  required final Widget child,
+}) extends StatefulWidget {
   @override
   State<_DetailCell> createState() => _DetailCellState();
 }
@@ -3342,22 +3270,15 @@ class _DetailCellState extends State<_DetailCell>
 /// What a group's row draws: its [label], as a heading, on its band or
 /// before its rule. Without one, the rest of the row: the rule running on
 /// where it [continues], or nothing.
-class _GroupRow extends StatelessWidget {
-  final String? label;
-  final TableGroupStyle style;
+class const _GroupRow({
+  final String? label,
+  required final TableGroupStyle style,
 
   /// Room before the label: the checkbox column, which it does not line up
   /// with.
-  final double indent;
-  final bool continues;
-
-  const _GroupRow({
-    this.label,
-    required this.style,
-    this.indent = 0,
-    this.continues = false,
-  });
-
+  final double indent = 0,
+  final bool continues = false,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -3427,23 +3348,14 @@ class _GroupRow extends StatelessWidget {
 /// The open editor of a cell: routes Escape to cancel, Enter to commit and
 /// Tab to the next editable cell, commits on a tap outside, and focuses the
 /// editor's first control as it opens.
-class _EditorCell extends StatefulWidget {
-  final EditSession session;
-  final EdgeInsets padding;
-  final VoidCallback onKeyboard;
-  final VoidCallback onTapOutside;
-  final ValueChanged<bool> onTab;
-  final Widget child;
-
-  const _EditorCell({
-    required this.session,
-    required this.padding,
-    required this.onKeyboard,
-    required this.onTapOutside,
-    required this.onTab,
-    required this.child,
-  });
-
+class const _EditorCell({
+  required final EditSession session,
+  required final EdgeInsets padding,
+  required final VoidCallback onKeyboard,
+  required final VoidCallback onTapOutside,
+  required final ValueChanged<bool> onTab,
+  required final Widget child,
+}) extends StatefulWidget {
   @override
   State<_EditorCell> createState() => _EditorCellState();
 }
@@ -3527,19 +3439,12 @@ class _EditorCellState extends State<_EditorCell> {
 
 /// A placeholder cell of a first load: a pulsing bar, or a box in the
 /// checkbox column.
-class _SkeletonCell extends StatelessWidget {
-  final EdgeInsets padding;
-  final AlignmentGeometry align;
-  final bool check;
-  final double fraction;
-
-  const _SkeletonCell({
-    required this.padding,
-    required this.align,
-    required this.check,
-    required this.fraction,
-  });
-
+class const _SkeletonCell({
+  required final EdgeInsets padding,
+  required final AlignmentGeometry align,
+  required final bool check,
+  required final double fraction,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (check) {
@@ -3570,12 +3475,10 @@ class _SkeletonCell extends StatelessWidget {
 /// An empty or error body under the header: centred in the body, and
 /// scrolling when the body is shorter than it. Shrink-wrapped, the body is
 /// as tall as it.
-class _BodyOverlay extends StatelessWidget {
-  final Widget child;
-  final bool shrinkWrap;
-
-  const _BodyOverlay({required this.child, this.shrinkWrap = false});
-
+class const _BodyOverlay({
+  required final Widget child,
+  final bool shrinkWrap = false,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
@@ -3596,12 +3499,10 @@ class _BodyOverlay extends StatelessWidget {
 /// pinned column once content scrolls under it, and a shadow at the far edge
 /// while more columns lie beyond it. Both follow the text direction, as the
 /// columns do.
-class _ScrollEdges extends StatelessWidget {
-  final ValueListenable<({bool scrolled, bool more})> edges;
-  final double pinnedWidth;
-
-  const _ScrollEdges({required this.edges, required this.pinnedWidth});
-
+class const _ScrollEdges({
+  required final ValueListenable<({bool scrolled, bool more})> edges,
+  required final double pinnedWidth,
+}) extends StatelessWidget {
   static const _shadowWidth = 8.0;
 
   /// The colour the edges' shadows start from.
@@ -3665,44 +3566,26 @@ class _ScrollEdges extends StatelessWidget {
 }
 
 /// A column-edge drag, for the column at [index].
-class _ResizeCallbacks {
-  final int index;
-  final ValueChanged<int> onStart;
-  final void Function(int index, double delta) onUpdate;
-  final ValueChanged<int> onEnd;
-  final ValueChanged<int> onReset;
-
-  const _ResizeCallbacks(
-    this.index, {
-    required this.onStart,
-    required this.onUpdate,
-    required this.onEnd,
-    required this.onReset,
-  });
-}
+class const _ResizeCallbacks(
+  final int index, {
+  required final ValueChanged<int> onStart,
+  required final void Function(int index, double delta) onUpdate,
+  required final ValueChanged<int> onEnd,
+  required final ValueChanged<int> onReset,
+});
 
 /// What every header cell shares: the pointer landing on it, the focus ring,
 /// and the resize grips that straddle its edges — the trailing half of its
 /// own boundary, and the leading half of the previous column's.
-class _HeaderShell extends StatefulWidget {
-  final _Signals signals;
-  final int col;
-  final VoidCallback onPointerDown;
-  final _ResizeCallbacks? trailingResize;
-  final _ResizeCallbacks? leadingResize;
-  final double handleWidth;
-  final Widget child;
-
-  const _HeaderShell({
-    required this.signals,
-    required this.col,
-    required this.onPointerDown,
-    this.trailingResize,
-    this.leadingResize,
-    this.handleWidth = 8,
-    required this.child,
-  });
-
+class const _HeaderShell({
+  required final _Signals signals,
+  required final int col,
+  required final VoidCallback onPointerDown,
+  final _ResizeCallbacks? trailingResize,
+  final _ResizeCallbacks? leadingResize,
+  final double handleWidth = 8,
+  required final Widget child,
+}) extends StatefulWidget {
   @override
   State<_HeaderShell> createState() => _HeaderShellState();
 }
@@ -3779,20 +3662,14 @@ class _HeaderShellState extends State<_HeaderShell>
 /// resize, double-click to reset, and — while either half is hovered or
 /// dragged — a 1px primary hairline on the boundary. A drag toward the
 /// column's end widens it: rightward, or leftward right to left.
-class _ResizeGrip extends StatefulWidget {
-  final _Signals signals;
-  final _ResizeCallbacks callbacks;
+class const _ResizeGrip({
+  required final _Signals signals,
+  required final _ResizeCallbacks callbacks,
 
   /// Whether this half draws the boundary's hairline: the trailing one,
   /// on its column's last pixel — its rightmost, or leftmost right to left.
-  final bool drawsLine;
-
-  const _ResizeGrip({
-    required this.signals,
-    required this.callbacks,
-    required this.drawsLine,
-  });
-
+  required final bool drawsLine,
+}) extends StatefulWidget {
   @override
   State<_ResizeGrip> createState() => _ResizeGripState();
 }
@@ -3877,33 +3754,19 @@ class _ResizeGripState extends State<_ResizeGrip> {
 /// Where they don't, the label wins: the ⋮ floats as it would for a mouse,
 /// and a long press, or the header's "Column options" action for assistive
 /// technology, opens the menu. Touch shows no idle sort arrow either.
-class _HeaderCell extends StatefulWidget {
-  final _Signals signals;
-  final int col;
-  final String label;
-  final AlignmentGeometry align;
-  final bool sortable;
-  final bool active;
-  final bool ascending;
-  final VoidCallback? onSort;
-  final List<MenuEntry> menu;
-  final bool coarse;
-  final ValueChanged<PopoverController?> onMenu;
-
-  const _HeaderCell({
-    required this.signals,
-    required this.col,
-    required this.label,
-    required this.align,
-    required this.sortable,
-    required this.active,
-    required this.ascending,
-    required this.onSort,
-    required this.menu,
-    required this.coarse,
-    required this.onMenu,
-  });
-
+class const _HeaderCell({
+  required final _Signals signals,
+  required final int col,
+  required final String label,
+  required final AlignmentGeometry align,
+  required final bool sortable,
+  required final bool active,
+  required final bool ascending,
+  required final VoidCallback? onSort,
+  required final List<MenuEntry> menu,
+  required final bool coarse,
+  required final ValueChanged<PopoverController?> onMenu,
+}) extends StatefulWidget {
   @override
   State<_HeaderCell> createState() => _HeaderCellState();
 }
@@ -4213,19 +4076,12 @@ class _HeaderCellState extends State<_HeaderCell>
 /// grid's focused cell — the one it starts on until it has had focus — is
 /// its one focus target, so a move of the focus is announced, and focusing
 /// it from a screen reader focuses the grid ([onFocus]).
-class _GridCell extends StatefulWidget {
-  final _Signals signals;
-  final _Cell cell;
-  final ValueChanged<_Cell> onFocus;
-  final Widget child;
-
-  const _GridCell({
-    required this.signals,
-    required this.cell,
-    required this.onFocus,
-    required this.child,
-  });
-
+class const _GridCell({
+  required final _Signals signals,
+  required final _Cell cell,
+  required final ValueChanged<_Cell> onFocus,
+  required final Widget child,
+}) extends StatefulWidget {
   @override
   State<_GridCell> createState() => _GridCellState();
 }
@@ -4307,11 +4163,8 @@ class _CellTag extends SemanticsTag {
 }
 
 /// Tags the semantics node under it with [tag].
-class _CellTagger extends SingleChildRenderObjectWidget {
-  final _CellTag tag;
-
-  const _CellTagger({required this.tag, required super.child});
-
+class const _CellTagger({required final _CellTag tag, required super.child})
+    extends SingleChildRenderObjectWidget {
   @override
   _RenderCellTagger createRenderObject(BuildContext context) =>
       _RenderCellTagger(tag);
@@ -4325,10 +4178,7 @@ class _CellTagger extends SingleChildRenderObjectWidget {
   }
 }
 
-class _RenderCellTagger extends RenderProxyBox {
-  _RenderCellTagger(this._tag);
-
-  _CellTag _tag;
+class _RenderCellTagger(var _CellTag _tag) extends RenderProxyBox {
   set tag(_CellTag value) {
     if (value == _tag) return;
     _tag = value;
@@ -4344,22 +4194,18 @@ class _RenderCellTagger extends RenderProxyBox {
 
 /// A [TableView] whose cells assistive technology reads as a table: rows of
 /// cells under a row of column headers.
-class _GridView extends TwoDimensionalScrollView {
+class const _GridView({
+  required super.verticalDetails,
+  required super.horizontalDetails,
+  required TableCellDelegateMixin super.delegate,
+
   /// The rows' heights, which a shrink-wrapped table's viewport takes its
   /// own height from.
-  final _RowExtents? extents;
+  final _RowExtents? extents,
 
   /// Whether every cell is built, the ones out of sight included.
-  final bool everyCell;
-
-  const _GridView({
-    required super.verticalDetails,
-    required super.horizontalDetails,
-    required TableCellDelegateMixin super.delegate,
-    this.extents,
-    this.everyCell = false,
-  });
-
+  final bool everyCell = false,
+}) extends TwoDimensionalScrollView {
   @override
   Widget buildViewport(
     BuildContext context,
@@ -4380,22 +4226,17 @@ class _GridView extends TwoDimensionalScrollView {
   }
 }
 
-class _GridViewport extends TableViewport {
-  final _RowExtents? extents;
-  final bool everyCell;
-
-  const _GridViewport({
-    required super.verticalOffset,
-    required super.verticalAxisDirection,
-    required super.horizontalOffset,
-    required super.horizontalAxisDirection,
-    required super.delegate,
-    required super.mainAxis,
-    super.clipBehavior,
-    this.extents,
-    this.everyCell = false,
-  });
-
+class const _GridViewport({
+  required super.verticalOffset,
+  required super.verticalAxisDirection,
+  required super.horizontalOffset,
+  required super.horizontalAxisDirection,
+  required super.delegate,
+  required super.mainAxis,
+  super.clipBehavior,
+  final _RowExtents? extents,
+  final bool everyCell = false,
+}) extends TableViewport {
   /// Rows that fit their content build every cell, the ones out of sight
   /// included: a row's height is its tallest cell's, wherever that cell is
   /// scrolled to.
@@ -4439,22 +4280,19 @@ class _GridViewport extends TableViewport {
 /// its rows, up to the height it is given. Where rows fit their content, it
 /// lays its cells out, and again at the heights they measured until those
 /// hold, keeping the cells it built.
-class _RenderGridViewport extends RenderTableViewport {
-  _RenderGridViewport({
-    required super.horizontalOffset,
-    required super.horizontalAxisDirection,
-    required super.verticalOffset,
-    required super.verticalAxisDirection,
-    required super.delegate,
-    required super.mainAxis,
-    required super.childManager,
-    super.clipBehavior,
-    super.alignment,
-    super.textDirection,
-    this._extents,
-  });
-
-  _RowExtents? _extents;
+class _RenderGridViewport({
+  required super.horizontalOffset,
+  required super.horizontalAxisDirection,
+  required super.verticalOffset,
+  required super.verticalAxisDirection,
+  required super.delegate,
+  required super.mainAxis,
+  required super.childManager,
+  super.clipBehavior,
+  super.alignment,
+  super.textDirection,
+  var _RowExtents? _extents,
+}) extends RenderTableViewport {
   set extents(_RowExtents? value) {
     if (identical(value, _extents)) return;
     final resized = (value == null) != (_extents == null);
@@ -4593,20 +4431,16 @@ class _RenderGridViewport extends RenderTableViewport {
 /// Builds the table's cells, wrapping each one [keyOf] names in a keyed
 /// subtree: the stock delegate wraps cells in a keep-alive that hides their
 /// own keys, so a keyed cell would otherwise never follow its record.
-class _KeyedCellDelegate extends TableCellBuilderDelegate {
-  final Key? Function(TableVicinity vicinity) keyOf;
-
-  _KeyedCellDelegate({
-    required this.keyOf,
-    super.columnCount,
-    super.rowCount,
-    super.pinnedColumnCount,
-    super.pinnedRowCount,
-    required super.cellBuilder,
-    required super.columnBuilder,
-    required super.rowBuilder,
-  });
-
+class _KeyedCellDelegate({
+  required final Key? Function(TableVicinity vicinity) keyOf,
+  super.columnCount,
+  super.rowCount,
+  super.pinnedColumnCount,
+  super.pinnedRowCount,
+  required super.cellBuilder,
+  required super.columnBuilder,
+  required super.rowBuilder,
+}) extends TableCellBuilderDelegate {
   @override
   Widget? build(BuildContext context, ChildVicinity vicinity) {
     final child = super.build(context, vicinity);
@@ -4756,12 +4590,8 @@ class _RowExtents implements _FitSink {
 
 /// A measured row's height, as its cells ask for it; it notes the height
 /// the grid lays the row out at.
-class _MeasuredExtent extends TableSpanExtent {
-  final _RowExtents extents;
-  final int row;
-
-  const _MeasuredExtent(this.extents, this.row);
-
+class const _MeasuredExtent(final _RowExtents extents, final int row)
+    extends TableSpanExtent {
   @override
   double calculateExtent(TableSpanExtentDelegate delegate) {
     final extent = extents.extentOf(row);
@@ -4773,25 +4603,18 @@ class _MeasuredExtent extends TableSpanExtent {
 /// A cell's content in a row that fits its content: as tall as it needs,
 /// its height reported to [extents], and placed as [alignment] says between
 /// the row's `padding` above and below.
-class _FitCell extends SingleChildRenderObjectWidget {
+class const _FitCell({
   /// Where the height goes; null for the sliver table's row the cell lies
   /// in.
-  final _FitSink? extents;
-  final _Cell cell;
-  final AlignmentGeometry alignment;
+  required final _FitSink? extents,
+  required final _Cell cell,
+  required final AlignmentGeometry alignment,
 
   /// Whether the content is a detail's: as wide as the row and at its top,
   /// the row being as tall as it is.
-  final bool bare;
-
-  const _FitCell({
-    required this.extents,
-    required this.cell,
-    required this.alignment,
-    this.bare = false,
-    required super.child,
-  });
-
+  final bool bare = false,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
   @override
   _RenderFitCell createRenderObject(BuildContext context) => _RenderFitCell(
     extents,

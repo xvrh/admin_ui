@@ -131,9 +131,7 @@ enum ValidationMode {
 
 /// A validation rule of a `ValueFormController`, filed under the field id of
 /// the cell it is about.
-sealed class ValidationRule {
-  const ValidationRule();
-
+sealed class const ValidationRule() {
   /// The id the rule's message is filed under, which the field showing it
   /// registers under too.
   String get fieldId;
@@ -329,8 +327,8 @@ final class FormRule extends ValidationRule {
 /// under the field it names until that field is edited. Anything else
 /// thrown becomes its `submitFailure`, which the save status words through
 /// `ErrorTextScope`.
-class FormSubmitException implements Exception {
-  final String? message;
+class const FormSubmitException({
+  final String? message,
 
   /// The message of each field the server refused, keyed by the field's id
   /// (its cell's `id`) or by its path in the form's value: the name the
@@ -352,10 +350,8 @@ class FormSubmitException implements Exception {
   /// A key that names no field of the form stays under itself in the
   /// controller's `errors`, where a `ValidationSummary` lists it, until
   /// the next edit of any field.
-  final Map<String, String> fieldErrors;
-
-  const FormSubmitException({this.message, this.fieldErrors = const {}});
-
+  final Map<String, String> fieldErrors = const {},
+}) implements Exception {
   @override
   String toString() => [
     'FormSubmitException',

@@ -37,10 +37,7 @@ const _tree = [
 ];
 
 /// A strip of [count] tabs, too many for the 420px it is given.
-class _Strip extends StatefulWidget {
-  final int count;
-  const _Strip({required this.count});
-
+class const _Strip({required final int count}) extends StatefulWidget {
   @override
   State<_Strip> createState() => _StripState();
 }

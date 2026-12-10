@@ -1,9 +1,8 @@
 import '../../sections/display_messages.dart';
 
 /// Turkish [DisplayMessages].
-class DisplayMessagesTr extends DisplayMessages {
-  const DisplayMessagesTr([super.localeName = 'tr']);
-
+class const DisplayMessagesTr([super.localeName = 'tr'])
+    extends DisplayMessages {
   @override
   String joinParts(List<String> parts) => parts.join(', ');
 

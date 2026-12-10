@@ -80,19 +80,12 @@ Future<void> showShellDrawer(
 
 /// The drawer's surface: a start-edge [SideSheet] leaving the device's
 /// insets to the sidebar, which paints them in its own colour.
-class _Drawer extends StatelessWidget {
-  final Widget sidebar;
-  final Widget? leading;
-  final double width;
-  final VoidCallback onClose;
-
-  const _Drawer({
-    required this.sidebar,
-    required this.leading,
-    required this.width,
-    required this.onClose,
-  });
-
+class const _Drawer({
+  required final Widget sidebar,
+  required final Widget? leading,
+  required final double width,
+  required final VoidCallback onClose,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SideSheet(
@@ -112,19 +105,13 @@ class _Drawer extends StatelessWidget {
 /// Tells a [Sidebar] it is the navigation drawer: to draw expanded and
 /// [width] wide under [head], and to [close] the drawer as an item opens.
 @internal
-class NavigationDrawerScope extends InheritedWidget {
-  final double width;
-  final VoidCallback close;
-  final Widget head;
-
-  const NavigationDrawerScope({
-    super.key,
-    required this.width,
-    required this.close,
-    required this.head,
-    required super.child,
-  });
-
+class const NavigationDrawerScope({
+  super.key,
+  required final double width,
+  required final VoidCallback close,
+  required final Widget head,
+  required super.child,
+}) extends InheritedWidget {
   /// The drawer [context] is in, or null outside one.
   static NavigationDrawerScope? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<NavigationDrawerScope>();
@@ -137,12 +124,10 @@ class NavigationDrawerScope extends InheritedWidget {
 /// The drawer's head: a band as tall as the top bar, with a hairline under
 /// it as the bar has, holding the close button where the bar has its menu
 /// button and [leading] where the bar has its own.
-class _DrawerHead extends StatelessWidget {
-  final Widget? leading;
-  final VoidCallback onClose;
-
-  const _DrawerHead({required this.leading, required this.onClose});
-
+class const _DrawerHead({
+  required final Widget? leading,
+  required final VoidCallback onClose,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final leading = this.leading;
@@ -176,9 +161,7 @@ class _DrawerHead extends StatelessWidget {
 /// [IconAction] named "Open navigation" in the app's language. A [TopBar]
 /// leads with one while the shell has a drawer ([Shell.hasDrawer]); pass one
 /// as [TopBar.menuButton] to key it.
-class ShellMenuButton extends StatelessWidget {
-  const ShellMenuButton({super.key});
-
+class const ShellMenuButton({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return IconAction(

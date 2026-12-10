@@ -133,11 +133,8 @@ class InputFieldDemo extends StatelessWidget {
 bool _isTextField(Widget widget) => widget is TextField;
 
 /// A field that reserves its message line, above the next one.
-class _ReservedPair extends StatelessWidget {
-  final String? errorText;
-
-  const _ReservedPair({required this.errorText});
-
+class const _ReservedPair({required final String? errorText})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(

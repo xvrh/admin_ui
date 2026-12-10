@@ -5,12 +5,7 @@
 import 'package:admin_ui/admin_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
-class Region {
-  final String name;
-  final String continent;
-
-  const Region(this.name, this.continent);
-}
+class const Region(final String name, final String continent);
 
 class Filters {
   Region? region;

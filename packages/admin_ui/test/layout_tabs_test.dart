@@ -20,13 +20,11 @@ Widget _host(Widget child, {TextDirection direction = TextDirection.ltr}) =>
     );
 
 /// A strip that keeps its own selection, reporting every change.
-class _Strip extends StatefulWidget {
-  final List<TabItem> tabs;
-  final int initial;
-  final List<int> changes;
-
-  const _Strip({required this.tabs, required this.changes, this.initial = 0});
-
+class const _Strip({
+  required final List<TabItem> tabs,
+  required final List<int> changes,
+  final int initial = 0,
+}) extends StatefulWidget {
   @override
   State<_Strip> createState() => _StripState();
 }

@@ -22,10 +22,7 @@ const _toShip = SavedView(
 const _drafts = SavedView(id: 'drafts', name: 'Drafts');
 
 /// A store that can be down, and whose `list` can be held.
-class _Store implements SavedViewsStore {
-  _Store(this.views);
-
-  final List<SavedView> views;
+class _Store(final List<SavedView> views) implements SavedViewsStore {
   var down = false;
   var lists = 0;
   var creates = 0;

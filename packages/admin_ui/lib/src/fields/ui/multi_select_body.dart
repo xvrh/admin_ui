@@ -204,31 +204,18 @@ Widget _drawnCheck(bool checked, {required bool enabled}) => IgnorePointer(
   ),
 );
 
-class _Tokens extends StatefulWidget {
-  final List<SelectOption<String>> options;
-  final Set<String> value;
-  final String hint;
-  final bool searchable;
-  final int? maxItems;
-  final bool creatable;
-  final ValueChanged<Set<String>>? onChanged;
-  final Future<SelectOption<String>?> Function(String text)? onCreate;
-  final bool Function(String text)? canCreate;
-  final String Function(String text)? createLabel;
-
-  const _Tokens({
-    required this.options,
-    required this.value,
-    required this.hint,
-    required this.searchable,
-    required this.maxItems,
-    required this.creatable,
-    required this.onChanged,
-    required this.onCreate,
-    required this.canCreate,
-    required this.createLabel,
-  });
-
+class const _Tokens({
+  required final List<SelectOption<String>> options,
+  required final Set<String> value,
+  required final String hint,
+  required final bool searchable,
+  required final int? maxItems,
+  required final bool creatable,
+  required final ValueChanged<Set<String>>? onChanged,
+  required final Future<SelectOption<String>?> Function(String text)? onCreate,
+  required final bool Function(String text)? canCreate,
+  required final String Function(String text)? createLabel,
+}) extends StatefulWidget {
   @override
   State<_Tokens> createState() => _TokensState();
 }
@@ -617,19 +604,12 @@ class _TokensState extends State<_Tokens> {
   }
 }
 
-class _Checklist extends StatelessWidget {
-  final List<SelectOption<String>> options;
-  final Set<String> value;
-  final bool atCap;
-  final void Function(String code)? onToggle;
-
-  const _Checklist({
-    required this.options,
-    required this.value,
-    required this.atCap,
-    required this.onToggle,
-  });
-
+class const _Checklist({
+  required final List<SelectOption<String>> options,
+  required final Set<String> value,
+  required final bool atCap,
+  required final void Function(String code)? onToggle,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = FieldStateScope.of(context).merge(readOnly: onToggle == null);
@@ -740,19 +720,12 @@ class _Checklist extends StatelessWidget {
   }
 }
 
-class _Segmented extends StatelessWidget {
-  final List<SelectOption<String>> options;
-  final Set<String> value;
-  final bool atCap;
-  final void Function(String code)? onToggle;
-
-  const _Segmented({
-    required this.options,
-    required this.value,
-    required this.atCap,
-    required this.onToggle,
-  });
-
+class const _Segmented({
+  required final List<SelectOption<String>> options,
+  required final Set<String> value,
+  required final bool atCap,
+  required final void Function(String code)? onToggle,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = FieldStateScope.of(context).merge(readOnly: onToggle == null);

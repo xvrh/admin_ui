@@ -430,16 +430,12 @@ class FieldOutlineBorder extends OutlineInputBorder
 /// An [OutlineInputBorder] with a [halo] painted just outside it. It fades
 /// the halo in and out as the decorator animates between states, so a field
 /// gaining focus does not pop its halo in at the end.
-class _HaloOutlineBorder extends OutlineInputBorder {
-  final BorderSide halo;
-
-  const _HaloOutlineBorder({
-    required super.borderSide,
-    required this.halo,
-    required super.borderRadius,
-    required super.gapPadding,
-  });
-
+class const _HaloOutlineBorder({
+  required super.borderSide,
+  required final BorderSide halo,
+  required super.borderRadius,
+  required super.gapPadding,
+}) extends OutlineInputBorder {
   /// [halo] where [border] has one, else [like] faded out.
   static BorderSide _haloOf(ShapeBorder? border, BorderSide like) =>
       border is _HaloOutlineBorder && border.halo.width > 0
@@ -1094,24 +1090,15 @@ Color fieldFillColor(AdminPalette palette, Set<WidgetState> states) {
 /// [InputDecorator]), or [fieldDecoration] and [fieldForegroundDecoration]
 /// (a box).
 @immutable
-class FieldChromeSpec {
+class const FieldChromeSpec({
   /// The box this is a state of; a [FieldVariant.filled] box is square at
   /// the bottom.
-  final FieldVariant variant;
-
-  final Color fill;
-  final BorderSide outline;
-  final BorderSide rule;
-  final BorderSide halo;
-
-  const FieldChromeSpec({
-    required this.variant,
-    required this.fill,
-    this.outline = BorderSide.none,
-    this.rule = BorderSide.none,
-    this.halo = BorderSide.none,
-  });
-
+  required final FieldVariant variant,
+  required final Color fill,
+  final BorderSide outline = BorderSide.none,
+  final BorderSide rule = BorderSide.none,
+  final BorderSide halo = BorderSide.none,
+}) {
   /// [palette]'s field chrome in [states], at the widths of [stroke], in the
   /// anatomy of [style]; see [resolveFieldChrome]. Resolved once per
   /// palette, stroke, style and state: a field resolves its states on every

@@ -12,47 +12,36 @@ import 'package:flutter/foundation.dart';
 /// stronger tint wash, since a saturated tint reads fainter. The Material
 /// theme sets M3's 8 / 10 / 10 / 16%.
 @immutable
-class AdminStateLayer {
+class const AdminStateLayer({
   /// Under the pointer: [AdminPalette.hoverOverlay].
-  final double hover;
+  final double hover = 0.05,
 
   /// Keyboard focus, where a control shows it with a wash rather than a
   /// ring: [AdminPalette.focusOverlay].
-  final double focus;
+  final double focus = 0.05,
 
   /// Pressed: [AdminPalette.pressedOverlay].
-  final double pressed;
+  final double pressed = 0.10,
 
   /// A selected item that marks its selection with a wash of the primary
   /// rather than a fill.
-  final double selected;
+  final double selected = 0.08,
 
   /// Being dragged: [AdminPalette.draggedOverlay].
-  final double dragged;
+  final double dragged = 0.10,
 
   /// A saturated colour under the pointer — the primary of a link
   /// ([AdminPalette.primaryHoverOverlay]), the danger of a destructive menu
   /// row, a column's accent under a dragged card.
-  final double tintHover;
+  final double tintHover = 0.08,
 
   /// A saturated colour pressed: [AdminPalette.primaryPressedOverlay], a
   /// slider's pressed thumb.
-  final double tintPressed;
+  final double tintPressed = 0.14,
 
   /// A disabled control's content (label, glyph, a checked box's fill).
-  final double disabledContent;
-
-  const AdminStateLayer({
-    this.hover = 0.05,
-    this.focus = 0.05,
-    this.pressed = 0.10,
-    this.selected = 0.08,
-    this.dragged = 0.10,
-    this.tintHover = 0.08,
-    this.tintPressed = 0.14,
-    this.disabledContent = 0.38,
-  });
-
+  final double disabledContent = 0.38,
+}) {
   /// A copy with the given opacities replaced.
   AdminStateLayer copyWith({
     double? hover,

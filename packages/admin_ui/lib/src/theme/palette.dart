@@ -25,23 +25,23 @@ const _transparent = Color(0x00000000);
 /// base so each pairing meets its WCAG contrast target; a theme authors one
 /// only where the derived value is not the look it wants.
 @immutable
-class AdminPalette {
+class const AdminPalette({
   // ── primary ──
 
   /// The brand accent: primary buttons, selected controls, the focus ring
   /// where it reaches 3:1. As text, use [primaryText].
-  final Color primary;
+  required final Color primary,
 
   /// [primary] a step deeper: the hover fill [primaryHover] derives under
   /// light content.
-  final Color primaryStrong;
+  required final Color primaryStrong,
 
   /// A soft [primary] tint: a selected item's fill, the primary container.
-  final Color primarySubtle;
+  required final Color primarySubtle,
 
   /// A fainter tint than [primarySubtle], nearer [surface]: an unread row, a
   /// previewed selection.
-  final Color primaryFaint;
+  required final Color primaryFaint,
 
   // ── surfaces ──
 
@@ -49,191 +49,119 @@ class AdminPalette {
   /// ([popoverSurface], [modalSurface], [sheetSurface]): the Material
   /// `ColorScheme.surface`, and the lightest of the page's surfaces in both
   /// modes.
-  final Color surface;
+  required final Color surface,
 
   /// The page and its rails, under [surface] cards.
-  final Color background;
+  required final Color background,
 
   /// A muted well set off from [surface]: table headers, nested panels. Where
   /// it sits against [background] is the theme's call — between the page and
   /// [surface] in some, a step below the page in others.
-  final Color surfaceMuted;
+  required final Color surfaceMuted,
 
   // ── text ──
 
   /// Body text and icons.
-  final Color foreground;
+  required final Color foreground,
 
   /// A step quieter than [foreground]: field and section labels, quiet
   /// buttons, secondary icons.
-  final Color foregroundSecondary;
+  required final Color foregroundSecondary,
 
   /// Supporting text — captions, hints, secondary cells — at 4.5:1 on
   /// [surface] and [background].
-  final Color foregroundMuted;
+  required final Color foregroundMuted,
 
   /// Tertiary glyphs and text quieter than [foregroundMuted], not held to
   /// 4.5:1: inactive handles, empty-state marks, disabled labels. Input hints
   /// use [placeholder].
-  final Color foregroundSubtle;
+  required final Color foregroundSubtle,
 
   /// The quietest step: disabled glyphs, decorative marks and unfilled
   /// tracks.
-  final Color foregroundFaint;
+  required final Color foregroundFaint,
 
   // ── borders ──
 
   /// Dividers, card edges and rules. A control's outline is [controlBorder].
-  final Color border;
+  required final Color border,
 
   /// A fainter rule than [border], nearer [surface]: row rules and nested
   /// separators.
-  final Color borderSubtle;
+  required final Color borderSubtle,
 
   // ── status ── (accents for fills, dots and borders; each has a text-safe
   // `*Text` role and an `on*` role for content on it)
-
-  final Color success;
-  final Color warning;
-  final Color danger;
+  required final Color success,
+  required final Color warning,
+  required final Color danger,
 
   /// [warning] as text: 4.5:1 on [surface] and on its status fill.
-  final Color warningText;
-
-  final Color info;
+  required final Color warningText,
+  required final Color info,
 
   // ── marks ──
 
   /// The fill behind text that a note or comment is anchored to.
-  final Color highlight;
+  required final Color highlight,
 
   /// The fill of a field whose value differs from the one it overrides.
-  final Color modifiedFill;
+  required final Color modifiedFill,
 
   /// The rule under a tab bar.
-  final Color tabDivider;
+  required final Color tabDivider,
 
   /// The opacities [hoverOverlay], [focusOverlay], [pressedOverlay],
   /// [draggedOverlay] and the primary overlays lay their colour at. The
   /// kit's own by default; the Material palettes set M3's.
-  final AdminStateLayer stateLayer;
+  final AdminStateLayer stateLayer = const AdminStateLayer(),
 
   // authored roles; null means derived (see the getters)
-  final Color? _onPrimary;
-  final Color? _onDanger;
-  final Color? _onSuccess;
-  final Color? _onWarning;
-  final Color? _onInfo;
-  final Color? _primaryText;
-  final Color? _dangerText;
-  final Color? _successText;
-  final Color? _infoText;
-  final Color? _primaryHover;
-  final Color? _primaryActive;
-  final Color? _dangerHover;
-  final Color? _dangerActive;
-  final Color? _focusRing;
-  final Color? _controlBorder;
-  final Color? _controlAccent;
-  final Color? _placeholder;
-  final Color? _scrim;
-  final Color? _shadow;
-  final List<Color>? _chart;
-  final Color? _listHighlight;
-  final Color? _separator;
-  final Color? _navSelectedFill;
-  final Color? _navHoverFill;
-  final Color? _navSelectedText;
-  final Color? _navIndicator;
-  final Color? _tableRowStripe;
-  final Color? _tableRowHover;
-  final Color? _tableRowSelected;
-  final Color? _tableRowSelectedHover;
-  final Color? _fieldFill;
-  final Color? _fieldFillHover;
-  final Color? _fieldRule;
-  final Color? _softFill;
-  final Color? _onSoft;
-  final Color? _neutralFill;
-  final Color? _neutralFillHover;
-  final Color? _neutralFillActive;
-  final Color? _onNeutralFill;
-  final Color? _inverseSurface;
-  final Color? _onInverseSurface;
-  final Color? _popoverSurface;
-  final Color? _modalSurface;
-  final Color? _sheetSurface;
-
-  const AdminPalette({
-    required this.primary,
-    required this.primaryStrong,
-    required this.primarySubtle,
-    required this.primaryFaint,
-    required this.surface,
-    required this.background,
-    required this.surfaceMuted,
-    required this.foreground,
-    required this.foregroundSecondary,
-    required this.foregroundMuted,
-    required this.foregroundSubtle,
-    required this.foregroundFaint,
-    required this.border,
-    required this.borderSubtle,
-    required this.success,
-    required this.warning,
-    required this.danger,
-    required this.warningText,
-    required this.info,
-    required this.highlight,
-    required this.modifiedFill,
-    required this.tabDivider,
-    this.stateLayer = const AdminStateLayer(),
-    this._onPrimary,
-    this._onDanger,
-    this._onSuccess,
-    this._onWarning,
-    this._onInfo,
-    this._primaryText,
-    this._dangerText,
-    this._successText,
-    this._infoText,
-    this._primaryHover,
-    this._primaryActive,
-    this._dangerHover,
-    this._dangerActive,
-    this._focusRing,
-    this._controlBorder,
-    this._controlAccent,
-    this._placeholder,
-    this._scrim,
-    this._shadow,
-    this._chart,
-    this._listHighlight,
-    this._separator,
-    this._navSelectedFill,
-    this._navHoverFill,
-    this._navSelectedText,
-    this._navIndicator,
-    this._tableRowStripe,
-    this._tableRowHover,
-    this._tableRowSelected,
-    this._tableRowSelectedHover,
-    this._fieldFill,
-    this._fieldFillHover,
-    this._fieldRule,
-    this._softFill,
-    this._onSoft,
-    this._neutralFill,
-    this._neutralFillHover,
-    this._neutralFillActive,
-    this._onNeutralFill,
-    this._inverseSurface,
-    this._onInverseSurface,
-    this._popoverSurface,
-    this._modalSurface,
-    this._sheetSurface,
-  });
-
+  final Color? _onPrimary,
+  final Color? _onDanger,
+  final Color? _onSuccess,
+  final Color? _onWarning,
+  final Color? _onInfo,
+  final Color? _primaryText,
+  final Color? _dangerText,
+  final Color? _successText,
+  final Color? _infoText,
+  final Color? _primaryHover,
+  final Color? _primaryActive,
+  final Color? _dangerHover,
+  final Color? _dangerActive,
+  final Color? _focusRing,
+  final Color? _controlBorder,
+  final Color? _controlAccent,
+  final Color? _placeholder,
+  final Color? _scrim,
+  final Color? _shadow,
+  final List<Color>? _chart,
+  final Color? _listHighlight,
+  final Color? _separator,
+  final Color? _navSelectedFill,
+  final Color? _navHoverFill,
+  final Color? _navSelectedText,
+  final Color? _navIndicator,
+  final Color? _tableRowStripe,
+  final Color? _tableRowHover,
+  final Color? _tableRowSelected,
+  final Color? _tableRowSelectedHover,
+  final Color? _fieldFill,
+  final Color? _fieldFillHover,
+  final Color? _fieldRule,
+  final Color? _softFill,
+  final Color? _onSoft,
+  final Color? _neutralFill,
+  final Color? _neutralFillHover,
+  final Color? _neutralFillActive,
+  final Color? _onNeutralFill,
+  final Color? _inverseSurface,
+  final Color? _onInverseSurface,
+  final Color? _popoverSurface,
+  final Color? _modalSurface,
+  final Color? _sheetSurface,
+}) {
   /// Brightness inferred from [surface] — drives the Material [colorScheme]
   /// and lets the same palette shape serve a light or a dark theme.
   Brightness get brightness => ThemeData.estimateBrightnessForColor(surface);
@@ -1354,13 +1282,11 @@ const _raisedCacheLimit = 8;
 
 /// One [AdminPalette.readableOn] question, compared by value.
 @immutable
-class _ReadableQuery {
-  final Color accent;
-  final List<Color> surfaces;
-  final double minContrast;
-
-  const _ReadableQuery(this.accent, this.surfaces, this.minContrast);
-
+class const _ReadableQuery(
+  final Color accent,
+  final List<Color> surfaces,
+  final double minContrast,
+) {
   @override
   bool operator ==(Object other) =>
       other is _ReadableQuery &&
@@ -1375,8 +1301,7 @@ class _ReadableQuery {
 
 /// The derived roles that take a search to compute, worked out once per
 /// palette instance.
-class _DerivedRoles {
-  final AdminPalette p;
+class _DerivedRoles(final AdminPalette p) {
   final readable = <_ReadableQuery, Color>{};
 
   /// [AdminPalette.withSurface]'s answers, by fill.
@@ -1385,8 +1310,6 @@ class _DerivedRoles {
   /// The palette [AdminPalette.withSurface] made this one from, if it did.
   AdminPalette? page;
   final _heatCeilings = <Color, double>{};
-
-  _DerivedRoles(this.p);
 
   /// The strongest opacity [AdminPalette.heatFill] lays opaque [accent] at:
   /// the highest at which [AdminPalette.foreground] keeps 4.5:1 on it over

@@ -1,9 +1,7 @@
 import '../../sections/fields_messages.dart';
 
 /// Polish [FieldsMessages].
-class FieldsMessagesPl extends FieldsMessages {
-  const FieldsMessagesPl([super.localeName = 'pl']);
-
+class const FieldsMessagesPl([super.localeName = 'pl']) extends FieldsMessages {
   /// Low-high quotation marks, as Polish sets them.
   @override
   String quoted(String text) => '„$text”';

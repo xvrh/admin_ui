@@ -23,11 +23,8 @@ import 'refund_dialog.dart';
 /// One order: what was bought, where it goes, how it was paid, what
 /// happened to it, and the team's notes. Status changes, refunds, cancelling
 /// and notes all start here.
-class OrderDetailScreen extends StatefulWidget {
-  final int number;
-
-  const OrderDetailScreen({super.key, required this.number});
-
+class const OrderDetailScreen({super.key, required final int number})
+    extends StatefulWidget {
   @override
   State<OrderDetailScreen> createState() => _OrderDetailScreenState();
 }
@@ -394,12 +391,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   }
 }
 
-class _Section extends StatelessWidget {
-  final String title;
-  final Widget child;
-
-  const _Section({required this.title, required this.child});
-
+class const _Section({required final String title, required final Widget child})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Panel(
@@ -419,9 +412,7 @@ class _Section extends StatelessWidget {
   }
 }
 
-class _Loading extends StatelessWidget {
-  const _Loading();
-
+class const _Loading() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const SkeletonGroup(
@@ -440,12 +431,10 @@ class _Loading extends StatelessWidget {
 }
 
 /// What was bought, then what it came to.
-class _Lines extends StatelessWidget {
-  final Order order;
-  final Map<String, ImageProvider> photos;
-
-  const _Lines({required this.order, required this.photos});
-
+class const _Lines({
+  required final Order order,
+  required final Map<String, ImageProvider> photos,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings.orders;
@@ -547,10 +536,8 @@ class _Lines extends StatelessWidget {
   }
 }
 
-class _CustomerBlock extends StatelessWidget {
-  final Order order;
-  const _CustomerBlock({required this.order});
-
+class const _CustomerBlock({required final Order order})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings.orders;
@@ -615,10 +602,8 @@ class _CustomerBlock extends StatelessWidget {
   }
 }
 
-class _PaymentBlock extends StatelessWidget {
-  final Order order;
-  const _PaymentBlock({required this.order});
-
+class const _PaymentBlock({required final Order order})
+    extends StatelessWidget {
   StatusMeta _meta(BuildContext context) {
     final strings = context.strings;
     final c = context.colors;
@@ -680,12 +665,10 @@ class _PaymentBlock extends StatelessWidget {
 }
 
 /// What happened to the order, newest first.
-class _Activity extends StatelessWidget {
-  final Order order;
-  final String Function(String id) nameOf;
-
-  const _Activity({required this.order, required this.nameOf});
-
+class const _Activity({
+  required final Order order,
+  required final String Function(String id) nameOf,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings.orders;
@@ -759,13 +742,11 @@ class _Activity extends StatelessWidget {
   };
 }
 
-class _Notes extends StatelessWidget {
-  final Order order;
-  final String Function(String id) nameOf;
-  final Widget? composer;
-
-  const _Notes({required this.order, required this.nameOf, this.composer});
-
+class const _Notes({
+  required final Order order,
+  required final String Function(String id) nameOf,
+  final Widget? composer,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings.orders;

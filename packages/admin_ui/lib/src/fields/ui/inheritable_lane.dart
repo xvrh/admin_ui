@@ -28,25 +28,18 @@ enum LaneMode {
 /// Enter, Space or ↓ opens it, the arrows move and Escape closes. Sits in the
 /// lane strip via `laneTrailing`, beside the comments/history capabilities —
 /// aligned with the locale code.
-class InheritModeDropdown extends StatelessWidget {
-  final LaneMode mode;
-  final ValueChanged<LaneMode> onModeChanged;
+class const InheritModeDropdown({
+  super.key,
+  required final LaneMode mode,
+  required final ValueChanged<LaneMode> onModeChanged,
 
   /// Source locale name for the menu copy, e.g. 'English'.
-  final String sourceLabel;
+  required final String sourceLabel,
 
   /// The thing being translated, woven into the copy: "Set your own
   /// {noun}". Null says "value" in the app's language.
-  final String? noun;
-
-  const InheritModeDropdown({
-    super.key,
-    required this.mode,
-    required this.onModeChanged,
-    required this.sourceLabel,
-    this.noun,
-  });
-
+  final String? noun,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.adminL10n.fields;
@@ -84,19 +77,12 @@ class InheritModeDropdown extends StatelessWidget {
 /// The select's face: the current mode in the primary text colour and a
 /// caret, on the label row's inline slot with the kit's hover wash and focus
 /// ring.
-class _Trigger extends StatelessWidget {
-  final String label;
-  final String description;
-  final bool open;
-  final VoidCallback onTap;
-
-  const _Trigger({
-    required this.label,
-    required this.description,
-    required this.open,
-    required this.onTap,
-  });
-
+class const _Trigger({
+  required final String label,
+  required final String description,
+  required final bool open,
+  required final VoidCallback onTap,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -157,18 +143,12 @@ class _Trigger extends StatelessWidget {
 /// still reads at 4.5:1 — with the lane's `Inherited` caption saying why;
 /// otherwise the editable [custom] body. The treatment lives here so it can't
 /// drift between field types.
-class InheritedBody extends StatelessWidget {
-  final bool inheriting;
-  final Widget preview;
-  final Widget custom;
-
-  const InheritedBody({
-    super.key,
-    required this.inheriting,
-    required this.preview,
-    required this.custom,
-  });
-
+class const InheritedBody({
+  super.key,
+  required final bool inheriting,
+  required final Widget preview,
+  required final Widget custom,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!inheriting) return custom;

@@ -36,11 +36,10 @@ ValueFormController<Contact> contactForm(Future<void> Function(Contact) save) =>
       },
     );
 
-class ContactEditor extends StatelessWidget {
-  final ValueFormController<Contact> form;
-
-  const ContactEditor({super.key, required this.form});
-
+class const ContactEditor({
+  super.key,
+  required final ValueFormController<Contact> form,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final f = ContactFields(form.scope);

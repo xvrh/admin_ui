@@ -24,34 +24,24 @@ import '../../theme/tokens.dart';
 /// ringed or an inset disc, or M3's bar, the colour of the track past the
 /// thumb, and whether the rest is in the accent or the foreground. The row
 /// is a medium control tall, or the thumb where that is taller.
-class ValueSlider extends StatelessWidget {
-  final double value;
-  final ValueChanged<double>? onChanged;
-  final double min;
-  final double max;
+class const ValueSlider({
+  super.key,
+  required final double value,
+  final ValueChanged<double>? onChanged,
+  final double min = 0,
+  final double max = 1,
 
   /// Snap to this many equal steps. Null is a continuous slider.
-  final int? divisions;
+  final int? divisions,
 
   /// Formats [value] for the trailing readout, the drag bubble and screen
   /// readers. Defaults to the locale's number format: no decimals on a whole
   /// number, two otherwise.
-  final String Function(double value)? format;
+  final String Function(double value)? format,
 
   /// Show the formatted value to the right of the track.
-  final bool showValue;
-
-  const ValueSlider({
-    super.key,
-    required this.value,
-    this.onChanged,
-    this.min = 0,
-    this.max = 1,
-    this.divisions,
-    this.format,
-    this.showValue = true,
-  });
-
+  final bool showValue = true,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -199,19 +189,12 @@ class ValueSlider extends StatelessWidget {
 /// A thumb in the surface colour ringed in the slider's ink, lifted on the
 /// theme's small shadow: shadcn's and Ant's. Disabled, the ring takes the
 /// disabled thumb colour.
-class _RingedThumb extends SliderComponentShape {
-  final double radius;
-  final double ring;
-  final Color fill;
-  final List<BoxShadow> shadows;
-
-  const _RingedThumb({
-    required this.radius,
-    required this.ring,
-    required this.fill,
-    required this.shadows,
-  });
-
+class const _RingedThumb({
+  required final double radius,
+  required final double ring,
+  required final Color fill,
+  required final List<BoxShadow> shadows,
+}) extends SliderComponentShape {
   @override
   Size getPreferredSize(bool isEnabled, bool isDiscrete) =>
       Size.fromRadius(radius);
@@ -257,21 +240,13 @@ class _RingedThumb extends SliderComponentShape {
 
 /// A thumb in the slider's ink inside a band in the surface colour, edged in
 /// a hairline: Fluent's. Disabled, the disc takes the disabled thumb colour.
-class _InsetThumb extends SliderComponentShape {
-  final double radius;
-  final double band;
-  final Color fill;
-  final Color edge;
-  final double edgeWidth;
-
-  const _InsetThumb({
-    required this.radius,
-    required this.band,
-    required this.fill,
-    required this.edge,
-    required this.edgeWidth,
-  });
-
+class const _InsetThumb({
+  required final double radius,
+  required final double band,
+  required final Color fill,
+  required final Color edge,
+  required final double edgeWidth,
+}) extends SliderComponentShape {
   @override
   Size getPreferredSize(bool isEnabled, bool isDiscrete) =>
       Size.fromRadius(radius);

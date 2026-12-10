@@ -4,11 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 // A Collection in cards hands its grid the sizing a CollectionCards takes.
 
-class _Row {
-  final int id;
-  final String name;
-  _Row(this.id, this.name);
-}
+class _Row(final int id, final String name);
 
 CollectionController<_Row> _controller() => CollectionController<_Row>(
   rowKey: (r) => r.id,

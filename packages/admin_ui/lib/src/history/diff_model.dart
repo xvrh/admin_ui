@@ -12,45 +12,29 @@ enum DiffOp { unchanged, added, removed, changed, moved }
 /// host's version archive onto it. Two of these are the endpoints of a
 /// [VersionDiff].
 @immutable
-class VersionRef {
-  final String id;
+class const VersionRef({
+  required final String id,
 
   /// Human label for the entry — "Reworded hero", "Published v4".
-  final String label;
-  final String author;
-  final String initials;
-
-  /// Avatar swatch; null derives a stable hue from [initials].
-  final Color? color;
+  required final String label,
+  required final String author,
+  required final String initials,
 
   /// Pre-formatted relative or absolute time — "2 hours ago", "Mar 4, 14:22".
-  final String timestamp;
-  final VersionStatus status;
+  required final String timestamp,
+  required final VersionStatus status,
+
+  /// Avatar swatch; null derives a stable hue from [initials].
+  final Color? color,
 
   /// Monotonic version number, when the entry is an archived publish.
-  final int? number;
-
-  const VersionRef({
-    required this.id,
-    required this.label,
-    required this.author,
-    required this.initials,
-    required this.timestamp,
-    required this.status,
-    this.color,
-    this.number,
-  });
-}
+  final int? number,
+});
 
 /// A run of text within an inline diff, tagged with how it changed. [op] is one
 /// of [DiffOp.unchanged], [DiffOp.added] or [DiffOp.removed].
 @immutable
-class DiffSegment {
-  final String text;
-  final DiffOp op;
-
-  const DiffSegment(this.text, this.op);
-}
+class const DiffSegment(final String text, final DiffOp op);
 
 /// Which renderer a [FieldDiff] picks: inline word diff for [text], a block
 /// diff for [richText], a nested record diff for [recordList], a before→after
@@ -68,40 +52,29 @@ enum DiffFieldKind {
 /// One block's change inside a rich-body diff. Keyed by the stable block [id] so
 /// a reorder is reported as a [DiffOp.moved], not a remove + add.
 @immutable
-class BlockChange {
-  final String id;
+class const BlockChange({
+  required final String id,
 
   /// Block type — 'paragraph', 'heading_2', 'image', 'quote', …
-  final String type;
-  final DiffOp op;
+  required final String type,
+  required final DiffOp op,
 
   /// Plain-text content before; null when the block was [DiffOp.added].
-  final String? before;
+  final String? before,
 
   /// Plain-text content after; null when the block was [DiffOp.removed].
-  final String? after;
+  final String? after,
 
   /// Position before / after, when the block was [DiffOp.moved] (or changed
   /// and shifted).
-  final int? fromIndex;
-  final int? toIndex;
+  final int? fromIndex,
+  final int? toIndex,
 
   /// Human one-liner for a block that carries no plain text (image filename,
   /// embed host, "Divider"…). Rendered in place of an empty [before]/[after].
   /// Null for ordinary text blocks, which diff via [before]/[after].
-  final String? summary;
-
-  const BlockChange({
-    required this.id,
-    required this.type,
-    required this.op,
-    this.before,
-    this.after,
-    this.fromIndex,
-    this.toIndex,
-    this.summary,
-  });
-
+  final String? summary,
+}) {
   /// True when this block also shifted position (moved, or changed-and-shifted).
   bool get shifted =>
       fromIndex != null && toIndex != null && fromIndex != toIndex;
@@ -111,25 +84,17 @@ class BlockChange {
 /// single entry whose [locale] is empty. Text fields carry [before]/[after]
 /// (the view word-diffs them); rich fields carry [blocks].
 @immutable
-class LocaleDiff {
-  final String locale;
-  final DiffOp op;
+class const LocaleDiff({
+  required final String locale,
+  required final DiffOp op,
 
   /// Whole-value before/after, for text-like fields.
-  final String? before;
-  final String? after;
+  final String? before,
+  final String? after,
 
   /// Per-block changes, for rich-body fields.
-  final List<BlockChange> blocks;
-
-  const LocaleDiff({
-    required this.locale,
-    required this.op,
-    this.before,
-    this.after,
-    this.blocks = const [],
-  });
-
+  final List<BlockChange> blocks = const [],
+}) {
   bool get changed => op != DiffOp.unchanged;
 
   /// Counts of block ops, for a one-line summary ("2 added · 1 moved").
@@ -154,35 +119,26 @@ class LocaleDiff {
 /// when only the base side does, and otherwise [DiffOp.changed] or
 /// [DiffOp.unchanged] as the two differ or not.
 @immutable
-class FieldDiff {
+class const FieldDiff({
   /// The reader's name for the field, in the admin's language: what a card
   /// of the view is headed with.
-  final String label;
+  required final String label,
 
   /// The app's name for the field: what a restore names in its
   /// [RestoreTarget], and unique among a [VersionDiff]'s fields. The view
   /// shows it only when asked to.
-  final String fieldKey;
-  final DiffFieldKind kind;
-  final bool translatable;
+  required final String fieldKey,
+  required final DiffFieldKind kind,
 
   /// Per-locale changes. A non-translatable field has one entry, locale ''.
   /// Empty for a [DiffFieldKind.recordList] field, which carries [records].
-  final List<LocaleDiff> locales;
+  required final List<LocaleDiff> locales,
+  final bool translatable = false,
 
   /// Per-record changes, for a [DiffFieldKind.recordList] (owned `objectList`)
   /// field. Empty for every other kind.
-  final List<RecordChange> records;
-
-  const FieldDiff({
-    required this.label,
-    required this.fieldKey,
-    required this.kind,
-    required this.locales,
-    this.translatable = false,
-    this.records = const [],
-  });
-
+  final List<RecordChange> records = const [],
+}) {
   /// This diff as it stands for one [language]: that language's lane and the
   /// shared one.
   FieldDiff only(String language) => FieldDiff(
@@ -297,29 +253,20 @@ class FieldDiff {
 /// A record's children are themselves fields, so [fields] is recursive — a child
 /// may be a translated lane, a rich body, or a nested record list.
 @immutable
-class RecordChange {
-  final String id;
-  final DiffOp op;
-
-  /// Position before / after, when the record shifted.
-  final int? fromIndex;
-  final int? toIndex;
+class const RecordChange({
+  required final String id,
+  required final DiffOp op,
 
   /// Header label — the record's first text-ish child value, else "Item N".
-  final String label;
+  required final String label,
 
   /// The record's child-field diffs.
-  final List<FieldDiff> fields;
+  required final List<FieldDiff> fields,
 
-  const RecordChange({
-    required this.id,
-    required this.op,
-    required this.label,
-    required this.fields,
-    this.fromIndex,
-    this.toIndex,
-  });
-
+  /// Position before / after, when the record shifted.
+  final int? fromIndex,
+  final int? toIndex,
+}) {
   bool get changed => op != DiffOp.unchanged || fields.any((f) => f.changed);
 
   bool get shifted =>
@@ -330,35 +277,23 @@ class RecordChange {
 /// [recordId] is set — one record within that field's record list. The host
 /// rewinds just this part of the draft to the base version.
 @immutable
-class RestoreTarget {
-  final String fieldKey;
-  final String? recordId;
-
-  const RestoreTarget(this.fieldKey, {this.recordId});
-}
+class const RestoreTarget(final String fieldKey, {final String? recordId});
 
 /// A comparison between two [VersionRef] endpoints, decomposed per field and
 /// per locale. The View renders this directly; a Screen / diff engine builds it
 /// from two reconstructed entity snapshots.
 @immutable
-class VersionDiff {
+class const VersionDiff({
   /// Older / left side.
-  final VersionRef base;
+  required final VersionRef base,
 
   /// Newer / right side.
-  final VersionRef compare;
-  final List<FieldDiff> fields;
+  required final VersionRef compare,
+  required final List<FieldDiff> fields,
 
   /// Locale codes present across the diff, in display order (drives the filter).
-  final List<String> locales;
-
-  const VersionDiff({
-    required this.base,
-    required this.compare,
-    required this.fields,
-    this.locales = const [],
-  });
-
+  final List<String> locales = const [],
+}) {
   /// The diff from [base] to [compare] over [fields] — usually built with
   /// [FieldDiff.text], [FieldDiff.translated] and [FieldDiff.scalar] from the
   /// two records — in the order they are declared.

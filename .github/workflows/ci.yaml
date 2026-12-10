@@ -30,6 +30,17 @@ jobs:
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: dart analyze --fatal-infos .
 
+      - name: Generated code is up to date
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        working-directory: reference_admin
+        run: |
+          dart run build_runner build
+          if [ -n "$(git status --porcelain -- .)" ]; then
+            git status --short -- .
+            echo "::error::Run 'dart run build_runner build' in reference_admin and commit what it writes."
+            exit 1
+          fi
+
       - name: The kit admits the latest release of every dependency
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: dart run tool/check_constraints.dart

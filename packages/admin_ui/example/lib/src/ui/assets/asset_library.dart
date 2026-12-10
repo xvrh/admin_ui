@@ -124,12 +124,8 @@ class AssetLibraryDemo extends StatelessWidget {
   }
 }
 
-class _Live extends StatefulWidget {
-  final bool picker;
-  final bool withUpload;
-
-  const _Live({required this.picker, required this.withUpload});
-
+class const _Live({required final bool picker, required final bool withUpload})
+    extends StatefulWidget {
   @override
   State<_Live> createState() => _LiveState();
 }

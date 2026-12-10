@@ -30,11 +30,7 @@ Future<void> _tab(WidgetTester tester) async {
   await tester.pump();
 }
 
-class _Row {
-  final String name;
-  final double price;
-  const _Row(this.name, this.price);
-}
+class const _Row(final String name, final double price);
 
 const _rows = [_Row('Coat', 20), _Row('Boots', 30), _Row('Scarf', 10)];
 

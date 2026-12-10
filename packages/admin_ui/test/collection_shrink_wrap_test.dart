@@ -6,11 +6,7 @@ import 'package:material_ui/material_ui.dart';
 // A table, a grid of cards or a collection that takes its rows' height,
 // for a page that scrolls.
 
-class _Row {
-  final int id;
-  final String name;
-  const _Row(this.id, this.name);
-}
+class const _Row(final int id, final String name);
 
 List<_Row> _rows(int n) => [for (var i = 0; i < n; i++) _Row(i, 'Item $i')];
 

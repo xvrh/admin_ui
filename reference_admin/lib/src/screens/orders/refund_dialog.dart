@@ -32,10 +32,8 @@ Future<RefundOutcome?> showRefundDialog(BuildContext context, Order order) =>
       builder: (context) => RefundDialog(order: order),
     );
 
-class RefundDialog extends StatefulWidget {
-  final Order order;
-  const RefundDialog({super.key, required this.order});
-
+class const RefundDialog({super.key, required final Order order})
+    extends StatefulWidget {
   @override
   State<RefundDialog> createState() => _RefundDialogState();
 }

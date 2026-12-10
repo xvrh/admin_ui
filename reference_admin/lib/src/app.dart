@@ -10,19 +10,14 @@ import 'services.dart';
 
 /// Potting Shed's back office: the kit's themes and strings, the app's
 /// router, and its services above the Navigator.
-class ReferenceAdminApp extends StatefulWidget {
-  final AppServices services;
+class const ReferenceAdminApp({
+  super.key,
+  required final AppServices services,
 
   /// The page to open on. Null opens the one the platform names: the
   /// browser's URL on the web, so a deep link or a reload lands on its page.
-  final AppRoute? initialRoute;
-
-  const ReferenceAdminApp({
-    super.key,
-    required this.services,
-    this.initialRoute,
-  });
-
+  final AppRoute? initialRoute,
+}) extends StatefulWidget {
   @override
   State<ReferenceAdminApp> createState() => _ReferenceAdminAppState();
 }

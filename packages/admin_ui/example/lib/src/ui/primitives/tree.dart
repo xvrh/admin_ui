@@ -128,11 +128,7 @@ const _categories = <String, (String, int)>{
 };
 
 /// A tree that applies its own moves, as a host does from [Tree.onMove].
-class _LiveTree extends StatefulWidget {
-  final int? maxDepth;
-
-  const _LiveTree({this.maxDepth});
-
+class const _LiveTree({final int? maxDepth}) extends StatefulWidget {
   @override
   State<_LiveTree> createState() => _LiveTreeState();
 }
@@ -185,11 +181,7 @@ class _LiveTreeState extends State<_LiveTree> {
   }
 }
 
-class _CategoryRow extends StatelessWidget {
-  final String id;
-
-  const _CategoryRow({required this.id});
-
+class const _CategoryRow({required final String id}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (label, count) = _categories[id]!;

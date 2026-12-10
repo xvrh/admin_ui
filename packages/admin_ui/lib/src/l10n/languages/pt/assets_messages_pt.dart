@@ -1,9 +1,7 @@
 import '../../sections/assets_messages.dart';
 
 /// Brazilian Portuguese [AssetsMessages].
-class AssetsMessagesPt extends AssetsMessages {
-  const AssetsMessagesPt([super.localeName = 'pt']);
-
+class const AssetsMessagesPt([super.localeName = 'pt']) extends AssetsMessages {
   @override
   String get assets => 'Mídias';
 

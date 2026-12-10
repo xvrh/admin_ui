@@ -31,23 +31,14 @@ import 'asset_picker.dart';
 ///
 /// A null [onChanged] renders it read-only (see [FieldState]). [enabled]
 /// false, or a disabled [FieldStateScope], disables it.
-class AssetBody extends StatefulWidget {
-  final String? value;
-  final ValueChanged<String?>? onChanged;
-  final MediaKind kind;
-  final AssetAccept? accept;
-
-  final bool enabled;
-
-  const AssetBody({
-    super.key,
-    required this.value,
-    this.onChanged,
-    this.kind = MediaKind.image,
-    this.accept,
-    this.enabled = true,
-  });
-
+class const AssetBody({
+  super.key,
+  required final String? value,
+  final ValueChanged<String?>? onChanged,
+  final MediaKind kind = MediaKind.image,
+  final AssetAccept? accept,
+  final bool enabled = true,
+}) extends StatefulWidget {
   @override
   State<AssetBody> createState() => _AssetBodyState();
 }

@@ -1,9 +1,7 @@
 import '../../sections/assets_messages.dart';
 
 /// Polish [AssetsMessages].
-class AssetsMessagesPl extends AssetsMessages {
-  const AssetsMessagesPl([super.localeName = 'pl']);
-
+class const AssetsMessagesPl([super.localeName = 'pl']) extends AssetsMessages {
   @override
   String get assets => 'Zasoby';
 

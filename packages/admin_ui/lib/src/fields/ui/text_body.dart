@@ -25,55 +25,38 @@ import 'field_primitives.dart';
 ///
 /// [maxLines] above 1, or null, makes it a text area that grows with its
 /// content from [minLines]; [maxLength] caps and counts the characters.
-class TextBody extends StatefulWidget {
-  final TextEditingController? controller;
-  final FocusNode? focusNode;
-  final String? value;
-  final ValueChanged<String>? onChanged;
-  final String? hint;
-  final bool enabled;
+class const TextBody({
+  super.key,
+  final TextEditingController? controller,
+  final FocusNode? focusNode,
+  final String? value,
+  final ValueChanged<String>? onChanged,
+  final String? hint,
+  final bool enabled = true,
 
   /// Line bounds: more than one line, or a null [maxLines], makes a text area
   /// that grows with its content.
-  final int? minLines;
-  final int? maxLines;
+  final int? minLines,
+  final int? maxLines = 1,
 
   /// A character limit, counted under the input.
-  final int? maxLength;
+  final int? maxLength,
 
   /// Defaults to a multi-line keyboard for a text area.
-  final TextInputType? keyboardType;
-  final Iterable<String>? autofillHints;
+  final TextInputType? keyboardType,
+  final Iterable<String>? autofillHints,
 
   /// The direction the value is typed and shown in, when not the ambient
   /// one. Null reads an email or URL [keyboardType] as left to right, since
   /// an address reads so in every language, and follows the ambient
   /// direction otherwise. The [hint] and the [prefix] and [suffix] read with
   /// the value; the counter stays at the ambient end.
-  final TextDirection? textDirection;
+  final TextDirection? textDirection,
 
   /// Fixed text before and after the value — `https://`, `kg`.
-  final String? prefix;
-  final String? suffix;
-
-  const TextBody({
-    super.key,
-    this.controller,
-    this.focusNode,
-    this.value,
-    this.onChanged,
-    this.hint,
-    this.enabled = true,
-    this.minLines,
-    this.maxLines = 1,
-    this.maxLength,
-    this.keyboardType,
-    this.autofillHints,
-    this.textDirection,
-    this.prefix,
-    this.suffix,
-  });
-
+  final String? prefix,
+  final String? suffix,
+}) extends StatefulWidget {
   @override
   State<TextBody> createState() => _TextBodyState();
 }

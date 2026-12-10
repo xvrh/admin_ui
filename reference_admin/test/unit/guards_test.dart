@@ -94,14 +94,17 @@ void main() {
         'collection',
         'flutter',
         'intl',
+        'json_annotation',
         'material_ui',
       });
       expect((pubspec['dev_dependencies'] as YamlMap).keys.toSet(), {
+        'build_runner',
         'crypto',
         'flutter_lints',
         'flutter_test',
         'flutterware',
         'image',
+        'json_serializable',
         'yaml',
       });
     });

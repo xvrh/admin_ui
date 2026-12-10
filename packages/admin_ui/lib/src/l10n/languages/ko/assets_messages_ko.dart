@@ -1,9 +1,7 @@
 import '../../sections/assets_messages.dart';
 
 /// Korean [AssetsMessages].
-class AssetsMessagesKo extends AssetsMessages {
-  const AssetsMessagesKo([super.localeName = 'ko']);
-
+class const AssetsMessagesKo([super.localeName = 'ko']) extends AssetsMessages {
   @override
   String get assets => '미디어';
 

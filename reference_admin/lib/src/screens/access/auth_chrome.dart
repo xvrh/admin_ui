@@ -9,9 +9,7 @@ import '../../services.dart';
 
 /// The shop's mark above every signed-out card: a leaf on the primary's
 /// soft tint, so it follows the theme and the brand accent.
-class AuthMark extends StatelessWidget {
-  const AuthMark({super.key});
-
+class const AuthMark({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -33,12 +31,11 @@ class AuthMark extends StatelessWidget {
 
 /// Under the sign-in card on a demo build: its test accounts, one per role.
 /// Picking one fills the form with it.
-class DemoAccounts extends StatelessWidget {
-  final DemoSignIns demo;
-  final ValueChanged<String> onPick;
-
-  const DemoAccounts({super.key, required this.demo, required this.onPick});
-
+class const DemoAccounts({
+  super.key,
+  required final DemoSignIns demo,
+  required final ValueChanged<String> onPick,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = context.strings;

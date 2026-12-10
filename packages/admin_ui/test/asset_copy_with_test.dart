@@ -5,6 +5,9 @@
 import 'dart:io';
 
 import 'package:admin_ui/assets.dart';
+import 'package:analyzer/dart/analysis/features.dart';
+import 'package:analyzer/dart/analysis/utilities.dart';
+import 'package:analyzer/dart/ast/ast.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -106,32 +109,53 @@ void main() {
   });
 
   test('these tests, and copyWith, name every field Asset declares', () {
-    final source = File('lib/src/assets/ui/asset_library.dart')
-        .readAsStringSync();
-    final start = source.indexOf('class Asset {');
-    expect(start, isNot(-1));
-    final body = source.substring(start, source.indexOf('\n}\n', start));
+    final asset =
+        parseFile(
+          path: File('lib/src/assets/ui/asset_library.dart').absolute.path,
+          featureSet: FeatureSet.latestLanguageVersion(),
+        ).unit.declarations.whereType<ClassDeclaration>().singleWhere(
+          (c) => c.namePart.typeName.lexeme == 'Asset',
+        );
+    // A primary constructor's `final` and `var` parameters, then the
+    // instance fields of the body.
     final declared = [
-      for (final m in RegExp(
-        r'^  final [^;=(]+ (\w+);$',
-        multiLine: true,
-      ).allMatches(body))
-        m[1]!,
+      if (asset.namePart case PrimaryConstructorDeclaration(
+        :final formalParameters,
+      ))
+        for (final parameter in formalParameters.parameters)
+          if (parameter.constFinalOrVarKeyword?.lexeme case 'final' || 'var')
+            parameter.name!.lexeme,
+      for (final field in asset.body.members.whereType<FieldDeclaration>())
+        if (!field.isStatic)
+          for (final variable in field.fields.variables) variable.name.lexeme,
     ];
     expect(declared, _fields(_fern).keys, reason: 'a field these tests miss');
     expect(_changes.keys, declared);
 
-    final copyWith = body.substring(body.indexOf('Asset copyWith({'));
-    final copy = copyWith.substring(0, copyWith.indexOf(');') + 2);
+    final copyWith = asset.body.members
+        .whereType<MethodDeclaration>()
+        .singleWhere((m) => m.name.lexeme == 'copyWith');
+    final takes = {
+      for (final parameter in copyWith.parameters!.parameters)
+        parameter.name!.lexeme,
+    };
+    final copy = switch (copyWith.body) {
+      ExpressionFunctionBody(
+        expression: MethodInvocation(:final argumentList) ||
+            InstanceCreationExpression(:final argumentList),
+      ) =>
+        argumentList,
+      _ => fail('copyWith does not return `Asset(…)` directly'),
+    };
+    final carries = {
+      for (final argument in copy.arguments.whereType<NamedArgument>())
+        argument.name.lexeme: argument.argumentExpression.toSource(),
+    };
     for (final field in declared) {
+      expect(takes, contains(field), reason: 'copyWith takes no $field');
       expect(
-        RegExp('\\b$field,\\n').hasMatch(copy),
-        isTrue,
-        reason: 'copyWith takes no $field',
-      );
-      expect(
-        copy,
-        contains('    $field: '),
+        carries[field],
+        contains('this.$field'),
         reason: 'copyWith does not carry $field over',
       );
     }

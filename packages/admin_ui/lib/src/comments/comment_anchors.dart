@@ -1,17 +1,11 @@
 /// A pending text-range comment target: where the composer is anchored and the
 /// selection [preview] it shows; [materialize] creates the backing annotation
 /// only when the comment is actually posted.
-class CommentSelectionAnchor {
-  final String fieldPath;
-  final String preview;
-  final String Function() materialize;
-
-  const CommentSelectionAnchor({
-    required this.fieldPath,
-    required this.preview,
-    required this.materialize,
-  });
-}
+class const CommentSelectionAnchor({
+  required final String fieldPath,
+  required final String preview,
+  required final String Function() materialize,
+});
 
 /// Live annotation removers keyed by body lane path (`body/fr`), registered by
 /// mounted body editors — so deleting a text-range thread can remove its

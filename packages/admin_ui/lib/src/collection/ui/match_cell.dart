@@ -11,18 +11,12 @@ import 'collection_table.dart';
 /// muted "Matched: Name" note for a title match. [matchField] is the matched
 /// field's label ("Name", "Description", "Body"), shown as given; null renders
 /// nothing.
-class MatchCell extends StatelessWidget {
-  final String? matchField;
-  final String? snippet;
-  final List<int> highlights;
-
-  const MatchCell({
-    super.key,
-    this.matchField,
-    this.snippet,
-    this.highlights = const [],
-  });
-
+class const MatchCell({
+  super.key,
+  final String? matchField,
+  final String? snippet,
+  final List<int> highlights = const [],
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (snippet != null) {

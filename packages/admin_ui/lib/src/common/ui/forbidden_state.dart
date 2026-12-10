@@ -14,39 +14,30 @@ import 'button.dart';
 /// The words are the kit's, in the app's language, until the app gives its
 /// own: a role's name in the title, where the way back leads in
 /// [backLabel].
-class ForbiddenState extends StatelessWidget {
+class const ForbiddenState({
+  super.key,
+
   /// The headline; the localized "You don't have access to this" when null.
-  final String? title;
+  final String? title,
 
   /// The line under it; the localized "Ask an administrator if you need
   /// it." when null. An empty text shows none.
-  final String? message;
+  final String? message,
 
   /// Leaves for somewhere the user may be: the page before, or the app's
   /// home. With none, no button shows.
-  final VoidCallback? onBack;
+  final VoidCallback? onBack,
 
   /// The button's label; the localized "Go back" when null.
-  final String? backLabel;
+  final String? backLabel,
 
   /// The key of the button, to find it by in a test.
-  final Key? backKey;
+  final Key? backKey,
 
   /// The glyph over the title; the theme's `context.icons.lock` when null.
-  final IconData? icon;
-  final double minHeight;
-
-  const ForbiddenState({
-    super.key,
-    this.title,
-    this.message,
-    this.onBack,
-    this.backLabel,
-    this.backKey,
-    this.icon,
-    this.minHeight = 160,
-  });
-
+  final IconData? icon,
+  final double minHeight = 160,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.adminL10n;

@@ -1,9 +1,7 @@
 import '../../sections/fields_messages.dart';
 
 /// Turkish [FieldsMessages].
-class FieldsMessagesTr extends FieldsMessages {
-  const FieldsMessagesTr([super.localeName = 'tr']);
-
+class const FieldsMessagesTr([super.localeName = 'tr']) extends FieldsMessages {
   @override
   String quoted(String text) => '“$text”';
 

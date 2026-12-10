@@ -5,13 +5,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-class _Product {
-  final int id;
-  final String name;
-  final double price;
-  final String updated;
-  const _Product(this.id, this.name, this.price, this.updated);
-}
+class const _Product(
+  final int id,
+  final String name,
+  final double price,
+  final String updated,
+);
 
 const _products = [
   _Product(1, 'Aurora Wool Coat', 248, '2026-06-12'),

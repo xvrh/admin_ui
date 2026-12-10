@@ -6,9 +6,7 @@ import '../messages.dart';
 /// the others in `lib/src/l10n/languages/`. A member added here without
 /// its text in every language fails to compile, so add a message to
 /// every language in the same edit.
-abstract class AssetsMessages extends AdminMessages {
-  const AssetsMessages(super.localeName);
-
+abstract class const AssetsMessages(super.localeName) extends AdminMessages {
   // ── library and picker ─────────────────────────────────────────────────
 
   /// The accessible name of a grid or list of assets.
@@ -350,9 +348,7 @@ abstract class AssetsMessages extends AdminMessages {
 }
 
 /// English [AssetsMessages]. Subclass it to override a few strings.
-class AssetsMessagesEn extends AssetsMessages {
-  const AssetsMessagesEn([super.localeName = 'en']);
-
+class const AssetsMessagesEn([super.localeName = 'en']) extends AssetsMessages {
   @override
   String get assets => 'Assets';
 

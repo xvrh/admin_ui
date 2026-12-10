@@ -31,17 +31,15 @@ import '../typography.dart';
 /// catalog's `ThemableTestApp`). Nothing in this package needs to change to add
 /// one. The shipped themes each live in their own file under `themes/`.
 @immutable
-class AdminTheme {
-  final String name;
+class const AdminTheme({
+  required final String name,
 
   /// Light token set.
-  final AdminTokens tokens;
+  required final AdminTokens tokens,
 
   /// Optional dark token set; null if the theme is light-only.
-  final AdminTokens? dark;
-
-  const AdminTheme({required this.name, required this.tokens, this.dark});
-
+  final AdminTokens? dark,
+}) {
   /// Builds a theme from a light [palette] and an optional [dark] palette; both
   /// share the [radii], [type], [focus] ring, control [sizes] (left out,
   /// [defaultControlSizes]), [table] metrics (left out,

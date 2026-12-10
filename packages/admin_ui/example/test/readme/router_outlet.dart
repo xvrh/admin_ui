@@ -11,9 +11,7 @@ const languages = AdminLanguages([adminEn]);
 
 void main() => runApp(const MyAdmin());
 
-class MyAdmin extends StatelessWidget {
-  const MyAdmin({super.key});
-
+class const MyAdmin({super.key}) extends StatelessWidget {
   // The root reads and writes the browser's URL; outlets below match it.
   @override
   Widget build(BuildContext context) => RouterOutlet.root(
@@ -28,9 +26,7 @@ class MyAdmin extends StatelessWidget {
 }
 
 /// The one frame: its body is the outlet, which follows the URL.
-class Frame extends StatelessWidget {
-  const Frame({super.key});
-
+class const Frame({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final router = context.router;
@@ -63,9 +59,7 @@ class Frame extends StatelessWidget {
 
 /// The orders and one order: an outlet of its own, matching what follows
 /// /orders in the URL.
-class OrdersPage extends StatelessWidget {
-  const OrdersPage({super.key});
-
+class const OrdersPage({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => RouterOutlet({
     '': (_) => PageScaffold(

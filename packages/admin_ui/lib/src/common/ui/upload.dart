@@ -19,32 +19,22 @@ enum UploadStatus { queued, uploading, done, error }
 /// One file in an [UploadZone] queue. This is the *transient* upload record —
 /// distinct from the stored file it becomes; the host promotes it once its
 /// [status] is [UploadStatus.done]. View-only: no bytes are read here.
-class UploadItem {
-  final String id;
-  final String name;
-  final int? bytes;
-  final UploadStatus status;
+class const UploadItem({
+  required final String id,
+  required final String name,
+  final int? bytes,
+  final UploadStatus status = UploadStatus.queued,
 
   /// 0..1, drawn while [UploadStatus.uploading].
-  final double progress;
+  final double progress = 0,
 
   /// Why the upload failed, shown while [UploadStatus.error]; a generic
   /// "Upload failed" when null.
-  final String? errorText;
+  final String? errorText,
 
   /// Glyph; defaults by extension when null.
-  final IconData? icon;
-
-  const UploadItem({
-    required this.id,
-    required this.name,
-    this.bytes,
-    this.status = UploadStatus.queued,
-    this.progress = 0,
-    this.errorText,
-    this.icon,
-  });
-
+  final IconData? icon,
+}) {
   double get clampedProgress => progress.clamp(0, 1).toDouble();
 }
 
@@ -71,50 +61,36 @@ String formatBytes(int? bytes, {String? locale}) {
 /// activated with Enter or Space once it has keyboard focus; the queue reports
 /// [onCancel] / [onRetry] / [onRemove] by item id, from row actions labelled
 /// "Cancel upload", "Retry upload" and "Remove file".
-class UploadZone extends StatelessWidget {
-  final List<UploadItem> items;
+class const UploadZone({
+  super.key,
+  final List<UploadItem> items = const [],
 
   /// Drop-target highlight; the host flips this on real drag-enter/leave.
-  final bool dragOver;
+  final bool dragOver = false,
 
   /// Plural copy + multi-file affordance hint.
-  final bool multiple;
+  final bool multiple = true,
 
   /// Accept hint, e.g. 'PNG, JPG, PDF · up to 25 MB'.
-  final String? accept;
-
-  final VoidCallback? onBrowse;
+  final String? accept,
+  final VoidCallback? onBrowse,
 
   /// Cancel an in-flight or queued upload.
-  final ValueChanged<String>? onCancel;
+  final ValueChanged<String>? onCancel,
 
   /// Re-attempt a failed upload.
-  final ValueChanged<String>? onRetry;
+  final ValueChanged<String>? onRetry,
 
   /// Drop a finished/failed row from the queue.
-  final ValueChanged<String>? onRemove;
+  final ValueChanged<String>? onRemove,
 
   /// Clear every settled (done/error) row at once. Hidden when none qualify.
-  final VoidCallback? onClearCompleted;
+  final VoidCallback? onClearCompleted,
 
   /// Reports, and can seed, the drop target's hovered, pressed and focused
   /// states — e.g. to pin one in a catalog. Created internally when null.
-  final WidgetStatesController? statesController;
-
-  const UploadZone({
-    super.key,
-    this.items = const [],
-    this.dragOver = false,
-    this.multiple = true,
-    this.accept,
-    this.onBrowse,
-    this.onCancel,
-    this.onRetry,
-    this.onRemove,
-    this.onClearCompleted,
-    this.statesController,
-  });
-
+  final WidgetStatesController? statesController,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -149,21 +125,13 @@ class UploadZone extends StatelessWidget {
 
 /// The drop target: a dashed outline at least 3:1 against its fill and the
 /// page, lit in the primary while hovered, pressed or dragged over.
-class _Target extends StatelessWidget {
-  final bool dragOver;
-  final bool multiple;
-  final String? accept;
-  final VoidCallback? onTap;
-  final WidgetStatesController? statesController;
-
-  const _Target({
-    required this.dragOver,
-    required this.multiple,
-    required this.accept,
-    required this.onTap,
-    required this.statesController,
-  });
-
+class const _Target({
+  required final bool dragOver,
+  required final bool multiple,
+  required final String? accept,
+  required final VoidCallback? onTap,
+  required final WidgetStatesController? statesController,
+}) extends StatelessWidget {
   /// Side of the cloud badge.
   static const _badge = 48.0;
 
@@ -246,12 +214,10 @@ class _Target extends StatelessWidget {
   }
 }
 
-class _Header extends StatelessWidget {
-  final List<UploadItem> items;
-  final VoidCallback? onClearCompleted;
-
-  const _Header({required this.items, this.onClearCompleted});
-
+class const _Header({
+  required final List<UploadItem> items,
+  final VoidCallback? onClearCompleted,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     var done = items.where((i) => i.status == UploadStatus.done).length;
@@ -338,14 +304,12 @@ class _Header extends StatelessWidget {
   }
 }
 
-class _Row extends StatelessWidget {
-  final UploadItem item;
-  final ValueChanged<String>? onCancel;
-  final ValueChanged<String>? onRetry;
-  final ValueChanged<String>? onRemove;
-
-  const _Row({required this.item, this.onCancel, this.onRetry, this.onRemove});
-
+class const _Row({
+  required final UploadItem item,
+  final ValueChanged<String>? onCancel,
+  final ValueChanged<String>? onRetry,
+  final ValueChanged<String>? onRemove,
+}) extends StatelessWidget {
   /// Side of the file-type tile.
   static const _tile = AdminSpacing.xxxl;
 

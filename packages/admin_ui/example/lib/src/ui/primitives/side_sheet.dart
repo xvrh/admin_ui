@@ -183,9 +183,7 @@ class SideSheetDemo extends StatelessWidget {
 
 /// A page, the scrim and a docked [SideSheet], painted in place so the preview
 /// shows what a live sheet looks like without opening a route.
-class _InlineSheet extends StatelessWidget {
-  const _InlineSheet();
-
+class const _InlineSheet() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;

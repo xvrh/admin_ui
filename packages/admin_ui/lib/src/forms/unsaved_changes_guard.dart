@@ -30,42 +30,30 @@ import 'form_controller.dart';
 /// [enabled] should be `false` when the backing store auto-persists (a live
 /// collaborative draft): there is nothing to lose, so the prompt is suppressed
 /// and the guard does not register.
-class UnsavedChangesGuard extends StatefulWidget {
-  final FormController controller;
-  final bool enabled;
-  final Widget child;
+class const UnsavedChangesGuard({
+  super.key,
+  required final FormController controller,
+  required final Widget child,
+  final bool enabled = true,
 
   /// The prompt's title: "Discard changes?".
-  final String? title;
+  final String? title,
 
   /// The prompt's message: the unsaved changes will be lost.
-  final String? message;
+  final String? message,
 
   /// The confirm button: "Discard".
-  final String? confirmLabel;
+  final String? confirmLabel,
 
   /// The prompt's title while a save is in flight.
-  final String? savingTitle;
+  final String? savingTitle,
 
   /// The prompt's message while a save is in flight.
-  final String? savingMessage;
+  final String? savingMessage,
 
   /// The confirm button while a save is in flight: "Leave".
-  final String? savingConfirmLabel;
-
-  const UnsavedChangesGuard({
-    super.key,
-    required this.controller,
-    required this.child,
-    this.enabled = true,
-    this.title,
-    this.message,
-    this.confirmLabel,
-    this.savingTitle,
-    this.savingMessage,
-    this.savingConfirmLabel,
-  });
-
+  final String? savingConfirmLabel,
+}) extends StatefulWidget {
   @override
   State<UnsavedChangesGuard> createState() => _UnsavedChangesGuardState();
 }

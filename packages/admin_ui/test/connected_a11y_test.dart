@@ -14,11 +14,7 @@ const _guidelines = [
   (textContrastGuideline, 'text contrast'),
 ];
 
-class _Product {
-  final int id;
-  final String name;
-  _Product(this.id, this.name);
-}
+class _Product(final int id, final String name);
 
 final _products = [for (var i = 0; i < 4; i++) _Product(i, 'Product $i')];
 

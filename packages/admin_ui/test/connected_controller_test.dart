@@ -5,11 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// A row whose identity is its [id]; every fetch returns fresh objects, as a
 /// server's DTOs are.
-class _Row {
-  final int id;
-  final String name;
-  _Row(this.id, this.name);
-}
+class _Row(final int id, final String name);
 
 Future<void> _settle() =>
     Future<void>.delayed(const Duration(milliseconds: 10));

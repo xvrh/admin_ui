@@ -109,15 +109,14 @@ class ModalAnchorController {
 /// Hosts portal modals for [child]'s subtree. The modal content sees exactly
 /// the InheritedWidgets visible at this widget's position — place the anchor
 /// below every scope the modal should consume.
-class ModalAnchor extends StatefulWidget {
+class const ModalAnchor({
+  super.key,
+
   /// The handle for opening modals on this anchor. Omit it when descendants
   /// reach the anchor through [of] instead of holding the controller.
-  final ModalAnchorController? controller;
-
-  final Widget child;
-
-  const ModalAnchor({super.key, this.controller, required this.child});
-
+  final ModalAnchorController? controller,
+  required final Widget child,
+}) extends StatefulWidget {
   /// The nearest enclosing anchor. Note the modal inherits from the *anchor's*
   /// position, not from [context].
   static ModalAnchorController of(BuildContext context) {
@@ -417,11 +416,8 @@ class _ModalAnchorState extends State<ModalAnchor>
 /// it, the [MediaQuery] has no bottom inset left. The inset is the larger of
 /// the [MediaQuery]'s and the window's, since a modal covers the window
 /// while its anchor may sit under a `Scaffold` that took the inset out.
-class _AboveKeyboard extends StatefulWidget {
-  final Widget child;
-
-  const _AboveKeyboard({required this.child});
-
+class const _AboveKeyboard({required final Widget child})
+    extends StatefulWidget {
   @override
   State<_AboveKeyboard> createState() => _AboveKeyboardState();
 }
@@ -460,11 +456,10 @@ class _AboveKeyboardState extends State<_AboveKeyboard>
   }
 }
 
-class _ModalAnchorInherited extends InheritedWidget {
-  final ModalAnchorController controller;
-
-  const _ModalAnchorInherited({required this.controller, required super.child});
-
+class const _ModalAnchorInherited({
+  required final ModalAnchorController controller,
+  required super.child,
+}) extends InheritedWidget {
   @override
   bool updateShouldNotify(_ModalAnchorInherited old) =>
       controller != old.controller;

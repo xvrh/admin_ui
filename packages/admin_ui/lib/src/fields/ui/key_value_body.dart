@@ -30,32 +30,21 @@ import 'field_primitives.dart';
 /// and selectable, no add or remove; with no pairs, the box shows
 /// [emptyLabel]. [enabled] false, or a disabled [FieldStateScope], disables
 /// it.
-class KeyValueBody extends StatefulWidget {
-  final Map<String, String> value;
-  final ValueChanged<Map<String, String>>? onChanged;
+class const KeyValueBody({
+  super.key,
+  final Map<String, String> value = const {},
+  final ValueChanged<Map<String, String>>? onChanged,
 
   /// The key and value placeholders, and the add button's label; null reads
   /// "Key", "Value" and "Add row" in the app's language.
-  final String? keyHint;
-  final String? valueHint;
-  final String? addLabel;
+  final String? keyHint,
+  final String? valueHint,
+  final String? addLabel,
 
   /// Shown when read-only with no pairs; null reads "No entries".
-  final String? emptyLabel;
-
-  final bool enabled;
-
-  const KeyValueBody({
-    super.key,
-    this.value = const {},
-    this.onChanged,
-    this.keyHint,
-    this.valueHint,
-    this.addLabel,
-    this.emptyLabel,
-    this.enabled = true,
-  });
-
+  final String? emptyLabel,
+  final bool enabled = true,
+}) extends StatefulWidget {
   @override
   State<KeyValueBody> createState() => _KeyValueBodyState();
 }
@@ -193,23 +182,14 @@ class _KeyValueBodyState extends State<KeyValueBody> {
   }
 }
 
-class _RowEditor extends StatelessWidget {
-  final _Row row;
-  final String keyHint;
-  final String valueHint;
-  final bool duplicate;
-  final VoidCallback onChanged;
-  final VoidCallback? onRemove;
-
-  const _RowEditor({
-    required this.row,
-    required this.keyHint,
-    required this.valueHint,
-    required this.duplicate,
-    required this.onChanged,
-    this.onRemove,
-  });
-
+class const _RowEditor({
+  required final _Row row,
+  required final String keyHint,
+  required final String valueHint,
+  required final bool duplicate,
+  required final VoidCallback onChanged,
+  final VoidCallback? onRemove,
+}) extends StatelessWidget {
   /// The direction of [text]'s first letter, or null (the ambient one)
   /// before it has any.
   static TextDirection? _directionOf(String text) => Bidi.startsWithRtl(text)

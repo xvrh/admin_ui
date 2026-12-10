@@ -7,12 +7,7 @@ import 'package:material_ui/material_ui.dart';
 // A table with groupOf heads each run of rows of one group with a row of
 // its own, which is no data row.
 
-class _Entry {
-  final int id;
-  final String name;
-  final String? day;
-  const _Entry(this.id, this.name, [this.day]);
-}
+class const _Entry(final int id, final String name, [final String? day]);
 
 const _entries = [
   _Entry(0, 'Alder', 'Monday'),
@@ -25,25 +20,15 @@ const _row = 52.0;
 const _header = 44.0;
 const _padX = 12.0;
 
-class _Harness extends StatefulWidget {
-  final List<_Entry> rows;
-  final TableGroupStyle style;
-  final bool shrinkWrap;
-  final bool fits;
-  final bool pinned;
-  final double noteWidth;
-  final void Function(_Entry row)? onRowTap;
-
-  const _Harness({
-    this.rows = _entries,
-    this.style = TableGroupStyle.band,
-    this.shrinkWrap = true,
-    this.fits = false,
-    this.pinned = false,
-    this.noteWidth = 500,
-    this.onRowTap,
-  });
-
+class const _Harness({
+  final List<_Entry> rows = _entries,
+  final TableGroupStyle style = TableGroupStyle.band,
+  final bool shrinkWrap = true,
+  final bool fits = false,
+  final bool pinned = false,
+  final double noteWidth = 500,
+  final void Function(_Entry row)? onRowTap,
+}) extends StatefulWidget {
   @override
   State<_Harness> createState() => _HarnessState();
 }

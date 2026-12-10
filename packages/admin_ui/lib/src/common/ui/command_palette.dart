@@ -22,65 +22,44 @@ import 'tappable.dart';
 
 /// One searchable entry in a [CommandPalette] — a command (with a [shortcut]) or
 /// a piece of content (a page, product, user). Matched on [title] and [keywords].
-class PaletteItem {
-  final String id;
-  final String title;
-  final String? subtitle;
-  final IconData icon;
+class const PaletteItem({
+  required final String id,
+  required final String title,
+  required final IconData icon,
 
   /// Section label this item is grouped under ("Commands", "Pages", …).
-  final String group;
+  required final String group,
+  required final VoidCallback onSelect,
+  final String? subtitle,
 
   /// Trailing shortcut hint, e.g. `⌘N`.
-  final String? shortcut;
+  final String? shortcut,
 
   /// Extra terms to match beyond [title].
-  final List<String> keywords;
+  final List<String> keywords = const [],
 
   /// A content excerpt shown below the title (e.g. where in the body the query
   /// matched). When set it replaces [subtitle] on the row. [snippetHighlights]
   /// are flat `[start,end, …]` offsets into [snippet] to emphasize.
-  final String? snippet;
-  final List<int> snippetHighlights;
+  final String? snippet,
+  final List<int> snippetHighlights = const [],
 
   /// A short provenance chip shown on the trailing edge ("Name", "Body", …),
   /// optionally with [reasonIcon]. Distinct from [shortcut] (commands only).
-  final String? reason;
-  final IconData? reasonIcon;
-
-  final VoidCallback onSelect;
-
-  const PaletteItem({
-    required this.id,
-    required this.title,
-    required this.icon,
-    required this.group,
-    required this.onSelect,
-    this.subtitle,
-    this.shortcut,
-    this.keywords = const [],
-    this.snippet,
-    this.snippetHighlights = const [],
-    this.reason,
-    this.reasonIcon,
-  });
-}
+  final String? reason,
+  final IconData? reasonIcon,
+});
 
 /// A fuzzy-scored match of a [PaletteItem]: [matched] are the title character
 /// indexes to highlight, [score] ranks it within its section.
-class ScoredItem {
-  final PaletteItem item;
-  final List<int> matched;
-  final int score;
-  const ScoredItem(this.item, this.matched, this.score);
-}
+class const ScoredItem(
+  final PaletteItem item,
+  final List<int> matched,
+  final int score,
+);
 
 /// A grouped block of results rendered under one section header.
-class PaletteSection {
-  final String title;
-  final List<ScoredItem> entries;
-  const PaletteSection(this.title, this.entries);
-}
+class const PaletteSection(final String title, final List<ScoredItem> entries);
 
 /// Feeds results to a [CommandPaletteController] for a query. Local sources
 /// return a `List<PaletteSection>` directly; remote ones return a `Future`, and
@@ -109,8 +88,8 @@ List<PaletteSection> _groupByItem(List<ScoredItem> scored) {
 /// palette with no recents opens on "Type to search". With
 /// [listOnEmptyQuery] it yields every item instead, and the palette opens on
 /// what it can do.
-class CommandSource implements SearchSource {
-  final List<PaletteItem> Function() items;
+class const CommandSource(
+  final List<PaletteItem> Function() items, {
 
   /// Whether an empty query lists every item, each under its group and in
   /// the order [items] gives them, where it lists none. For a palette that
@@ -120,10 +99,8 @@ class CommandSource implements SearchSource {
   /// It is this source's alone: a palette can open on one source's items
   /// and keep another's, a form's fields say, for a typed query. And a
   /// typed query matches as it does without.
-  final bool listOnEmptyQuery;
-
-  const CommandSource(this.items, {this.listOnEmptyQuery = false});
-
+  final bool listOnEmptyQuery = false,
+}) implements SearchSource {
   @override
   List<PaletteSection> search(String query) {
     final q = query.trim();
@@ -150,18 +127,16 @@ class CommandSource implements SearchSource {
 
 /// Shows a fixed list under a single [title] section, but only while the query
 /// is empty.
-class RecentsSource implements SearchSource {
+class const RecentsSource(
+  final List<PaletteItem> Function() items, {
+
+  /// The section title; [defaultSection] when null.
+  final String? title,
+}) implements SearchSource {
   /// The section a source with no [title] files its items under: a grouping
   /// key for [CommandPaletteController.groupOrder], which the palette shows
   /// as the localized "Recent".
   static const defaultSection = 'Recent';
-
-  final List<PaletteItem> Function() items;
-
-  /// The section title; [defaultSection] when null.
-  final String? title;
-
-  const RecentsSource(this.items, {this.title});
 
   @override
   List<PaletteSection> search(String query) {
@@ -190,19 +165,14 @@ class RecentsSource implements SearchSource {
 /// A [CommandPaletteController] disposed during the pause [cancel]s it, so
 /// a palette closed mid-word asks nothing. The source holds the pause it is
 /// in: give each palette its own.
-class DebouncedSource implements SearchSource {
+class DebouncedSource(
   /// The source asked once the typing pauses.
-  final SearchSource source;
+  final SearchSource source, {
 
   /// How long a query waits for another to replace it. Zero hands each one
   /// over as it comes.
-  final Duration debounce;
-
-  DebouncedSource(
-    this.source, {
-    this.debounce = const Duration(milliseconds: 200),
-  });
-
+  final Duration debounce = const Duration(milliseconds: 200),
+}) implements SearchSource {
   Timer? _pause;
   Completer<List<PaletteSection>>? _waiting;
 
@@ -441,24 +411,18 @@ Future<void> showCommandPalette(
 /// Carbon's square one. Bind the same
 /// shortcut globally — `primaryModifierActivator(LogicalKeyboardKey.keyK)` —
 /// so ⌘K or Ctrl+K and a click reach the same palette.
-class CommandTrigger extends StatelessWidget {
-  final VoidCallback onTap;
+class const CommandTrigger({
+  super.key,
+  required final VoidCallback onTap,
 
   /// The muted placeholder and the accessible name; the localized "Search…"
   /// when null.
-  final String? hint;
+  final String? hint,
 
   /// The shortcut chip; when null, the platform's label for the primary
   /// modifier and K: ⌘K on macOS and iOS, Ctrl+K elsewhere.
-  final String? shortcut;
-
-  const CommandTrigger({
-    super.key,
-    required this.onTap,
-    this.hint,
-    this.shortcut,
-  });
-
+  final String? shortcut,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hint = this.hint ?? context.adminL10n.searchPlaceholder;
@@ -1252,11 +1216,7 @@ String _groupLabel(BuildContext context, String group) => switch (group) {
 /// a menu's header is: in tracked small capitals where its type spec sets
 /// `uppercaseLabels`, and otherwise in sentence case, a muted caption as
 /// shadcn's command group heading is.
-class _GroupLabel extends StatelessWidget {
-  final String label;
-
-  const _GroupLabel(this.label);
-
+class const _GroupLabel(final String label) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final type = context.type;
@@ -1279,12 +1239,8 @@ class _GroupLabel extends StatelessWidget {
 
 /// A small keycap chip, on `background` so its `foregroundMuted` label keeps
 /// 4.5:1. A symbol such as ↵ is read as its key's name, [semanticLabel].
-class _Kbd extends StatelessWidget {
-  final String label;
-  final String? semanticLabel;
-
-  const _Kbd(this.label, {this.semanticLabel});
-
+class const _Kbd(final String label, {final String? semanticLabel})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final keycap = Container(
@@ -1319,12 +1275,8 @@ class _Kbd extends StatelessWidget {
 
 /// A trailing provenance chip on a content hit — why it matched ("Name",
 /// "Body", "Description"), with an optional leading [icon].
-class _ReasonChip extends StatelessWidget {
-  final String label;
-  final IconData? icon;
-
-  const _ReasonChip(this.label, {this.icon});
-
+class const _ReasonChip(final String label, {final IconData? icon})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(

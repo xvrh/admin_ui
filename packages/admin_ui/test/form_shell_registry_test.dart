@@ -340,12 +340,8 @@ void main() {
 }
 
 /// A form whose fields hold [errors].
-class _Invalid extends FormController {
-  _Invalid(this.errors);
-
-  @override
-  final Map<String, String> errors;
-
+class _Invalid(@override final Map<String, String> errors)
+    extends FormController {
   @override
   FormStatus get status => FormStatus.dirty;
 

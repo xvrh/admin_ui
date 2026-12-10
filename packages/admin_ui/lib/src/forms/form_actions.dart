@@ -18,88 +18,69 @@ import 'form_shortcuts.dart';
 /// hint, Cmd+S / Ctrl+S) but with no full-width strip, so it drops into a
 /// [PageHeader]'s `actions`. Place secondary [actions] (history, a mode toggle)
 /// before the save controls.
-class FormActions extends StatelessWidget {
-  final FormController controller;
+class const FormActions({
+  super.key,
+  required final FormController controller,
 
   /// The submit's label. When null it follows [flow]: "Publish" in the
   /// app's language under [SaveFlow.publish], whose submit makes the edits
   /// live, and Material's save label under [SaveFlow.save].
-  final String? commitLabel;
+  final String? commitLabel,
 
   /// A detail after the "Saved" status ("Published" under
   /// [SaveFlow.publish]): `'2m ago'` reads "Saved · 2m ago". It is not the
   /// status's own word, which is the kit's in the app's language: `'Saved'`
   /// here reads "Saved · Saved". Null leaves the status alone. [errorLabel],
   /// by contrast, is the whole of its message.
-  final String? savedLabel;
+  final String? savedLabel,
 
   /// The error status when the controller has neither a
   /// [FormController.submitError] nor a [FormController.submitFailure] to
   /// word; "Couldn’t save" when null.
-  final String? errorLabel;
+  final String? errorLabel,
 
   /// Discard's label; "Discard" in the app's language when null.
-  final String? discardLabel;
+  final String? discardLabel,
 
   /// See [SaveBar.flow].
-  final SaveFlow flow;
+  final SaveFlow flow = SaveFlow.save,
 
   /// Secondary controls placed before the save controls.
-  final List<Widget> actions;
+  final List<Widget> actions = const [],
 
   /// Less-common actions (version history, duplicate…) collapsed into a ⋯ "more
   /// actions" menu placed before the primary buttons.
-  final List<SaveBarAction> overflowActions;
+  final List<SaveBarAction> overflowActions = const [],
 
   /// Alternatives under a split submit button (Schedule, Unpublish…).
-  final List<SaveBarAction> commitMenu;
+  final List<SaveBarAction> commitMenu = const [],
 
   /// Discard handler; defaults to [FormController.reset].
-  final VoidCallback? onDiscard;
+  final VoidCallback? onDiscard,
 
   /// Shows Discard — disabled while there is nothing to discard.
-  final bool showDiscard;
+  final bool showDiscard = false,
 
   /// Tooltip on the submit disabled for want of changes. When null, "No
   /// changes to publish" under [SaveFlow.publish]'s default label, else "No
   /// changes", in the app's language.
-  final String? commitDisabledHint;
+  final String? commitDisabledHint,
 
   /// The form's fields, among which the first invalid one is revealed; the
   /// ambient [FormFieldScope] when null. A header sits above the form's body,
   /// so pass the registry the body's scope provides.
-  final FormFieldRegistry? fields;
+  final FormFieldRegistry? fields,
 
   /// Whether Cmd+S / Ctrl+S saves the form (see [FormShortcuts]; under
   /// [SaveFlow.publish] the shortcut never publishes) while this is mounted.
-  final bool saveShortcut;
+  final bool saveShortcut = true,
 
   /// The key of the commit button, to find it by in a test.
-  final Key? commitKey;
+  final Key? commitKey,
 
   /// The key of the Discard button, to find it by in a test.
-  final Key? discardKey;
-
-  const FormActions({
-    super.key,
-    required this.controller,
-    this.commitLabel,
-    this.savedLabel,
-    this.errorLabel,
-    this.discardLabel,
-    this.flow = SaveFlow.save,
-    this.actions = const [],
-    this.overflowActions = const [],
-    this.commitMenu = const [],
-    this.onDiscard,
-    this.showDiscard = false,
-    this.commitDisabledHint,
-    this.fields,
-    this.saveShortcut = true,
-    this.commitKey,
-    this.discardKey,
-  });
-
+  final Key? discardKey,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fields = this.fields ?? FormFieldScope.maybeOf(context);

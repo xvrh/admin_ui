@@ -849,11 +849,8 @@ class _ZoomViewState extends State<ZoomView>
 }
 
 /// The floating bar: zoom out, the percentage, zoom in, zoom to fit.
-class _ZoomControls extends StatelessWidget {
-  final _ZoomViewState view;
-
-  const _ZoomControls({required this.view});
-
+class const _ZoomControls({required final _ZoomViewState view})
+    extends StatelessWidget {
   static const _figures = TextStyle(
     fontFeatures: [FontFeature.tabularFigures()],
   );

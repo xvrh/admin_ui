@@ -1,9 +1,7 @@
 import '../../sections/shell_messages.dart';
 
 /// Simplified Chinese [ShellMessages].
-class ShellMessagesZh extends ShellMessages {
-  const ShellMessagesZh([super.localeName = 'zh']);
-
+class const ShellMessagesZh([super.localeName = 'zh']) extends ShellMessages {
   @override
   String get navigation => '导航';
 

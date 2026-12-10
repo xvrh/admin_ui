@@ -115,12 +115,8 @@ class LocalizationDemo extends StatelessWidget {
 }
 
 /// One message: the call on the start side, what it reads on the end side.
-class _Line extends StatelessWidget {
-  final String name;
-  final String value;
-
-  const _Line(this.name, this.value);
-
+class const _Line(final String name, final String value)
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
