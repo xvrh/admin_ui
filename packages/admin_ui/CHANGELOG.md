@@ -2,6 +2,8 @@
 
 ## 0.2.0
 
+- `saveFile` in a browser keeps the file's link a minute after the click
+  (it was a second), so Safari finishes a large download.
 - Breaking: `Asset.usageCount` is an `int?`, null by default (was an
   `int`, 0 by default). Null: the host does not count uses. Code that
   compared it writes `usageCount ?? 0`.
