@@ -15,6 +15,7 @@ Future<void> saveFromBrowser(String name, Uint8List bytes, String type) async {
   web.document.body?.append(link);
   link.click();
   link.remove();
-  // The download reads the object URL after the click returns.
-  Timer(const Duration(seconds: 1), () => web.URL.revokeObjectURL(url));
+  // The download reads the object URL after the click returns, and Safari
+  // fails a large file whose URL is revoked before it has read it.
+  Timer(const Duration(minutes: 1), () => web.URL.revokeObjectURL(url));
 }
