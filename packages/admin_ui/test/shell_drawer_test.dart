@@ -181,7 +181,9 @@ void main() {
   });
 
   testWidgets('opened by a mouse, which rests on its close button, the '
-      'drawer takes a first Escape for that button\'s tooltip', (tester) async {
+      'drawer still closes on Escape with that button\'s tooltip up', (
+    tester,
+  ) async {
     await pumpShell(tester);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
@@ -199,12 +201,15 @@ void main() {
 
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
-    expect(tooltip, findsNothing);
-    expect(find.byType(Sidebar), findsOneWidget);
-
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
+    // A recent Flutter gives the first Escape to the open tooltip, and the
+    // kit's oldest one to the drawer.
+    if (find.byType(Sidebar).evaluate().isNotEmpty) {
+      expect(tooltip, findsNothing);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+    }
     expect(find.byType(Sidebar), findsNothing);
+    expect(tooltip, findsNothing);
   });
 
   testWidgets('back closes the drawer, not the dirty page', (tester) async {
