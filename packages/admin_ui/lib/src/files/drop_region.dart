@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'browser_drops.dart'
     if (dart.library.js_interop) 'browser_drops_web.dart';
 import 'file.dart';
+import 'support.dart';
 
 /// Files being dragged over a [FileDropRegion]: at [position], in its own
 /// space, and of [types], their MIME types as far as the browser tells while
@@ -37,8 +38,8 @@ class const FileDrop({
 /// says when the drag moves elsewhere, leaves or ends. [onDrop] gets the
 /// files.
 ///
-/// Off the web nothing is ever dragged over it ([webFilesSupported]); a test
-/// drives it through [FileDrops].
+/// Files are dragged over it in a browser and in a macOS app
+/// ([filesSupported]); a test drives it through [FileDrops].
 class const FileDropRegion({
   super.key,
 
@@ -88,8 +89,9 @@ class _FileDropRegionState extends State<FileDropRegion> {
 
 /// Where files dragged over the app go: to the innermost [FileDropRegion]
 /// under the pointer that takes them. In a browser its drag events feed it,
-/// from the first region on; elsewhere nothing does, and a test drives it
-/// with [over], [leave] and [drop], in the coordinates of the view.
+/// from the first region on, and in a macOS app the window's drags, while a
+/// region is mounted; elsewhere nothing does. A test drives it with [over],
+/// [leave] and [drop], in the coordinates of the view.
 class FileDrops {
   FileDrops._();
 
@@ -97,20 +99,17 @@ class FileDrops {
   static final FileDrops instance = FileDrops._();
 
   final _regions = <_FileDropRegionState>{};
-  bool _listening = false;
   _FileDropRegionState? _current;
 
   void _add(_FileDropRegionState region) {
     _regions.add(region);
-    if (!_listening) {
-      _listening = true;
-      listenToBrowserDrops(this);
-    }
+    followBrowserDrops(this, wanted: true);
   }
 
   void _remove(_FileDropRegionState region) {
     _regions.remove(region);
     if (identical(_current, region)) _current = null;
+    if (_regions.isEmpty) followBrowserDrops(this, wanted: false);
   }
 
   /// Files of [types] are dragged over [position] in the view [viewId];

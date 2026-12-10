@@ -256,8 +256,8 @@ void showAssetRefusals(
 /// while it hovers. A file over [AssetAccept.maxBytes], or a folder, is
 /// refused before it is read.
 ///
-/// Files are dropped in a browser only (`webFilesSupported`); elsewhere the
-/// target shows its child and takes nothing.
+/// Files are dropped in a browser and in a macOS app (`filesSupported`);
+/// elsewhere the target shows its child and takes nothing.
 class const AssetDropTarget({
   super.key,
   final AssetAccept accept = AssetAccept.any,

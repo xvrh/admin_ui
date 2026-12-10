@@ -492,22 +492,24 @@ not_needed:
     - ZoomView
 
 files:
-  reason: "(b) the browser's file drops, picker, uploads and downloads under the asset controls, which the app reaches through AssetDropTarget and showAssetPicker, and their test hooks; the fake backend keeps an upload in memory, so nothing is sent with uploadFile"
+  reason: "(b) the file drops, dialogs, uploads and saves under the asset controls, which the app reaches through AssetDropTarget and showAssetPicker, and their test hooks; the fake backend keeps an upload in memory, so nothing is sent with uploadFile"
   symbols:
     - debugPickFilesOverride
+    - debugPickFolderOverride
     - debugSaveFileOverride
     - debugUploadFileOverride
     - FileDrag
     - FileDrop
     - FileDropRegion
     - FileDrops
+    - filesSupported
     - FileUploadCancelled
     - FileUploadException
     - FileUploadResponse
     - pickFiles
+    - pickFolder
     - saveFile
     - uploadFile
-    - webFilesSupported
 
 test_support:
   reason: "(d) the test-support library, package:admin_ui/testing.dart, which tests import and lib/ never does: test/support/fonts.dart calls loadAdminFonts; the rest serve a catalog's sweep harness, which the scenarios stand in for"

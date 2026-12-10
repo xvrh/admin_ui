@@ -72,6 +72,22 @@ jobs:
         working-directory: ${{ matrix.package }}
         run: flutter test
 
+  # In a macOS app files are dropped, picked and saved through AppKit,
+  # called from Dart (packages/admin_ui/lib/src/files/macos_*.dart). The
+  # example is built and run as a macOS app, a drag handed to Flutter's view
+  # and each panel answered, so a Flutter that changes what those calls meet
+  # fails here.
+  macos:
+    name: macOS files · packages/admin_ui/example
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/flutter
+      - run: flutter pub get
+      - name: flutter test integration_test
+        working-directory: packages/admin_ui/example
+        run: flutter test integration_test -d macos
+
   # An app ships the languages it lists and no others: a web build of an
   # app that lists English alone holds none of the kit's other languages,
   # Material's or CLDR's (packages/admin_ui/tool/check_tree_shaking.dart).

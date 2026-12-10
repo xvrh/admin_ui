@@ -7,12 +7,19 @@ import 'browser_file_web.dart';
 import 'drop_region.dart';
 import 'file.dart';
 
-/// Feeds [drops] from the page's drag events. Only drags carrying files are
-/// looked at, so text or a link dragged within the page behaves as before.
-/// Over the app, a file is never left to the browser, which would open it in
-/// place of the app; it is dropped on the region under the pointer, or
-/// nowhere.
-void listenToBrowserDrops(FileDrops drops) {
+/// Files can be dropped, picked and saved in a browser.
+const bool platformFilesSupported = true;
+
+var _listening = false;
+
+/// Feeds [drops] from the page's drag events, from the first time they are
+/// [wanted] on. Only drags carrying files are looked at, so text or a link
+/// dragged within the page behaves as before. Over the app, a file is never
+/// left to the browser, which would open it in place of the app; it is
+/// dropped on the region under the pointer, or nowhere.
+void followBrowserDrops(FileDrops drops, {required bool wanted}) {
+  if (!wanted || _listening) return;
+  _listening = true;
   // dragenter and dragleave fire for every element crossed; the drag has left
   // the page when they balance.
   var depth = 0;

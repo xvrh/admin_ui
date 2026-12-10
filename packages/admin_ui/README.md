@@ -741,7 +741,7 @@ Import `package:admin_ui/admin_ui.dart` for everything, or a narrower barrel:
 | `forms.dart` | Cells, `bind()` and its `FieldBinder` hook, field presets, `ValueFormController` and `ValueForm`, `Validators`, `FormWizard`, `FormSaveBar`, `AssetDetailView` |
 | `collection.dart` | `CollectionController`, `CollectionTable`, cards, kanban, toolbar, saved views and `showSaveViewDialog`; `AsyncValueController` and `AsyncValueBuilder` for one value outside a table |
 | `assets.dart` | `AssetSource`, the asset library, its `AssetLibraryController` and the picker, `AssetBody`, the image cropper |
-| `files.dart` | Files dropped on, picked for, uploaded from or saved from the app in a browser: `FileDropRegion`, `pickFiles`, `uploadFile`, `saveFile`, `WebFile` (see [Files from the browser](#files-from-the-browser)) |
+| `files.dart` | Files dropped on, picked for, uploaded from or saved from the app, in a browser and in a macOS app: `FileDropRegion`, `pickFiles`, `pickFolder`, `uploadFile`, `saveFile`, `WebFile` (see [Files](#files)) |
 | `comments.dart` | Field comment anchors and mentions: `MentionField` to write them, `MentionText` to show them |
 | `testing.dart` | Test support, not re-exported by `ui.dart` or `admin_ui.dart`: `loadAdminFonts`, `withTestFontFallback`, `textWithoutFont` (see [Testing an app on the kit](#testing-an-app-on-the-kit)) |
 | `ui.dart` | `theme`, `widgets`, `shell`, `auth`, `history` and `l10n` |
@@ -2030,15 +2030,16 @@ class _MediaPageState extends State<MediaPage> {
 }
 ```
 
-## Files from the browser
+## Files
 
-`files.dart` takes files dropped on the app, opens the browser's file
-dialog, hashes and uploads files and starts downloads, through the
+`files.dart` takes files dropped on the app, opens a file dialog, hashes
+and uploads files and saves them. In a browser it goes through the
 browser's own drag events, a file input, WebCrypto, `XMLHttpRequest` and a
-download link: no plugin and no native code. The asset controls are built
-on it; an app's own drop zones, uploads and exports use it too. A region
-also says when a drag it takes comes over it and leaves (`onOver`,
-`onLeave`).
+download link; in a macOS app, through AppKit's drags and its open and save
+panels, called from Dart with `dart:ffi`. No plugin, and no native code of
+its own. The asset controls are built on it; an app's own drop zones,
+uploads and exports use it too. A region also says when a drag it takes
+comes over it and leaves (`onOver`, `onLeave`).
 
 A file dropped or picked is not read until something asks for its bytes.
 `WebFile.sha256()` has the browser hash it (WebCrypto), and `uploadFile`
@@ -2091,18 +2092,31 @@ Future<void> exportTexts(Uint8List bytes) =>
   asked.
 - While files are dragged, a browser tells their types but not their names.
   `accepts` decides on those types; anything checked by name or size is
-  checked once dropped.
+  checked once dropped. A macOS app types them by their extension.
 - Over the app, a dropped file is never left to the browser, which would
   open it in the app's place.
-- Off the web, nothing is ever dropped, `pickFiles` answers none and
-  `saveFile` does nothing: `webFilesSupported` says so. A `WebFile.fromBytes`
-  is hashed in Dart and uploaded through `dart:io` there.
+- In a macOS app a file dropped or picked has its `path`, `pickFolder`
+  answers a folder's, and `saveFile` asks where to write the file. A
+  sandboxed app reads what is dropped or picked with the entitlement
+  `com.apple.security.files.user-selected.read-only`, and needs
+  `com.apple.security.files.user-selected.read-write` to save. It needs
+  Dart on the app's main thread, where Flutter runs it unless the app's
+  `Info.plist` turns `FLTEnableMergedPlatformUIThread` off: then nothing is
+  dropped, picked or saved.
+- In a macOS app's debug build, a hot restart with a region mounted leaves
+  the window taking drags for the isolate it ended, until a region mounts
+  again: a file dragged over the app before then crashes it.
+- Anywhere else, nothing is ever dropped, `pickFiles` answers none,
+  `pickFolder` null and `saveFile` does nothing: `filesSupported` says so. A
+  `WebFile.fromBytes` is hashed in Dart and uploaded through `dart:io`
+  there.
 - A page that is not a secure context (plain `http` other than
   `localhost`) has no WebCrypto: there `sha256()` reads the file and hashes
   it in Dart.
 - A test drives drops through `FileDrops.instance` (`over`, `leave`, `drop`),
-  the file dialog through `debugPickFilesOverride`, uploads through
-  `debugUploadFileOverride` and downloads through `debugSaveFileOverride`.
+  the file dialogs through `debugPickFilesOverride` and
+  `debugPickFolderOverride`, uploads through `debugUploadFileOverride` and
+  saves through `debugSaveFileOverride`.
 
 ## Comments and mentions
 

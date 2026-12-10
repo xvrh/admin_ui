@@ -281,7 +281,7 @@ Map<String, dynamic> genericCatalog() => {
     'Library / connected': const AssetLibraryConnectedDemo(),
     'External provider picker': const AssetProviderPickerDemo(),
     'Image cropper / focal': const ImageCropperDemo(),
-    'Files from the browser': const FileDropRegionDemo(),
+    'Files': const FileDropRegionDemo(),
   },
   'Auth': {
     'Sign in': const SignInDemo(),
