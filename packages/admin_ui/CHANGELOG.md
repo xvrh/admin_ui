@@ -2,6 +2,8 @@
 
 ## 0.2.0
 
+- A bottom `ToastScope` stack rises above the on-screen keyboard. It stayed
+  behind it.
 - `saveFile` in a browser keeps the file's link a minute after the click
   (it was a second), so Safari finishes a large download.
 - Breaking: `Asset.usageCount` is an `int?`, null by default (was an
