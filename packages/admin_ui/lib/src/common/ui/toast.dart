@@ -165,8 +165,8 @@ enum ToastDismissReason {
   dismissed,
 }
 
-/// Where a [ToastScope] stacks its toasts, inside the safe area and 16px
-/// from its edges.
+/// Where a [ToastScope] stacks its toasts, inside the safe area, above the
+/// on-screen keyboard and 16px from their edges.
 ///
 /// Start and end follow the text direction: [topEnd] is the top right
 /// corner in a left-to-right app and the top left in a right-to-left one.
@@ -249,6 +249,10 @@ class ToastScope extends StatefulWidget {
   final int maxVisible;
 
   /// The corner or edge the stack is anchored to.
+  ///
+  /// The kit puts a page's actions at the top end (the top bar, a
+  /// `PageHeader`, a `SaveBar`) and a side sheet's or a tall dialog's at the
+  /// bottom end: pick the end the app's toasts are not raised over.
   final ToastPosition position;
 
   /// Room kept clear between the stack and the safe area's edges, on top of
@@ -561,9 +565,9 @@ class _Entry(final ToastScopeState _scope, final Key key, var Toast toast)
 }
 
 /// The toasts, stacked from [position] inside the safe area less [margin],
-/// the newest nearest its edge. As wide as a toast should be (356) and never
-/// wider than the space less its gutters; taps outside the cards fall
-/// through to the app.
+/// above the on-screen keyboard, the newest nearest its edge. As wide as a
+/// toast should be (356) and never wider than the space less its gutters;
+/// taps outside the cards fall through to the app.
 class const _ToastStack({
   required final ToastPosition position,
   required final EdgeInsetsGeometry margin,
@@ -580,7 +584,9 @@ class const _ToastStack({
     final top = position._top;
     return SafeArea(
       child: Padding(
-        padding: margin,
+        padding: margin.add(
+          EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        ),
         child: LayoutBuilder(
           builder: (context, box) {
             final width = math.max(

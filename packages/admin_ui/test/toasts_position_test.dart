@@ -110,6 +110,32 @@ void main() {
     }
   });
 
+  testWidgets('a bottom stack rises above the keyboard, and comes back down', (
+    tester,
+  ) async {
+    final toasts = await _pumpScope(
+      tester,
+      size: const Size(390, 800),
+      position: ToastPosition.bottomEnd,
+      safeArea: const EdgeInsets.only(bottom: 34),
+    );
+    toasts.show(const Toast('Saved.', duration: null));
+    await tester.pumpAndSettle();
+    expect(_card(tester, 'Saved.').bottom, 800 - 34 - 16);
+
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    tester.view.padding = FakeViewPadding.zero;
+    await tester.pumpAndSettle();
+    expect(_card(tester, 'Saved.').bottom, 800 - 300 - 16);
+
+    tester.view.viewInsets = FakeViewPadding.zero;
+    tester.view.padding = const FakeViewPadding(bottom: 34);
+    await tester.pumpAndSettle();
+    expect(_card(tester, 'Saved.').bottom, 800 - 34 - 16);
+    toasts.dismissAll();
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('a margin keeps the stack clear of an app bar', (tester) async {
     for (final direction in TextDirection.values) {
       final toasts = await _pumpScope(
