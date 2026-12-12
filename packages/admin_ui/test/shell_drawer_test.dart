@@ -1,4 +1,6 @@
 import 'package:admin_ui/admin_ui.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -167,6 +169,47 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(Sidebar), findsNothing);
     expect(find.text('search box'), findsOneWidget);
+  });
+
+  testWidgets('Escape closes the drawer, not the dirty page', (tester) async {
+    await pumpShell(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(prompt, findsNothing);
+    expect(find.byType(Sidebar), findsNothing);
+    expect(find.text('editor'), findsOneWidget);
+  });
+
+  testWidgets('opened by a mouse, which rests on its close button, the '
+      'drawer still closes on Escape with that button\'s tooltip up', (
+    tester,
+  ) async {
+    await pumpShell(tester);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    final menu = tester.getCenter(find.byType(ShellMenuButton));
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: menu);
+    await mouse.down(menu);
+    await mouse.up();
+    await tester.pumpAndSettle(const Duration(seconds: 2));
+    final tooltip = find.text(
+      tester.element(find.byType(Sidebar)).adminL10n.shell.closeNavigation,
+    );
+    expect(tooltip, findsOneWidget);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    // A recent Flutter gives the first Escape to the open tooltip, and the
+    // kit's oldest one to the drawer.
+    if (find.byType(Sidebar).evaluate().isNotEmpty) {
+      expect(tooltip, findsNothing);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+    }
+    expect(find.byType(Sidebar), findsNothing);
+    expect(tooltip, findsNothing);
   });
 
   testWidgets('back closes the drawer, not the dirty page', (tester) async {
