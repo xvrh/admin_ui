@@ -8,7 +8,7 @@ import '../demo_kit.dart';
 
 /// The kit's localisation at work in the current Locale: the shared
 /// vocabulary on `context.adminL10n` (plurals included), the locale's
-/// numbers and byte sizes from `context.adminFormats`, and the platform's
+/// numbers, money and byte sizes from `context.adminFormats`, and the platform's
 /// shortcut labels. Switch the Locale axis to compare en, fr and ar, and to
 /// see he fall back to English strings under a right-to-left layout.
 class LocalizationDemo extends StatelessWidget {
@@ -90,6 +90,12 @@ class LocalizationDemo extends StatelessWidget {
         _Line(
           'percent(0.425, decimals: 1)',
           formats.percent(0.425, decimals: 1),
+        ),
+        _Line("money(84.5, 'EUR')", formats.money(84.5, 'EUR')),
+        _Line("moneyMinor(1200, 'JPY')", formats.moneyMinor(1200, 'JPY')),
+        _Line(
+          "money(1250, 'EUR', compact: true)",
+          formats.money(1250, 'EUR', compact: true),
         ),
         for (final size in const [512, 1500, 757760, 12300000, 2500000000])
           _Line('bytes($size)', formats.bytes(size)),

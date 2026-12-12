@@ -1828,6 +1828,53 @@ which no widget of material_ui or cupertino_ui reads, and they load the
 date data of every locale Flutter has into the build, the languages
 `AdminLanguages` leaves out among them.
 
+### Numbers and money
+
+`context.adminFormats` writes a number the way the app's locale does, with
+or without the kit's strings in that language:
+
+| | In English | In French |
+|---|---|---|
+| `decimal(1234.5)` | 1,234.5 | 1 234,5 |
+| `compact(1250)` | 1.25K | 1,25 k |
+| `percent(0.42)` | 42% | 42 % |
+| `bytes(757760)` | 758 kB | 758 ko |
+| `money(84.5, 'EUR')` | €84.50 | 84,50 € |
+| `moneyMinor(8450, 'EUR')` | €84.50 | 84,50 € |
+| `money(1200, 'JPY')` | ¥1,200 | 1 200 ¥ |
+| `money(1250, 'EUR', compact: true)` | €1.25K | 1,25 k € |
+
+The spaces French writes are no-break ones, and narrow between thousands.
+
+Money takes its currency from the data, as an ISO 4217 code, and its
+pattern from the reader. The decimals are the currency's: two for euros,
+none for yen, three for a Kuwaiti dinar. An amount kept as a whole number
+of the currency's smallest unit, the way a payment service sends one, goes
+to `moneyMinor`, which divides by what that unit is:
+
+```dart
+class const OrderTotal({
+  super.key,
+
+  /// The total in the currency's smallest unit: cents, for euros.
+  required final int total,
+
+  /// An ISO 4217 code: 'EUR'.
+  required final String currency,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Text(context.adminFormats.moneyMinor(total, currency));
+  }
+}
+```
+
+The sign is the currency's short one, or its code where it has none
+(CHF). The dollars share theirs: `symbol: r'CA$'` tells one from another,
+and `symbol: 'EUR'` writes the code. `compact: true` abbreviates an amount
+for a chart's axis or a stat, and writes a whole one without decimals
+(€500).
+
 ## Picking one value
 
 `Select<T>` is the kit's one control for picking one value from a list,

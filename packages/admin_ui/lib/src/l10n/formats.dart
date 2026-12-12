@@ -1,10 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:intl/intl.dart';
 import 'package:intl/number_symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'admin_ui_localizations.dart';
 
-/// Numbers, percentages and byte sizes in the app's locale.
+/// Numbers, percentages, money and byte sizes in the app's locale.
 ///
 /// The locale is the app's own ([Localizations.maybeLocaleOf]), not the one
 /// the kit's strings are in: an app running in Swedish gets Swedish digits
@@ -14,6 +16,7 @@ import 'admin_ui_localizations.dart';
 /// ```dart
 /// final formats = context.adminFormats;
 /// formats.decimal(1234.5); // '1,234.5' in English, '1 234,5' in French
+/// formats.money(84.5, 'EUR'); // '€84.50' in English, '84,50 €' in French
 /// formats.bytes(757760); // '758 kB'
 /// ```
 class AdminFormats {
@@ -85,6 +88,66 @@ class AdminFormats {
             ..minimumFractionDigits = decimals
             ..maximumFractionDigits = decimals)
           .format(fraction);
+
+  /// [amount] of money in [currency], an ISO 4217 code such as 'EUR', in
+  /// the locale's pattern and with the currency's own decimals: '€84.50' in
+  /// English and '84,50 €' in French, '¥1,200' for yen, which has none.
+  ///
+  /// The sign is the currency's short one ('€', '$', '£'), or its code
+  /// where it has none ('CHF'). The dollars share theirs: give [symbol] to
+  /// tell one from another (`symbol: r'CA$'`), or to write the code.
+  ///
+  /// [compact] abbreviates the amount for a chart axis or a stat, to three
+  /// significant digits: '€1.2K', '€3.4M'. A whole amount then has no
+  /// decimals: '€500'.
+  String money(
+    num amount,
+    String currency, {
+    String? symbol,
+    bool compact = false,
+  }) {
+    final code = currency.toUpperCase();
+    final sign = symbol ?? _decimal.simpleCurrencySymbol(code);
+    if (!compact) return _moneyFormat(code, sign).format(amount);
+    return NumberFormat.compactCurrency(
+      locale: locale,
+      name: code,
+      symbol: sign,
+      decimalDigits: amount == amount.roundToDouble() ? 0 : null,
+    ).format(amount);
+  }
+
+  /// [units] of [currency]'s smallest unit, as [money] writes them: 8450
+  /// cents are '€84.50', 1200 yen '¥1,200' and 1500 fils of a Kuwaiti
+  /// dinar, which has three decimals, 1.500 dinars. For an amount kept as
+  /// a whole number, the way a payment service sends one. A code intl does
+  /// not know has two decimals.
+  String moneyMinor(
+    int units,
+    String currency, {
+    String? symbol,
+    bool compact = false,
+  }) {
+    final code = currency.toUpperCase();
+    final digits = _moneyFormat(code, code).decimalDigits ?? 2;
+    return money(
+      units / math.pow(10, digits),
+      currency,
+      symbol: symbol,
+      compact: compact,
+    );
+  }
+
+  final _money = <(String, String), NumberFormat>{};
+
+  NumberFormat _moneyFormat(String code, String sign) {
+    if (_money.length > 32) _money.clear();
+    return _money[(code, sign)] ??= NumberFormat.currency(
+      locale: locale,
+      name: code,
+      symbol: sign,
+    );
+  }
 
   /// A byte count in SI units (1 kB is 1000 bytes), with a decimal below
   /// ten: '512 B', '1.5 kB', '758 kB', '12 MB'. The unit names come from

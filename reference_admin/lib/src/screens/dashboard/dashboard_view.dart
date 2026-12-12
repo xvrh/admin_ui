@@ -4,7 +4,6 @@ import 'package:admin_ui/l10n.dart';
 import 'package:admin_ui/shell.dart';
 import 'package:admin_ui/theme.dart';
 import 'package:admin_ui/widgets.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/shop_api.dart';
@@ -343,15 +342,8 @@ class const _Attention({
 }
 
 /// Euros in [context]'s locale, short enough for an axis: `€1.2K`.
-// FRICTION(F-009): no compact currency in AdminFormats.
-String _compactMoney(BuildContext context, double euros) {
-  final locale = Localizations.localeOf(context).toLanguageTag();
-  return NumberFormat.compactSimpleCurrency(
-    locale: locale,
-    name: 'EUR',
-    decimalDigits: euros == euros.roundToDouble() && euros < 1000 ? 0 : null,
-  ).format(euros);
-}
+String _compactMoney(BuildContext context, double euros) =>
+    context.adminFormats.money(euros, 'EUR', compact: true);
 
 class const _RevenueChart({
   required final DashboardStats stats,

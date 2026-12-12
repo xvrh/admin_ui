@@ -2,6 +2,16 @@
 
 ## 0.2.0
 
+- `AdminFormats.money(amount, currency)` writes money in the app's locale:
+  the pattern is the reader's ('€84.50' in English, '84,50 €' in French) and
+  the decimals the currency's, an ISO 4217 code ('¥1,200'). `moneyMinor`
+  takes an amount kept as a whole number of the currency's smallest unit,
+  cents for euros, and divides by what that unit is. Both take a `symbol`
+  where the short one is shared (`r'CA$'`), and `compact: true` for a
+  chart's axis or a stat ('€1.25K'). The kit wrote numbers, percentages and
+  byte sizes, and an app built its own `NumberFormat.currency` per locale
+  for every price. The README's localisation section has "Numbers and
+  money".
 - The README's localisation section has "An app's own strings": a page's
   own words are a class of the app's with a member per string and a
   subclass per language, on `AdminMessages` for `plural` and `number`,

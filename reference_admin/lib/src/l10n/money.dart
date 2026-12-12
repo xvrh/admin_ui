@@ -4,20 +4,9 @@ import 'package:intl/intl.dart';
 
 import 'ref_strings.dart';
 
-// FRICTION(F-009): AdminFormats has no currency or relative time, so the app
-// formats money and "3 h ago" itself.
-
-final _currency = <String, NumberFormat>{};
-
 /// [cents] as euros in [context]'s locale: `€84.50`, `84,50 €`.
-String formatMoney(BuildContext context, int cents) {
-  final locale = Localizations.localeOf(context).toLanguageTag();
-  final format = _currency.putIfAbsent(
-    locale,
-    () => NumberFormat.currency(locale: locale, name: 'EUR', symbol: '€'),
-  );
-  return format.format(cents / 100);
-}
+String formatMoney(BuildContext context, int cents) =>
+    context.adminFormats.moneyMinor(cents, 'EUR');
 
 /// A date in [context]'s locale, through the kit's formats so digits and
 /// bidi marks match the rest of the page.
@@ -36,6 +25,8 @@ String formatDateTime(BuildContext context, DateTime date) {
 
 /// How long ago [then] was, from [now], in words short enough for a list:
 /// `5 min`, `3 h`, `2 d`, then the date.
+// FRICTION(F-009): AdminFormats has no relative time, so the app words
+// "3 h" itself.
 String formatAgo(BuildContext context, DateTime then, DateTime now) {
   final gap = now.difference(then);
   final formats = context.adminFormats;
