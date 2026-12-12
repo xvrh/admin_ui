@@ -173,9 +173,20 @@ void main() {
     expect(await file.readAsBytes(), [1, 2, 3]);
   });
 
-  test('picking answers none off the web, and what a test sets', () async {
-    expect(webFilesSupported, isFalse);
+  test('picking answers none outside a browser and a macOS app, and what a '
+      'test sets', () async {
+    expect(filesSupported, isFalse);
     expect(await pickFiles(), isEmpty);
+    expect(await pickFolder(), isNull);
+
+    String? openedAt;
+    debugPickFolderOverride = ({initialDirectory}) async {
+      openedAt = initialDirectory;
+      return '/photos/2026';
+    };
+    addTearDown(() => debugPickFolderOverride = null);
+    expect(await pickFolder(initialDirectory: '/photos'), '/photos/2026');
+    expect(openedAt, '/photos');
 
     List<String>? asked;
     debugPickFilesOverride = ({required multiple, required accept}) async {
@@ -188,7 +199,8 @@ void main() {
     expect(asked, ['image/*', '.heic']);
   });
 
-  test('saving does nothing off the web, and what a test sets', () async {
+  test('saving does nothing outside a browser and a macOS app, and what a '
+      'test sets', () async {
     await saveFile('a.csv', Uint8List.fromList([1]));
 
     final saved = <String>[];

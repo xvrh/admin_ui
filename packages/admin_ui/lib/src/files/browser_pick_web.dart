@@ -38,3 +38,6 @@ Future<List<WebFile>> pickFromBrowser({
   input.click();
   return done.future;
 }
+
+/// A browser has no dialog that answers a folder.
+Future<String?> pickFolderFromBrowser({String? initialDirectory}) async => null;

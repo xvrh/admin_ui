@@ -4,6 +4,28 @@
 
 - A bottom `ToastScope` stack rises above the on-screen keyboard. It stayed
   behind it.
+- Files are dropped, picked and saved in a macOS app, through AppKit
+  called from Dart with `dart:ffi`: no plugin, and no native code of the
+  kit's own. The kit now depends on `ffi`.
+  - `FileDropRegion` takes files dragged over a macOS app's window, from
+    Finder or any app that drags files, typed by their extension while
+    they are dragged.
+  - `pickFiles` opens the open panel as a sheet on the app's window;
+    `accept` narrows it to the types it names.
+  - `pickFolder({initialDirectory})` is new: the open panel for one
+    folder, answering its path. A browser never tells a folder's path, so
+    there it answers null. `debugPickFolderOverride` stands in for it in a
+    test.
+  - `saveFile` opens the save panel and writes the file where the person
+    says.
+  - `WebFile.path` is new: where a file dropped or picked in a desktop app
+    is on disk; null in a browser.
+  - A sandboxed app reads what is dropped or picked with the entitlement
+    `com.apple.security.files.user-selected.read-only`, and needs
+    `com.apple.security.files.user-selected.read-write` to save.
+- Breaking: `webFilesSupported` is `filesSupported`, a getter, true in a
+  browser and in a macOS app. Write `filesSupported` where it was; it is
+  no longer a constant.
 - `saveFile` in a browser keeps the file's link a minute after the click
   (it was a second), so Safari finishes a large download.
 - Breaking: `Asset.usageCount` is an `int?`, null by default (was an

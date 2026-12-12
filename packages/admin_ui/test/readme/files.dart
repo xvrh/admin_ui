@@ -1,4 +1,4 @@
-// The sample under "Files from the browser" in README.md, verbatim below the
+// The sample under "Files" in README.md, verbatim below the
 // imports. docs_barrels_readme_test.dart fails when the two differ.
 
 import 'dart:typed_data';
