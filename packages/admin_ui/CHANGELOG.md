@@ -2,6 +2,13 @@
 
 ## 0.2.0
 
+- The README's Forms section has "A setting that applies at once": a
+  setting with no Save, such as a language that changes the page as it is
+  picked, is a bare control (`Select`, or `BooleanBody` and the rest of
+  `fields.dart`, each a `value` and an `onChanged`) in a `LabeledField`,
+  with no cell and no form. The README sent a settings page to the presets,
+  which bind a cell, so such a setting kept a `LocalScope` and two listeners
+  to feed a `SelectField`. No code changes.
 - A bottom `ToastScope` stack rises above the on-screen keyboard. It stayed
   behind it.
 - Files are dropped, picked and saved in a macOS app, through AppKit
