@@ -118,6 +118,18 @@ void main() {
     });
   });
 
+  group('money', () {
+    test("lib/ writes no currency's sign: the kit's formats and fields "
+        'place it', () {
+      final comment = RegExp(r'^[^:]+:\d+: //');
+      expect([
+        for (final line in _matches(_dartFiles('lib'), RegExp('[€£¥]')))
+          // A comment may show what a format writes.
+          if (!comment.hasMatch(line)) line,
+      ], isEmpty);
+    });
+  });
+
   group('friction', () {
     final entries = readFriction(
       File('${_root.path}/FRICTION.md').readAsStringSync(),

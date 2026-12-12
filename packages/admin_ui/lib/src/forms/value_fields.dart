@@ -852,15 +852,24 @@ class const DecimalField(
   super.key,
   required final String label,
   final Widget? help,
-  final int decimals = 2,
+
+  /// Decimal places. Left out, they are [currency]'s, and two without one.
+  final int? decimals,
   final num? step,
 
-  /// A symbol ahead of the number, such as `€`.
+  /// A symbol ahead of the number, such as `#`.
   final String? prefix,
 
   /// What the number counts, after it: `%`, `kg`, `px`. Like [prefix] it is
   /// drawn in the field and read with it, and is no part of the value.
   final String? unit,
+
+  /// The currency the number is an amount of, as an ISO 4217 code such as
+  /// `'EUR'`: the field draws the currency's sign on the side of the number
+  /// the app's locale has it, `€` ahead in English and after in French, and
+  /// takes the currency's decimals. It stands in for [prefix] and [unit].
+  /// The sign is the one [AdminFormats.money] writes.
+  final String? currency,
   final bool required = false,
   final String? description,
   final bool enabled = true,
@@ -884,7 +893,8 @@ class const DecimalField(
       valueListenable: lane,
       builder: (_, v, _) => NumberBody(
         value: v,
-        decimals: decimals,
+        decimals: decimals ?? (currency == null ? 2 : null),
+        currency: currency,
         onChanged: readOnly
             ? null
             : (n) {
@@ -905,15 +915,24 @@ class const OptionalDecimalField(
   super.key,
   required final String label,
   final Widget? help,
-  final int decimals = 2,
+
+  /// Decimal places. Left out, they are [currency]'s, and two without one.
+  final int? decimals,
   final num? step,
 
-  /// A symbol ahead of the number, such as `€`.
+  /// A symbol ahead of the number, such as `#`.
   final String? prefix,
 
   /// What the number counts, after it: `%`, `kg`, `px`. Like [prefix] it is
   /// drawn in the field and read with it, and is no part of the value.
   final String? unit,
+
+  /// The currency the number is an amount of, as an ISO 4217 code such as
+  /// `'EUR'`: the field draws the currency's sign on the side of the number
+  /// the app's locale has it, `€` ahead in English and after in French, and
+  /// takes the currency's decimals. It stands in for [prefix] and [unit].
+  /// The sign is the one [AdminFormats.money] writes.
+  final String? currency,
   final bool required = false,
   final String? description,
   final bool enabled = true,
@@ -937,7 +956,8 @@ class const OptionalDecimalField(
       valueListenable: lane,
       builder: (_, v, _) => NumberBody(
         value: v,
-        decimals: decimals,
+        decimals: decimals ?? (currency == null ? 2 : null),
+        currency: currency,
         onChanged: readOnly ? null : (n) => lane.set(n?.toDouble()),
         step: step ?? 1,
         prefix: prefix,

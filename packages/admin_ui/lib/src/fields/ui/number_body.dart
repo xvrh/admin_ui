@@ -32,7 +32,8 @@ enum NumberAppearance {
 /// The bare numeric control — no label or capability chrome — so the same body
 /// sits inside a [FieldShell] (a real `num`) or one lane of a translatable
 /// field. Carries the value's *shape* (range, step, decimals) and its display
-/// affordances ([prefix] like `$`, [unit] suffix like `px`).
+/// affordances ([prefix] like `#`, [unit] suffix like `px`, or the sign of
+/// a [currency]).
 ///
 /// Two ways to drive [NumberAppearance.plain] and [NumberAppearance.stepper]:
 /// hand over a [controller], or give a [value] + [onChanged] and the body
@@ -58,6 +59,11 @@ enum NumberAppearance {
 /// with an example of the notation, and nothing is reported until they do; once
 /// red, the field checks as it is typed.
 ///
+/// **Pasting.** A paste may carry what a page shows around a number, a
+/// currency's sign or a unit, and the number is taken without it. One whose
+/// decimal separator or minus the field does not take is refused whole:
+/// '12.50' is not 1250 to a field of whole numbers.
+///
 /// **Keys.** ArrowUp and ArrowDown step by [step], with Shift or PageUp and
 /// PageDown by ten steps, clamped to the range.
 ///
@@ -79,13 +85,22 @@ class const NumberBody({
   final num? max,
   final num step = 1,
 
-  /// Decimal places to display; 0 keeps it an integer.
-  final int decimals = 0,
+  /// Decimal places to display; 0 keeps it an integer. Left out, they are
+  /// [currency]'s, and none without one.
+  final int? decimals,
 
-  /// Inline adornments — a leading symbol (e.g. `$`) and a trailing unit
+  /// Inline adornments — a leading symbol (e.g. `#`) and a trailing unit
   /// (e.g. `px`, `%`, `kg`).
   final String? prefix,
   final String? unit,
+
+  /// The currency the number is an amount of, as an ISO 4217 code such as
+  /// `'EUR'`. Its sign, the one [AdminFormats.money] writes, is drawn on
+  /// the side of the number the app's locale has it: ahead as a [prefix]
+  /// is in English, after as a [unit] is in French. [decimals] left out
+  /// are the currency's: two for euros, none for yen. It stands in for
+  /// [prefix] and [unit], which are not drawn beside it.
+  final String? currency,
   final String? hint,
   final bool enabled = true,
 
@@ -124,11 +139,37 @@ class _NumberBodyState extends State<NumberBody> {
     return !_readOnly && widget.enabled && state.enabled && !state.readOnly;
   }
 
+  /// What [NumberBody.currency] asks of the field in the app's locale: its
+  /// sign, whether the sign is ahead of the number, and its decimals.
+  ({String sign, bool leads, int decimals})? _moneyOf(NumberBody body) {
+    final currency = body.currency;
+    return currency == null ? null : _formats!.moneyField(currency);
+  }
+
+  int _decimalsOf(NumberBody body) =>
+      body.decimals ?? _moneyOf(body)?.decimals ?? 0;
+
+  int get _decimals => _decimalsOf(widget);
+
+  /// What is drawn ahead of the number: a currency's sign where the locale
+  /// leads with it, the prefix with no currency.
+  String? get _prefix => switch (_moneyOf(widget)) {
+    null => widget.prefix,
+    final money => money.leads ? money.sign : null,
+  };
+
+  /// What is drawn after the number: a currency's sign where the locale
+  /// ends with it, the unit with no currency.
+  String? get _suffix => switch (_moneyOf(widget)) {
+    null => widget.unit,
+    final money => money.leads ? null : money.sign,
+  };
+
   /// [v] in the locale's digits and separators. The field lays its text out
   /// left to right, so the bidi marks a locale puts in its minus sign
   /// (Arabic's) have nothing to do and are left out.
   String _format(num v) => _formats!
-      .decimal(v, fractionDigits: widget.decimals)
+      .decimal(v, fractionDigits: _decimals)
       .replaceAll(_bidiMarks, '');
 
   TextEditingController get _controller =>
@@ -145,7 +186,7 @@ class _NumberBodyState extends State<NumberBody> {
 
   /// [_formatter], built again only when the locale or the shape changes.
   _NumberTextFormatter get _textFormatter {
-    final key = (_formats!.locale, widget.decimals > 0, _allowsNegative);
+    final key = (_formats!.locale, _decimals > 0, _allowsNegative);
     final formatter = _formatter;
     if (formatter != null && formatter.key == key) return formatter;
     return _formatter = _NumberTextFormatter(
@@ -162,8 +203,8 @@ class _NumberBodyState extends State<NumberBody> {
   String? _notANumber(String text) {
     if (_parse(text) != null || !_digit.hasMatch(text)) return null;
     final example = _formats!.decimal(
-      widget.decimals == 0 ? 1234 : 1234.5,
-      maxFractionDigits: widget.decimals,
+      _decimals == 0 ? 1234 : 1234.5,
+      maxFractionDigits: _decimals,
     );
     return context.adminL10n.fields.numberLike(example);
   }
@@ -216,6 +257,13 @@ class _NumberBodyState extends State<NumberBody> {
       _controller.text = widget.value == null ? '' : _format(widget.value!);
       _edited = false;
       _setInvalid(_shownError());
+    } else if (_decimalsOf(old) != _decimals && !_edited) {
+      // Other decimals (another currency): the number is shown with them,
+      // unless it is being typed. Left as it was, '84.50' in a field that
+      // now takes no decimal separator would lose it at the next keystroke.
+      final shown = _parse(_controller.text);
+      if (shown != null) _controller.text = _format(shown);
+      _setInvalid(_shownError());
     }
   }
 
@@ -237,18 +285,17 @@ class _NumberBodyState extends State<NumberBody> {
     return v;
   }
 
-  num _round(num v) => widget.decimals == 0
-      ? v.round()
-      : num.parse(v.toStringAsFixed(widget.decimals));
+  num _round(num v) =>
+      _decimals == 0 ? v.round() : num.parse(v.toStringAsFixed(_decimals));
 
   /// [v] for a message, where a locale's bidi marks keep a minus in front
   /// of the number in right-to-left text.
   String _bound(num v) =>
-      '${widget.prefix?.trim() ?? ''}'
-      '${_formats!.decimal(v, fractionDigits: widget.decimals)}';
+      '${_prefix?.trim() ?? ''}'
+      '${_formats!.decimal(v, fractionDigits: _decimals)}';
 
   String get _unit {
-    final unit = widget.unit?.trim() ?? '';
+    final unit = _suffix?.trim() ?? '';
     return unit.isEmpty ? '' : ' $unit';
   }
 
@@ -421,8 +468,8 @@ class _NumberBodyState extends State<NumberBody> {
       return width;
     }
 
-    final prefix = widget.prefix?.trim();
-    final unit = widget.unit?.trim();
+    final prefix = _prefix?.trim();
+    final unit = _suffix?.trim();
     final hasPrefix = prefix != null && prefix.isNotEmpty;
     final hasUnit = unit != null && unit.isNotEmpty;
     // Steppers are an editing affordance: a read-only field shows none.
@@ -477,7 +524,7 @@ class _NumberBodyState extends State<NumberBody> {
         onChanged: editable ? _onText : null,
         onSubmitted: editable ? (_) => _commit() : null,
         keyboardType: TextInputType.numberWithOptions(
-          decimal: widget.decimals > 0,
+          decimal: _decimals > 0,
           signed: _allowsNegative,
         ),
         inputFormatters: [_textFormatter],
@@ -630,16 +677,16 @@ class _NumberBodyState extends State<NumberBody> {
   /// Snap a raw slider value to the nearest step, keeping the declared decimals.
   num _snap(double d) {
     if (widget.step <= 0) {
-      return widget.decimals == 0
+      return _decimals == 0
           ? d.round()
-          : num.parse(d.toStringAsFixed(widget.decimals));
+          : num.parse(d.toStringAsFixed(_decimals));
     }
     final min = widget.min ?? 0;
     final steps = ((d - min) / widget.step).round();
     final snapped = min + steps * widget.step;
-    return widget.decimals == 0
+    return _decimals == 0
         ? snapped.round()
-        : num.parse(snapped.toStringAsFixed(widget.decimals));
+        : num.parse(snapped.toStringAsFixed(_decimals));
   }
 
   Widget _readout(BuildContext context, double v) {
@@ -661,7 +708,7 @@ class _NumberBodyState extends State<NumberBody> {
         BorderRadius.circular(context.radii.radiusField),
       ),
       child: Text(
-        '${widget.prefix ?? ''}${_format(_snap(v))}${widget.unit == null ? '' : ' ${widget.unit}'}',
+        '${_prefix ?? ''}${_format(_snap(v))}${_suffix == null ? '' : ' $_suffix'}',
         // Physical: a number reads left to right in every script.
         textDirection: TextDirection.ltr,
         textAlign: TextAlign.center,
@@ -676,8 +723,10 @@ final _bidiMarks = RegExp('[\u200E\u200F\u061C]');
 /// Lets through what can become a number in [locale]: its digits and ASCII
 /// ones, its group separator, one decimal separator when [decimal], and a
 /// minus only in front when [negative]. Anything else leaves the text as it
-/// was. Whether the groups are well formed is for parsing to judge, so an
-/// edit in the middle ('1,234' losing its '1') is never refused.
+/// was, but for a paste: the amount a page shows ('€84.50', '84,50 €') is
+/// taken without its sign. Whether the groups are well formed is for
+/// parsing to judge, so an edit in the middle ('1,234' losing its '1') is
+/// never refused.
 class _NumberTextFormatter extends TextInputFormatter {
   factory _NumberTextFormatter({
     required String locale,
@@ -706,15 +755,13 @@ class _NumberTextFormatter extends TextInputFormatter {
         .join();
     final number = '[$digits${set(groups)}]*';
     final fraction = decimal ? '([${set(decimals)}][$digits]*)?' : '';
-    final allowed = {
-      ...groups,
-      if (decimal) ...decimals,
-      if (negative) ...['-', '\u2212'],
-    };
+    // What says how much the number is, whether or not this field takes
+    // it: never dropped from a paste.
+    final meaning = {...groups, ...decimals, '-', '\u2212'};
     return _NumberTextFormatter._(
       (locale, decimal, negative),
       RegExp('^${negative ? '[-\u2212]?' : ''}$number$fraction\$'),
-      RegExp('[^$digits${set(allowed)}]'),
+      RegExp('[^$digits${set(meaning)}]'),
     );
   }
 
@@ -734,9 +781,11 @@ class _NumberTextFormatter extends TextInputFormatter {
     TextEditingValue newValue,
   ) {
     if (_pattern.hasMatch(newValue.text)) return newValue;
-    // A paste with stray characters (a currency sign, a unit) keeps what
-    // fits, as long as that reads as a number.
-    final kept = newValue.text.replaceAll(_stray, '');
+    // A paste with stray characters (a currency sign, a unit, the space
+    // between them) keeps what fits, as long as that reads as a number. A
+    // decimal separator or a minus this field does not take is refused with
+    // the rest: dropped, '12.50' would read as 1250 and '-5' as 5.
+    final kept = newValue.text.replaceAll(_stray, '').trim();
     if (kept != newValue.text && _pattern.hasMatch(kept)) {
       return TextEditingValue(
         text: kept,

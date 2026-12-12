@@ -172,13 +172,11 @@ class _RefundDialogState extends State<RefundDialog> {
                 FormGrid(
                   columns: const FormColumns.fixed(1),
                   children: [
-                    // FRICTION(F-009): DecimalField has a prefix and no
-                    // currency mode, so the euro sign leads in every locale.
                     DecimalField(
                       f.amount,
                       key: OrdersKeys.refundAmount,
                       label: strings.amount,
-                      prefix: '€',
+                      currency: 'EUR',
                       description: _hint(context),
                     ),
                     Field(

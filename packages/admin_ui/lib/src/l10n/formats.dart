@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show internal;
 import 'package:intl/intl.dart';
 import 'package:intl/number_symbols.dart';
 import 'package:material_ui/material_ui.dart';
@@ -135,6 +136,21 @@ class AdminFormats {
       currency,
       symbol: symbol,
       compact: compact,
+    );
+  }
+
+  /// What a field holding an amount of [currency] draws beside it: the sign
+  /// [money] writes, whether the locale's pattern has it ahead of the
+  /// amount, and the currency's decimals.
+  @internal
+  ({String sign, bool leads, int decimals}) moneyField(String currency) {
+    final code = currency.toUpperCase();
+    final sign = _decimal.simpleCurrencySymbol(code);
+    final format = _moneyFormat(code, sign);
+    return (
+      sign: sign,
+      leads: format.positivePrefix.contains(sign),
+      decimals: format.decimalDigits ?? 2,
     );
   }
 

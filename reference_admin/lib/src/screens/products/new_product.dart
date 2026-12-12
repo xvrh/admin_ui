@@ -209,7 +209,7 @@ class _NewProductScreenState extends State<NewProductScreen> {
                     f.price,
                     key: CatalogueKeys.newPrice,
                     label: strings.fieldPrice,
-                    prefix: '€',
+                    currency: 'EUR',
                   ),
                   NumberField(
                     f.stock,

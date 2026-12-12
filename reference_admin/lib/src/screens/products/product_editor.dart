@@ -446,14 +446,14 @@ class const _DetailsView({
               f.price,
               key: CatalogueKeys.price,
               label: strings.fieldPrice,
-              prefix: '€',
+              currency: 'EUR',
             ),
             OptionalDecimalField(
               f.compareAt,
               key: CatalogueKeys.compareAt,
               label: strings.fieldCompareAt,
               description: strings.fieldCompareAtHelp,
-              prefix: '€',
+              currency: 'EUR',
             ),
             NumberField(
               f.stock,
@@ -582,7 +582,7 @@ class const _DetailsView({
                   DecimalField(
                     v.priceDelta,
                     label: strings.variantPriceDelta,
-                    prefix: '€',
+                    currency: 'EUR',
                   ),
                   NumberField(v.stock, label: strings.variantStock),
                 ],

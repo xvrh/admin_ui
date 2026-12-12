@@ -58,12 +58,11 @@ class NumberFieldDemo extends StatelessWidget {
           const _Live(label: 'Hero height', initial: 480, unit: 'px', step: 10),
         ),
         DemoVariant(
-          'Currency prefix · 2 decimals',
+          "Currency — its sign on the language's side, its decimals",
           const _Live(
             label: 'Price',
             initial: 19.99,
-            prefix: r'$ ',
-            decimals: 2,
+            currency: 'USD',
             step: 0.5,
           ),
         ),
@@ -181,12 +180,7 @@ class NumberFieldDemo extends StatelessWidget {
           FieldShell(
             label: 'Price',
             errorText: 'Price cannot be negative.',
-            child: NumberBody(
-              value: -5,
-              prefix: r'$ ',
-              decimals: 2,
-              onChanged: (_) {},
-            ),
+            child: NumberBody(value: -5, currency: 'USD', onChanged: (_) {}),
           ),
         ),
         DemoSection('All capabilities — help · comments · history'),
@@ -207,9 +201,9 @@ class const _Live({
   final num? min,
   final num? max,
   final num step = 1,
-  final int decimals = 0,
-  final String? prefix,
+  final int? decimals,
   final String? unit,
+  final String? currency,
 }) extends StatefulWidget {
   @override
   State<_Live> createState() => _LiveState();
@@ -233,8 +227,8 @@ class _LiveState extends State<_Live> {
         max: widget.max,
         step: widget.step,
         decimals: widget.decimals,
-        prefix: widget.prefix,
         unit: widget.unit,
+        currency: widget.currency,
         onChanged: (v) => setState(() => _value = v),
       ),
     );

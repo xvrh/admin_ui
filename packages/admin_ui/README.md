@@ -1875,6 +1875,29 @@ and `symbol: 'EUR'` writes the code. `compact: true` abbreviates an amount
 for a chart's axis or a stat, and writes a whole one without decimals
 (€500).
 
+A field that holds an amount is told the currency too. It draws that sign
+on the side of the number the reader's language has it, ahead in English
+and after in French, and takes the currency's decimals:
+
+```dart
+class const RefundAmount({
+  super.key,
+  required final Cell<double> amount,
+
+  /// An ISO 4217 code: 'EUR'.
+  required final String currency,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return DecimalField(amount, label: 'Amount', currency: currency);
+  }
+}
+```
+
+`OptionalDecimalField` and the bare `NumberBody` take a currency the same
+way. It stands in for `prefix` and `unit`, and `decimals` given beside it
+are the ones shown: four, for a unit price.
+
 ## Picking one value
 
 `Select<T>` is the kit's one control for picking one value from a list,

@@ -173,10 +173,7 @@ class const ShopReview({super.key, required final ShopSettings shop})
   @override
   Widget build(BuildContext context) {
     final strings = context.strings;
-    final symbol = currencySymbol(shop.currency);
     final formats = context.adminFormats;
-    String rate(int cents) =>
-        '$symbol${formats.decimal(cents / 100, fractionDigits: 2)}';
     return Column(
       key: AccessKeys.review,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -212,7 +209,7 @@ class const ShopReview({super.key, required final ShopSettings shop})
                   zone.name,
                   value: strings.access.zoneSummary(
                     bidiIsolate(zone.countries.join(', ')),
-                    rate(zone.rateCents),
+                    formats.moneyMinor(zone.rateCents, shop.currency),
                   ),
                 ),
             ],

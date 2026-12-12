@@ -137,7 +137,7 @@ class _RevealedPageState extends State<_RevealedPage> {
                 boxed: true,
                 columns: columns,
                 children: [
-                  DecimalField(f.price, label: 'Price', prefix: '€'),
+                  DecimalField(f.price, label: 'Price', currency: 'EUR'),
                   NumberField(f.stock, label: 'Stock'),
                 ],
               ),

@@ -2,6 +2,24 @@
 
 ## 0.2.0
 
+- `DecimalField(currency:)`, `OptionalDecimalField(currency:)` and
+  `NumberBody(currency:)` make a number field one of money. Given an ISO
+  4217 code, the field draws the sign `AdminFormats.money` writes on the
+  side of the number the app's locale has it, '€' ahead in English and
+  after in French, and takes the currency's decimals. A field had a
+  `prefix`, which leads in every language. The currency stands in for
+  `prefix` and `unit`. `decimals` is nullable on the three: left out, it is
+  the currency's, and what it was with no currency (two for the form's
+  fields, none for the body); given beside a currency, it is the one shown.
+  The README's "Numbers and money" has the field.
+- A number field whose decimals change shows its number again with the new
+  ones, unless it is being typed. It kept its text until the next edit.
+- A number pasted into a number field keeps its decimal separator and its
+  minus, and a field that takes neither refuses the paste. They were
+  dropped with the stray characters: '12.50' pasted into a whole-number
+  field read as 1250, and '-5' into a field with `min: 0` as 5. A pasted
+  amount is taken without the space between it and its sign ('84,50 €'),
+  which French kept, refusing the paste.
 - `AdminFormats.money(amount, currency)` writes money in the app's locale:
   the pattern is the reader's ('€84.50' in English, '84,50 €' in French) and
   the decimals the currency's, an ISO 4217 code ('¥1,200'). `moneyMinor`

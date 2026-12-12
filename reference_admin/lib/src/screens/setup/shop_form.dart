@@ -13,12 +13,6 @@ import '../../l10n/ref_strings.dart';
 /// The currencies the shop can price in.
 const shopCurrencies = ['EUR', 'GBP', 'CHF'];
 
-String currencySymbol(String code) => switch (code) {
-  'EUR' => '€',
-  'GBP' => '£',
-  _ => code,
-};
-
 /// Typed handles over the form's cells, one per [ShopSettings] field.
 extension type ShopFields(FormScope _s) {
   ValueCell<String> get name => _s.text('name');
@@ -242,7 +236,7 @@ class const ShippingZonesField({super.key, required final ShopFields fields})
                 zone.rate,
                 key: AccessKeys.zoneRate(index),
                 label: strings.zoneRate,
-                prefix: currencySymbol(f.currency.value),
+                currency: f.currency.value,
                 step: 0.5,
               ),
             ),
