@@ -22,6 +22,7 @@ editor_vocabulary:
     - InheritModeDropdown
     - InheritedBody
     - InsertPicker
+    - InsertPickerDismissReason
     - InsertPickerEntry
     - LaneLanguage
     - LaneMode
