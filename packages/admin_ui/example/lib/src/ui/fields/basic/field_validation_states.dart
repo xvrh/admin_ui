@@ -46,7 +46,8 @@ const _fields = [
 
 /// A username availability check that never answers: the field stays
 /// "Checking…".
-Future<String?> _neverAnswers(String _) => Completer<String?>().future;
+Future<String?> _neverAnswers(String _, AdminLocalizations _) =>
+    Completer<String?>().future;
 
 ValueFormController<_Values> _account(_Values seed) =>
     ValueFormController<_Values>(

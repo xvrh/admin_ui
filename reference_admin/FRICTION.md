@@ -72,7 +72,7 @@ two together.
 | F-305 | `PresenceAvatars` takes a fixed list of peers; following a channel is the page's job | awkward-default | S3 | fixed |
 | F-306 | `PageScaffold` has no slot for a tab strip | missing-api | S3 | fixed |
 | F-307 | Asset dialogs open on `AdminScope`'s anchor, above a page's `AssetSourceScope`, `LangScope` and keyboard inset | doc-gap | S2 | fixed |
-| F-309 | A `FieldValidator` is handed the kit's strings only; an `AsyncFieldValidator` none | awkward-default | S3 | open |
+| F-309 | A `FieldValidator` is handed the kit's strings only; an `AsyncFieldValidator` none | awkward-default | S3 | fixed |
 | F-310 | With no default view, `SavedViewsController` applies the first one, and the bar has no "every row" tab | awkward-default | S2 | fixed |
 | F-312 | `DiffView` prints each field's internal key beside its label | i18n | S3 | fixed |
 | F-313 | Under `ValidationMode.onEdit` an edit form's `ValidationSummary` never shows | awkward-default | S3 | open |
@@ -842,12 +842,12 @@ Owned by WP-C. Every entry was met building `/products`, `/products/new` and `/p
 
 - **Kind:** awkward-default
 - **Severity:** S3
-- **Status:** open (verified)
-- **Kit:** `forms.dart › FieldValidator` and `AsyncFieldValidator` (`lib/src/forms/validation.dart:8`, `:13`).
-- **App:** `lib/src/screens/products/product_form.dart` `_stringsOf` (app messages looked up again from `AdminLocalizations.localeName`) and `productRules`' `strings` getter for the async SKU check.
+- **Status:** fixed (kit)
+- **Kit:** `forms.dart › FieldValidator` and `AsyncFieldValidator` (`lib/src/forms/validation.dart`). Both are handed the kit's strings now, and `l10n.dart › AdminMessages.locale` is their language as a `Locale`.
+- **App:** `lib/src/screens/products/product_form.dart`: `checkSkuFormat` and `checkSkuFree` look the catalogue's strings up by `l10n.locale`, and `productRules` takes no `strings` getter.
 - **Evidence:** "Editing a product" › "Product · two fields need attention" and "Product · SKU already used", worded in fr and ar too.
-- **Workaround:** `RefStrings.lookup(Locale(l10n.localeName))`.
-- **Proposal:** pass the validators a `BuildContext`-free `Locale`, or let `ValueForm` carry an app `messages` object the validators receive.
+- **Workaround:** none left: `RefStrings.lookup(l10n.locale)`, as the README's "An app's own strings" has it.
+- **Proposal:** pass the validators a `BuildContext`-free `Locale`, or let `ValueForm` carry an app `messages` object the validators receive. Done the first way: the strings a validator is handed say their `locale`, a slow check is handed them too, and a form that changes language asks a slow check again for the message it shows.
 
 ### F-310 · With no default view, `SavedViewsController` applies the first one, and the bar has no "every row" tab
 

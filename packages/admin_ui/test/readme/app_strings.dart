@@ -32,6 +32,8 @@ abstract class const ShopMessages(super.localeName) extends AdminMessages {
   String shippedTo(String customer);
 
   String ordersSelected(int count);
+
+  String get skuTaken;
 }
 
 class ShopMessagesEn extends ShopMessages {
@@ -50,6 +52,9 @@ class ShopMessagesEn extends ShopMessages {
     one: '1 order selected',
     other: '${number(count)} orders selected',
   );
+
+  @override
+  String get skuTaken => 'Another product has this SKU';
 }
 
 class ShopMessagesEs extends ShopMessages {
@@ -68,6 +73,9 @@ class ShopMessagesEs extends ShopMessages {
     one: '1 pedido seleccionado',
     other: '${number(count)} pedidos seleccionados',
   );
+
+  @override
+  String get skuTaken => 'Otro producto tiene este SKU';
 }
 
 class const _ShopMessagesDelegate()
@@ -107,3 +115,18 @@ class const OrdersPage({super.key}) extends StatelessWidget {
     );
   }
 }
+
+/// The rules of a product's SKU, worded in the shop's own strings.
+Iterable<ValidationRule> skuRules(
+  Cell<String> sku,
+  Future<bool> Function(String sku) isFree,
+) => [
+  FieldRules<String>(
+    sku,
+    validators: [Validators.required()],
+    asyncValidators: [
+      (sku, l10n) async =>
+          await isFree(sku) ? null : ShopMessages.lookup(l10n.locale).skuTaken,
+    ],
+  ),
+];

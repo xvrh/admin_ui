@@ -120,7 +120,6 @@ class _ProductEditorScreenState extends State<ProductEditorScreen> {
         rules: (scope) => productRules(
           ProductCells(scope),
           skuAvailable: (sku) => _api.skuAvailable(sku, exceptId: widget.id),
-          strings: () => _strings,
         ),
         onSubmit: _save,
       );

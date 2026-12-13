@@ -81,10 +81,7 @@ class _NewProductScreenState extends State<NewProductScreen> {
         FieldRules<String>(
           f.sku,
           validators: [Validators.required(), checkSkuFormat],
-          asyncValidators: [
-            (String sku) async =>
-                await _api.skuAvailable(sku.trim()) ? null : _strings.skuTaken,
-          ],
+          asyncValidators: [checkSkuFree(_api.skuAvailable)],
         ),
         FieldRules<String>(f.category, validators: [Validators.required()]),
         FieldRules<double>(

@@ -195,12 +195,10 @@ int? _argbOf(String hex) {
 /// SKUs read `PS-` and four digits.
 final skuPattern = RegExp(r'^PS-\d{4}$');
 
-/// The app's catalogue strings in the language [l10n] words the kit's
-/// messages in: a custom validator is handed the kit's strings only.
-// FRICTION(F-309): a FieldValidator gets AdminLocalizations, so an app's own
-// message is looked up again by the kit's locale name.
+/// The app's catalogue strings in the language of [l10n], the kit's strings
+/// a validator is handed: the form's language.
 CatalogueStrings _stringsOf(AdminLocalizations l10n) =>
-    RefStrings.lookup(Locale(l10n.localeName)).catalogue;
+    RefStrings.lookup(l10n.locale).catalogue;
 
 /// A SKU that is not `PS-` and four digits.
 String? checkSkuFormat(String sku, AdminLocalizations l10n) =>
@@ -208,12 +206,18 @@ String? checkSkuFormat(String sku, AdminLocalizations l10n) =>
     ? null
     : _stringsOf(l10n).skuFormat;
 
+/// A SKU another product has: [available] asks the shop whether it is free.
+AsyncFieldValidator<String> checkSkuFree(
+  Future<bool> Function(String sku) available,
+) =>
+    (sku, l10n) async =>
+        await available(sku.trim()) ? null : _stringsOf(l10n).skuTaken;
+
 /// What a valid product is. [skuAvailable] asks the shop whether a SKU is
-/// free, and [strings] words its answer in the page's language.
+/// free.
 Iterable<ValidationRule> productRules(
   ProductCells f, {
   required Future<bool> Function(String sku) skuAvailable,
-  required CatalogueStrings Function() strings,
 }) => [
   FieldRules<String>(
     f.name,
@@ -223,10 +227,7 @@ Iterable<ValidationRule> productRules(
   FieldRules<String>(
     f.sku,
     validators: [Validators.required(), checkSkuFormat],
-    asyncValidators: [
-      (String sku) async =>
-          await skuAvailable(sku.trim()) ? null : strings().skuTaken,
-    ],
+    asyncValidators: [checkSkuFree(skuAvailable)],
   ),
   FieldRules<double>(
     f.price,

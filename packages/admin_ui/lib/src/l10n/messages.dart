@@ -1,3 +1,5 @@
+import 'dart:ui' show Locale;
+
 import 'package:intl/intl.dart';
 
 /// The base of every set of the kit's strings: [AdminLocalizations] and
@@ -50,4 +52,29 @@ abstract class const AdminMessages(
   /// English, 1 234,5 in French.
   String number(num value) =>
       NumberFormat.decimalPattern(localeName).format(value);
+
+  /// [localeName] as a [Locale]: 'pt_BR' is Portuguese, of Brazil.
+  ///
+  /// It is what code handed the kit's strings and no context, a form's
+  /// validator, looks an app's own strings up by:
+  /// `ShopMessages.lookup(l10n.locale)`.
+  Locale get locale {
+    final [language, ...rest] = localeName.split(_subtagBreak);
+    String? script;
+    String? country;
+    for (final subtag in rest) {
+      if (subtag.length == 4) {
+        script ??= subtag;
+      } else {
+        country ??= subtag;
+      }
+    }
+    return Locale.fromSubtags(
+      languageCode: language,
+      scriptCode: script,
+      countryCode: country,
+    );
+  }
 }
+
+final _subtagBreak = RegExp('[_-]');
