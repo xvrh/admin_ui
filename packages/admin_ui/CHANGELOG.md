@@ -2,6 +2,14 @@
 
 ## 0.2.0
 
+- `SwatchRow` is a radio group, as `Choice` and `Segmented` are: one Tab
+  stop, on the picked swatch, and the arrow keys, Home and End move to
+  another and pick it. Each swatch is announced as a radio, in a group
+  that `SwatchRow(semanticLabel:)` names. Each swatch was a Tab stop of
+  its own and a button that said whether it was selected, in no group, so
+  the swatches of an `AppearancePicker` were five Tab presses between its
+  mode and its density. They are one stop now, in a group the row's label
+  names. A test that tabbed to a swatch presses an arrow key.
 - Breaking: an `AsyncFieldValidator` is handed the kit's strings after its
   value, as a `FieldValidator` is: write `(email, l10n) async => …` where
   you wrote `(email) async => …`, or `(email, _)` for a check that words

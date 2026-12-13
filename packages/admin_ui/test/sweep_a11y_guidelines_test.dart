@@ -75,6 +75,18 @@ final _exhibits = <_Exhibit>[
     ),
   ),
   _Exhibit(
+    'SwatchRow',
+    () => SwatchRow<String>(
+      options: const [
+        SwatchOption('teal', Color(0xFF0D9488), 'Teal'),
+        SwatchOption('crimson', Color(0xFFDC2626), 'Crimson'),
+      ],
+      value: 'teal',
+      onChanged: (_) {},
+      semanticLabel: 'Accent colour',
+    ),
+  ),
+  _Exhibit(
     'Tag',
     () => const Wrap(
       spacing: 8,

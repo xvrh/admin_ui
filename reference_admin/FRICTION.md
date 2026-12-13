@@ -1027,11 +1027,12 @@ Owned by WP-E.
 - **Kind:** awkward-default
 - **Severity:** S3
 - **Status:** open
-- **Kit:** `widgets.dart › SwatchRow`, `SwatchOption` (`lib/src/common/ui/block_canvas_chrome.dart:278`, `:288`): fixed `_dot = 18`, `_box = 24`; each swatch is a `Tip` around a `Tappable`, with no key and no radio-group semantics; the file is the block-canvas chrome.
+- **Kit:** `widgets.dart › SwatchRow`, `SwatchOption` (`lib/src/common/ui/swatch_row.dart`): fixed `_dot = 18`, `_box = 24`; each swatch is a `Tip` around a `Tappable`, and was a button of its own, with no key and in no radio group.
 - **App:** `test/scenarios/story/desktop/07_settings_test.dart` and `test/scenarios/themes/themes_test.dart` `_swatch`, which find a swatch by its `Tip.message`. The kit's `AppearancePicker` writes the picked accent's name after the swatches, the caption the app wrote by hand; the swatches are still 18px, keyless and in no group of their own.
 - **Evidence:** "Appearance and language" › "Appearance · Teal accent": the dots read small next to the 36–40px `Segmented` rows above and below them, and nothing on screen says which accent is on until the app writes it. A scenario can only reach a swatch through `find.byWidgetPredicate((w) => w is Tip && w.message == label)`.
 - **Workaround:** the chosen accent's name as a caption after the row; scenarios find swatches by their localized tip.
 - **Proposal:** a `SwatchPicker` in the form-control family (a `ControlSize size`, radio-group semantics named by `semanticLabel`, arrow keys like `Choice`), or `SwatchRow(size:, semanticLabel:)` with `SwatchOption.key`.
+- **Progress:** the row is a radio group: one Tab stop, on the picked swatch, the arrow keys, Home and End pick, and each swatch is a radio in a group that `SwatchRow(semanticLabel:)` names. The `AppearancePicker`'s accents are one stop under the row's label, where they were five. `SwatchOption` takes a `key`. Still open: the size, 18px dots in 24px targets whatever the `ControlSize` of the rows around them, and keys for the swatches the picker builds (F-008).
 
 ### F-503 · `SelectField` binds only a form cell, so an instant setting needs a `LocalScope` of its own
 

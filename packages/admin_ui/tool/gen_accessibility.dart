@@ -57,6 +57,7 @@ const components = [
   ),
   Component('Choice', gap: 'An option has no name but its visible label.'),
   Component('Segmented', gap: "Fluent's small segment is 22px tall."),
+  Component('SwatchRow'),
   Component(
     'ValueSlider',
     gap:
