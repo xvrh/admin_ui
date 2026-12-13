@@ -76,6 +76,19 @@ class UnifiedBlockPickerDemo extends StatelessWidget {
             ),
           ),
         ),
+        DemoVariant(
+          'Reopened with what was typed: the matches alone, best first',
+          _Surface(
+            child: InsertPicker(
+              entries: _inline,
+              hint: 'Insert…',
+              semanticLabel: _blocks,
+              maxListHeight: 300,
+              initialQuery: 'list',
+              onSelect: (_) {},
+            ),
+          ),
+        ),
       ],
     );
   }

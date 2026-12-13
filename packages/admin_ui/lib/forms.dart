@@ -20,7 +20,8 @@ export 'src/forms/form_controller.dart' show FormController, FormStatus;
 export 'src/forms/form_save_bar.dart' show FormSaveBar, saveStateFor;
 export 'src/forms/form_shortcuts.dart' show FormShortcuts;
 export 'src/forms/form_wizard.dart' show FormWizard, FormWizardStep;
-export 'src/forms/insert_picker.dart' show InsertPicker, InsertPickerEntry;
+export 'src/forms/insert_picker.dart'
+    show InsertPicker, InsertPickerDismissReason, InsertPickerEntry;
 export 'src/forms/unsaved_changes_guard.dart' show UnsavedChangesGuard;
 export 'src/forms/validation.dart'
     show

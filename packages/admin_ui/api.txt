@@ -275,6 +275,7 @@ forms.dart FormSubmitException
 forms.dart FormWizard
 forms.dart FormWizardStep
 forms.dart InsertPicker
+forms.dart InsertPickerDismissReason
 forms.dart InsertPickerEntry
 forms.dart KeyValueField
 forms.dart ListRules

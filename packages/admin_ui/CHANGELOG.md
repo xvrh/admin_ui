@@ -2,6 +2,19 @@
 
 ## 0.2.0
 
+- `InsertPicker` tells a host what was typed when it closes without a pick,
+  and why, so a slash menu can leave "/quo" in its document on escape or
+  take the "/" back on backspace:
+  - `onDismissed(query, reason)` is called on escape and on backspace in
+    an empty search, with what the search held and an
+    `InsertPickerDismissReason` (`escape`, `backspace`). Where it is given,
+    escape no longer calls `onDismiss`. Without it, backspace there does
+    nothing, as before.
+  - `onQueryChanged` follows the search as it is edited. A tap outside is
+    the host's chrome's to handle, a dialog's barrier or a popover: it
+    closes the picker on its own, and the last query is what was typed.
+  - `initialQuery` opens the picker with text in its search, filtered, the
+    caret after it: a host reopens it where the person left off.
 - `DecimalField(currency:)`, `OptionalDecimalField(currency:)` and
   `NumberBody(currency:)` make a number field one of money. Given an ISO
   4217 code, the field draws the sign `AdminFormats.money` writes on the
