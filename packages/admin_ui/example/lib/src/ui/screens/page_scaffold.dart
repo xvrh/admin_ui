@@ -38,6 +38,45 @@ class PageScaffoldDemo extends StatefulWidget {
   State<PageScaffoldDemo> createState() => _PageScaffoldDemoState();
 }
 
+/// A page with no title of its own: the record's card is headed by the name,
+/// and the header keeps only the way back.
+class UntitledPageScaffoldDemo extends StatelessWidget {
+  @Preview(name: 'Page scaffold (named by its body)', wrapper: adminUiPreview)
+  const UntitledPageScaffoldDemo({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: context.colors.background,
+    body: PageScaffold(
+      title: null,
+      maxWidth: 860,
+      breadcrumb: TextLink('← People', onPressed: () {}),
+      body: Panel(
+        padding: const EdgeInsets.all(AdminSpacing.xl),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              container: true,
+              header: true,
+              child: Text('Sam Rivera', style: context.type.pageTitle),
+            ),
+            const Gap(AdminSpacing.xl),
+            const DescriptionList(
+              layout: DescriptionLayout.stacked,
+              columns: 2,
+              items: [
+                DescriptionItem('Team', value: 'Design'),
+                DescriptionItem('Joined', value: 'Mar 3'),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
 class _PageScaffoldDemoState extends State<PageScaffoldDemo> {
   final _form = _MockForm();
   var _tab = 0;

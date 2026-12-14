@@ -240,6 +240,43 @@ void main() {
       expect(title.overflow, TextOverflow.ellipsis);
     });
 
+    testWidgets('with no title, the body starts a gutter under the '
+        'breadcrumb', (tester) async {
+      await _pumpWindow(
+        tester,
+        const Scaffold(
+          body: PageScaffold(
+            title: null,
+            breadcrumb: Text('Back to people'),
+            body: SizedBox(key: Key('card'), height: 40),
+          ),
+        ),
+        width: 900,
+      );
+      final breadcrumb = _rect(tester, find.text('Back to people'));
+      expect(breadcrumb.topLeft, const Offset(24, 16));
+      expect(
+        _rect(tester, find.byKey(const Key('card'))).top,
+        breadcrumb.bottom + 16,
+      );
+    });
+
+    testWidgets('with no title, the actions keep to the end', (tester) async {
+      await _pumpWindow(
+        tester,
+        Scaffold(
+          body: PageHeader(
+            null,
+            actions: [Button.primary('Publish', onPressed: () {})],
+          ),
+        ),
+        width: 260,
+      );
+      final publish = _rect(tester, find.widgetWithText(Button, 'Publish'));
+      expect(publish.right, 260 - 16);
+      expect(publish.top, 16);
+    });
+
     testWidgets('mirrors under RTL', (tester) async {
       await _pumpWindow(
         tester,

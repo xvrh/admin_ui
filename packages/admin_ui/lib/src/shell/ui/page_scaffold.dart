@@ -25,6 +25,10 @@ import 'shell.dart';
 /// width. [headerMaxWidth] sets the header's column apart, e.g.
 /// `double.infinity` for a header spanning the page over a narrower body.
 ///
+/// A null [title] leaves the header its [breadcrumb] and [actions] alone, for
+/// a page whose body carries the name, such as a record's card headed by it
+/// (see [PageHeader]).
+///
 /// [scrollable] wraps the body in a scroll view (the default). Set it false when
 /// the [body] manages its own scrolling (e.g. a `Collection`); the body then
 /// fills the remaining height inside the gutter.
@@ -44,7 +48,7 @@ import 'shell.dart';
 /// of a scrollable body, at the foot of the window when the body is
 /// shorter, and under a body that scrolls itself, above the [bottomBar].
 class PageScaffold extends StatelessWidget {
-  final String title;
+  final String? title;
   final String? subtitle;
   final Widget? breadcrumb;
   final Widget? leading;
