@@ -25,12 +25,16 @@ import '../../theme/tokens.dart';
 /// box, lines up with the title. The title runs to two lines at most, then
 /// ellipsises; it is announced as the page's heading.
 ///
+/// With a null [title] the header is its [breadcrumb] and [actions] alone,
+/// for a page whose body carries the name: a record's card headed by it. Such
+/// a body announces its own heading (`Semantics(header: true)`).
+///
 /// While [titleLoading] is true the title (and subtitle, if any) render as a
 /// shimmer instead of text — for pages whose title arrives asynchronously, so
 /// they never flash a placeholder label. Pair it with a [Crumb.loading] tail on
 /// the [breadcrumb].
 class const PageHeader(
-  final String title, {
+  final String? title, {
   super.key,
   final String? subtitle,
   final Widget? leading,
@@ -57,6 +61,13 @@ class const PageHeader(
 
   @override
   Widget build(BuildContext context) {
+    final title = this.title;
+    final titled = title != null || titleLoading;
+    assert(
+      titled || (subtitle == null && titleTrailing == null),
+      'A PageHeader with no title has nothing for a subtitle or a '
+      'titleTrailing to go with.',
+    );
     final titleStyle = context.type.pageTitle;
     final Widget titleLine;
     if (titleLoading) {
@@ -72,6 +83,8 @@ class const PageHeader(
           ),
         ),
       );
+    } else if (title == null) {
+      titleLine = const SizedBox.shrink();
     } else {
       final text = Semantics(
         container: true,
@@ -122,6 +135,7 @@ class const PageHeader(
 
     final first = actions.firstOrNull;
     final gutter = gutterOf(context);
+    final hasRow = titled || leading != null || actions.isNotEmpty;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AdminSpacing.xl),
       child: Column(
@@ -136,26 +150,27 @@ class const PageHeader(
                 child: breadcrumb,
               ),
             ),
-            const Gap(AdminSpacing.md),
+            if (hasRow) const Gap(AdminSpacing.md),
           ],
-          _HeaderLayout(
-            textDirection: Directionality.of(context),
-            gutter: gutter,
-            titleWidth: _wantedTitleWidth(context, titleStyle),
-            wrappedInset: first is IconAction
-                ? (first.size.boxOf(context) - first.size.glyph) / 2
-                : 0,
-            leading: leading,
-            title: titleBlock,
-            actions: actions.isEmpty
-                ? null
-                : Wrap(
-                    spacing: AdminSpacing.sm,
-                    runSpacing: AdminSpacing.sm,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: actions,
-                  ),
-          ),
+          if (hasRow)
+            _HeaderLayout(
+              textDirection: Directionality.of(context),
+              gutter: gutter,
+              titleWidth: _wantedTitleWidth(context, titleStyle),
+              wrappedInset: first is IconAction
+                  ? (first.size.boxOf(context) - first.size.glyph) / 2
+                  : 0,
+              leading: leading,
+              title: titleBlock,
+              actions: actions.isEmpty
+                  ? null
+                  : Wrap(
+                      spacing: AdminSpacing.sm,
+                      runSpacing: AdminSpacing.sm,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: actions,
+                    ),
+            ),
         ],
       ),
     );
@@ -181,7 +196,7 @@ class const PageHeader(
 
     final subtitle = this.subtitle;
     final wanted = math.max(
-      titleLoading ? _skeletonWidth : measure(title, style),
+      titleLoading ? _skeletonWidth : measure(title ?? '', style),
       subtitle == null || titleLoading
           ? 0.0
           : measure(subtitle, context.type.body),

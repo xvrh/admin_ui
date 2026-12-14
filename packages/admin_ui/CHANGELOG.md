@@ -2,6 +2,11 @@
 
 ## 0.2.0
 
+- A page can leave its name to its body. `PageScaffold` and `PageHeader`
+  take a null `title`, still required so that leaving it out is said, and
+  the header is then the breadcrumb and the actions alone, the body one
+  gutter below them: for a record whose card is headed by its name. Such a
+  body announces its own heading, with `Semantics(header: true)`.
 - A `TopBar`'s title with no search beside it is cut a gap before the
   actions where room runs out, as it was before the search icon. On a phone
   it ran into the first of them.

@@ -365,6 +365,7 @@ Map<String, dynamic> genericCatalog() => {
     'Sidebar item leading': const SidebarLeadingDemo(),
     'Page scaffold': const PageScaffoldDemo(),
     'Page scaffold with tabs': const PageScaffoldDemo.tabs(),
+    'Page scaffold named by its body': const UntitledPageScaffoldDemo(),
     'Edit layouts (compare)': const EditLayoutsDemo(),
     'Menu editor (tree)': const MenuEditorDemo(),
     'Save bar': const SaveBarDemo(),
