@@ -237,6 +237,41 @@ void main() {
     });
   });
 
+  group('a title with no search beside it', () {
+    const title = 'Northwind Trading, wholesale and retail';
+    Widget bar() => TopBar(
+      title: title,
+      actions: [Button('Last synced today at 10:01', onPressed: () {})],
+    );
+    final action = find.widgetWithText(Button, 'Last synced today at 10:01');
+
+    testWidgets('is cut a gap before the actions', (tester) async {
+      await _pump(tester, bar(), width: 360);
+      expect(tester.takeException(), isNull);
+      expect(
+        _rect(tester, find.text(title)).right,
+        _rect(tester, action).left - AdminSpacing.md,
+      );
+    });
+
+    testWidgets('is cut a gap before them right to left', (tester) async {
+      await _pump(tester, bar(), width: 360, direction: TextDirection.rtl);
+      expect(tester.takeException(), isNull);
+      expect(
+        _rect(tester, find.text(title)).left,
+        _rect(tester, action).right + AdminSpacing.md,
+      );
+    });
+
+    testWidgets('gives way to nothing where the actions leave no room', (
+      tester,
+    ) async {
+      await _pump(tester, bar(), width: 360, textScale: 1.6);
+      expect(tester.takeException(), isNull);
+      expect(_rect(tester, find.text(title)).width, 0);
+    });
+  });
+
   testWidgets('with no search, the brand has all but the actions', (
     tester,
   ) async {
