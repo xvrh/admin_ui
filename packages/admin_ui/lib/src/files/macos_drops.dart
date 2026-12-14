@@ -157,12 +157,15 @@ int _updated(Id view, Id selector, Id info) {
   } catch (error, stack) {
     _report(error, stack);
     return _dragOperationNone;
+  } finally {
+    wakeFlutter();
   }
 }
 
 void _left(Id view, Id selector, Id info) {
   _dragTypes = null;
   FileDrops.instance.leave();
+  wakeFlutter();
 }
 
 bool _performed(Id view, Id selector, Id info) {
@@ -175,6 +178,8 @@ bool _performed(Id view, Id selector, Id info) {
     _report(error, stack);
     FileDrops.instance.leave();
     return false;
+  } finally {
+    wakeFlutter();
   }
 }
 

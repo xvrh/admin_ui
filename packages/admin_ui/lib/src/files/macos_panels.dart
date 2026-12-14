@@ -23,6 +23,7 @@ final _shown = <int, void Function(bool chosen)>{};
 void _closed(Id block, int response) {
   _blocks.reuse(block);
   _shown.remove(block.address)?.call(response == _modalResponseOk);
+  wakeFlutter();
 }
 
 /// Shows [panel] as a sheet on the app's key window, or as a window of its

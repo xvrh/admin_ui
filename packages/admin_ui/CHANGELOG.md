@@ -2,6 +2,11 @@
 
 ## 0.2.0
 
+- What follows a panel closed or a file dropped in a macOS app runs at
+  once. `pickFiles`, `pickFolder` and `saveFile` answered, and `saveFile`
+  wrote its file, only with the next event the app got, such as the pointer
+  moving: a panel answered from the keyboard left the app as it was, and the
+  file unwritten. So did what an `onDrop` awaited before its first frame.
 - A page can leave its name to its body. `PageScaffold` and `PageHeader`
   take a null `title`, still required so that leaving it out is said, and
   the header is then the breadcrumb and the actions alone, the body one
