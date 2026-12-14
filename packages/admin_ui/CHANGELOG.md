@@ -2,6 +2,9 @@
 
 ## 0.2.0
 
+- A `TopBar`'s title with no search beside it is cut a gap before the
+  actions where room runs out, as it was before the search icon. On a phone
+  it ran into the first of them.
 - A `SliverCollectionTable` given back its `CollectionPosition` puts the
   page where it stood when it had not scrolled into the rows yet, as under a
   record's details on a laptop: the row opened is at the height it was, and
