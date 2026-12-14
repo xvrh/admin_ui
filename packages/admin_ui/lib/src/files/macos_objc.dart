@@ -3,6 +3,7 @@
 // the method it calls. No method here returns a struct wider than two
 // doubles, so plain objc_msgSend serves both arm64 and x86_64.
 
+import 'dart:async';
 import 'dart:ffi';
 import 'dart:io';
 
@@ -38,6 +39,12 @@ final bool inFlutterMacApp = () {
       cls('NSApplication') != nullptr &&
       cls('FlutterView') != nullptr;
 }();
+
+/// Has Flutter run what Dart has pending, such as what awaits a future
+/// completed just now. It runs at the end of a task of Flutter's, and a call
+/// from AppKit is in none: what it leaves pending would wait for the next
+/// one, the pointer moving or a frame.
+void wakeFlutter() => Timer.run(() {});
 
 final _getClass = _process
     .lookupFunction<Id Function(Pointer<Utf8>), Id Function(Pointer<Utf8>)>(

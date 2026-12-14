@@ -2,6 +2,7 @@
 // view as AppKit hands one, and each panel is answered as a person would.
 // `flutter test integration_test -d macos`, from packages/admin_ui/example.
 
+import 'dart:async';
 import 'dart:ffi';
 import 'dart:io';
 import 'dart:typed_data';
@@ -23,6 +24,20 @@ final _performDrag = _msgSend
 final _toWindow = _msgSend
     .cast<NativeFunction<CGPoint Function(Id, Id, CGPoint, Id)>>()
     .asFunction<CGPoint Function(Id, Id, CGPoint, Id)>();
+
+final _performLater = _msgSend
+    .cast<NativeFunction<Void Function(Id, Id, Id, Id, Double)>>()
+    .asFunction<void Function(Id, Id, Id, Id, double)>();
+
+/// `[object selector:argument]` from AppKit's run loop in a moment, as AppKit
+/// itself calls the app: from outside Flutter's tasks, the test's among them.
+void _fromAppKit(Id object, String selector, Id argument) => _performLater(
+  object,
+  sel('performSelector:withObject:afterDelay:'),
+  sel(selector),
+  argument,
+  0.5,
+);
 
 Id get _app => send(cls('NSApplication'), 'sharedApplication');
 
@@ -104,7 +119,7 @@ Future<Id> _sheet() async {
 String _real(String path) => Directory(path).resolveSymbolicLinksSync();
 
 void main() {
-  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   late Directory temp;
   setUp(() => temp = Directory.systemTemp.createTempSync('files'));
@@ -208,6 +223,38 @@ void main() {
     _close(sheet);
     await saved;
     expect(temp.listSync(), isEmpty);
+  });
+
+  // An answer left to Flutter's next task waits past the timeout: nothing
+  // moves meanwhile, and the binding is kept from asking for frame upon
+  // frame, each of them a task.
+  testWidgets('what follows a panel closed or a file dropped runs at once, '
+      'without waiting for an event', (tester) async {
+    final dropped = Completer<String>();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: FileDropRegion(
+          onDrop: (drop) async {
+            final name = await Future.value(drop.files.single.name);
+            dropped.complete(name);
+          },
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+    final framePolicy = binding.framePolicy;
+    addTearDown(() => binding.framePolicy = framePolicy);
+    binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.benchmark;
+    const soon = Duration(seconds: 3);
+
+    final folder = pickFolder();
+    final sheet = await _sheet();
+    _fromAppKit(send(sheet, 'sheetParent'), 'endSheet:', sheet);
+    expect(await folder.timeout(soon), isNull);
+
+    final info = _drag(['${temp.path}/photo.png'], const Offset(50, 60));
+    _fromAppKit(_flutterView(), 'performDragOperation:', info);
+    expect(await dropped.future.timeout(soon), 'photo.png');
   });
 }
 
