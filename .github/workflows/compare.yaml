@@ -10,7 +10,8 @@ name: Compare
 # serves the comment's picture and the viewer from it.
 # .github/aws/comparisons.yaml makes both, and the role the publish job
 # assumes through GitHub's OIDC token, so no key is stored anywhere;
-# README.md ("Pull requests") sets it up. Until the
+# README.md ("Pull requests") sets it up. A report outlives its pull request,
+# whose comment still links to it, until the bucket expires it. Until the
 # COMPARISON_* repository variables exist, the comment carries the table
 # without the picture and links to the run. A pull request from a fork or
 # from Dependabot gets a read-only token and no OIDC token, so its report
@@ -21,7 +22,7 @@ name: Compare
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, closed]
+    types: [opened, synchronize, reopened]
   push:
     branches: [main]
   workflow_dispatch:
@@ -36,7 +37,6 @@ permissions:
 jobs:
   compare:
     name: Previews and scenarios against the base
-    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     outputs:
@@ -186,24 +186,3 @@ jobs:
           else
             gh api "repos/$REPO/issues/$PR/comments" -F "body=@$comment" > /dev/null
           fi
-
-  prune:
-    name: Remove the report of a closed pull request
-    if: >-
-      github.event.action == 'closed' && vars.COMPARISON_ROLE_ARN != '' &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.user.login != 'dependabot[bot]'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      id-token: write
-    steps:
-      - uses: aws-actions/configure-aws-credentials@v6
-        with:
-          role-to-assume: ${{ vars.COMPARISON_ROLE_ARN }}
-          aws-region: ${{ vars.COMPARISON_REGION }}
-      - name: Remove pr-${{ github.event.pull_request.number }}
-        env:
-          BUCKET: ${{ vars.COMPARISON_BUCKET }}
-          PR: ${{ github.event.pull_request.number }}
-        run: aws s3 rm --only-show-errors --recursive "s3://$BUCKET/pr-$PR/"
