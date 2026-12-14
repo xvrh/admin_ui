@@ -54,14 +54,15 @@ pull request with what moved, edited in place on each push. Run
 The reports live in a private S3 bucket that CloudFront serves, never on a
 branch of this repository: pub caches a git dependency as a mirror of every
 branch, and a report can run to 100 MB. The bucket holds `pr-<number>/<sha>/`
-for each open pull request's latest push. The publish job writes there as a
+for each pull request's latest push. The publish job writes there as a
 role it assumes with GitHub's OIDC token, so no key is stored, and only this
 repository's pull request runs can assume it.
 
-What bounds it: a push replaces its pull request's previous report, closing
-the pull request deletes it, and anything left expires after 30 days, with
-versioning off so a delete frees the space. What it costs: storage is the
-open pull requests' latest reports at a few cents per GB-month, a push's
+What bounds it: a push replaces its pull request's previous report, and a
+report expires 30 days after its push, with versioning off so a delete frees
+the space. Closing the pull request leaves it, so a merged one's comparison
+can still be read until then. What it costs: storage is the last 30 days'
+reports, one per pull request, at a few cents per GB-month, a push's
 upload is a fraction of a cent, and CloudFront's free allowance (1 TB and 10
 million requests a month) covers reading them. An optional budget mails an
 alert past a monthly amount.

@@ -32,8 +32,8 @@ Parameters:
     Default: 30
     MinValue: 1
     Description: >-
-      Days a report is kept. A closed pull request's report is deleted at once,
-      and a new push replaces the last one; this is for the rest.
+      Days a report is kept after its push, whether its pull request is still
+      open or not. A new push replaces the last report at once.
   AlertEmail:
     Type: String
     Default: ''
