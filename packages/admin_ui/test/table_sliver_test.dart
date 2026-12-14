@@ -864,6 +864,97 @@ void main() {
     expect(_page.offset, closeTo(offset, 0.5));
   });
 
+  testWidgets('back from a row\'s page, the row is at the height it was on a '
+      'page that had not scrolled to the rows', (tester) async {
+    CollectionPosition? saved;
+    var above = 400.0;
+    var away = false;
+    late StateSetter host;
+    await _pump(
+      tester,
+      StatefulBuilder(
+        builder: (context, setState) {
+          host = setState;
+          if (away) return const Text("a row's page");
+          return _sliverPage(
+            _rows(400),
+            above: above,
+            initialPosition: saved,
+            onLeave: (position) => saved = position,
+            onRowTap: (_) => setState(() => away = true),
+          );
+        },
+      ),
+    );
+    final item = find.text('Item 0');
+    // From the page's top, then part of the way, then with what is above the
+    // rows grown meanwhile.
+    for (final (offset, grown) in [(0.0, 0.0), (250.0, 0.0), (250.0, 60.0)]) {
+      _page.jumpTo(offset);
+      await tester.pump();
+      final before = tester.getTopLeft(item).dy;
+      await tester.tap(item);
+      await tester.pump();
+      expect(find.text("a row's page"), findsOneWidget);
+
+      host(() {
+        above += grown;
+        away = false;
+      });
+      for (var i = 0; i < 4; i++) {
+        await tester.pump();
+      }
+      expect(tester.getTopLeft(item).dy, closeTo(before, 0.5));
+      expect(_page.offset, closeTo(offset + grown, 0.5));
+      expect(
+        tester.getRect(_ring).inflate(8).contains(tester.getCenter(item)),
+        isTrue,
+      );
+    }
+  });
+
+  testWidgets('back without a row opened, a page that had not scrolled into '
+      'the rows is where it was', (tester) async {
+    CollectionPosition? saved;
+    var above = 400.0;
+    var away = false;
+    late StateSetter host;
+    await _pump(
+      tester,
+      StatefulBuilder(
+        builder: (context, setState) {
+          host = setState;
+          if (away) return const Text('elsewhere');
+          return _sliverPage(
+            _rows(400),
+            above: above,
+            initialPosition: saved,
+            onLeave: (position) => saved = position,
+          );
+        },
+      ),
+    );
+    // Part of the way, then with the first row right under the header, then
+    // at the page's top, which stays there though what is above has grown.
+    for (final (offset, grown) in [(250.0, 0.0), (400.0, 0.0), (0.0, 60.0)]) {
+      _page.jumpTo(offset);
+      await tester.pump();
+      host(() => away = true);
+      await tester.pump();
+      expect(saved?.offset, 0);
+      expect(saved?.pageOffset, offset);
+
+      host(() {
+        above += grown;
+        away = false;
+      });
+      for (var i = 0; i < 3; i++) {
+        await tester.pump();
+      }
+      expect(_page.offset, offset);
+    }
+  });
+
   testWidgets('scrollToTopOn brings the table\'s top back under the page\'s '
       'top', (tester) async {
     Widget page(Object query) => _sliverPage(_rows(400), scrollToTopOn: query);

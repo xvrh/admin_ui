@@ -2,6 +2,14 @@
 
 ## 0.2.0
 
+- A `SliverCollectionTable` given back its `CollectionPosition` puts the
+  page where it stood when it had not scrolled into the rows yet, as under a
+  record's details on a laptop: the row opened is at the height it was, and
+  with none opened the page is at its offset, the new `pageOffset`. The row
+  came back as high as if the table's header had been at the top of the
+  page, and a page with none opened went back to its top. In a sliver table
+  `openedTop` is now measured from the top of the page, not from under the
+  header.
 - `InsertPicker` tells a host what was typed when it closes without a pick,
   and why, so a slash menu can leave "/quo" in its document on escape or
   take the "/" back on backspace:

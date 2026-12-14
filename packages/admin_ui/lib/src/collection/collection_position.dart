@@ -20,6 +20,11 @@ class const CollectionPosition({
   /// How far down the rows were scrolled.
   final double offset = 0,
 
+  /// How far down the page of a sliver table was scrolled, while it had not
+  /// reached the rows yet and [offset] says nothing; 0 once it had, and in
+  /// a view that scrolls its own rows.
+  final double pageOffset = 0,
+
   /// How far across a table was scrolled; 0 in a card view.
   final double crossOffset = 0,
 
@@ -29,7 +34,8 @@ class const CollectionPosition({
 
   /// How far below the top of the rows [opened] sat. A table puts it back
   /// there, so rows that came or went above it while the list was away do
-  /// not move it.
+  /// not move it. In a sliver table, whose rows scroll with the page, it is
+  /// measured from the top of the page instead.
   final double openedTop = 0,
 
   /// Whether the keyboard opened [opened]: a table that rings the row it
@@ -39,6 +45,7 @@ class const CollectionPosition({
 }) {
   @override
   String toString() =>
-      'CollectionPosition($offset, $crossOffset, opened: $opened at '
+      'CollectionPosition($offset, $crossOffset'
+      '${pageOffset == 0 ? '' : ', page at $pageOffset'}, opened: $opened at '
       '$openedTop${openedByKeyboard ? ', by keyboard' : ''})';
 }
