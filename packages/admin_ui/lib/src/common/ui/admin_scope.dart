@@ -6,6 +6,7 @@ import 'browser_swipe_guard.dart';
 import 'command_registry.dart';
 import 'leave_guard.dart';
 import 'modal_anchor.dart';
+import 'text_selection_area.dart';
 import 'toast.dart';
 import 'touch_target_adjustment.dart';
 
@@ -59,7 +60,9 @@ import 'touch_target_adjustment.dart';
 /// - a [BrowserSwipeGuard], so a two-finger swipe does not take the browser
 ///   back a page;
 /// - a [TouchTargetAdjustment], so a finger's near miss presses the small
-///   control it was meant for, unless [adjustTouchTargets] is false.
+///   control it was meant for, unless [adjustTouchTargets] is false;
+/// - a [TextSelectionArea] around [child], and one around each modal opened
+///   from below it, unless [selectableText] is false.
 ///
 /// Each of those scopes stays public, for an app that mounts them where it
 /// wants them.
@@ -88,6 +91,14 @@ class const AdminScope({
   /// here; see [TouchTargetAdjustment]. Nothing is laid out larger. True
   /// by default.
   final bool adjustTouchTargets = true,
+
+  /// Whether a drag over the page's text selects it, and over the text of
+  /// the modals opened from it, each modal in a [TextSelectionArea] of its
+  /// own, through the anchor or through `showModal`, `showConfirmDialog` and
+  /// `showSideSheet`. A click that slides a little on a control is still a
+  /// click. A part of the page opts out with `SelectionContainer.disabled`,
+  /// as the kit's tap targets do. True by default.
+  final bool selectableText = true,
   required final Widget child,
 }) extends StatefulWidget {
   @override
@@ -95,6 +106,7 @@ class const AdminScope({
 }
 
 class _AdminScopeState extends State<AdminScope> {
+  final _page = GlobalKey();
   CommandRegistry? _ownCommands;
   LeaveGuardRegistry? _ownLeaveGuards;
 
@@ -127,8 +139,20 @@ class _AdminScopeState extends State<AdminScope> {
 
   @override
   Widget build(BuildContext context) {
-    Widget child = ModalAnchor(controller: widget.modals, child: widget.child);
-    // Above the anchor, so the modals opened on it follow the same choice.
+    // Keyed, so the page keeps its state when [AdminScope.selectableText]
+    // changes.
+    Widget page = KeyedSubtree(key: _page, child: widget.child);
+    // A selection needs an overlay for its handles and menu: a scope placed
+    // above the Navigator selects nothing.
+    if (widget.selectableText && Overlay.maybeOf(context) != null) {
+      page = TextSelectionArea(child: page);
+    }
+    Widget child = ModalAnchor(controller: widget.modals, child: page);
+    // Above the anchor, so the modals opened on it follow the same choices.
+    child = SelectableTextScope(
+      selectable: widget.selectableText,
+      child: child,
+    );
     child = TouchTargetAdjustment(
       enabled: widget.adjustTouchTargets,
       child: child,

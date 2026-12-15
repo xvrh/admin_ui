@@ -150,8 +150,13 @@ Color _bar(WidgetTester tester) =>
             as BoxDecoration)
         .color!;
 
-Color _ink(WidgetTester tester, String text) =>
-    tester.renderObject<RenderParagraph>(find.text(text)).text.style!.color!;
+Color _ink(WidgetTester tester, String text) => tester
+    .renderObject<RenderParagraph>(
+      find.descendant(of: find.text(text), matching: find.byType(RichText)),
+    )
+    .text
+    .style!
+    .color!;
 
 /// The opaque colour [fill] makes laid over [under].
 Color _over(Color? fill, Color under) =>

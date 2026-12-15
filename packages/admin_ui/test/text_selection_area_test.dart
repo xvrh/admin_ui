@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:admin_ui/ui.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -150,6 +151,35 @@ void main() {
           'Flutter keeps a click that slides under its own SelectionArea now: '
           'TextSelectionArea is no longer needed, and the kit can go back to '
           'SelectionArea',
+    );
+  });
+
+  testWidgets('Tab goes to the first control, past the area', (tester) async {
+    await _pump(tester, _kit);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    final focused = FocusManager.instance.primaryFocus!.context!;
+    expect(
+      find.descendant(
+        of: find.byType(Button),
+        matching: find.byElementPredicate((element) => element == focused),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('under Flutter\'s SelectionArea Tab stops on the area first', (
+    tester,
+  ) async {
+    await _pump(tester, _flutters);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(
+      FocusManager.instance.primaryFocus?.debugLabel,
+      'SelectableRegion',
+      reason:
+          'Flutter leaves its SelectionArea out of the Tab order now: '
+          'TextSelectionArea need not bring a focus node of its own',
     );
   });
 
