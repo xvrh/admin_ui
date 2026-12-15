@@ -175,6 +175,14 @@ class const AdminLocalizationsNl([super.localeName = 'nl'])
   String byteSize(String amount, int power) =>
       '$amount ${const ['B', 'kB', 'MB', 'GB', 'TB'][power]}';
 
+  /// Hours and days are words, short as they are: "3 uur", "2 dagen".
+  @override
+  String ago(int count, String amount, int unit) => switch (unit) {
+    0 => '$amount\u00A0min',
+    1 => '$amount\u00A0uur',
+    _ => plural(count, one: '$amount\u00A0dag', other: '$amount\u00A0dagen'),
+  };
+
   @override
   String get cancel => 'Annuleren';
 

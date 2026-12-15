@@ -174,6 +174,14 @@ class const AdminLocalizationsPt([super.localeName = 'pt'])
   String byteSize(String amount, int power) =>
       '$amount ${const ['B', 'kB', 'MB', 'GB', 'TB'][power]}';
 
+  /// Days are a word, short as it is: "1 dia", "2 dias".
+  @override
+  String ago(int count, String amount, int unit) => switch (unit) {
+    0 => '$amount min',
+    1 => '$amount h',
+    _ => plural(count, one: '$amount dia', other: '$amount dias'),
+  };
+
   @override
   String get cancel => 'Cancelar';
 

@@ -37,12 +37,6 @@ abstract class ShellStrings {
   String stockLowToast(String product, int left, String leftText);
   String get view;
 
-  /// A short time ago, as a list's timestamp: [formatted] is the count in
-  /// the page's digits.
-  String agoMinutes(int minutes, String formatted);
-  String agoHours(int hours, String formatted);
-  String agoDays(int days, String formatted);
-
   // palette
   String get groupPages;
   String get groupCommands;
@@ -185,12 +179,6 @@ class ShellStringsEn extends ShellStrings {
       left == 1 ? '$product: 1 left' : '$product: $leftText left';
   @override
   String get view => 'View';
-  @override
-  String agoMinutes(int minutes, String formatted) => '$formatted min';
-  @override
-  String agoHours(int hours, String formatted) => '$formatted h';
-  @override
-  String agoDays(int days, String formatted) => '$formatted d';
   @override
   String get groupPages => 'Pages';
   @override
@@ -375,12 +363,6 @@ class ShellStringsFr extends ShellStrings {
       : '$product : $leftText restants';
   @override
   String get view => 'Voir';
-  @override
-  String agoMinutes(int minutes, String formatted) => '$formatted min';
-  @override
-  String agoHours(int hours, String formatted) => '$formatted h';
-  @override
-  String agoDays(int days, String formatted) => '$formatted j';
   @override
   String get groupPages => 'Pages';
   @override
@@ -567,12 +549,6 @@ class ShellStringsAr extends ShellStrings {
       '$product: بقي $leftText';
   @override
   String get view => 'عرض';
-  @override
-  String agoMinutes(int minutes, String formatted) => '$formatted د';
-  @override
-  String agoHours(int hours, String formatted) => '$formatted س';
-  @override
-  String agoDays(int days, String formatted) => '$formatted ي';
   @override
   String get groupPages => 'الصفحات';
   @override

@@ -297,7 +297,7 @@ class const OrderCard(
             const Gap(AdminSpacing.sm),
             Expanded(
               child: Text(
-                formatAgo(context, order.placedAt, clock.now()),
+                context.adminFormats.ago(order.placedAt, now: clock.now()),
                 style: muted,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,

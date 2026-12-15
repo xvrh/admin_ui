@@ -6,11 +6,16 @@ import 'package:material_ui/material_ui.dart';
 import '../../preview_shell.dart';
 import '../demo_kit.dart';
 
+/// The moment the page's ages are counted from: a fixed one, so that the
+/// page reads the same every day.
+final _now = DateTime(2026, 3, 25, 12);
+
 /// The kit's localisation at work in the current Locale: the shared
 /// vocabulary on `context.adminL10n` (plurals included), the locale's
-/// numbers, money and byte sizes from `context.adminFormats`, and the platform's
-/// shortcut labels. Switch the Locale axis to compare en, fr and ar, and to
-/// see he fall back to English strings under a right-to-left layout.
+/// numbers, money, byte sizes and ages from `context.adminFormats`, and the
+/// platform's shortcut labels. Switch the Locale axis to compare en, fr and
+/// ar, and to see he fall back to English strings under a right-to-left
+/// layout.
 class LocalizationDemo extends StatelessWidget {
   @Preview(name: 'Localization', wrapper: adminUiPreview)
   const LocalizationDemo({super.key});
@@ -103,6 +108,16 @@ class LocalizationDemo extends StatelessWidget {
           'parseDecimal(decimal(1234.5))',
           '${formats.parseDecimal(formats.decimal(1234.5))}',
         ),
+        const Gap(AdminSpacing.xl),
+        const DemoSection('How long ago · ago(then, now:)'),
+        for (final (label, gap) in const [
+          ('5 minutes', Duration(minutes: 5)),
+          ('3 hours', Duration(hours: 3)),
+          ('1 day', Duration(days: 1)),
+          ('2 days', Duration(days: 2)),
+          ('3 weeks', Duration(days: 21)),
+        ])
+          _Line(label, formats.ago(_now.subtract(gap), now: _now)),
         const Gap(AdminSpacing.xl),
         const DemoSection('Shortcuts'),
         for (final (name, activator) in [

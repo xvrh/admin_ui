@@ -229,6 +229,12 @@ abstract class const AdminLocalizations(super.localeName)
   /// [AdminFormats.bytes].
   String byteSize(String amount, int power);
 
+  /// How long ago something was, short enough for a list: "5 min", "3 h",
+  /// "2 d". [amount] is [count] as the app's locale writes it, and [unit]
+  /// says of what: 0 for minutes, 1 for hours, 2 for days. Used by
+  /// [AdminFormats.ago].
+  String ago(int count, String amount, int unit);
+
   /// The label of a button that closes a dialog or a prompt and keeps
   /// everything as it was.
   String get cancel;
@@ -527,6 +533,10 @@ class const AdminLocalizationsEn([super.localeName = 'en'])
   @override
   String byteSize(String amount, int power) =>
       '$amount ${const ['B', 'kB', 'MB', 'GB', 'TB'][power]}';
+
+  @override
+  String ago(int count, String amount, int unit) =>
+      '$amount ${const ['min', 'h', 'd'][unit]}';
 
   @override
   String get cancel => 'Cancel';

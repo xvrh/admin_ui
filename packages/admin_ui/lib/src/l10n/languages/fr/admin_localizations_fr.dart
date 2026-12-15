@@ -175,6 +175,11 @@ class const AdminLocalizationsFr([super.localeName = 'fr'])
   String byteSize(String amount, int power) =>
       '$amount\u00A0${const ['o', 'ko', 'Mo', 'Go', 'To'][power]}';
 
+  /// French abbreviates jours, and keeps a unit with its number.
+  @override
+  String ago(int count, String amount, int unit) =>
+      '$amount\u00A0${const ['min', 'h', 'j'][unit]}';
+
   @override
   String get cancel => 'Annuler';
 

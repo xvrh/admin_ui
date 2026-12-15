@@ -190,6 +190,10 @@ class const AdminLocalizationsEs([super.localeName = 'es'])
       '$amount ${const ['B', 'kB', 'MB', 'GB', 'TB'][power]}';
 
   @override
+  String ago(int count, String amount, int unit) =>
+      '$amount\u00A0${const ['min', 'h', 'd'][unit]}';
+
+  @override
   String get cancel => 'Cancelar';
 
   @override

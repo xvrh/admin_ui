@@ -176,6 +176,11 @@ class const AdminLocalizationsDe([super.localeName = 'de'])
   String byteSize(String amount, int power) =>
       '$amount ${const ['B', 'kB', 'MB', 'GB', 'TB'][power]}';
 
+  /// CLDR's short German units: Min., Std., Tg.
+  @override
+  String ago(int count, String amount, int unit) =>
+      '$amount\u00A0${const ['Min.', 'Std.', 'Tg.'][unit]}';
+
   @override
   String get cancel => 'Abbrechen';
 

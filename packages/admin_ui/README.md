@@ -1898,6 +1898,39 @@ class const RefundAmount({
 way. It stands in for `prefix` and `unit`, and `decimals` given beside it
 are the ones shown: four, for a unit price.
 
+### How long ago
+
+`context.adminFormats.ago` writes the age of an order, a comment or a
+sign-in, short enough for a list's column: minutes under an hour, hours
+under a day, days under a week, and the date from then on.
+
+| | In English | In French |
+|---|---|---|
+| five minutes ago | 5 min | 5 min |
+| three hours ago | 3 h | 3 h |
+| two days ago | 2 d | 2 j |
+| three weeks ago | Mar 4, 2026 | 4 mars 2026 |
+
+```dart
+class const OrderAge({
+  super.key,
+  required final DateTime placedAt,
+
+  /// The moment the page was built at, which every row counts from.
+  required final DateTime now,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Text(context.adminFormats.ago(placedAt, now: now));
+  }
+}
+```
+
+It counts from `now`, the clock's when left out. A page gives the moment
+it was built at, so that its rows agree and a test can set it. The units
+are among the kit's strings, in each of its languages, and the count is
+written as the app's locale writes a number.
+
 ## Picking one value
 
 `Select<T>` is the kit's one control for picking one value from a list,

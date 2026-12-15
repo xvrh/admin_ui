@@ -164,6 +164,11 @@ class const AdminLocalizationsJa([super.localeName = 'ja'])
   String byteSize(String amount, int power) =>
       '$amount ${const ['バイト', 'KB', 'MB', 'GB', 'TB'][power]}';
 
+  /// The unit follows its number with no space.
+  @override
+  String ago(int count, String amount, int unit) =>
+      '$amount${const ['分', '時間', '日'][unit]}';
+
   @override
   String get cancel => 'キャンセル';
 
