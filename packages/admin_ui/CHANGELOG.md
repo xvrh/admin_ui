@@ -61,9 +61,12 @@
   anywhere else, and a drag over text, or from a control onto text,
   selects what it did. Tab goes past it to the first control, where a
   `SelectionArea` is a stop of its own, and a finger's near miss under a
-  `TouchTargetAdjustment` still presses its control. It takes a
-  `SelectionArea`'s arguments, for text outside an `AdminScope`.
-  `JsonView`, `LogView`, `MentionText` and `RecoveryCodesView` use it.
+  `TouchTargetAdjustment` still presses its control. A selection whose
+  text has all gone, as when a page replaces the one it was made on, goes
+  with it, where a `SelectionArea` shows it on the text that comes in its
+  place. It takes a `SelectionArea`'s arguments, for text outside an
+  `AdminScope`. `JsonView`, `LogView`, `MentionText` and
+  `RecoveryCodesView` use it.
 - What follows a panel closed or a file dropped in a macOS app runs at
   once. `pickFiles`, `pickFolder` and `saveFile` answered, and `saveFile`
   wrote its file, only with the next event the app got, such as the pointer

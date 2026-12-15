@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'touch_target_adjustment.dart';
@@ -54,9 +55,12 @@ class _TextSelectionAreaState extends State<TextSelectionArea> {
     skipTraversal: true,
   );
 
+  final _forgetful = _ForgetfulSelection();
+
   @override
   void dispose() {
     _ownFocus.dispose();
+    _forgetful.dispose();
     super.dispose();
   }
 
@@ -78,8 +82,50 @@ class _TextSelectionAreaState extends State<TextSelectionArea> {
     onSelectionChanged: widget.onSelectionChanged,
     // The area takes a finger's tap too, to clear the selection: a near
     // miss goes to its control before the area sees it.
-    child: adjustTouchTargetsInside(context, widget.child),
+    child: SelectionContainer(
+      delegate: _forgetful,
+      child: adjustTouchTargetsInside(context, widget.child),
+    ),
   );
+}
+
+/// Lets a selection go once its text has all gone, as when a page replaces
+/// the one it was made on. Flutter's keeps its place among the texts and
+/// the points it was dragged between, and the texts that come there show
+/// it.
+class _ForgetfulSelection extends StaticSelectionContainerDelegate {
+  var _forget = false;
+
+  @override
+  void add(Selectable selectable) {
+    super.add(selectable);
+    // Text that arrives between frames joins at the next one, and this area
+    // is a step between it and the region's: without a frame asked for, a
+    // page that draws nothing more would wait to select its text.
+    SchedulerBinding.instance.ensureVisualUpdate();
+  }
+
+  @override
+  void remove(Selectable selectable) {
+    final held = selectable.value.status != SelectionStatus.none;
+    super.remove(selectable);
+    if (held && selectables.every((s) => s.value.status == .none)) {
+      // Before the texts that come are merged in, which takes them into a
+      // selection whose place they fall in.
+      currentSelectionStartIndex = -1;
+      currentSelectionEndIndex = -1;
+      _forget = true;
+    }
+  }
+
+  @override
+  void didChangeSelectables() {
+    if (_forget) {
+      _forget = false;
+      handleClearSelection(const ClearSelectionEvent());
+    }
+    super.didChangeSelectables();
+  }
 }
 
 Widget _adaptiveContextMenu(

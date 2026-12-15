@@ -183,6 +183,86 @@ void main() {
     );
   });
 
+  group('a page that replaces the one whose text was selected', () {
+    /// The texts on screen that show a selection.
+    List<String> selected(WidgetTester tester) => [
+      for (final paragraph in tester.renderObjectList<RenderParagraph>(
+        find.byType(RichText),
+      ))
+        if (paragraph.selections.any((selection) => !selection.isCollapsed))
+          paragraph.text.toPlainText(),
+    ];
+
+    Future<List<String>> selectedOnTheNextPage(
+      WidgetTester tester,
+      _Area area,
+    ) async {
+      final next = ValueNotifier(false);
+      addTearDown(next.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildAppTheme(defaultTokens),
+          home: area(
+            (_) {},
+            Material(
+              child: ValueListenableBuilder(
+                valueListenable: next,
+                builder: (context, next, _) => KeyedSubtree(
+                  key: ValueKey(next),
+                  child: Column(
+                    mainAxisSize: .min,
+                    children: [
+                      for (final text
+                          in next
+                              ? ['Users', 'Search by email', 'ada@example.com']
+                              : ['Dashboard', 'Orders shipped', '1042'])
+                        Text(text),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final from =
+          tester.getTopLeft(find.text('Orders shipped')) + const Offset(1, 8);
+      final to = tester.getBottomRight(find.text('1042')) - const Offset(1, 4);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: from);
+      await mouse.down(from);
+      for (var step = 1; step <= 30; step++) {
+        await mouse.moveTo(Offset.lerp(from, to, step / 30)!);
+      }
+      await mouse.up();
+      await mouse.removePointer();
+      await tester.pumpAndSettle();
+      expect(selected(tester), ['Orders shipped', '1042']);
+
+      next.value = true;
+      await tester.pumpAndSettle();
+      expect(find.text('Search by email'), findsOneWidget);
+      return selected(tester);
+    }
+
+    testWidgets('shows none of it', (tester) async {
+      expect(await selectedOnTheNextPage(tester, _kit), isEmpty);
+    });
+
+    testWidgets('under Flutter\'s SelectionArea shows it on its own text', (
+      tester,
+    ) async {
+      expect(
+        await selectedOnTheNextPage(tester, _flutters),
+        isNotEmpty,
+        reason:
+            'Flutter forgets a selection whose text is gone now: '
+            'TextSelectionArea need not forget it itself',
+      );
+    });
+  });
+
   test('the kit\'s own selectable views use TextSelectionArea', () {
     final flutters = RegExp(r'(?<![A-Za-z])SelectionArea\(');
     final offenders = [
