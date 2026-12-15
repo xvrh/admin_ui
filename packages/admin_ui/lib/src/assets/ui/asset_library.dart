@@ -398,9 +398,6 @@ class AssetLibrary extends StatelessWidget {
           minHeight: 0,
           icon: searching ? context.icons.noResults : context.icons.library,
           title: searching ? strings.noMatchingAssets : strings.noAssetsYet,
-          message: searching
-              ? strings.noMatchingAssetsHint
-              : strings.noAssetsYetHint,
         ),
       );
     }

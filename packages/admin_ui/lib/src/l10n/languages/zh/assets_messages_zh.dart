@@ -15,13 +15,7 @@ class const AssetsMessagesZh([super.localeName = 'zh']) extends AssetsMessages {
   String get noMatchingAssets => '没有匹配的素材';
 
   @override
-  String get noMatchingAssetsHint => '请尝试其他搜索词或筛选条件。';
-
-  @override
   String get noAssetsYet => '暂无素材';
-
-  @override
-  String get noAssetsYetHint => '上传图片和文件，建立素材库。';
 
   @override
   String assetCount(int count) => plural(count, other: '${number(count)} 个素材');

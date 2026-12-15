@@ -15,13 +15,7 @@ class const AssetsMessagesKo([super.localeName = 'ko']) extends AssetsMessages {
   String get noMatchingAssets => '일치하는 미디어 없음';
 
   @override
-  String get noMatchingAssetsHint => '다른 검색어나 필터를 사용해 보세요.';
-
-  @override
   String get noAssetsYet => '아직 미디어가 없습니다';
-
-  @override
-  String get noAssetsYetHint => '이미지와 파일을 업로드하여 라이브러리를 만드세요.';
 
   @override
   String assetCount(int count) => plural(count, other: '미디어 ${number(count)}개');

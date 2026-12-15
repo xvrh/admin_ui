@@ -15,15 +15,7 @@ class const AssetsMessagesFr([super.localeName = 'fr']) extends AssetsMessages {
   String get noMatchingAssets => 'Aucun média correspondant';
 
   @override
-  String get noMatchingAssetsHint =>
-      'Essayez une autre recherche ou un autre filtre.';
-
-  @override
   String get noAssetsYet => 'Aucun média pour l’instant';
-
-  @override
-  String get noAssetsYetHint =>
-      'Importez des images et des fichiers pour constituer votre médiathèque.';
 
   @override
   String assetCount(int count) => plural(

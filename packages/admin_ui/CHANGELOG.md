@@ -1722,6 +1722,10 @@
 
 ### Looks
 
+- An `AssetLibrary` with nothing to show says so in its title alone, as a
+  collection does: "No assets yet", or "No matching assets" after a search
+  or a filter. A sentence under it said what to do. `AssetsMessages` lose
+  `noAssetsYetHint` and `noMatchingAssetsHint`.
 - A `StatCount`'s `icon` is drawn at the theme's small icon size, 14px by
   default, beside its line as a status line's is. It was 8px, the dot's
   size, and a lock read as a speck. The lines of a breakdown holding an

@@ -68,10 +68,6 @@ void main() {
         _host(const AssetLibrary(assets: [], query: 'zzz')),
       );
       expect(find.text('Aucun média correspondant'), findsOneWidget);
-      expect(
-        find.text('Essayez une autre recherche ou un autre filtre.'),
-        findsOneWidget,
-      );
       expect(find.text('Rechercher des médias'), findsOneWidget);
       expect(find.text('Tous les types'), findsOneWidget);
 

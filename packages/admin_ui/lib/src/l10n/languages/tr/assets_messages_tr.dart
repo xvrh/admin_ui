@@ -15,14 +15,7 @@ class const AssetsMessagesTr([super.localeName = 'tr']) extends AssetsMessages {
   String get noMatchingAssets => 'Eşleşen medya yok';
 
   @override
-  String get noMatchingAssetsHint => 'Farklı bir arama veya filtre deneyin.';
-
-  @override
   String get noAssetsYet => 'Henüz medya yok';
-
-  @override
-  String get noAssetsYetHint =>
-      'Kitaplığınızı oluşturmak için görsel ve dosya yükleyin.';
 
   @override
   String assetCount(int count) =>
