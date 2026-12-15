@@ -15,14 +15,7 @@ class const AssetsMessagesPl([super.localeName = 'pl']) extends AssetsMessages {
   String get noMatchingAssets => 'Brak pasujących zasobów';
 
   @override
-  String get noMatchingAssetsHint => 'Spróbuj innego wyszukiwania lub filtra.';
-
-  @override
   String get noAssetsYet => 'Nie ma jeszcze zasobów';
-
-  @override
-  String get noAssetsYetHint =>
-      'Prześlij obrazy i pliki, aby utworzyć bibliotekę.';
 
   @override
   String assetCount(int count) => plural(

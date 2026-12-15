@@ -43,11 +43,29 @@ class const InsertPickerEntry({
   final WidgetBuilder? preview,
 });
 
+/// Why an [InsertPicker] asked to close without a pick, as
+/// [InsertPicker.onDismissed] reports it.
+enum InsertPickerDismissReason {
+  /// Escape.
+  escape,
+
+  /// Backspace in an empty search. A host that opened the picker on a
+  /// character typed in its document, such as a "/", deletes it.
+  backspace,
+}
+
 /// A searchable, sectioned insert picker, like a slash menu or a block
 /// inserter: type to fuzzy-filter, ↑/↓ (and Home/End, PageUp/PageDown) to
 /// move the highlight, ↵ to insert, esc to dismiss. Renders the search field
 /// + grouped list only (no dialog/popover chrome) so a host can mount it in
-/// either. Fires [onSelect] with the chosen entry; [onDismiss] on escape.
+/// either. Fires [onSelect] with the chosen entry, and [onDismissed] with
+/// what was typed on escape, or on backspace in an empty search.
+///
+/// A tap outside belongs to the host's chrome (a dialog's barrier, a
+/// popover), which closes the picker on its own: [onQueryChanged] has told
+/// it what was typed by then. A slash menu leaves that text in its document
+/// on a tap outside or escape, takes its "/" back on backspace, and reopens
+/// the picker with [initialQuery].
 ///
 /// The list is a listbox: focus stays in the search field while the
 /// highlighted option reads as focused, and a screen reader hears each option
@@ -62,7 +80,22 @@ class const InsertPicker({
 
   /// Called with the entry the user picks.
   required final ValueChanged<InsertPickerEntry> onSelect,
+
+  /// Called on escape, where there is no [onDismissed].
   final VoidCallback? onDismiss,
+
+  /// Called when the person closes the picker without a pick, with what the
+  /// search held and why: escape, or backspace in an empty search. Without
+  /// it, backspace there does nothing.
+  final void Function(String query, InsertPickerDismissReason reason)?
+  onDismissed,
+
+  /// Called with the search's text as the person edits it.
+  final ValueChanged<String>? onQueryChanged,
+
+  /// What the search holds when the picker opens, the caret after it. Read
+  /// once, when the picker is first built.
+  final String initialQuery = '',
 
   /// The search field's placeholder; null reads "Search…" in the app's
   /// language.
@@ -84,10 +117,15 @@ class const InsertPicker({
 typedef _Item = ({String? header, InsertPickerEntry? entry, int ordinal});
 
 class _InsertPickerState extends State<InsertPicker> {
-  final _search = TextEditingController();
+  late final _search = TextEditingController.fromValue(
+    TextEditingValue(
+      text: widget.initialQuery,
+      selection: TextSelection.collapsed(offset: widget.initialQuery.length),
+    ),
+  );
   final _searchFocus = FocusNode();
   late final _listbox = ListboxController(onActivate: _activate);
-  String _query = '';
+  late String _query = widget.initialQuery;
   List<_Item> _items = const [];
   int _count = 0;
 
@@ -200,12 +238,31 @@ class _InsertPickerState extends State<InsertPicker> {
     if (i != null) _activate(i);
   }
 
-  void _onQueryChanged(String v) => setState(() {
-    _query = v;
-    _rebuild();
-  });
+  void _onQueryChanged(String v) {
+    setState(() {
+      _query = v;
+      _rebuild();
+    });
+    widget.onQueryChanged?.call(v);
+  }
+
+  void _escape() {
+    if (widget.onDismissed case final onDismissed?) {
+      onDismissed(_search.text, InsertPickerDismissReason.escape);
+    } else {
+      widget.onDismiss?.call();
+    }
+  }
 
   KeyEventResult _onSearchKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyUpEvent &&
+        event.logicalKey == LogicalKeyboardKey.backspace &&
+        _search.text.isEmpty) {
+      if (widget.onDismissed case final onDismissed?) {
+        onDismissed('', InsertPickerDismissReason.backspace);
+        return KeyEventResult.handled;
+      }
+    }
     final result = _listbox.handleKey(event, textInput: true);
     final enter =
         event.logicalKey == LogicalKeyboardKey.enter ||
@@ -221,8 +278,8 @@ class _InsertPickerState extends State<InsertPicker> {
 
     return CallbackShortcuts(
       bindings: {
-        if (widget.onDismiss != null)
-          const SingleActivator(LogicalKeyboardKey.escape): widget.onDismiss!,
+        if (widget.onDismiss != null || widget.onDismissed != null)
+          const SingleActivator(LogicalKeyboardKey.escape): _escape,
       },
       child: LayoutBuilder(
         builder: (context, constraints) {

@@ -299,12 +299,12 @@ void main() {
     expect(find.textContaining('"id"'), findsNothing);
   });
 
-  testWidgets('the lines sit in a SelectionArea', (tester) async {
+  testWidgets('the lines sit in a TextSelectionArea', (tester) async {
     await tester.pumpWidget(_host(const JsonView(data: _data)));
     expect(
       find.ancestor(
         of: find.textContaining('"email"'),
-        matching: find.byType(SelectionArea),
+        matching: find.byType(TextSelectionArea),
       ),
       findsOneWidget,
     );

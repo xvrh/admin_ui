@@ -838,20 +838,21 @@ class const SliverCollectionTable<T>({
   final List<MenuEntry> Function(T row)? rowMenu,
 
   /// Where the page starts in the table, once it has rows: it scrolls the
-  /// row [CollectionPosition.opened] to [CollectionPosition.openedTop]
-  /// under the header, and focuses it unless another control holds the
-  /// focus; or else it scrolls [CollectionPosition.offset] into the rows,
-  /// by their heights known or estimated. Read once, as the table is first
-  /// built.
+  /// row [CollectionPosition.opened] to the height it was at on the page,
+  /// [CollectionPosition.openedTop], and focuses it unless another control
+  /// holds the focus; or else it scrolls [CollectionPosition.offset] into
+  /// the rows, by their heights known or estimated, or to
+  /// [CollectionPosition.pageOffset] when it had not reached them. Read
+  /// once, as the table is first built.
   final CollectionPosition? initialPosition,
 
   /// Called as the table leaves the screen, with where the page stood in
-  /// it: how far it had scrolled into the rows, and the opened row while
-  /// some of it was in sight, at its height under the header. For the table
-  /// built in its place to start there through [initialPosition]: the
-  /// opened row lands where it was, whatever the heights of the rows above
-  /// it, where an offset restored by the page lands on the row the heights
-  /// known then put there.
+  /// it: how far it had scrolled into the rows, or down the page when it had
+  /// not reached them, and the opened row while some of it was in sight, at
+  /// its height on the page. For the table built in its place to start there
+  /// through [initialPosition]: the opened row lands where it was, whatever
+  /// the heights of the rows above it, where an offset restored by the page
+  /// lands on the row the heights known then put there.
   final ValueChanged<CollectionPosition>? onLeave,
 
   /// See [CollectionTable.ringOnReturn].

@@ -11,6 +11,51 @@
   `AdminLocalizations.ago(count, amount, unit)` is new, and a subclass for
   a language of the app's own adds it. The README's localisation section
   has "How long ago".
+- `TextSelectionArea` makes text selectable as a `SelectionArea` does,
+  and leaves a click on a control under it a click. Under a
+  `SelectionArea`, a mouse press that moved two pixels started a
+  selection and took the press from the button, checkbox or row it began
+  on, so a click whose pointer slid a little on the way was lost. Under a
+  `TextSelectionArea` a click keeps the 18 pixels a tap may travel
+  anywhere else, and a drag over text, or from a control onto text,
+  selects what it did. It takes a `SelectionArea`'s arguments: write
+  `TextSelectionArea(child: …)` where an app wraps its pages in a
+  `SelectionArea`. `JsonView`, `LogView`, `MentionText` and
+  `RecoveryCodesView` use it.
+- What follows a panel closed or a file dropped in a macOS app runs at
+  once. `pickFiles`, `pickFolder` and `saveFile` answered, and `saveFile`
+  wrote its file, only with the next event the app got, such as the pointer
+  moving: a panel answered from the keyboard left the app as it was, and the
+  file unwritten. So did what an `onDrop` awaited before its first frame.
+- A page can leave its name to its body. `PageScaffold` and `PageHeader`
+  take a null `title`, still required so that leaving it out is said, and
+  the header is then the breadcrumb and the actions alone, the body one
+  gutter below them: for a record whose card is headed by its name. Such a
+  body announces its own heading, with `Semantics(header: true)`.
+- A `TopBar`'s title with no search beside it is cut a gap before the
+  actions where room runs out, as it was before the search icon. On a phone
+  it ran into the first of them.
+- A `SliverCollectionTable` given back its `CollectionPosition` puts the
+  page where it stood when it had not scrolled into the rows yet, as under a
+  record's details on a laptop: the row opened is at the height it was, and
+  with none opened the page is at its offset, the new `pageOffset`. The row
+  came back as high as if the table's header had been at the top of the
+  page, and a page with none opened went back to its top. In a sliver table
+  `openedTop` is now measured from the top of the page, not from under the
+  header.
+- `InsertPicker` tells a host what was typed when it closes without a pick,
+  and why, so a slash menu can leave "/quo" in its document on escape or
+  take the "/" back on backspace:
+  - `onDismissed(query, reason)` is called on escape and on backspace in
+    an empty search, with what the search held and an
+    `InsertPickerDismissReason` (`escape`, `backspace`). Where it is given,
+    escape no longer calls `onDismiss`. Without it, backspace there does
+    nothing, as before.
+  - `onQueryChanged` follows the search as it is edited. A tap outside is
+    the host's chrome's to handle, a dialog's barrier or a popover: it
+    closes the picker on its own, and the last query is what was typed.
+  - `initialQuery` opens the picker with text in its search, filtered, the
+    caret after it: a host reopens it where the person left off.
 - `DecimalField(currency:)`, `OptionalDecimalField(currency:)` and
   `NumberBody(currency:)` make a number field one of money. Given an ISO
   4217 code, the field draws the sign `AdminFormats.money` writes on the
@@ -1697,6 +1742,10 @@
 
 ### Looks
 
+- An `AssetLibrary` with nothing to show says so in its title alone, as a
+  collection does: "No assets yet", or "No matching assets" after a search
+  or a filter. A sentence under it said what to do. `AssetsMessages` lose
+  `noAssetsYetHint` and `noMatchingAssetsHint`.
 - A `StatCount`'s `icon` is drawn at the theme's small icon size, 14px by
   default, beside its line as a status line's is. It was 8px, the dot's
   size, and a lock read as a speck. The lines of a breakdown holding an

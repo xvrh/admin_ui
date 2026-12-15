@@ -9,6 +9,7 @@ import '../../theme/palette.dart';
 import '../../theme/spacing.dart';
 import '../../theme/tokens.dart';
 import 'severity.dart';
+import 'text_selection_area.dart';
 
 /// One line of a [LogView]: its [text], with an optional [prefix] and
 /// [severity].
@@ -215,7 +216,7 @@ class _LogViewState extends State<LogView> {
           final extents = _measure.extents;
           final prefixWidth = _measure.prefixWidth;
           _slop = _measure.lineHeight / 2;
-          return SelectionArea(
+          return TextSelectionArea(
             focusNode: _selectionFocus,
             child: Scrollbar(
               controller: _scroll,

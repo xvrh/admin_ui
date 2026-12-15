@@ -15,13 +15,7 @@ class const AssetsMessagesJa([super.localeName = 'ja']) extends AssetsMessages {
   String get noMatchingAssets => '一致するメディアはありません';
 
   @override
-  String get noMatchingAssetsHint => '別の検索語句またはフィルターをお試しください。';
-
-  @override
   String get noAssetsYet => 'まだメディアはありません';
-
-  @override
-  String get noAssetsYetHint => '画像やファイルをアップロードして、メディアライブラリを作成できます。';
 
   @override
   String assetCount(int count) =>

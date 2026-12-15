@@ -378,8 +378,8 @@ extension _SliverTable<T> on _CollectionTableState<T> {
   void _revealInSliver(_Cell cell) => _showInSliver(cell.row);
 
   /// Scrolls the page to show grid row [row] under the header that sticks
-  /// over it: at [top] below the header, or else by as little as shows it
-  /// whole, with the group's row that heads it where both fit. A row not
+  /// over it: at [top] below the page's top, or else by as little as shows
+  /// it whole, with the group's row that heads it where both fit. A row not
   /// laid out yet is scrolled to by the heights known or estimated, and
   /// shown exactly once it is.
   void _showInSliver(int row, {double? top, int attempt = 0}) {
@@ -430,14 +430,14 @@ extension _SliverTable<T> on _CollectionTableState<T> {
     if (!laidOut) return;
     final index = row - 1;
     final laid = rows.laidOutRow(index);
-    final ahead = _sliverAhead(rows, position);
-    final rowTop =
-        (laid?.top ?? _sliverHeights.offsetOf(index)) - rows.hidden + ahead;
-    final extent = laid?.extent ?? _sliverHeights.estimate(index);
-    final room = _sliverRoom(rows, position, ahead);
+    final rowOffset = laid?.top ?? _sliverHeights.offsetOf(index);
     if (top != null) {
-      jumpBy(rowTop - top);
+      jumpBy(rows.start + rowOffset - position.pixels - top);
     } else {
+      final ahead = _sliverAhead(rows, position);
+      final rowTop = rowOffset - rows.hidden + ahead;
+      final extent = laid?.extent ?? _sliverHeights.estimate(index);
+      final room = _sliverRoom(rows, position, ahead);
       final above = _groups.containsKey(row - 1) ? _extentOf(row - 1) : 0.0;
       final lead = extent + above <= room ? above : 0.0;
       if (rowTop - lead < 0) {
@@ -460,7 +460,7 @@ extension _SliverTable<T> on _CollectionTableState<T> {
     if (rows.hidden > precisionErrorTolerance) return rows.window;
     // How far below the screen's top the rows start, of which [ahead] is
     // what the page scrolls past to them; the rest sticks above them.
-    final start = rows.constraints.precedingScrollExtent - position.pixels;
+    final start = rows.start - position.pixels;
     return position.viewportDimension - (start - ahead);
   }
 
@@ -480,36 +480,44 @@ extension _SliverTable<T> on _CollectionTableState<T> {
 
   /// Where the page stands in a sliver table, as [CollectionTable.onLeave]
   /// reports it: how far it has scrolled into the rows, under what sticks
-  /// over them, and the opened row while some of it is in sight.
+  /// over them, or else how far it has scrolled, and the opened row while
+  /// some of it is in sight.
   CollectionPosition _sliverPosition() {
     final crossOffset = _horizontal.lastPixels;
     final rows = _sliverRows.render;
     if (rows == null || !rows.laidOut) {
       return CollectionPosition(crossOffset: crossOffset);
     }
-    final offset = rows.hidden;
+    final offset = math.max(0.0, rows.hidden);
+    final pageOffset = offset > precisionErrorTolerance ? 0.0 : rows.laidAt;
     final opened = _opened;
     final index = opened == null ? null : _indexByKey[opened.key];
     if (opened != null && index != null && index < _rowCount) {
       if (rows.laidOutRow(_gridRows[index] - 1) case final laid?) {
-        final top = laid.top - offset;
+        final top = laid.top - rows.hidden;
         if (top > -laid.extent && top < rows.window) {
           return CollectionPosition(
             offset: offset,
+            pageOffset: pageOffset,
             crossOffset: crossOffset,
             opened: opened.key,
-            openedTop: top,
+            openedTop: rows.start + laid.top - rows.laidAt,
             openedByKeyboard: opened.keyboard,
           );
         }
       }
     }
-    return CollectionPosition(offset: offset, crossOffset: crossOffset);
+    return CollectionPosition(
+      offset: offset,
+      pageOffset: pageOffset,
+      crossOffset: crossOffset,
+    );
   }
 
   /// Takes up [_start] once the first rows are in: after the frame lays
   /// them out, the page scrolls to the opened row at its height, or else
-  /// to the offset into the rows. A load that ends with no rows drops it.
+  /// to the offset into the rows, or to its own when it had not reached
+  /// them. A load that ends with no rows drops it.
   void _sliverStartFrom() {
     final start = _start;
     if (start == null || (_rowCount == 0 && widget.loading)) return;
@@ -534,12 +542,11 @@ extension _SliverTable<T> on _CollectionTableState<T> {
       final page = Scrollable.maybeOf(context)?.position;
       final rows = _sliverRows.render;
       if (page == null || rows == null || !rows.laidOut) return;
-      if (start.offset <= 0) return;
-      final ahead = _sliverAhead(rows, page);
-      final target = (page.pixels + start.offset - rows.hidden + ahead).clamp(
-        page.minScrollExtent,
-        page.maxScrollExtent,
-      );
+      if (start.offset <= 0 && start.pageOffset <= 0) return;
+      final to = start.offset > 0
+          ? page.pixels + start.offset - rows.hidden + _sliverAhead(rows, page)
+          : start.pageOffset;
+      final target = to.clamp(page.minScrollExtent, page.maxScrollExtent);
       if (target != page.pixels) page.jumpTo(target);
     });
     if (index == null) return;
@@ -871,6 +878,9 @@ class _RenderEstimatedSliverList({
   /// How far the rows are scrolled under what sticks over them: the header,
   /// and what the page pins above the table.
   double get hidden => constraints.scrollOffset + constraints.overlap;
+
+  /// How far down the page the rows start, the header above them included.
+  double get start => constraints.precedingScrollExtent;
 
   /// The page's scroll offset when the rows were laid out last.
   double laidAt = double.nan;

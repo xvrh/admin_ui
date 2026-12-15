@@ -35,10 +35,11 @@ import 'shell.dart';
 /// **When room runs out**, as on a phone at a large text size, the bar's
 /// parts give way in an order. The [actions] and the menu button keep their
 /// size. The search icon comes next: it keeps its place before the actions.
-/// The [title] ellipsizes, to nothing if it must. Then [leading] is given
-/// only the width that is left, where it had all it asked for: a brand
-/// that can shrink (its name in a `Flexible`, ellipsized) folds toward its
-/// mark, and one that cannot overflows its own box, not the bar's.
+/// The [title] ellipsizes a gap before what follows it, to nothing if it
+/// must. Then [leading] is given only the width that is left, where it had
+/// all it asked for: a brand that can shrink (its name in a `Flexible`,
+/// ellipsized) folds toward its mark, and one that cannot overflows its own
+/// box, not the bar's.
 ///
 /// The [search] slot sits at the end, before the actions, [searchMaxWidth]
 /// wide at most and narrower as room runs out. In a bar narrower than the
@@ -231,7 +232,10 @@ class const _Middle({
         }
         final titleWidth = math.max(
           0.0,
-          math.min(wanted, width - (slot == null ? 0 : slotWidth + _gap * 2)),
+          math.min(
+            wanted,
+            width - _gap - (slot == null ? 0 : slotWidth + _gap),
+          ),
         );
         return Row(
           children: [

@@ -145,18 +145,18 @@ void main() {
       expect(
         find.ancestor(
           of: find.byType(Text),
-          matching: find.byType(SelectionArea),
+          matching: find.byType(TextSelectionArea),
         ),
         findsOneWidget,
       );
     });
 
-    testWidgets('joins an enclosing SelectionArea rather than nest one', (
+    testWidgets('joins an enclosing selection area rather than nest one', (
       tester,
     ) async {
       await tester.pumpWidget(
         _host(
-          const SelectionArea(
+          const TextSelectionArea(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -167,7 +167,7 @@ void main() {
           ),
         ),
       );
-      expect(find.byType(SelectionArea), findsOneWidget);
+      expect(find.byType(TextSelectionArea), findsOneWidget);
     });
 
     testWidgets('selectable: false leaves plain text, for a tappable row', (
@@ -186,7 +186,7 @@ void main() {
           ),
         ),
       );
-      expect(find.byType(SelectionArea), findsNothing);
+      expect(find.byType(TextSelectionArea), findsNothing);
       await tester.tap(find.byType(MentionText));
       expect(taps, 1);
     });

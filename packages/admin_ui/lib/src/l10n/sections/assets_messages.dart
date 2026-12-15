@@ -21,14 +21,8 @@ abstract class const AssetsMessages(super.localeName) extends AdminMessages {
   /// A search or a filter over the library found nothing.
   String get noMatchingAssets;
 
-  /// What to do about [noMatchingAssets].
-  String get noMatchingAssetsHint;
-
   /// The library is empty.
   String get noAssetsYet;
-
-  /// What to do about [noAssetsYet].
-  String get noAssetsYetHint;
 
   /// How many assets match: "1 asset", "120 assets".
   String assetCount(int count);
@@ -362,14 +356,7 @@ class const AssetsMessagesEn([super.localeName = 'en']) extends AssetsMessages {
   String get noMatchingAssets => 'No matching assets';
 
   @override
-  String get noMatchingAssetsHint => 'Try a different search or filter.';
-
-  @override
   String get noAssetsYet => 'No assets yet';
-
-  @override
-  String get noAssetsYetHint =>
-      'Upload images and files to build your library.';
 
   @override
   String assetCount(int count) => plural(

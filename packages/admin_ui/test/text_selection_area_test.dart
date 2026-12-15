@@ -1,0 +1,167 @@
+import 'dart:io';
+
+import 'package:admin_ui/ui.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+typedef _Area = Widget Function(
+  ValueChanged<SelectedContent?> onSelectionChanged,
+  Widget,
+);
+
+Widget _kit(ValueChanged<SelectedContent?> onSelectionChanged, Widget child) =>
+    TextSelectionArea(onSelectionChanged: onSelectionChanged, child: child);
+
+Widget _flutters(
+  ValueChanged<SelectedContent?> onSelectionChanged,
+  Widget child,
+) => SelectionArea(onSelectionChanged: onSelectionChanged, child: child);
+
+class _Page {
+  var presses = 0;
+  SelectedContent? selected;
+}
+
+Future<_Page> _pump(WidgetTester tester, _Area area) async {
+  final page = _Page();
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: buildAppTheme(defaultTokens),
+      home: area(
+        (content) => page.selected = content,
+        Material(
+          child: Center(
+            child: Column(
+              mainAxisSize: .min,
+              children: [
+                const Text('Order 1042 shipped on Monday'),
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: 120,
+                  child: Button('Ship', onPressed: () => page.presses++),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return page;
+}
+
+/// A mouse press at [from] that moves [distance] pixels to the right, one
+/// pixel at a time, before it is released.
+Future<void> _slide(WidgetTester tester, Offset from, double distance) async {
+  final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+  await mouse.addPointer(location: from);
+  await mouse.down(from);
+  for (var moved = 0; moved < distance; moved++) {
+    await mouse.moveBy(const Offset(1, 0));
+  }
+  await mouse.up();
+  await mouse.removePointer();
+  await tester.pumpAndSettle();
+}
+
+Offset _leftOfCentre(WidgetTester tester, Finder finder, double by) =>
+    tester.getCenter(finder) - Offset(by / 2, 0);
+
+void main() {
+  testWidgets('a click that slides 10 pixels still presses the button', (
+    tester,
+  ) async {
+    final page = await _pump(tester, _kit);
+    await _slide(tester, _leftOfCentre(tester, find.byType(Button), 10), 10);
+    expect(page.presses, 1);
+  });
+
+  testWidgets('a click that slides past a tap\'s travel is no click', (
+    tester,
+  ) async {
+    final page = await _pump(tester, _kit);
+    await _slide(
+      tester,
+      _leftOfCentre(tester, find.byType(Button), kTouchSlop + 6),
+      kTouchSlop + 6,
+    );
+    expect(page.presses, 0);
+  });
+
+  for (final distance in [10.0, 30.0, 200.0]) {
+    testWidgets('a drag of $distance pixels over text selects what '
+        'SelectionArea does', (tester) async {
+      Future<String?> select(_Area area) async {
+        final page = await _pump(tester, area);
+        final text = find.text('Order 1042 shipped on Monday');
+        await _slide(
+          tester,
+          tester.getTopLeft(text) + const Offset(1, 8),
+          distance,
+        );
+        expect(page.presses, 0);
+        return page.selected?.plainText;
+      }
+
+      final flutters = await select(_flutters);
+      expect(flutters, isNotEmpty);
+      expect(await select(_kit), flutters);
+    });
+  }
+
+  testWidgets('a drag from the button onto the text selects what '
+      'SelectionArea does', (tester) async {
+    Future<String?> select(_Area area) async {
+      final page = await _pump(tester, area);
+      final from = tester.getCenter(find.byType(Button));
+      final to =
+          tester.getTopLeft(find.text('Order 1042 shipped on Monday')) +
+          const Offset(30, 8);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: from);
+      await mouse.down(from);
+      for (var step = 1; step <= 60; step++) {
+        await mouse.moveTo(Offset.lerp(from, to, step / 60)!);
+      }
+      await mouse.up();
+      await mouse.removePointer();
+      await tester.pumpAndSettle();
+      expect(page.presses, 0);
+      return page.selected?.plainText;
+    }
+
+    final flutters = await select(_flutters);
+    expect(flutters, isNotEmpty);
+    expect(await select(_kit), flutters);
+  });
+
+  testWidgets('under Flutter\'s SelectionArea the same click is lost', (
+    tester,
+  ) async {
+    final page = await _pump(tester, _flutters);
+    await _slide(tester, _leftOfCentre(tester, find.byType(Button), 10), 10);
+    expect(
+      page.presses,
+      0,
+      reason:
+          'Flutter keeps a click that slides under its own SelectionArea now: '
+          'TextSelectionArea is no longer needed, and the kit can go back to '
+          'SelectionArea',
+    );
+  });
+
+  test('the kit\'s own selectable views use TextSelectionArea', () {
+    final flutters = RegExp(r'(?<![A-Za-z])SelectionArea\(');
+    final offenders = [
+      for (final file in Directory('lib').listSync(recursive: true))
+        if (file is File &&
+            file.path.endsWith('.dart') &&
+            flutters.hasMatch(file.readAsStringSync()))
+          file.path,
+    ];
+    expect(offenders, isEmpty, reason: 'Use TextSelectionArea');
+  });
+}
