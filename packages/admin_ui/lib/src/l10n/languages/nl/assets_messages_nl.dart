@@ -15,15 +15,7 @@ class const AssetsMessagesNl([super.localeName = 'nl']) extends AssetsMessages {
   String get noMatchingAssets => 'Geen overeenkomende mediabestanden';
 
   @override
-  String get noMatchingAssetsHint =>
-      'Probeer een andere zoekopdracht of een ander filter.';
-
-  @override
   String get noAssetsYet => 'Nog geen mediabestanden';
-
-  @override
-  String get noAssetsYetHint =>
-      'Upload afbeeldingen en bestanden om de bibliotheek te vullen.';
 
   @override
   String assetCount(int count) => plural(

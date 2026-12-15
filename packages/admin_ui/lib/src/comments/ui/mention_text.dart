@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../common/ui/text_selection_area.dart';
 import '../../theme/contrast.dart';
 import '../../theme/spacing.dart';
 import '../../theme/tokens.dart';
@@ -82,7 +83,7 @@ class const MentionText(
     if (!selectable || scope != null) {
       return text;
     }
-    return SelectionArea(child: text);
+    return TextSelectionArea(child: text);
   }
 }
 

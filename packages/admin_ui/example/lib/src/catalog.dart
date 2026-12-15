@@ -114,6 +114,7 @@ import 'ui/primitives/states/progress.dart';
 import 'ui/primitives/states/skeleton.dart';
 import 'ui/primitives/steps.dart';
 import 'ui/primitives/tabs.dart';
+import 'ui/primitives/text_selection_area.dart';
 import 'ui/primitives/timeline.dart';
 import 'ui/primitives/tip.dart';
 import 'ui/primitives/tree.dart';
@@ -188,6 +189,7 @@ Map<String, dynamic> genericCatalog() => {
     'Search results (snippets)': const SearchResultsDemo(),
     'Breadcrumbs': const BreadcrumbsDemo(),
     'Copy button': const CopyButtonDemo(),
+    'Text selection area': const TextSelectionAreaDemo(),
     'QR code': const QrCodeDemo(),
     'Announcement bar': const AnnouncementBarDemo(),
     'Description list': const DescriptionListDemo(),

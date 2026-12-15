@@ -10,6 +10,7 @@ import '../../common/ui/button.dart';
 import '../../common/ui/checkbox.dart';
 import '../../common/ui/copy_button.dart';
 import '../../common/ui/panel.dart';
+import '../../common/ui/text_selection_area.dart';
 import '../../l10n/admin_ui_localizations.dart';
 import '../../theme/spacing.dart';
 import '../../theme/tokens.dart';
@@ -101,7 +102,7 @@ class _RecoveryCodesViewState extends State<RecoveryCodesView> {
             // At most two to a line: a wider grid reads as a table.
             child: ConstrainedBox(
               constraints: BoxConstraints(maxWidth: 2 * widest + gap),
-              child: SelectionArea(
+              child: TextSelectionArea(
                 child: Wrap(
                   spacing: gap,
                   runSpacing: AdminSpacing.xs,

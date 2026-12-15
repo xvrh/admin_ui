@@ -15,15 +15,7 @@ class const AssetsMessagesIt([super.localeName = 'it']) extends AssetsMessages {
   String get noMatchingAssets => 'Nessuna risorsa corrispondente';
 
   @override
-  String get noMatchingAssetsHint =>
-      'Prova con un’altra ricerca o un altro filtro.';
-
-  @override
   String get noAssetsYet => 'Ancora nessuna risorsa';
-
-  @override
-  String get noAssetsYetHint =>
-      'Carica immagini e file per creare la tua libreria.';
 
   @override
   String assetCount(int count) => plural(

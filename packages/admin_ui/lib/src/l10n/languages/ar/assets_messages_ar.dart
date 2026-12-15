@@ -15,13 +15,7 @@ class const AssetsMessagesAr([super.localeName = 'ar']) extends AssetsMessages {
   String get noMatchingAssets => 'لا توجد ملفات مطابقة';
 
   @override
-  String get noMatchingAssetsHint => 'جرّب بحثًا أو عامل تصفية مختلفًا.';
-
-  @override
   String get noAssetsYet => 'لا توجد ملفات بعد';
-
-  @override
-  String get noAssetsYetHint => 'ارفع الصور والملفات لإنشاء مكتبتك.';
 
   /// Arabic counts with the noun, in all six plural forms.
   @override
