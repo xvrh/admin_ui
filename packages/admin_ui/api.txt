@@ -796,6 +796,7 @@ widgets.dart Tag
 widgets.dart TagVariant
 widgets.dart Tappable
 widgets.dart TextLink
+widgets.dart TextSelectionArea
 widgets.dart ThumbnailImage
 widgets.dart Timeline
 widgets.dart TimelineEntry
