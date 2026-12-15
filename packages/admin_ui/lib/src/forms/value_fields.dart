@@ -286,12 +286,9 @@ Widget _kitField<V>(
               lanes: lanes,
               activeLocale: lang.activeLocale,
               modifiedLanes: summary.lanes,
-              laneBuilder: (l) => KeyedSubtree(
-                key: ValueKey('lane-${l.code}'),
-                child: laneBody != null
-                    ? laneBody(cell.lane(l.code), l.code)
-                    : b.body(cell.lane(l.code)),
-              ),
+              laneBuilder: (l) => laneBody != null
+                  ? laneBody(cell.lane(l.code), l.code)
+                  : b.body(cell.lane(l.code)),
               // One language shown is the field itself: its button counts
               // the language's threads too.
               laneTrailing: lanes.length < 2

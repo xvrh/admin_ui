@@ -135,7 +135,19 @@ IconData assetGlyph(AssetType type, {AdminIcons icons = const AdminIcons()}) =>
 /// keys move between (see [MediaGrid]). Below 480px wide the toolbar puts
 /// the search on a row of its own, and the filters wrap above the view
 /// toggle when they outgrow theirs.
+///
+/// A test finds the type filter by the [typeFilterKey] it was given, and
+/// what the toolbar builds for each value by the key the library gives it,
+/// the same in every library, one in a picker's dialog too: a view's segment
+/// by [viewKey] and, once the filter is open, a type's row by [typeKey].
 class AssetLibrary extends StatelessWidget {
+  /// The key of the toolbar's segment that shows the library as [view].
+  static Key viewKey(AssetView view) => ValueKey<AssetView>(view);
+
+  /// The key of the row for [type] in the type filter's menu, null for the
+  /// row of all types.
+  static Key typeKey(AssetType? type) => ValueKey<AssetType?>(type);
+
   /// Already filtered to [query]/[filter] by the host; rendered as-is.
   final List<Asset> assets;
 
@@ -155,6 +167,10 @@ class AssetLibrary extends StatelessWidget {
   /// `null` = all types.
   final AssetType? filter;
   final ValueChanged<AssetType?>? onFilterChanged;
+
+  /// The key of the toolbar's type filter, the button that opens its menu,
+  /// to find it by in a test.
+  final Key? typeFilterKey;
 
   final AssetSelectionMode selectionMode;
   final Set<String> selected;
@@ -228,6 +244,7 @@ class AssetLibrary extends StatelessWidget {
     this.searchDebounce = const Duration(milliseconds: 300),
     this.filter,
     this.onFilterChanged,
+    this.typeFilterKey,
     this.selectionMode = AssetSelectionMode.none,
     this.selected = const {},
     this.onToggle,
@@ -258,6 +275,7 @@ class AssetLibrary extends StatelessWidget {
     super.key,
     required AssetLibraryController this.controller,
     this.searchDebounce = const Duration(milliseconds: 300),
+    this.typeFilterKey,
     this.selectionMode = AssetSelectionMode.none,
     this.selected = const {},
     this.onToggle,
@@ -297,6 +315,7 @@ class AssetLibrary extends StatelessWidget {
     searchDebounce: searchDebounce,
     filter: controller.filter,
     onFilterChanged: (filter) => controller.filter = filter,
+    typeFilterKey: typeFilterKey,
     selectionMode: selectionMode,
     selected: selected,
     onToggle: onToggle,
@@ -354,6 +373,7 @@ class AssetLibrary extends StatelessWidget {
           onViewChanged: onViewChanged,
           filter: filter,
           onFilterChanged: onFilterChanged,
+          typeFilterKey: typeFilterKey,
           actions: toolbarActions,
         ),
         const Divider(height: 1),
@@ -553,6 +573,7 @@ class const _Toolbar({
   required final ValueChanged<AssetView>? onViewChanged,
   required final AssetType? filter,
   required final ValueChanged<AssetType?>? onFilterChanged,
+  required final Key? typeFilterKey,
   required final List<Widget> actions,
 }) extends StatelessWidget {
   @override
@@ -565,15 +586,21 @@ class const _Toolbar({
       hint: strings.searchAssets,
     );
     final type = FilterMenuButton<AssetType?>(
+      key: typeFilterKey,
       value: filter,
       tooltip: strings.filterByType,
       onChanged: onFilterChanged,
       options: [
-        FilterMenuOption(null, strings.allTypes),
+        FilterMenuOption(
+          null,
+          strings.allTypes,
+          key: AssetLibrary.typeKey(null),
+        ),
         for (final t in AssetType.values)
           FilterMenuOption(
             t,
             _typeLabel(strings, t),
+            key: AssetLibrary.typeKey(t),
             icon: assetGlyph(t, icons: context.icons),
           ),
       ],
@@ -586,12 +613,14 @@ class const _Toolbar({
         SegmentOption(
           AssetView.grid,
           strings.gridView,
+          key: AssetLibrary.viewKey(AssetView.grid),
           icon: context.icons.gridView,
           showLabel: false,
         ),
         SegmentOption(
           AssetView.list,
           strings.listView,
+          key: AssetLibrary.viewKey(AssetView.list),
           icon: context.icons.listView,
           showLabel: false,
         ),

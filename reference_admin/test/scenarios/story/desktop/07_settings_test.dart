@@ -1,6 +1,7 @@
 import 'package:admin_ui/collection.dart' show SavedViewsBar;
+import 'package:admin_ui/shell.dart' show AppearancePicker;
 import 'package:admin_ui/theme.dart';
-import 'package:admin_ui/widgets.dart' show ErrorState, PopoverMenuSurface, Tip;
+import 'package:admin_ui/widgets.dart' show ErrorState, PopoverMenuSurface;
 import 'package:flutterware/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:reference_admin/src/appearance/themes.dart';
@@ -27,16 +28,13 @@ void main() {
 
     await s.tap(_theme('Carbon'));
     await s.tap(
-      _segment(s.kit.inputs.modeDark),
+      _mode(ThemeMode.dark),
       shot: const Shot('Appearance · Carbon dark'),
     );
     expect(_brightness(s), Brightness.dark);
 
-    await s.tap(
-      _swatch(s.kit.inputs.accentName('Teal')),
-      shot: const Shot('Appearance · Teal accent'),
-    );
     final teal = adminAccents['Teal']!;
+    await s.tap(_accent(teal), shot: const Shot('Appearance · Teal accent'));
     expect(
       _tokens(s),
       withArabicFallback(carbonTheme.dark!.branded(teal)),
@@ -87,7 +85,7 @@ void main() {
       mode: ThemeMode.light,
     );
     final owner = shop.api.currentStaff!;
-    await s.tap(_segment(s.kit.inputs.modeDark));
+    await s.tap(_mode(ThemeMode.dark));
     expect(shop.db.prefs[owner.id]?.mode, AppearanceMode.dark);
 
     await s.tap(ShellKeys.userMenu);
@@ -268,18 +266,16 @@ Finder _theme(String name) => find.descendant(
   matching: find.text(name),
 );
 
-/// The appearance picker's segment labelled [label]: a mode or a density.
-Finder _segment(String label) => find.descendant(
+/// The appearance picker's option for [mode].
+Finder _mode(ThemeMode mode) => find.descendant(
   of: find.byKey(SettingsKeys.theme),
-  matching: find.text(label),
+  matching: find.byKey(AppearancePicker.modeKey(mode)),
 );
 
-/// The accent swatch named [label].
-// FRICTION(F-502): a swatch has no key and shows no text; only its Tip names
-// it.
-Finder _swatch(String label) => find.descendant(
+/// The swatch of [accent].
+Finder _accent(Color accent) => find.descendant(
   of: find.byKey(SettingsKeys.theme),
-  matching: find.byWidgetPredicate((w) => w is Tip && w.message == label),
+  matching: find.byKey(AppearancePicker.accentKey(accent)),
 );
 
 String _emailOf(Role role) =>

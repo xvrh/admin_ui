@@ -34,6 +34,9 @@ import 'field_shell.dart';
 /// where it is one control among several — another lane, a trailing action —
 /// by the enclosing [FieldShell]'s label too ("Title, French"), so it never
 /// depends on a group being announced.
+///
+/// What [laneBuilder] built for a language is keyed [laneKey] of its code:
+/// a test finds a lane's input under it, wherever the lane stands.
 class const LaneStack({
   super.key,
 
@@ -62,6 +65,17 @@ class const LaneStack({
   /// leaves that lane's banner a plain warning.
   final VoidCallback? Function(LocaleInfo lane)? retranslate,
 }) extends StatelessWidget {
+  /// The key of [language]'s lane, by its code, in every [LaneStack]: the
+  /// lanes of a translated `Field`, and of any field built on one.
+  ///
+  /// ```dart
+  /// find.descendant(
+  ///   of: find.byKey(LaneStack.laneKey('fr')),
+  ///   matching: find.byType(EditableText),
+  /// )
+  /// ```
+  static Key laneKey(String language) => ValueKey<String>('lane-$language');
+
   @override
   Widget build(BuildContext context) {
     if (lanes.length == 1) return _single(context, lanes.first);
@@ -266,7 +280,10 @@ class const LaneStack({
           label: field == null
               ? language
               : context.adminL10n.fields.fieldInLanguage(field, language),
-          child: laneBuilder(lane),
+          child: KeyedSubtree(
+            key: laneKey(lane.code),
+            child: laneBuilder(lane),
+          ),
         ),
       ),
     );

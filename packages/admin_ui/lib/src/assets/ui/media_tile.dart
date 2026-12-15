@@ -1056,6 +1056,10 @@ class const SelectionFooter({
 class const FilterMenuOption<T>(
   final T value,
   final String label, {
+
+  /// The key of the menu's row built for this option, to find it by in a
+  /// test.
+  final Key? key,
   final IconData? icon,
 });
 
@@ -1096,6 +1100,7 @@ class const FilterMenuButton<T>({
         for (final option in options)
           MenuItem(
             option.label,
+            key: option.key,
             icon: option.icon,
             checked: option.value == value,
             onSelect: change == null ? null : () => change(option.value),
