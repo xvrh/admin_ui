@@ -1,5 +1,6 @@
+import 'package:admin_ui/shell.dart' show AppearancePicker;
 import 'package:admin_ui/theme.dart';
-import 'package:admin_ui/widgets.dart' show Check, Tip;
+import 'package:admin_ui/widgets.dart' show Check;
 import 'package:flutterware/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:reference_admin/src/appearance/themes.dart';
@@ -37,7 +38,7 @@ void main() {
     final crimson = adminAccents['Crimson']!;
 
     await s.tap(
-      _swatch(s.kit.inputs.accentName('Teal')),
+      _accent(teal),
       shot: const Shot('Brand accents · Iris teal · appearance'),
     );
     expect(_tokens(s), appTokens(irisTheme, accent: teal));
@@ -50,8 +51,8 @@ void main() {
 
     await navTo(s, Nav.settings);
     await s.tap(_theme('Carbon'));
-    await s.tap(_segment(s.kit.inputs.modeDark));
-    await s.tap(_swatch(s.kit.inputs.accentName('Crimson')));
+    await s.tap(_mode(ThemeMode.dark));
+    await s.tap(_accent(crimson));
     final carbonCrimson = appTokens(carbonTheme, dark: true, accent: crimson);
     expect(_tokens(s), carbonCrimson);
 
@@ -179,16 +180,14 @@ Finder _theme(String name) => find.descendant(
   matching: find.text(name),
 );
 
-Finder _segment(String label) => find.descendant(
+Finder _mode(ThemeMode mode) => find.descendant(
   of: find.byKey(SettingsKeys.theme),
-  matching: find.text(label),
+  matching: find.byKey(AppearancePicker.modeKey(mode)),
 );
 
-// FRICTION(F-502): a swatch has no key and shows no text; only its Tip names
-// it.
-Finder _swatch(String label) => find.descendant(
+Finder _accent(Color accent) => find.descendant(
   of: find.byKey(SettingsKeys.theme),
-  matching: find.byWidgetPredicate((w) => w is Tip && w.message == label),
+  matching: find.byKey(AppearancePicker.accentKey(accent)),
 );
 
 AdminTokens _tokens(ScenarioTester s) =>

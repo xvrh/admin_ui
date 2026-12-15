@@ -2745,7 +2745,7 @@ follows these rules, and the ones that did not were renamed (see
 | One enum per concept | `ControlSize` for size, `Severity` for tone, `LocaleStatus` for a language's status. | `ProgressBar(severity:)` |
 | Context getters | The kit's services are `admin`-prefixed getters. The token shorthands are the one unprefixed extension, which an app can hide (see [Name clashes](#name-clashes)). Classes are `Admin*`. | `context.adminTokens`, `context.adminL10n`, `AdminLocalizations` |
 | Functions and widgets | A top-level function is named for what it does, with a verb. Widgets keep their short names. | `showConfirmDialog`, `Gap`, `Toast` |
-| Keys | Every control the kit builds takes a key from the app, so a test finds it without its words. A data object that describes a control takes `key`, which the kit puts on the control it builds for it, or on its row when a narrow layout folds it into a menu. A widget or a function that builds a control of its own takes `<part>Key` for it. A widget that is one control takes its own `key`, as any widget does. | `NavItem(key:)`, `MenuItem(key:)`, `showConfirmDialog(confirmKey:)`, `ErrorState(retryKey:)`, `SaveBar(discardKey:)` |
+| Keys | Every control the kit builds takes a key from the app, so a test finds it without its words. A data object that describes a control takes `key`, which the kit puts on the control it builds for it, or on its row when a narrow layout folds it into a menu. A widget or a function that builds a control of its own takes `<part>Key` for it. A widget that is one control takes its own `key`, as any widget does. Where the kit builds a control for each value of a set of its own, a lane for a language or a segment for a view, it keys each by its value and a static of the widget says the key. | `NavItem(key:)`, `MenuItem(key:)`, `showConfirmDialog(confirmKey:)`, `ErrorState(retryKey:)`, `SaveBar(discardKey:)`, `LaneStack.laneKey('fr')`, `AssetLibrary.viewKey(AssetView.list)` |
 
 ## The preview catalog
 
@@ -2949,5 +2949,43 @@ Future<bool> confirmDelete(BuildContext context) => showConfirmDialog(
 A test then taps `find.byKey(ordersKey)` in every language, on the rail as
 in the drawer. An input takes its key on the field, and
 `tester.enterText` reaches its text inside it.
+
+A control the kit builds for each value of a set of its own has no data
+object to take a key on, so the kit keys it by that value and says the key:
+
+| Control | Its key |
+|---|---|
+| A language's lane in a translated field | `LaneStack.laneKey('fr')` |
+| The segment of an `AssetLibrary` for a view | `AssetLibrary.viewKey(AssetView.list)` |
+| A type's row in an `AssetLibrary`'s open type filter | `AssetLibrary.typeKey(AssetType.video)`, `typeKey(null)` for all types |
+| An `AppearancePicker`'s theme, mode, accent or density | `AppearancePicker.themeKey(theme)`, `modeKey(ThemeMode.dark)`, `accentKey(color)` (`null` for the theme's own), `densityKey(TableDensity.compact)` |
+
+These are the same in every instance, one the kit builds in a dialog of
+its own too, such as the library of `showAssetPicker`. A lane's key is
+around the lane's input, and with two fields on screen a test looks under
+the key of the one it means:
+
+```dart
+const nameKey = ValueKey('product.name');
+
+/// Types [text] in the French lane of the field keyed [nameKey].
+Future<void> typeFrenchName(WidgetTester tester, String text) =>
+    tester.enterText(
+      find.descendant(
+        of: find.descendant(
+          of: find.byKey(nameKey),
+          matching: find.byKey(LaneStack.laneKey('fr')),
+        ),
+        matching: find.byType(EditableText),
+      ),
+      text,
+    );
+
+Future<void> showLibraryAsList(WidgetTester tester) =>
+    tester.tap(find.byKey(AssetLibrary.viewKey(AssetView.list)));
+
+Future<void> pickDarkMode(WidgetTester tester) =>
+    tester.tap(find.byKey(AppearancePicker.modeKey(ThemeMode.dark)));
+```
 
 See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.

@@ -1,12 +1,13 @@
 import 'dart:async';
 
+import 'package:admin_ui/assets.dart' show AssetLibrary, AssetView;
+import 'package:admin_ui/fields.dart' show LaneStack;
 import 'package:admin_ui/forms.dart' show AssetDetailView;
 import 'package:admin_ui/l10n.dart' show bidiIsolate;
 import 'package:admin_ui/shell.dart' show Sidebar;
 import 'package:admin_ui/widgets.dart' show Tip;
 import 'package:flutter/widgets.dart';
 import 'package:flutterware/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show Icons;
 import 'package:reference_admin/src/frame/navigation.dart';
 import 'package:reference_admin/src/keys/media_team_keys.dart';
 
@@ -30,18 +31,17 @@ void main() {
     expect(pages, anyOf(equals([0]), equals([0, 24])));
 
     final library = find.byKey(MediaTeamKeys.library);
-    // FRICTION(F-008): the library's view switch takes no key.
     await s.tap(
       find.descendant(
         of: library,
-        matching: find.byIcon(Icons.view_list_rounded),
+        matching: find.byKey(AssetLibrary.viewKey(AssetView.list)),
       ),
       shot: const Shot('Media · list'),
     );
     await s.tap(
       find.descendant(
         of: library,
-        matching: find.byIcon(Icons.grid_view_rounded),
+        matching: find.byKey(AssetLibrary.viewKey(AssetView.grid)),
       ),
     );
 
@@ -73,11 +73,16 @@ void main() {
     final sheet = find.byType(AssetDetailView);
     expect(sheet, findsOneWidget);
 
-    // The alt text's lanes follow the shop's languages: en, fr, ar.
-    // FRICTION(F-008): a lane takes no key, so it is found by its place.
+    // The alt text has a lane for each of the shop's languages.
     const arabicAlt = 'قفازات، رسم ٣';
     await s.enterText(
-      find.descendant(of: sheet, matching: find.byType(EditableText)).at(2),
+      find.descendant(
+        of: find.descendant(
+          of: sheet,
+          matching: find.byKey(LaneStack.laneKey('ar')),
+        ),
+        matching: find.byType(EditableText),
+      ),
       arabicAlt,
     );
     shop.calls.clear();
