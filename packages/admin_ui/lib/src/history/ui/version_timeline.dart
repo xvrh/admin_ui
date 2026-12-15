@@ -186,11 +186,15 @@ class const _Row({
         const Gap(AdminSpacing.sm),
         Row(
           children: [
-            Avatar(initials: v.initials, color: v.color, size: 16),
-            const Gap(AdminSpacing.sm),
+            if (v.author.isNotEmpty) ...[
+              Avatar(initials: v.initials, color: v.color, size: 16),
+              const Gap(AdminSpacing.sm),
+            ],
             Flexible(
               child: Text(
-                strings.authorAndTime(v.author, v.timestamp),
+                v.author.isEmpty
+                    ? v.timestamp
+                    : strings.authorAndTime(v.author, v.timestamp),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 // On an endpoint's tint or a hovered row as well.
