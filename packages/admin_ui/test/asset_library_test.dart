@@ -1,4 +1,5 @@
 import 'package:admin_ui/src/assets/ui/asset_library.dart';
+import 'package:admin_ui/src/common/ui/empty_state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -35,16 +36,20 @@ void main() {
     expect(find.text('Loading assets…'), findsOneWidget);
   });
 
-  testWidgets('empty state distinguishes no-assets from no-matches', (
-    tester,
-  ) async {
+  testWidgets('empty state distinguishes no-assets from no-matches, in its '
+      'title alone', (tester) async {
+    String? message() =>
+        tester.widget<EmptyState>(find.byType(EmptyState)).message;
+
     await tester.pumpWidget(_host(const AssetLibrary(assets: [])));
     expect(find.text('No assets yet'), findsOneWidget);
+    expect(message(), isNull);
 
     await tester.pumpWidget(
       _host(const AssetLibrary(assets: [], query: 'zzz')),
     );
     expect(find.text('No matching assets'), findsOneWidget);
+    expect(message(), isNull);
   });
 
   testWidgets('error state offers retry', (tester) async {
