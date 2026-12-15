@@ -182,6 +182,7 @@ export 'src/common/ui/tabs.dart'
 export 'src/common/ui/tag.dart' show Tag, TagVariant;
 export 'src/common/ui/tappable.dart' show CursorRegion, Tappable;
 export 'src/common/ui/text_link.dart' show TextLink;
+export 'src/common/ui/text_selection_area.dart' show TextSelectionArea;
 export 'src/common/ui/thumbnail_image.dart' show ThumbnailImage;
 export 'src/common/ui/timeline.dart' show Timeline, TimelineEntry;
 export 'src/common/ui/tip.dart' show Tip;

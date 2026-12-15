@@ -489,6 +489,7 @@ not_needed:
     - TableColumnGeometry
     - TableGroupStyle
     - TableRowDetail
+    - TextSelectionArea
     - ValueSlider
     - ZoomController
     - ZoomView

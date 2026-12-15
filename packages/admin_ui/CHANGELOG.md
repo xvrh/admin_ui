@@ -2,6 +2,17 @@
 
 ## 0.2.0
 
+- `TextSelectionArea` makes text selectable as a `SelectionArea` does,
+  and leaves a click on a control under it a click. Under a
+  `SelectionArea`, a mouse press that moved two pixels started a
+  selection and took the press from the button, checkbox or row it began
+  on, so a click whose pointer slid a little on the way was lost. Under a
+  `TextSelectionArea` a click keeps the 18 pixels a tap may travel
+  anywhere else, and a drag over text, or from a control onto text,
+  selects what it did. It takes a `SelectionArea`'s arguments: write
+  `TextSelectionArea(child: …)` where an app wraps its pages in a
+  `SelectionArea`. `JsonView`, `LogView`, `MentionText` and
+  `RecoveryCodesView` use it.
 - What follows a panel closed or a file dropped in a macOS app runs at
   once. `pickFiles`, `pickFolder` and `saveFile` answered, and `saveFile`
   wrote its file, only with the next event the app got, such as the pointer

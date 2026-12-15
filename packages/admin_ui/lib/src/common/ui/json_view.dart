@@ -18,6 +18,7 @@ import 'copy_button.dart';
 import 'icon_action.dart';
 import 'search_field.dart';
 import 'tappable.dart';
+import 'text_selection_area.dart';
 
 /// The structural class of a [JsonNode], used to pick its highlight colour and
 /// whether it folds.
@@ -485,7 +486,7 @@ class _JsonViewState extends State<JsonView> {
           child: Directionality(
             // Physical: JSON is code, which reads left to right in any locale.
             textDirection: TextDirection.ltr,
-            child: SelectionArea(
+            child: TextSelectionArea(
               focusNode: _selectionFocus,
               child: Scrollbar(
                 controller: _scroll,
