@@ -1,3 +1,4 @@
+import 'package:admin_ui/admin_ui.dart' show buildAppTheme, shadcnTheme;
 import 'package:admin_ui/src/common/ui/field_chrome.dart';
 import 'package:admin_ui/src/theme/field_style.dart';
 import 'package:admin_ui/src/theme/theme.dart';
@@ -205,4 +206,44 @@ void main() {
 
     expect(active, resting); // border thickened but content didn't shift
   });
+
+  testWidgets('focus keeps what the box holds, where it draws a halo', (
+    tester,
+  ) async {
+    var built = 0;
+    Widget field({required bool active}) => MaterialApp(
+      theme: buildAppTheme(shadcnTheme.tokens),
+      home: Scaffold(
+        body: Center(
+          child: FieldChrome(
+            active: active,
+            child: _Counted(onInit: () => built++),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(field(active: false));
+    await tester.pumpWidget(field(active: true));
+    await tester.pumpWidget(field(active: false));
+
+    expect(built, 1);
+  });
+}
+
+class const _Counted({required final VoidCallback onInit})
+    extends StatefulWidget {
+  @override
+  State<_Counted> createState() => _CountedState();
+}
+
+class _CountedState extends State<_Counted> {
+  @override
+  void initState() {
+    super.initState();
+    widget.onInit();
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox(width: 40, height: 20);
 }

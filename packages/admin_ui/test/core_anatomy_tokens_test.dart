@@ -943,7 +943,10 @@ void main() {
           ),
         );
       }
-      expect(fieldForegroundDecoration(iris, _focused, radius), isNull);
+      expect(
+        fieldForegroundDecoration(iris, _focused, radius),
+        const BoxDecoration(),
+      );
     });
 
     test('a rule makes a ShapeDecoration padded by the edges', () {
@@ -975,8 +978,11 @@ void main() {
 
     test('the halo, outside the box', () {
       final shadcn = shadcnTheme.tokens;
-      expect(fieldForegroundDecoration(shadcn, {}, radius), isNull);
-      final halo = fieldForegroundDecoration(shadcn, _focused, radius)!;
+      expect(
+        fieldForegroundDecoration(shadcn, {}, radius),
+        const BoxDecoration(),
+      );
+      final halo = fieldForegroundDecoration(shadcn, _focused, radius);
       expect(
         halo,
         BoxDecoration(

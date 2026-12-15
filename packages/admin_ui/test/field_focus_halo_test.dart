@@ -110,7 +110,7 @@ void main() {
         matching: find.byType(Container),
       ),
     );
-    expect(box().foregroundDecoration, isNull);
+    expect(box().foregroundDecoration, const BoxDecoration());
 
     final active = await pump(active: true);
     expect(active, rest);

@@ -1343,14 +1343,17 @@ Decoration fieldDecoration(
 
 /// The halo around a box-drawn field in [states], for a
 /// `foregroundDecoration`: drawn outside the box, so it takes no room and
-/// moves nothing. Null where the field draws none; see [fieldFocusHalo].
-Decoration? fieldForegroundDecoration(
+/// moves nothing. Empty where the field draws none (see [fieldFocusHalo]),
+/// rather than null: a `Container` wraps its child in one more widget for a
+/// foreground decoration, so a halo coming and going with the focus would
+/// rebuild what the box holds and take the focus from it.
+Decoration fieldForegroundDecoration(
   AdminTokens tokens,
   Set<WidgetState> states,
   BorderRadius borderRadius,
 ) {
   final spec = resolveFieldChrome(tokens, states);
-  if (_width(spec.halo) <= 0) return null;
+  if (_width(spec.halo) <= 0) return const BoxDecoration();
   return BoxDecoration(
     borderRadius: spec.corners(borderRadius),
     border: Border.fromBorderSide(spec.halo),
