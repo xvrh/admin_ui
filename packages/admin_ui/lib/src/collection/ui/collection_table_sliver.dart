@@ -381,17 +381,27 @@ extension _SliverTable<T> on _CollectionTableState<T> {
   /// over it: at [top] below the page's top, or else by as little as shows
   /// it whole, with the group's row that heads it where both fit. A row not
   /// laid out yet is scrolled to by the heights known or estimated, and
-  /// shown exactly once it is.
-  void _showInSliver(int row, {double? top, int attempt = 0}) {
+  /// shown exactly once it is, at the edge it came in by, [fromBelow] or
+  /// above: the rows laid out there for the first time move the page by
+  /// what they measured, which can leave it whole short of that edge.
+  void _showInSliver(int row, {double? top, bool? fromBelow, int attempt = 0}) {
     final position = Scrollable.maybeOf(context)?.position;
     if (position == null || !position.hasPixels) return;
     final rows = _sliverRows.render;
     final laidOut = rows != null && rows.laidOut;
+    var below = fromBelow;
     void again() {
       if (attempt >= 8) return;
       SchedulerBinding.instance
         ..addPostFrameCallback((_) {
-          if (mounted) _showInSliver(row, top: top, attempt: attempt + 1);
+          if (mounted) {
+            _showInSliver(
+              row,
+              top: top,
+              fromBelow: below,
+              attempt: attempt + 1,
+            );
+          }
         })
         ..ensureVisualUpdate();
     }
@@ -402,12 +412,16 @@ extension _SliverTable<T> on _CollectionTableState<T> {
       again();
       return;
     }
-    void jumpBy(double delta) {
+    bool jumpBy(double delta) {
       final target = (position.pixels + delta).clamp(
         position.minScrollExtent,
         position.maxScrollExtent,
       );
-      if (target != position.pixels) position.jumpTo(target);
+      if ((target - position.pixels).abs() <= precisionErrorTolerance) {
+        return false;
+      }
+      position.jumpTo(target);
+      return true;
     }
 
     if (row == 0) {
@@ -431,6 +445,7 @@ extension _SliverTable<T> on _CollectionTableState<T> {
     final index = row - 1;
     final laid = rows.laidOutRow(index);
     final rowOffset = laid?.top ?? _sliverHeights.offsetOf(index);
+    var jumped = false;
     if (top != null) {
       jumpBy(rows.start + rowOffset - position.pixels - top);
     } else {
@@ -440,13 +455,21 @@ extension _SliverTable<T> on _CollectionTableState<T> {
       final room = _sliverRoom(rows, position, ahead);
       final above = _groups.containsKey(row - 1) ? _extentOf(row - 1) : 0.0;
       final lead = extent + above <= room ? above : 0.0;
-      if (rowTop - lead < 0) {
-        jumpBy(rowTop - lead);
-      } else if (rowTop + extent > room) {
-        jumpBy(math.min(rowTop + extent - room, rowTop - lead));
+      if (below == null) {
+        if (rowTop - lead < 0) {
+          below = false;
+        } else if (rowTop + extent > room) {
+          below = true;
+        }
+      }
+      if (below == false) {
+        jumped = jumpBy(rowTop - lead);
+      } else if (below == true) {
+        jumped = jumpBy(math.min(rowTop + extent - room, rowTop - lead));
       }
     }
-    if (laid == null) again();
+    // Scrolled to by estimate, it is shown again until it lies at its edge.
+    if (laid == null || (fromBelow != null && jumped)) again();
   }
 
   /// The room the rows show in, under what sticks over them: the window
