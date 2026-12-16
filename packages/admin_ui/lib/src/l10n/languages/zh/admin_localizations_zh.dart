@@ -161,6 +161,11 @@ class const AdminLocalizationsZh([super.localeName = 'zh'])
   String byteSize(String amount, int power) =>
       '$amount ${const ['B', 'KB', 'MB', 'GB', 'TB'][power]}';
 
+  /// The unit follows its number with no space.
+  @override
+  String ago(int count, String amount, int unit) =>
+      '$amount${const ['分钟', '小时', '天'][unit]}';
+
   @override
   String get cancel => '取消';
 

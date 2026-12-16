@@ -202,6 +202,8 @@ class const _AccountSummary({required final StaffMember user})
   static String _lastActive(BuildContext context, DateTime at) {
     final now = clock.now();
     if (now.difference(at).inDays >= 7) return formatDate(context, at);
-    return context.strings.settings.activeAgo(formatAgo(context, at, now));
+    return context.strings.settings.activeAgo(
+      context.adminFormats.ago(at, now: now),
+    );
   }
 }

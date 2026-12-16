@@ -6,8 +6,10 @@ import 'package:intl/number_symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'admin_ui_localizations.dart';
+import 'date_locale.dart';
 
-/// Numbers, percentages, money and byte sizes in the app's locale.
+/// Numbers, percentages, money, byte sizes and how long ago in the app's
+/// locale.
 ///
 /// The locale is the app's own ([Localizations.maybeLocaleOf]), not the one
 /// the kit's strings are in: an app running in Swedish gets Swedish digits
@@ -19,11 +21,12 @@ import 'admin_ui_localizations.dart';
 /// formats.decimal(1234.5); // '1,234.5' in English, '1 234,5' in French
 /// formats.money(84.5, 'EUR'); // '€84.50' in English, '84,50 €' in French
 /// formats.bytes(757760); // '758 kB'
+/// formats.ago(order.placedAt); // '3 h'
 /// ```
 class AdminFormats {
   /// Formats for [locale], an intl locale name such as 'de' or 'fr_CA'; one
-  /// intl has no data for falls back to English. Byte units come from
-  /// `messages`.
+  /// intl has no data for falls back to English. The units of a byte size
+  /// and of a time gone by come from `messages`.
   AdminFormats(String locale, {this._messages = const AdminLocalizationsEn()})
     : locale = Intl.verifiedLocale(
         locale,
@@ -32,7 +35,7 @@ class AdminFormats {
       )!;
 
   /// The formats for [context]'s locale, with its [AdminLocalizations]
-  /// byte units.
+  /// units.
   static AdminFormats of(BuildContext context) {
     final locale =
         Localizations.maybeLocaleOf(context)?.toString() ??
@@ -178,6 +181,32 @@ class AdminFormats {
     }
     final amount = decimal(value, maxFractionDigits: value.abs() < 10 ? 1 : 0);
     return _messages.byteSize(amount, power);
+  }
+
+  /// How long ago [then] was, short enough for a list's column: minutes
+  /// under an hour ('5 min'), hours under a day ('3 h'), days under a week
+  /// ('2 d'), and after that the date ('Mar 4, 2026'). The units come from
+  /// [AdminLocalizations.ago]: '2 j' in French.
+  ///
+  /// [now] is the moment it is counted from, the clock's when left out. A
+  /// page gives the one it was built at, so that its rows agree, and a
+  /// test the one it sets. Less than a minute is written as one, and so is
+  /// a [then] ahead of [now].
+  ///
+  /// The date is [then]'s own day: one in UTC is written in UTC.
+  String ago(DateTime then, {DateTime? now}) {
+    final gap = (now ?? DateTime.now()).difference(then);
+    if (gap.inMinutes < 60) {
+      final minutes = math.max(gap.inMinutes, 1);
+      return _messages.ago(minutes, integer(minutes), 0);
+    }
+    if (gap.inHours < 24) {
+      return _messages.ago(gap.inHours, integer(gap.inHours), 1);
+    }
+    if (gap.inDays < 7) {
+      return _messages.ago(gap.inDays, integer(gap.inDays), 2);
+    }
+    return dateFormat(DateFormat.yMMMd(dateLocaleOf(locale))).format(then);
   }
 
   /// [format], writing its digits as [decimal] does, so a date and a count

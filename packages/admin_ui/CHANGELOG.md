@@ -2,6 +2,15 @@
 
 ## 0.2.0
 
+- `AdminFormats.ago(then, now:)` writes how long ago something was, short
+  enough for a list's column: minutes under an hour ('5 min'), hours under
+  a day ('3 h'), days under a week ('2 d'), and the date from then on
+  ('Mar 4, 2026'). It counts from `now`, the clock's when left out. The
+  kit wrote no time gone by, and an app worded its own in each of its
+  languages. The units are the kit's, in every language ('2 j' in French):
+  `AdminLocalizations.ago(count, amount, unit)` is new, and a subclass for
+  a language of the app's own adds it. The README's localisation section
+  has "How long ago".
 - In a `SliverCollectionTable`, a cursor moved onto a row never built, as
   Ctrl+End moves it to the last row, brings that row to the edge of the
   screen it comes in by. The rows laid out there for the first time moved

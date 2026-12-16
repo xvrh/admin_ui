@@ -165,6 +165,11 @@ class const AdminLocalizationsKo([super.localeName = 'ko'])
   String byteSize(String amount, int power) =>
       '$amount ${const ['B', 'KB', 'MB', 'GB', 'TB'][power]}';
 
+  /// The unit follows its number with no space.
+  @override
+  String ago(int count, String amount, int unit) =>
+      '$amount${const ['분', '시간', '일'][unit]}';
+
   @override
   String get cancel => '취소';
 

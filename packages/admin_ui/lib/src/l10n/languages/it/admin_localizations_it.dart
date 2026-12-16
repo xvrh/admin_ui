@@ -177,6 +177,14 @@ class const AdminLocalizationsIt([super.localeName = 'it'])
   String byteSize(String amount, int power) =>
       '$amount ${const ['B', 'kB', 'MB', 'GB', 'TB'][power]}';
 
+  /// A day is "g" and days are "gg", as CLDR's narrow Italian has them.
+  @override
+  String ago(int count, String amount, int unit) => switch (unit) {
+    0 => '$amount\u00A0min',
+    1 => '$amount\u00A0h',
+    _ => plural(count, one: '$amount\u00A0g', other: '$amount\u00A0gg'),
+  };
+
   @override
   String get cancel => 'Annulla';
 

@@ -1,3 +1,4 @@
+import 'package:admin_ui/l10n.dart';
 import 'package:admin_ui/theme.dart';
 import 'package:admin_ui/widgets.dart';
 import 'package:clock/clock.dart';
@@ -6,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/shop_api.dart';
 import '../keys/shell_keys.dart';
-import '../l10n/money.dart';
 import '../l10n/ref_strings.dart';
 import '../routing/route_parser.dart';
 import '../services.dart';
@@ -94,7 +94,7 @@ class const FrameInbox({
     NotificationItem item(AppNotification n) => NotificationItem(
       title: strings.notificationTitle(n.kind, inLanguage(n.subject, language)),
       body: strings.notificationBody(n.kind, n.actor),
-      timestamp: formatAgo(context, n.at, now),
+      timestamp: context.adminFormats.ago(n.at, now: now),
       icon: switch (n.kind) {
         NotificationKind.lowStock => Icons.inventory_2_outlined,
         NotificationKind.newOrder => Icons.shopping_bag_outlined,

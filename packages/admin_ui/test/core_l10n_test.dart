@@ -272,6 +272,7 @@ void main() {
       'selectedCount': (l) => l.selectedCount(5),
       'countOf': (l) => l.countOf(1, 2),
       'byteSize': (l) => l.byteSize('1', 1),
+      'ago': (l) => l.ago(2, '2', 2),
     };
     for (final MapEntry(key: name, value: read) in messages.entries) {
       final [en, fr, ar] = [for (final l in locales) read(l)];

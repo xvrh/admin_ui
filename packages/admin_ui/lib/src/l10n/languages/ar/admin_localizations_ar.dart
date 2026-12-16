@@ -177,6 +177,11 @@ class const AdminLocalizationsAr([super.localeName = 'ar'])
   String byteSize(String amount, int power) =>
       '$amount ${const ['بايت', 'كيلوبايت', 'ميغابايت', 'غيغابايت', 'تيرابايت'][power]}';
 
+  /// CLDR's narrow Arabic units, a letter each: دقيقة, ساعة, يوم.
+  @override
+  String ago(int count, String amount, int unit) =>
+      '$amount ${const ['د', 'س', 'ي'][unit]}';
+
   @override
   String get cancel => 'الإلغاء';
 

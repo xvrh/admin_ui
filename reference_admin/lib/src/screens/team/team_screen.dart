@@ -8,7 +8,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../api/shop_api.dart';
 import '../../keys/media_team_keys.dart';
-import '../../l10n/money.dart';
 import '../../l10n/ref_strings.dart';
 import '../../services.dart';
 import '../../widgets/page_width.dart';
@@ -242,7 +241,7 @@ class _TeamScreenState extends State<TeamScreen> {
 String _lastActive(BuildContext context, StaffMember member) {
   final at = member.lastActiveAt;
   if (at == null) return context.strings.mediaTeam.notYet;
-  return formatAgo(context, at, clock.now());
+  return context.adminFormats.ago(at, now: clock.now());
 }
 
 /// A member's avatar, name and email, with "You" on the signed-in row.

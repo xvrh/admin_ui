@@ -174,6 +174,11 @@ class const AdminLocalizationsTr([super.localeName = 'tr'])
   String byteSize(String amount, int power) =>
       '$amount ${const ['bayt', 'kB', 'MB', 'GB', 'TB'][power]}';
 
+  /// CLDR's short Turkish units: dk., sa., gün.
+  @override
+  String ago(int count, String amount, int unit) =>
+      '$amount ${const ['dk.', 'sa.', 'gün'][unit]}';
+
   @override
   String get cancel => 'İptal';
 

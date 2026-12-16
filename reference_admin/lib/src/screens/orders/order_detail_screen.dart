@@ -684,7 +684,7 @@ class const _Activity({
               ?_detail(context, e),
               e.by == null ? strings.byCustomer : strings.byWhom(e.by!),
             ].join(' · '),
-            timestamp: formatAgo(context, e.at, now),
+            timestamp: context.adminFormats.ago(e.at, now: now),
             icon: _icon(e.kind),
             color: switch (e.kind) {
               OrderEventKind.refunded => c.info,
@@ -775,7 +775,7 @@ class const _Notes({
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${note.by ?? ''} · ${formatAgo(context, note.at, now)}',
+                        '${note.by ?? ''} · ${context.adminFormats.ago(note.at, now: now)}',
                         style: muted,
                       ),
                       NoteText(note.detail ?? '', nameOf: nameOf),

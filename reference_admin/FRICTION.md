@@ -17,7 +17,7 @@ two together.
 | F-006 | The shipped typography has no Arabic fallback; the app rebuilds every token set through `AdminTypography.from` | i18n | S3 | open |
 | F-007 | No routing recipe: one `AdminScope` per pushed page forces a single-frame design; `NavItem.selected` is manual | doc-gap | S2 | fixed |
 | F-008 | Kit-owned controls (FormSaveBar save, ErrorState retry, BulkActionBar actions, dialog confirm) take no keys | test-support | S3 | open |
-| F-009 | No relative-time formatting in `AdminFormats` | missing-api | S3 | open |
+| F-009 | No money or relative-time formatting in `AdminFormats`; `DecimalField` has no currency mode | missing-api | S3 | fixed |
 | F-010 | No documented pattern for app strings; gen-l10n pulls in `flutter_localizations` | doc-gap | S3 | fixed |
 | F-011 | `Collection` does not switch from table to cards by width | missing-api | S3 | fixed |
 | F-012 | `ChartCard` has no error slot | missing-api | S3 | fixed |
@@ -221,17 +221,16 @@ with evidence, or sets it to `not reproduced`, which is a finding too.
 - **Proposal:** a `key` (or `saveKey`, `retryKey`, `confirmKey`) on each; `emailFieldKey`, `passwordFieldKey`, `submitKey` (or one `keyPrefix`) on the auth forms; keys derived from a parent key on the library's toolbar (`ValueKey('$key.view.list')`) and lane keys from the locale code. One kit PR.
 - **Progress:** the kit now keys every control it builds from the app's data (`MenuItem`, `BulkAction`, `SegmentOption`, `ChoiceOption`, `SwatchOption` and the rest take `key`), and the controls of its own named here: `showConfirmDialog(confirmKey:, cancelKey:)`, `ErrorState(retryKey:)`, `FormSaveBar` and `FormActions(commitKey:, discardKey:)`, `FormWizard(backKey:, nextKey:)`, `Toast(actionKey:)`, and the auth forms' inputs and submit (`SignInForm(emailKey:, passwordKey:, submitKey:)`, `SetPasswordForm(newKey:, confirmKey:, submitKey:)`, `ChangePasswordForm(currentKey:, …)`). `01_access_test.dart` signs in and sets a password by those keys. Still open: the asset library's view switch and type filter, an alt field's language lanes, and the `AppearancePicker`'s options, which the kit builds from data of its own; the scenarios that find the rest by `s.kit` words can move to keys one by one.
 
-### F-009 · No relative-time formatting in `AdminFormats`
+### F-009 · No money or relative-time formatting in `AdminFormats`; `DecimalField` has no currency mode
 
 - **Kind:** missing-api
 - **Severity:** S3
-- **Status:** open (verified; narrowed: money and a currency field are in the kit, relative time is not)
-- **Kit:** `l10n.dart › AdminFormats` (`lib/src/l10n/formats.dart`): decimal, integer, compact, percent, money, bytes, dateFormat.
-- **App:** `lib/src/l10n/money.dart` `formatAgo` (~15 lines, and three strings per language).
-- **Evidence:** the inbox's timestamps, an order's age in the list, its timeline and its notes, a teammate's last activity.
-- **Workaround:** a hand-rolled "5 min / 3 h / 2 d".
-- **Proposal:** `AdminFormats.ago(DateTime, {DateTime now})`.
-- **Progress:** `AdminFormats.money(amount, currency)` and `moneyMinor(units, currency)` write money in the locale's pattern with the currency's decimals, and `compact: true` abbreviates one for an axis. The app's `formatMoney` is `moneyMinor(cents, 'EUR')` and its dashboard's axis `money(euros, 'EUR', compact: true)`: its `NumberFormat.currency` per locale and its `compactSimpleCurrency` are gone. `DecimalField(currency: 'EUR')` draws the sign on the side of the number the reader's language has it and takes the currency's decimals: the refund's amount, a product's prices and a variant's price difference are told `'EUR'`, a shipping zone's rate the shop's own currency, and the app's map from a code to a sign is gone, the setup review writing a rate with `moneyMinor`.
+- **Status:** fixed (kit)
+- **Kit:** `l10n.dart › AdminFormats` (`lib/src/l10n/formats.dart`): decimal, integer, compact, percent, money, bytes, ago, dateFormat; `forms.dart › DecimalField(currency:)`.
+- **App:** `lib/src/l10n/money.dart`: `formatMoney` is one line on the kit's `moneyMinor`; `formatAgo` and its three strings per language are gone.
+- **Evidence:** every price and total in the app, the refund's amount, the inbox's timestamps, an order's age in the list, its timeline and its notes, a teammate's last activity.
+- **Workaround:** none left.
+- **Proposal:** `AdminFormats.money(int minorUnits, String currency)` and `AdminFormats.ago(DateTime, {DateTime now})`; `DecimalField(currency: 'EUR')`. Done, the three of them. `AdminFormats.money(amount, currency)` and `moneyMinor(units, currency)` write money in the locale's pattern with the currency's decimals, and `compact: true` abbreviates one for an axis. The app's `formatMoney` is `moneyMinor(cents, 'EUR')` and its dashboard's axis `money(euros, 'EUR', compact: true)`: its `NumberFormat.currency` per locale and its `compactSimpleCurrency` are gone. `DecimalField(currency: 'EUR')` draws the sign on the side of the number the reader's language has it and takes the currency's decimals: the refund's amount, a product's prices and a variant's price difference are told `'EUR'`, a shipping zone's rate the shop's own currency, and the app's map from a code to a sign is gone, the setup review writing a rate with `moneyMinor`. `AdminFormats.ago(then, now:)` writes minutes under an hour, hours under a day, days under a week and the date from then on, its units among the kit's strings in each of its languages: the inbox, the orders list, an order's timeline and notes, the team's last activity and a session's age read `context.adminFormats.ago(at, now: now)`.
 
 ### F-010 · No documented pattern for app strings; gen-l10n pulls in `flutter_localizations`
 
