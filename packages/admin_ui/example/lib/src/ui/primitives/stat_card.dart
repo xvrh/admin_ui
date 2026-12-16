@@ -92,7 +92,7 @@ class StatCardDemo extends StatelessWidget {
         ],
 
         DemoSection(
-          phone ? 'Broken down' : 'Broken down — a coloured icon, counts',
+          phone ? 'Broken down' : 'Broken down — a coloured icon, counts, tags',
         ),
         StatGrid(
           minTileWidth: minTileWidth,
@@ -104,29 +104,25 @@ class StatCardDemo extends StatelessWidget {
               icon: Icons.support_agent_rounded,
               iconColor: context.colors.danger,
               breakdown: [
-                [
-                  StatCount(
-                    '3',
-                    'urgent',
-                    color: context.colors.danger,
-                    tinted: true,
-                  ),
-                  StatCount(
-                    '1',
-                    'being handled',
-                    color: context.colors.danger,
-                    ring: true,
-                    tinted: true,
-                  ),
-                ],
-                [
-                  StatCount(
-                    '11',
-                    'normal',
-                    color: context.colors.warning,
-                    tinted: true,
-                  ),
-                ],
+                for (final (priority, color, waiting, handled) in [
+                  ('Urgent', context.colors.danger, 2, 1),
+                  ('Normal', context.colors.warning, 9, 2),
+                ])
+                  StatGroup([
+                    StatCount(
+                      '$waiting',
+                      'waiting',
+                      color: color,
+                      tinted: true,
+                    ),
+                    StatCount(
+                      '$handled',
+                      'being handled',
+                      color: color,
+                      ring: true,
+                      tinted: true,
+                    ),
+                  ], tag: Tag(priority, color: color)),
               ],
             ),
             StatCard(
@@ -135,7 +131,7 @@ class StatCardDemo extends StatelessWidget {
               caption: 'this week',
               icon: Icons.local_shipping_rounded,
               breakdown: [
-                [
+                StatGroup([
                   StatCount('96', 'shipped', color: context.colors.success),
                   StatCount('32', 'waiting for stock'),
                   const StatCount(
@@ -143,7 +139,7 @@ class StatCardDemo extends StatelessWidget {
                     'on hold',
                     icon: Icons.lock_outline_rounded,
                   ),
-                ],
+                ]),
               ],
             ),
           ],

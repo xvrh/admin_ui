@@ -2,6 +2,14 @@
 
 ## 0.2.0
 
+- Breaking: a `StatCard`'s `breakdown` is a list of `StatGroup`s, each a
+  list of `StatCount`s and an optional `tag`: write
+  `breakdown: [StatGroup([…])]` where you wrote `breakdown: [[…]]`. A
+  group's `Tag` names what its lines count, such as the priority of the
+  alerts they split. It stands at the group's end, beside its lines and
+  centred on them while they keep their one-line width beside it, and
+  under them otherwise; assistive technology reads it before the counts.
+  A card had no way to label a group but colour.
 - `AdminScope` makes the text of its page selectable, in a
   `TextSelectionArea`, and the text of each modal opened from below it, in
   one of its own: on its anchor, or through `showModal`,
