@@ -32,10 +32,9 @@ import '../../theme/tokens.dart';
 /// labels fit the picker's width, and a radio list where they would not, so
 /// no label is ever cut, in any language.
 ///
-/// Each group is one Tab stop the arrow keys move within, named by its
-/// label, except the swatches, which are a Tab stop each. The rows stack
-/// [AdminSpacing.xl] apart, a form's field rhythm, and hug their controls
-/// from the start edge.
+/// Each group, the swatches too, is one Tab stop the arrow keys move
+/// within, named by its label. The rows stack [AdminSpacing.xl] apart, a
+/// form's field rhythm, and hug their controls from the start edge.
 ///
 /// It holds no state: keep [value] where the app keeps its look, and build
 /// the app's themes from it (see [AdminAppearance]). A settings page adds

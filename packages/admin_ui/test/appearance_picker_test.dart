@@ -294,10 +294,9 @@ void main() {
       expect(inRadioGroup(node), isTrue, reason: option);
       expect(groupOf(node), label);
     }
-    expect(
-      groupOf(tester.getSemantics(find.bySemanticsLabel('Teal'))),
-      'Accent colour',
-    );
+    final teal = tester.getSemantics(find.bySemanticsLabel('Teal'));
+    expect(inRadioGroup(teal), isTrue);
+    expect(groupOf(teal), 'Accent colour');
     expect(
       tester.getSemantics(find.text('Iris')),
       isSemantics(
@@ -313,12 +312,12 @@ void main() {
       isSemantics(hasCheckedState: true, isChecked: true),
     );
     expect(
-      tester.getSemantics(find.bySemanticsLabel('Teal')),
+      teal,
       isSemantics(
         label: 'Teal',
-        isButton: true,
-        hasSelectedState: true,
-        isSelected: true,
+        isInMutuallyExclusiveGroup: true,
+        hasCheckedState: true,
+        isChecked: true,
         isFocusable: true,
         hasEnabledState: true,
         isEnabled: true,
@@ -328,7 +327,11 @@ void main() {
     );
     expect(
       tester.getSemantics(find.bySemanticsLabel('Crimson')),
-      isSemantics(hasSelectedState: true, isSelected: false),
+      isSemantics(
+        isInMutuallyExclusiveGroup: true,
+        hasCheckedState: true,
+        isChecked: false,
+      ),
     );
     // The name after the swatches is not read again.
     expect(find.bySemanticsLabel('Teal'), findsOneWidget);
@@ -351,21 +354,21 @@ void main() {
     await tester.pump();
     expect(changes.last.mode, ThemeMode.light);
 
-    // Each swatch is a Tab stop, picked with Enter or Space.
+    // The swatches: one Tab stop too, the arrows pick.
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pump();
     expect(changes.last.accent, adminAccents['Crimson']);
+    await tester.sendKeyEvent(LogicalKeyboardKey.home);
+    await tester.pump();
+    expect(changes.last.accent, isNull);
 
-    // Past the swatches, the density.
-    for (var i = 0; i < 4; i++) {
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-    }
+    // The density: the stop after.
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pump();
     expect(changes.last.density, TableDensity.comfortable);
-    expect(changes, hasLength(4));
+    expect(changes, hasLength(5));
   });
 
   testWidgets('mirrors right to left', (tester) async {
