@@ -1,6 +1,6 @@
+import '../macos/objc.dart';
 import 'drop_region.dart';
 import 'macos_drops.dart';
-import 'macos_objc.dart';
 
 /// Whether files can be dropped, picked and saved here: in a macOS app.
 bool get platformFilesSupported => inFlutterMacApp;

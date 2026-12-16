@@ -1,5 +1,5 @@
+import '../macos/objc.dart';
 import 'file.dart';
-import 'macos_objc.dart';
 import 'macos_panels.dart';
 
 /// A macOS app's open panel; elsewhere off the web there is no file dialog

@@ -14,10 +14,12 @@ import 'package:flutter_test/flutter_test.dart';
 /// Each top-level directory of lib/src and its layer, bottom to top.
 const layers = {
   'theme': 0,
+  'macos': 0,
   'l10n': 1,
   'common': 2,
   'files': 2,
   'i18n': 3,
+  'clipboard': 3,
   'shell': 4,
   'auth': 4,
   'history': 5,

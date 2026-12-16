@@ -9,9 +9,9 @@ import 'dart:ffi';
 import 'dart:io';
 import 'dart:typed_data';
 
+import '../macos/objc.dart';
 import 'file.dart';
 import 'local_file.dart';
-import 'macos_objc.dart';
 
 const _modalResponseOk = 1;
 
