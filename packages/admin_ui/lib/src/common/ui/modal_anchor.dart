@@ -10,6 +10,7 @@ import '../../l10n/admin_ui_localizations.dart';
 import '../../theme/tokens.dart';
 import '../motion.dart';
 import 'side_sheet.dart' show SideSheetSide;
+import 'text_selection_area.dart';
 import 'touch_target_adjustment.dart';
 
 /// The OverlayPortal-based modal layer: a modal that inherits from its anchor
@@ -347,7 +348,9 @@ class _ModalAnchorState extends State<ModalAnchor>
             skipTraversal: true,
             // Same shim as showModal: keeps the surface clickable when it
             // floats over a web platform view (an embedded iframe, say).
-            child: PointerInterceptor(child: Builder(builder: _builder!)),
+            child: PointerInterceptor(
+              child: carryTextSelection(context)(Builder(builder: _builder!)),
+            ),
           ),
         ),
       ),

@@ -94,6 +94,17 @@ Widget Function(Widget child) carryTouchTargetAdjustment(BuildContext context) {
   );
 }
 
+/// Repeats the adjustment [context] is under around [child], inside a widget
+/// whose own recognizers would take a near miss's tap first: the near miss
+/// then reaches its control before that widget sees the touch. Where there
+/// is no adjustment above, [child] as it is.
+@internal
+Widget adjustTouchTargetsInside(BuildContext context, Widget child) =>
+    context.dependOnInheritedWidgetOfExactType<_TouchTargetAdjustmentScope>() ==
+        null
+    ? child
+    : TouchTargetAdjustment(child: child);
+
 /// What a [TouchTargetAdjustment] settled on, for the ones inside it.
 class const _TouchTargetAdjustmentScope({
   required final bool enabled,

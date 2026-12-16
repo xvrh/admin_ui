@@ -456,7 +456,11 @@ void main() {
       await tester.pumpWidget(_frame(_shell()));
       final main = _withRole(SemanticsRole.main).single;
       expect(main.getSemanticsData().label, 'Main content');
-      expect(_isUnder(tester.getSemantics(find.text('The page')), main), true);
+      final page = find.descendant(
+        of: find.text('The page'),
+        matching: find.byType(RichText),
+      );
+      expect(_isUnder(tester.getSemantics(page), main), true);
       expect(_isUnder(tester.getSemantics(find.text('Acme')), main), false);
       final navigation = _withRole(SemanticsRole.navigation).single;
       expect(_isUnder(navigation, main), false);

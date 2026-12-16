@@ -15,6 +15,7 @@ import 'chrome_theme.dart';
 import 'error_text.dart';
 import 'icon_action.dart';
 import 'severity.dart';
+import 'text_selection_area.dart';
 import 'touch_target_adjustment.dart';
 
 /// Opens [builder] as a modal route — the scrim, focus trap, Escape-to-dismiss
@@ -49,6 +50,7 @@ Future<T?> showModal<T>(
   // A finger's near miss reaches the modal's small controls, as on the page
   // that opened it.
   final adjusted = carryTouchTargetAdjustment(host);
+  final selectable = carryTextSelection(host);
   return showDialog<T>(
     context: host,
     barrierDismissible: barrierDismissible,
@@ -71,7 +73,10 @@ Future<T?> showModal<T>(
       return ChromeTheme(
         palette: page.withSurface(page.modalSurface),
         child: adjusted(
-          Builder(builder: (context) => _ModalFrame(child: builder(context))),
+          Builder(
+            builder: (context) =>
+                _ModalFrame(child: selectable(builder(context))),
+          ),
         ),
       );
     },

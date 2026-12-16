@@ -234,8 +234,8 @@ void main() {
       ),
     );
 
-    // The selection takes in the lines a frame after they are built.
-    await tester.pump();
+    // The selection takes in the lines in the frames after they are built.
+    await tester.pumpAndSettle();
     final line = tester.element(find.text('Compiling'));
     Actions.invoke(
       line,

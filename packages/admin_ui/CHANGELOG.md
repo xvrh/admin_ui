@@ -2,6 +2,17 @@
 
 ## 0.2.0
 
+- `AdminScope` makes the text of its page selectable, in a
+  `TextSelectionArea`, and the text of each modal opened from below it, in
+  one of its own: on its anchor, or through `showModal`,
+  `showConfirmDialog` and `showSideSheet`. A drag over text selects it, and
+  a click that slides a little on a control is still a click. An app that
+  wrapped its pages in a `SelectionArea` or a `TextSelectionArea` drops it.
+  An app that selected nothing before selects now: `selectableText: false`
+  keeps it that way, and `SelectionContainer.disabled` takes one part of a
+  page out. A test that reads a text's `RenderParagraph`, or its semantics,
+  through `find.text` meets the text cursor's `MouseRegion` above it now:
+  look for the `RichText` below.
 - `SwatchRow` is a radio group, as `Choice` and `Segmented` are: one Tab
   stop, on the picked swatch, and the arrow keys, Home and End move to
   another and pick it. Each swatch is announced as a radio, in a group
@@ -48,9 +59,13 @@
   on, so a click whose pointer slid a little on the way was lost. Under a
   `TextSelectionArea` a click keeps the 18 pixels a tap may travel
   anywhere else, and a drag over text, or from a control onto text,
-  selects what it did. It takes a `SelectionArea`'s arguments: write
-  `TextSelectionArea(child: …)` where an app wraps its pages in a
-  `SelectionArea`. `JsonView`, `LogView`, `MentionText` and
+  selects what it did. Tab goes past it to the first control, where a
+  `SelectionArea` is a stop of its own, and a finger's near miss under a
+  `TouchTargetAdjustment` still presses its control. A selection whose
+  text has all gone, as when a page replaces the one it was made on, goes
+  with it, where a `SelectionArea` shows it on the text that comes in its
+  place. It takes a `SelectionArea`'s arguments, for text outside an
+  `AdminScope`. `JsonView`, `LogView`, `MentionText` and
   `RecoveryCodesView` use it.
 - What follows a panel closed or a file dropped in a macOS app runs at
   once. `pickFiles`, `pickFolder` and `saveFile` answered, and `saveFile`

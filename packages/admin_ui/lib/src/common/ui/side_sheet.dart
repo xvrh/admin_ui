@@ -9,6 +9,7 @@ import '../../theme/spacing.dart';
 import '../../theme/tokens.dart';
 import 'chrome_theme.dart';
 import 'icon_action.dart';
+import 'text_selection_area.dart';
 import 'touch_target_adjustment.dart';
 
 /// Which edge a [SideSheet] slides in from, in the reading direction: [end]
@@ -38,6 +39,7 @@ Future<T?> showSideSheet<T>(
   // A finger's near miss reaches the sheet's small controls, as on the page
   // that opened it.
   final adjusted = carryTouchTargetAdjustment(host);
+  final selectable = carryTextSelection(host);
   return showGeneralDialog<T>(
     context: host,
     barrierDismissible: barrierDismissible,
@@ -53,7 +55,7 @@ Future<T?> showSideSheet<T>(
         width: width,
         child: ChromeTheme(
           palette: page.withSurface(page.sheetSurface),
-          child: adjusted(Builder(builder: builder)),
+          child: adjusted(selectable(Builder(builder: builder))),
         ),
       );
     },

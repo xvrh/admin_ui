@@ -1,7 +1,11 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'touch_target_adjustment.dart';
 
 /// Lets a mouse drag select the text under it, as a [SelectionArea] does, and
 /// leaves a click on a control under it a click.
@@ -15,8 +19,10 @@ import 'package:material_ui/material_ui.dart';
 /// [SelectionArea]. A drag that starts on a control becomes a selection once
 /// it has gone that far.
 ///
-/// Wrap an app's pages in one where a [SelectionArea] would go; it takes the
-/// same arguments. The kit's own selectable views use it.
+/// An `AdminScope` puts its page in one, and each modal opened from it in
+/// one of its own. Text outside an `AdminScope` takes one where a
+/// [SelectionArea] would go: it takes the same arguments. The kit's own
+/// selectable views use it.
 class const TextSelectionArea({
   super.key,
 
@@ -36,24 +42,90 @@ class const TextSelectionArea({
   /// As [SelectionArea.onSelectionChanged].
   final ValueChanged<SelectedContent?>? onSelectionChanged,
   required final Widget child,
-}) extends StatelessWidget {
+}) extends StatefulWidget {
+  @override
+  State<TextSelectionArea> createState() => _TextSelectionAreaState();
+}
+
+class _TextSelectionAreaState extends State<TextSelectionArea> {
+  /// Out of the Tab order, unlike a [SelectionArea]'s: the area is no
+  /// control, and Tab goes from one control to the next.
+  final _ownFocus = FocusNode(
+    debugLabel: 'TextSelectionArea',
+    skipTraversal: true,
+  );
+
+  final _forgetful = _ForgetfulSelection();
+
+  @override
+  void dispose() {
+    _ownFocus.dispose();
+    _forgetful.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) => _PatientRegion(
     selectionControls:
-        selectionControls ??
+        widget.selectionControls ??
         switch (Theme.of(context).platform) {
           .android || .fuchsia => materialTextSelectionHandleControls,
           .linux || .windows => desktopTextSelectionHandleControls,
           .iOS => cupertinoTextSelectionHandleControls,
           .macOS => cupertinoDesktopTextSelectionHandleControls,
         },
-    focusNode: focusNode,
-    contextMenuBuilder: contextMenuBuilder,
+    focusNode: widget.focusNode ?? _ownFocus,
+    contextMenuBuilder: widget.contextMenuBuilder,
     magnifierConfiguration:
-        magnifierConfiguration ?? TextMagnifier.adaptiveMagnifierConfiguration,
-    onSelectionChanged: onSelectionChanged,
-    child: child,
+        widget.magnifierConfiguration ??
+        TextMagnifier.adaptiveMagnifierConfiguration,
+    onSelectionChanged: widget.onSelectionChanged,
+    // The area takes a finger's tap too, to clear the selection: a near
+    // miss goes to its control before the area sees it.
+    child: SelectionContainer(
+      delegate: _forgetful,
+      child: adjustTouchTargetsInside(context, widget.child),
+    ),
   );
+}
+
+/// Lets a selection go once its text has all gone, as when a page replaces
+/// the one it was made on. Flutter's keeps its place among the texts and
+/// the points it was dragged between, and the texts that come there show
+/// it.
+class _ForgetfulSelection extends StaticSelectionContainerDelegate {
+  var _forget = false;
+
+  @override
+  void add(Selectable selectable) {
+    super.add(selectable);
+    // Text that arrives between frames joins at the next one, and this area
+    // is a step between it and the region's: without a frame asked for, a
+    // page that draws nothing more would wait to select its text.
+    SchedulerBinding.instance.ensureVisualUpdate();
+  }
+
+  @override
+  void remove(Selectable selectable) {
+    final held = selectable.value.status != SelectionStatus.none;
+    super.remove(selectable);
+    if (held && selectables.every((s) => s.value.status == .none)) {
+      // Before the texts that come are merged in, which takes them into a
+      // selection whose place they fall in.
+      currentSelectionStartIndex = -1;
+      currentSelectionEndIndex = -1;
+      _forget = true;
+    }
+  }
+
+  @override
+  void didChangeSelectables() {
+    if (_forget) {
+      _forget = false;
+      handleClearSelection(const ClearSelectionEvent());
+    }
+    super.didChangeSelectables();
+  }
 }
 
 Widget _adaptiveContextMenu(
@@ -117,4 +189,32 @@ class const _PatientDrag(final GestureRecognizerFactory flutters)
     flutters.initializer(instance);
     instance.eagerVictoryOnDrag = false;
   }
+}
+
+/// What an `AdminScope` chose for the text of its page, for the modals opened
+/// below it.
+@internal
+class const SelectableTextScope({
+  super.key,
+  required final bool selectable,
+  required super.child,
+}) extends InheritedWidget {
+  @override
+  bool updateShouldNotify(SelectableTextScope old) =>
+      old.selectable != selectable;
+}
+
+/// Wraps what a modal shows in a [TextSelectionArea] of its own where the
+/// `AdminScope` around [context] selects text: a modal is built away from
+/// the page that opened it and follows the page's choice all the same, in
+/// an area apart, so a drag in it never selects the page behind. Read
+/// [context] as the modal opens.
+@internal
+Widget Function(Widget child) carryTextSelection(BuildContext context) {
+  final selectable =
+      context
+          .getInheritedWidgetOfExactType<SelectableTextScope>()
+          ?.selectable ??
+      false;
+  return (child) => selectable ? TextSelectionArea(child: child) : child;
 }
