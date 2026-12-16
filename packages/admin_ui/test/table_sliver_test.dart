@@ -1,6 +1,6 @@
 import 'package:admin_ui/admin_ui.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/semantics.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -55,9 +55,11 @@ Widget _sliverPage(
   bool scrollbar = false,
   double above = 120,
   double below = 80,
+  ScrollCacheExtent? cache,
 }) {
   Widget page = CustomScrollView(
     controller: _page,
+    scrollCacheExtent: cache,
     slivers: [
       SliverToBoxAdapter(
         child: SizedBox(height: above, child: const Text('Summary')),
@@ -778,6 +780,31 @@ void main() {
       if (ring.top < _viewport(tester).top + 60) top = ring.top;
     }
   });
+
+  // The rows Ctrl+End lays out for the first time, in the room the page
+  // caches past the screen, move the page by what they measured: by 13 with
+  // 450, and by 199 with 550, before the last row is shown.
+  for (final cache in const [0.0, 250.0, 450.0, 550.0, 1000.0]) {
+    testWidgets('Ctrl+End shows the last row whole at the bottom with '
+        '${cache.round()} cached past the screen', (tester) async {
+      await _pump(
+        tester,
+        _sliverPage(_rows(400), cache: ScrollCacheExtent.pixels(cache)),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await _chord(
+        tester,
+        LogicalKeyboardKey.controlLeft,
+        LogicalKeyboardKey.end,
+      );
+      expect(
+        tester.getTopLeft(find.text('Below', skipOffstage: false)).dy,
+        closeTo(_viewport(tester).bottom, 0.5),
+      );
+    });
+  }
 
   testWidgets('back from a row\'s page, the row it opened is where it was, '
       'ringed, though rows came above it meanwhile', (tester) async {
@@ -1508,7 +1535,7 @@ void main() {
 
   testWidgets('a refresh that drops the row at the top of the screen builds '
       'only the rows near it', (tester) async {
-    var built = 0;
+    final built = <String>{};
     Widget page(List<_Row> rows) => _sliverPage(
       rows,
       columns: [
@@ -1517,7 +1544,7 @@ void main() {
           label: 'Name',
           fixed: 160,
           cell: (r) {
-            built++;
+            built.add(r.name);
             return Text(r.name);
           },
         ),
@@ -1530,7 +1557,7 @@ void main() {
     final inSight = _inRoom(tester).keys.toList();
     final anchor = int.parse(inSight.first.substring(5));
     final moved = int.parse(inSight[3].substring(5));
-    built = 0;
+    built.clear();
     await tester.pumpWidget(
       _app(
         page([
@@ -1541,7 +1568,16 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(built, lessThan(60), reason: '$built rows built');
+    // Only rows it keeps, on screen and in the page's cache on either side,
+    // and the row moved to the top, built where it stood: none on the way
+    // from the top, however far the page caches.
+    final kept = {
+      for (final e
+          in find.textContaining('Item ', skipOffstage: false).evaluate())
+        (e.widget as Text).data!,
+    };
+    expect(kept, isNotEmpty);
+    expect(built.difference(kept)..remove(rows[moved].name), isEmpty);
   });
 
   testWidgets('the keyboard shows a row taller than the screen from its top', (
