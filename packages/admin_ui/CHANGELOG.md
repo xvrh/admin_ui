@@ -2,6 +2,27 @@
 
 ## 0.2.0
 
+- `AdminTheme.withFontFallback(['Noto Naskh Arabic'])` is the theme, under
+  its name, with text that also falls back to those families, in its light
+  and dark sets, for a script its font does not cover: a device finds a
+  font of its own for one, a different one on each platform, and the app's
+  bundled face draws it the same everywhere. An app that offers the kit's
+  themes had to rebuild each token set's typography from its spec, and keep
+  the rebuilt set beside the one `AdminAppearance.tokens` holds; it maps
+  its list of themes once, and `AdminAppearance` draws with them.
+  `AdminTokens.withFontFallback`, `AdminTypography.withFontFallback` and
+  `AdminTypeSpec.withFontFallback` do the same to one token set, one
+  typography (built by hand included, with no font resolved again) and one
+  spec. A copy of a theme from `AdminTheme.from` builds its tokens when
+  they are first read, as that theme does.
+- A theme from `AdminTheme.from` whose type spec names a font fallback
+  builds its token sets for the platform they are read on, and so does a
+  copy made with `withFontFallback`: the platform's UI font goes before the
+  fallback in each style. It built them once, so under a test that set
+  `debugDefaultTargetPlatformOverride` after the theme was first read, its
+  text listed the first platform's font. `AdminAppearance.tokens` gives
+  that platform's set, under the accent too. A theme with no fallback still
+  has one light set and one dark.
 - A test finds by key the controls the kit builds for each value of a set
   of its own, which took none: it found them by a word in the app's
   language, a glyph, or a place in a row. The kit keys each by its value,

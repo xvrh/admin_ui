@@ -37,7 +37,7 @@ void main() {
     await s.tap(_accent(teal), shot: const Shot('Appearance · Teal accent'));
     expect(
       _tokens(s),
-      withArabicFallback(carbonTheme.dark!.branded(teal)),
+      appTokens(carbonTheme, dark: true, accent: teal),
       reason: 'the page is drawn with Carbon dark, branded teal',
     );
 

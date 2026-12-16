@@ -14,7 +14,7 @@ two together.
 | F-003 | No appearance model or picker; `ThemableTestApp` and `adminPreviewBrands` are preview-only | missing-api | S2 | fixed |
 | F-004 | No public test-support library: font preload, the Segoe UI stand-in and the no-font text check live in the example | test-support | S2 | fixed |
 | F-005 | The kit ships no theme font files; every app copies 3.3 MB and must know the file-naming rule | missing-api | S3 | open |
-| F-006 | The shipped typography has no Arabic fallback; the app rebuilds every token set through `AdminTypography.from` | i18n | S3 | open |
+| F-006 | The shipped typography has no Arabic fallback; the app rebuilds every token set through `AdminTypography.from` | i18n | S3 | fixed |
 | F-007 | No routing recipe: one `AdminScope` per pushed page forces a single-frame design; `NavItem.selected` is manual | doc-gap | S2 | fixed |
 | F-008 | Kit-owned controls (FormSaveBar save, ErrorState retry, BulkActionBar actions, dialog confirm) take no keys | test-support | S3 | fixed |
 | F-009 | No money or relative-time formatting in `AdminFormats`; `DecimalField` has no currency mode | missing-api | S3 | fixed |
@@ -191,12 +191,13 @@ with evidence, or sets it to `not reproduced`, which is a finding too.
 
 - **Kind:** i18n
 - **Severity:** S3
-- **Status:** open (verified in source; narrowed at integration: with the fallback switched off, the runner still draws Arabic, in the platform's own face, because the engine falls back to system fonts on macOS. What the app's fallback buys is one bundled face on every platform and in both test lanes, not legibility)
-- **Kit:** `theme.dart › AdminTypography.from` (`lib/src/theme/typography.dart:655`); no theme sets `fontFamilyFallback`.
-- **App:** `lib/src/appearance/themes.dart` `withArabicFallback` (~15 lines), applied to every token set.
+- **Status:** fixed (kit)
+- **Kit:** `theme.dart › AdminTypography.from` (`lib/src/theme/typography.dart:655`); no theme sets `fontFamilyFallback`. Narrowed at integration: with the fallback switched off, the runner still draws Arabic, in the platform's own face, because the engine falls back to system fonts on macOS. What the app's fallback buys is one bundled face on every platform and in both test lanes, not legibility.
+- **App:** `lib/src/appearance/themes.dart` `appThemes` maps the kit's themes and the house one through `AdminTheme.withFontFallback` once; `AppearanceController` draws with the token sets `AdminAppearance.tokens` holds, and keeps none beside them.
 - **Evidence:** "shadcn" (theme gallery, `window-wide`, ar) › "shadcn · light · dashboard" run twice, with and without `withArabicFallback`: Noto Naskh Arabic with it, the system Arabic face without it, and line heights that differ between the two, so the pictures depend on the machine that draws them.
-- **Workaround:** append `Noto Naskh Arabic` to every spec's fallback. The kit now puts the platform's UI fonts before it, so where a theme's own family is absent (on the web) the fallback no longer sets the baseline of Latin text or draws its spaces and digits (F-030); the gap here, no Arabic fallback in the shipped typography, stands.
+- **Workaround:** none left. It was `withArabicFallback` (~15 lines): each token set's typography rebuilt from its spec with `Noto Naskh Arabic` appended, and the rebuilt set kept in an `Expando` beside the one the kit holds. The kit puts the platform's UI fonts before the fallback, so where a theme's own family is absent (on the web) it does not set the baseline of Latin text or draw its spaces and digits (F-030).
 - **Proposal:** `AdminTypeSpec.fontFamilyFallback` defaulting to a script-aware list, or `AdminTheme.withFallback([...])`.
+- **Progress:** `AdminTheme.withFontFallback(families)` is the theme, under its name, with the families after its own fallback in its light and dark sets; `AdminTokens`, `AdminTypography` and `AdminTypeSpec` have the same. The shipped themes still name no script fallback: the kit ships no font, so the face is the app's to bundle and to name.
 
 ### F-007 · No routing recipe: one `AdminScope` per pushed page forces a single-frame design; `NavItem.selected` is manual
 
@@ -447,7 +448,7 @@ with evidence, or sets it to `not reproduced`, which is a finding too.
 - **Severity:** S2
 - **Status:** fixed (in the kit; the app had no workaround)
 - **Kit:** `theme.dart › AdminTypeSpec.fontFamilyFallback` (`lib/src/theme/typography.dart:496`, `_withFallback`): before the fix, a spec's fallback came straight after the style's own family. On the web Iris, Ant and Fluent name platform families that do not exist there, so the first family the engine had was the app's `Noto Naskh Arabic` (F-006): a `TextField`'s forced strut took Naskh's ascent and descent, and a trigger's value drew its spaces and digits in Naskh. The fix puts the platform's UI fonts (the Material typography's family for the platform, and Roboto on the web) before a spec's fallback; `test/field_text_centring_test.dart` measures every theme's fields.
-- **App:** none for the lift; `lib/src/appearance/themes.dart` `withArabicFallback` (F-006) is what puts Naskh on every spec.
+- **App:** none for the lift; `lib/src/appearance/themes.dart` `appThemes` (F-006) is what puts Naskh on every theme.
 - **Evidence:** the owner's report, on the web: `#/settings/shop`, "Shop name" in Iris, measured on a 2× screenshot: the box spans device rows 256–327 and the "P" rows 279–297, 3.5 device px (1.75 logical) above centre; after the fix, 1.5 (the remaining ~0.75 logical px is the engine's baseline rounding, shared with buttons, and left as is). In the scenarios the same field is "Shop settings" (02_home, `window`), and it did not move with the fix: the lanes run `flutter_tester` on macOS, where Iris's and Ant's platform family resolves and Fluent's `Segoe UI` is a loaded stand-in (F-004), so Naskh was never first there. Re-exported in en, fr and ar, 36 shots per language changed and no field among them: only the ⌘ of the search field's ⌘K hint in Carbon, Material and Fluent, whose fonts lack the glyph, which now comes from the platform's UI font instead of the engine's own fallback past Naskh (a box of at most 24×20 logical px, e.g. theme gallery › "Carbon · light · orders" and "Appearance · Carbon dark").
 - **Workaround:** none.
 - **Proposal:** done.

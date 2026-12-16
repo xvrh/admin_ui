@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/widgets.dart';
 
 import '../breakpoints.dart';
@@ -113,6 +115,29 @@ class const AdminTheme({
     dark: dark?.branded(seed),
   );
 
+  /// A copy whose text, light and dark, also falls back to [families], in
+  /// order, for the characters the theme's font has no glyph for: a script
+  /// it does not cover, in a face the app bundles under that family's name.
+  ///
+  /// A device finds a font of its own for such a character, a different one
+  /// on each platform; a fallback draws it in one face everywhere.
+  /// [AdminTypeSpec.fontFamilyFallback] says where the families go in a
+  /// style's list.
+  ///
+  /// The copy keeps the [name], so it is equal to this theme: offer one or
+  /// the other, and make the copy once (a top-level `final`), as each holds
+  /// token sets of its own. A copy of a theme from [AdminTheme.from] builds
+  /// its token sets when they are first read, as that theme does, and for
+  /// the platform they are read on, whose UI font goes before the families:
+  /// a test that overrides the platform draws with that platform's. This
+  /// theme itself when it already lists them.
+  AdminTheme withFontFallback(List<String> families) {
+    final light = tokens.withFontFallback(families);
+    final dark = this.dark?.withFontFallback(families);
+    if (identical(light, tokens) && identical(dark, this.dark)) return this;
+    return AdminTheme(name: name, tokens: light, dark: dark);
+  }
+
   // [name] is the identity, on purpose: themes are equal iff their names
   // match, so a picker keyed by theme keeps its selection when the list is
   // rebuilt (a theme re-branded on every build included), and names must be
@@ -198,8 +223,19 @@ class _PaletteTheme implements AdminTheme {
     this.breakpoints,
   }) : darkPalette = dark;
 
+  /// The token sets built so far, by the platform they were built on where
+  /// that changes them: a type spec with a fallback puts the platform's UI
+  /// families before it (see [AdminTypeSpec.fontFamilyFallback]), so a test
+  /// that overrides the platform reads that platform's sets, whichever were
+  /// read first. Under the one key null where it does not.
+  final _light = <TargetPlatform?, AdminTokens>{};
+  final _dark = <TargetPlatform?, AdminTokens>{};
+
+  TargetPlatform? get _platform =>
+      type?.fontFamilyFallback == null ? null : defaultTargetPlatform;
+
   @override
-  late final AdminTokens tokens = _build(
+  AdminTokens get tokens => _light[_platform] ??= _build(
     palette,
     elevation,
     shell,
@@ -208,8 +244,8 @@ class _PaletteTheme implements AdminTheme {
   );
 
   @override
-  late final AdminTokens? dark = switch (darkPalette) {
-    final p? => _build(
+  AdminTokens? get dark => switch (darkPalette) {
+    final p? => _dark[_platform] ??= _build(
       p,
       darkElevation,
       darkShell ?? shell,
@@ -265,12 +301,40 @@ class _PaletteTheme implements AdminTheme {
   /// Rebrands the palettes (the shell's own and a toast's included) only;
   /// the copy stays lazy.
   @override
-  AdminTheme branded(String name, Color seed) => _PaletteTheme(
+  AdminTheme branded(String name, Color seed) => _with(
     name: name,
     palette: palette.branded(seed),
     dark: darkPalette?.branded(seed),
+    shell: shell?.branded(seed),
+    darkShell: darkShell?.branded(seed),
+    feedback: feedback?.branded(seed),
+    darkFeedback: darkFeedback?.branded(seed),
+  );
+
+  /// Adds [families] to the type spec only; the copy stays lazy.
+  @override
+  AdminTheme withFontFallback(List<String> families) {
+    final spec = type ?? const AdminTypeSpec();
+    final added = spec.withFontFallback(families);
+    return identical(added, spec) ? this : _with(type: added);
+  }
+
+  /// A copy with the given inputs replaced, its token sets not built yet.
+  _PaletteTheme _with({
+    String? name,
+    AdminPalette? palette,
+    AdminPalette? dark,
+    AdminTypeSpec? type,
+    AdminShellStyle? shell,
+    AdminShellStyle? darkShell,
+    AdminFeedbackStyle? feedback,
+    AdminFeedbackStyle? darkFeedback,
+  }) => _PaletteTheme(
+    name: name ?? this.name,
+    palette: palette ?? this.palette,
+    dark: dark ?? darkPalette,
     radii: radii,
-    type: type,
+    type: type ?? this.type,
     elevation: elevation,
     darkElevation: darkElevation,
     focus: focus,
@@ -282,15 +346,15 @@ class _PaletteTheme implements AdminTheme {
     icons: icons,
     field: field,
     button: button,
-    shell: shell?.branded(seed),
-    darkShell: darkShell?.branded(seed),
+    shell: shell ?? this.shell,
+    darkShell: darkShell ?? this.darkShell,
     overlay: overlay,
     segmented: segmented,
     selection: selection,
     slider: slider,
     tabs: tabs,
-    feedback: feedback?.branded(seed),
-    darkFeedback: darkFeedback?.branded(seed),
+    feedback: feedback ?? this.feedback,
+    darkFeedback: darkFeedback ?? this.darkFeedback,
     tag: tag,
     notifications: notifications,
     darkNotifications: darkNotifications,

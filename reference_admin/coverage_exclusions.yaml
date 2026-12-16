@@ -66,6 +66,7 @@ theme_internals:
     - AdminTagStyle
     - AdminTypeRamp
     - AdminTypeStep
+    - AdminTypography
     - ButtonDisabledStyle
     - ButtonIconPlacement
     - ButtonLabelAlignment

@@ -43,37 +43,28 @@ const _greenhouseChartDark = [
   Color(0xFF5C5CD7),
 ];
 
-/// The six kit themes and the house one, in the order pickers list them.
-final appThemes = <AdminTheme>[...adminThemes, greenhouseTheme];
-
-/// The theme named [name], or Iris.
-AdminTheme themeNamed(String? name) =>
-    appThemes.firstWhere((t) => t.name == name, orElse: () => irisTheme);
-
-/// The family every token set falls back to for Arabic, which none of the
+/// The family every theme falls back to for Arabic, which none of the
 /// theme fonts covers.
 const arabicFallback = 'Noto Naskh Arabic';
 
-/// [tokens] with [arabicFallback] after the families they already fall
-/// back to.
-// FRICTION(F-006): the shipped typography has no Arabic fallback, so every
-// token set is rebuilt through AdminTypography.from.
-AdminTokens withArabicFallback(AdminTokens tokens) {
-  final spec = tokens.typography.spec;
-  final fallback = spec.fontFamilyFallback ?? const <String>[];
-  if (fallback.contains(arabicFallback)) return tokens;
-  return tokens.copyWith(
-    typography: AdminTypography.from(
-      tokens.palette,
-      spec.copyWith(fontFamilyFallback: [...fallback, arabicFallback]),
-    ),
-  );
-}
+/// The six kit themes and the house one, in the order pickers list them,
+/// each with the Arabic fallback: the themes the app draws with.
+final appThemes = <AdminTheme>[
+  for (final theme in [...adminThemes, greenhouseTheme])
+    theme.withFontFallback(const [arabicFallback]),
+];
 
-/// The token set the app renders [theme] with: its light or dark set,
-/// branded by [accent] when there is one, with the Arabic fallback.
+/// The app's theme named [name], or its Iris.
+AdminTheme themeNamed(String? name) => appThemes.firstWhere(
+  (t) => t.name == name,
+  orElse: () => appThemes.firstWhere((t) => t == irisTheme),
+);
+
+/// The token set the app renders [theme] with, whether it is the kit's or
+/// one of [appThemes]: its light or dark set, branded by [accent] when
+/// there is one, with the Arabic fallback.
 AdminTokens appTokens(AdminTheme theme, {bool dark = false, Color? accent}) {
   var tokens = dark ? (theme.dark ?? theme.tokens) : theme.tokens;
   if (accent != null) tokens = tokens.branded(accent);
-  return withArabicFallback(tokens);
+  return tokens.withFontFallback(const [arabicFallback]);
 }
