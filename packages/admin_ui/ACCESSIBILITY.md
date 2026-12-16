@@ -218,7 +218,7 @@ demo of the catalog, or both. *Known gaps* is what is missing.
 | `UploadZone` |  | `controls_focus`, `layout_keyboard` | `display_l10n`, `layout_keyboard`, `semantics_roles` | `controls_focus`, `dataviz_on_colors`, `sweep_a11y_guidelines` | exhibits, demos |  |
 | `StatCard` |  | `layout_keyboard` | `content_stat_card_loading`, `layout_keyboard`, `stat_card_breakdown` and 1 more | `dataviz_on_colors`, `sweep_a11y_guidelines` | exhibits, demos |  |
 | `FieldShell` |  | `core_field_state`, `field_bodies_state`, `field_shell_translation_lanes` and 3 more | `change_marks`, `core_field_state`, `core_source_target_pair` and 8 more | `core_type_roles`, `field_bodies_state`, `fields_content_contrast` and 2 more | exhibits, demos |  |
-| `ValidationSummary` |  | none | `form_wizard_summary` | none | demos | A live region that waits its turn, not an `alert`: it is read again as the count changes. Its links are a line of text tall. |
+| `ValidationSummary` |  | `forms_validation_summary_when` | `form_wizard_summary` | none | demos | A live region that waits its turn, not an `alert`: it is read again as the count changes. Its links are a line of text tall. |
 | `SaveCluster` |  | `save_flow_chrome_cluster` | `save_flow_chrome_cluster` | none | none | Its "fields need attention" link is 16px tall. |
 | `AssetLibrary` |  | `asset_browse_keyboard`, `sweep_collection_assets` | `asset_browse_a11y`, `media_library_connected`, `sweep_collection_assets` | `asset_browse_a11y`, `asset_browse_thumbnail`, `collection_shell_contrast` | demos |  |
 | `CopyButton` |  | `controls_focus`, `text_inputs_auth_inputs` | `text_inputs_auth_inputs` | `controls_focus`, `text_inputs_auth_inputs` | demos |  |

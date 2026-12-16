@@ -2162,12 +2162,22 @@ class const ContactEditor({
 
 For layout, `FormGrid` sets fields in columns that follow the grid's own
 width, and `FormWizard` splits a form into steps that validate before the
-next shows. `ValidationSummary` lists what needs fixing, each entry a link
-to its field; it takes no room while hidden, and its `margin` parts it from
-the fields only while it shows (`ValidationSummary.showsFor` says when). A
-`FormWizard` places one between its indicator and the step with
-`summary:`. `UnsavedChangesGuard` keeps unsaved edits from being lost to
+next shows. `UnsavedChangesGuard` keeps unsaved edits from being lost to
 a back gesture, a sidebar tap or closing the tab.
+
+`ValidationSummary` lists what a refused submit found, each entry a link
+to its field: the fields of a new record left blank, a server's messages.
+It is not where a form says that a field was edited into a mistake. Under
+`ValidationMode.onEdit` that field shows its message at once and Save
+waits for it, so there is no submit to refuse: the save bar's "2 fields
+need attention" says it and takes the user to the first of them, and a
+summary on the page stays hidden. From a refused submit to the next save,
+the summary follows the edits. A form whose summary should list every
+mistake validates `onSubmit`: Save stays on and nothing is said until it
+is pressed. The summary takes no room while hidden, and its `margin` parts
+it from the fields only while it shows (`ValidationSummary.showsFor` says
+when). A `FormWizard` places one between its indicator and the step with
+`summary:`.
 
 ### Spell check
 

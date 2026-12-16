@@ -75,7 +75,7 @@ two together.
 | F-309 | A `FieldValidator` is handed the kit's strings only; an `AsyncFieldValidator` none | awkward-default | S3 | fixed |
 | F-310 | With no default view, `SavedViewsController` applies the first one, and the bar has no "every row" tab | awkward-default | S2 | fixed |
 | F-312 | `DiffView` prints each field's internal key beside its label | i18n | S3 | fixed |
-| F-313 | Under `ValidationMode.onEdit` an edit form's `ValidationSummary` never shows | awkward-default | S3 | open |
+| F-313 | Under `ValidationMode.onEdit` an edit form's `ValidationSummary` never shows | awkward-default | S3 | fixed |
 | F-314 | Revealing the first invalid field leaves its message under the bottom save bar | bug | S2 | fixed |
 | F-315 | The kit's own prompts and bars word some buttons through Material, which an `AdminLocalizations` override cannot reach | i18n | S3 | fixed |
 | F-316 | `FormSaveBar.savedLabel` has no doc, and its name reads as the word to show, not a detail after it | doc-gap | S3 | fixed |
@@ -876,12 +876,13 @@ Owned by WP-C. Every entry was met building `/products`, `/products/new` and `/p
 
 - **Kind:** awkward-default
 - **Severity:** S3
-- **Status:** open (verified)
-- **Kit:** `forms.dart › ValueFormController.canSubmit` (`lib/src/forms/value_form_controller.dart:225`) is false while any message shows, so Save is disabled before a submit is ever attempted, and the summary waits for a submit attempt.
-- **App:** none; the editor's save bar says "2 fields need attention" instead, and the summary shows on `/products/new` only, whose blank fields are not revealed before Create.
+- **Status:** fixed (kit)
+- **Kit:** `forms.dart › ValueFormController.canSubmit` (`lib/src/forms/value_form_controller.dart:248`) is false while any message shows, so Save is disabled before a submit is ever attempted, and the summary waits for a submit attempt.
+- **App:** none; the editor's save bar says "2 fields need attention" instead, and its summary shows for what a submit finds: on `/products/new`, whose blank fields are not revealed before Create, and for a server's messages.
 - **Evidence:** "Editing a product" › "Product · two fields need attention" (no summary) against "Adding a product" › "New product · fix the highlighted fields" (summary).
-- **Workaround:** none needed; recorded because the README presents the summary as part of every form.
+- **Workaround:** none needed; recorded because the README presented the summary as part of every form.
 - **Proposal:** let a disabled Save still count as a submit attempt on tap (reveal and summarise), or document that the summary belongs to create forms.
+- **Progress:** documented, the behaviour kept. The README's Forms section, `ValidationSummary` and `ValidationMode` say the summary lists what a refused submit found; that under `onEdit` a field edited into a mistake holds Save back, so the save bar's count says it and takes the user to the field; that from a refused submit to the next save the summary follows the edits; and that a form whose summary should list every mistake validates `onSubmit`. `test/forms_validation_summary_when_test.dart` holds each of those.
 
 ### F-314 · Revealing the first invalid field leaves its message under the bottom save bar
 

@@ -130,10 +130,14 @@ bool isRequiredValidator(Function validator) =>
 enum ValidationMode {
   /// Once the field differs from the value the form started from (it stays
   /// shown if it is edited back), or after a submit attempt: the user is
-  /// not told a field is wrong before touching it.
+  /// not told a field is wrong before touching it. A message that shows
+  /// holds the submit back, so a save bar says how many fields need
+  /// attention, where a `ValidationSummary` waits for a submit refused.
   onEdit,
 
   /// After a submit attempt only, then live as the user fixes each field.
+  /// The submit stays open until then, and a `ValidationSummary` lists what
+  /// it found.
   onSubmit,
 
   /// At once, pristine fields included.
