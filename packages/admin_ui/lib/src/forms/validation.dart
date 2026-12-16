@@ -5,13 +5,24 @@ import '../l10n/admin_ui_localizations.dart';
 import 'cell.dart';
 
 /// Checks one value of a field: the message that says what is wrong with
-/// [value], in the words of [l10n], or null when it is valid.
+/// [value], or null when it is valid.
+///
+/// [l10n] is the kit's strings in the form's language, for a message the
+/// kit has: `l10n.fields.valueRequired`. A message of the app's own is
+/// looked up by their locale: `ShopMessages.lookup(l10n.locale)`.
 typedef FieldValidator<V> = String? Function(V value, AdminLocalizations l10n);
 
 /// Checks one value of a field where the answer takes a while, typically a
-/// server's: the message, already in the user's language, or null when it
-/// is valid.
-typedef AsyncFieldValidator<V> = Future<String?> Function(V value);
+/// server's: the message, or null when it is valid.
+///
+/// [l10n] is what a [FieldValidator] is handed, the form's language as it
+/// was when the check began. A form whose language changes asks again for
+/// a message it shows, so the answer is not left in the words of the
+/// language before.
+typedef AsyncFieldValidator<V> = Future<String?> Function(
+  V value,
+  AdminLocalizations l10n,
+);
 
 /// The everyday [FieldValidator]s, each worded by `l10n.fields` unless it is
 /// given its own [message].
@@ -158,8 +169,8 @@ sealed class const ValidationRule() {
 ///
 /// Inside a `rules` list, Dart can reach an async validator before it has
 /// inferred `V` from the cell, and then types the validator's parameter as
-/// `Object?`: type the parameter (`(String email) async => …`) or the rule
-/// (`FieldRules<String>(…)`).
+/// `Object?`: type the parameter (`(String email, l10n) async => …`) or the
+/// rule (`FieldRules<String>(…)`).
 final class FieldRules<V> extends ValidationRule {
   final Cell<V> cell;
   final List<FieldValidator<V>> validators;
@@ -227,11 +238,11 @@ final class FieldRules<V> extends ValidationRule {
   /// submit. An [Error] it throws is reported to [FlutterError.onError], so
   /// a bug in the check still shows.
   @internal
-  Future<String?> validateAsync(List<V> values) async {
+  Future<String?> validateAsync(List<V> values, AdminLocalizations l10n) async {
     for (final value in values) {
       for (final validator in asyncValidators) {
         try {
-          if (await validator(value) case final message?) return message;
+          if (await validator(value, l10n) case final message?) return message;
         } catch (error, stack) {
           if (error is Error) {
             FlutterError.reportError(

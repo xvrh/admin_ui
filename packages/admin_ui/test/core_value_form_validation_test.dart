@@ -296,14 +296,19 @@ void main() {
     late Map<String, Completer<String?>> checks;
     late List<String> asked;
 
-    Future<String?> taken(String email) {
+    /// The language each check was handed, in the order of [asked].
+    late List<String> languages;
+
+    Future<String?> taken(String email, AdminLocalizations l10n) {
       asked.add(email);
+      languages.add(l10n.localeName);
       return (checks[email] = Completer<String?>()).future;
     }
 
     setUp(() {
       checks = {};
       asked = [];
+      languages = [];
     });
 
     ValueFormController<Values> form({
@@ -438,8 +443,8 @@ void main() {
           FieldRules(
             f.email,
             asyncValidators: [
-              (_) async => throw Exception('Connection refused'),
-              (_) async => throw StateError('bug'),
+              (_, _) async => throw Exception('Connection refused'),
+              (_, _) async => throw StateError('bug'),
             ],
           ),
         ],
@@ -487,6 +492,124 @@ void main() {
       c.dispose();
       await tester.pump(const Duration(seconds: 1));
       expect(asked, isEmpty);
+    });
+
+    testWidgets('are handed the strings the form is worded in', (tester) async {
+      final c = form();
+      addTearDown(c.dispose);
+      final email = SignUp(c.scope).email;
+
+      email.set('a@x.io');
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(languages, ['en'], reason: 'English until a form sets another');
+      checks['a@x.io']!.complete(null);
+      await tester.pump();
+
+      c.localizations = _fr;
+      email.set('b@x.io');
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(languages, ['en', 'fr']);
+    });
+
+    testWidgets('a message shown is asked for again in another language, at '
+        'once', (tester) async {
+      final c = form();
+      addTearDown(c.dispose);
+      SignUp(c.scope).email.set('a@x.io');
+      await tester.pump(const Duration(milliseconds: 300));
+      checks['a@x.io']!.complete('Already used');
+      await tester.pump();
+      expect(c.errors, {'email': 'Already used'});
+
+      c.localizations = _fr;
+      expect(asked, ['a@x.io', 'a@x.io'], reason: 'with no debounce');
+      expect(languages, ['en', 'fr']);
+      expect(c.errors, isEmpty, reason: 'not left in English meanwhile');
+      expect(c.pendingFields, {'email'});
+
+      checks['a@x.io']!.complete('Déjà utilisée');
+      await tester.pump();
+      expect(c.errors, {'email': 'Déjà utilisée'});
+      expect(c.pendingFields, isEmpty);
+
+      await tester.pump(const Duration(seconds: 1));
+      expect(asked, hasLength(2));
+    });
+
+    testWidgets('a check in flight is dropped for one in the new language', (
+      tester,
+    ) async {
+      final c = form();
+      addTearDown(c.dispose);
+      SignUp(c.scope).email.set('a@x.io');
+      await tester.pump(const Duration(milliseconds: 300));
+      final english = checks['a@x.io']!;
+
+      c.localizations = _fr;
+      expect(languages, ['en', 'fr']);
+      english.complete('Already used');
+      await tester.pump();
+      expect(c.errors, isEmpty, reason: 'the English answer does not count');
+      expect(c.pendingFields, {'email'});
+
+      checks['a@x.io']!.complete('Déjà utilisée');
+      await tester.pump();
+      expect(c.errors, {'email': 'Déjà utilisée'});
+    });
+
+    testWidgets('a check still waiting for its debounce is asked once, in the '
+        'new language', (tester) async {
+      final c = form();
+      addTearDown(c.dispose);
+      SignUp(c.scope).email.set('a@x.io');
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(asked, isEmpty);
+
+      c.localizations = _fr;
+      expect(languages, ['fr']);
+      await tester.pump(const Duration(seconds: 1));
+      expect(languages, ['fr'], reason: 'the debounce it was waiting is off');
+    });
+
+    testWidgets('a check that passed is not asked again', (tester) async {
+      final c = form();
+      addTearDown(c.dispose);
+      SignUp(c.scope).email.set('a@x.io');
+      await tester.pump(const Duration(milliseconds: 300));
+      checks['a@x.io']!.complete(null);
+      await tester.pump();
+
+      c.localizations = _fr;
+      await tester.pump(const Duration(seconds: 1));
+      expect(asked, ['a@x.io']);
+      expect(c.pendingFields, isEmpty);
+      expect(c.errors, isEmpty);
+    });
+
+    testWidgets('a submit waiting on a check waits for the one asked again', (
+      tester,
+    ) async {
+      final saved = <Values>[];
+      final c = form(onSubmit: (v) async => saved.add(v));
+      addTearDown(c.dispose);
+      SignUp(c.scope).email.set('a@x.io');
+      var done = false;
+      final submitted = c.submit().whenComplete(() => done = true);
+      await tester.pump();
+      final english = checks['a@x.io']!;
+
+      c.localizations = _fr;
+      english.complete(null);
+      await tester.pump();
+      expect(done, isFalse, reason: 'the answer it waits for is the French');
+      expect(saved, isEmpty);
+
+      checks['a@x.io']!.complete('Déjà utilisée');
+      await tester.pump();
+      await submitted;
+      expect(done, isTrue);
+      expect(saved, isEmpty);
+      expect(c.errors, {'email': 'Déjà utilisée'});
     });
   });
 

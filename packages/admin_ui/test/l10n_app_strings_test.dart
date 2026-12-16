@@ -151,4 +151,75 @@ void main() {
       expect(const ShopMessagesEs().shippedTo('Ada'), 'Enviado a Ada');
     });
   });
+
+  group("a validator's message in the app's own strings", () {
+    late ValueFormController<String> form;
+
+    setUp(() {
+      form = ValueFormController<String>(
+        read: (scope) => scope.text('sku').value,
+        write: (scope, value) => scope.text('sku').set(value),
+        rules: (scope) =>
+            skuRules(scope.text('sku'), (sku) async => sku != 'PS-1001'),
+      );
+      addTearDown(form.dispose);
+    });
+
+    Widget app(Locale locale) => MaterialApp(
+      theme: buildAppTheme(defaultTokens),
+      locale: locale,
+      localizationsDelegates: [...languages.delegates, ShopMessages.delegate],
+      supportedLocales: languages.locales,
+      home: Scaffold(
+        body: ValueForm(controller: form, child: const SizedBox()),
+      ),
+    );
+
+    Future<void> enter(WidgetTester tester, String sku) async {
+      form.scope.text('sku').set(sku);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump();
+    }
+
+    testWidgets('is in the language the form is shown in', (tester) async {
+      await tester.pumpWidget(app(const Locale('es')));
+      await enter(tester, 'PS-1001');
+      expect(form.errors, {'sku': 'Otro producto tiene este SKU'});
+
+      await enter(tester, 'PS-2002');
+      expect(form.errors, isEmpty);
+    });
+
+    testWidgets('follows the app into another language', (tester) async {
+      await tester.pumpWidget(app(const Locale('es')));
+      await enter(tester, 'PS-1001');
+      expect(form.errors, {'sku': 'Otro producto tiene este SKU'});
+
+      await tester.pumpWidget(app(const Locale('en')));
+      await tester.pump();
+      expect(form.errors, {'sku': 'Another product has this SKU'});
+    });
+
+    testWidgets('sits beside the kit\'s own, in the same language', (
+      tester,
+    ) async {
+      await tester.pumpWidget(app(const Locale('es')));
+      await enter(tester, 'PS-1001');
+      await enter(tester, '');
+      expect(form.errors, {
+        'sku': const AdminLocalizationsEs().fields.valueRequired,
+      });
+    });
+
+    test('the strings say the locale an app looks its own up by', () {
+      expect(
+        ShopMessages.lookup(const AdminLocalizationsEs().locale),
+        isA<ShopMessagesEs>(),
+      );
+      expect(
+        ShopMessages.lookup(const AdminLocalizationsEn().locale),
+        isA<ShopMessagesEn>(),
+      );
+    });
+  });
 }

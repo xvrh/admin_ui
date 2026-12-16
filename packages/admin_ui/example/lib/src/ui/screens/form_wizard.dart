@@ -68,7 +68,10 @@ extension type _SignUpFields(FormScope _s) {
 /// The usernames the fake server says are taken.
 const _taken = {'admin', 'root'};
 
-Future<String?> _usernameAvailable(String username) async {
+Future<String?> _usernameAvailable(
+  String username,
+  AdminLocalizations _,
+) async {
   await Future<void>.delayed(const Duration(milliseconds: 600));
   return _taken.contains(username) ? 'That username is taken' : null;
 }

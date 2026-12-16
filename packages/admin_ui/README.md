@@ -1740,6 +1740,8 @@ abstract class const ShopMessages(super.localeName) extends AdminMessages {
   String shippedTo(String customer);
 
   String ordersSelected(int count);
+
+  String get skuTaken;
 }
 
 class ShopMessagesEn extends ShopMessages {
@@ -1758,6 +1760,9 @@ class ShopMessagesEn extends ShopMessages {
     one: '1 order selected',
     other: '${number(count)} orders selected',
   );
+
+  @override
+  String get skuTaken => 'Another product has this SKU';
 }
 ```
 
@@ -1817,6 +1822,31 @@ kit's are in the same language. `lookup` answers English for a language
 that has no class yet, and nothing is reported. A page reads
 `ShopMessages.of(context)`; code with no context, a validator or the text
 of a notification, reads `ShopMessages.lookup(locale)`.
+
+A form's validator is handed the kit's strings in the form's language,
+and their `locale` is the one to look up:
+
+```dart
+/// The rules of a product's SKU, worded in the shop's own strings.
+Iterable<ValidationRule> skuRules(
+  Cell<String> sku,
+  Future<bool> Function(String sku) isFree,
+) => [
+  FieldRules<String>(
+    sku,
+    validators: [Validators.required()],
+    asyncValidators: [
+      (sku, l10n) async =>
+          await isFree(sku) ? null : ShopMessages.lookup(l10n.locale).skuTaken,
+    ],
+  ),
+];
+```
+
+A check that answers at once, one of `validators`, is handed the same.
+When the app changes language the form asks for its rules again, and runs
+again a slow check whose message it shows, so the message is not left in
+the language before.
 
 Flutter's gen-l10n fits too, with one care. The class it generates has a
 `delegate` of its own: list that one after the kit's, and write an `.arb`
@@ -2001,14 +2031,15 @@ whole, use `ValueFormController`:
   save.
 - `rules` returns the validation: a `FieldRules` per field, with
   `Validators` (`required`, `minLength`, `maxLength`, `pattern`, `email`,
-  `url`, `min`, `max`) and optional async checks, which are debounced and
-  never let an older answer win; a `ListRules` for how many rows or items
-  a list holds (at least one by default: "Add at least 1 item" under a
-  `RecordListField`); a `FormRule` for a check across fields; and
-  `visibleWhen` for a field that only applies sometimes. A field whose
-  rules hold `Validators.required()`, or a list whose `ListRules` want
-  an item, is marked required. A record list is a `Cell` of its rows, so
-  a `FormWizardStep` names it among its fields.
+  `url`, `min`, `max`) and optional async checks, which are debounced,
+  never let an older answer win, and are handed the kit's strings as a
+  validator is (`(email, l10n) async => …`); a `ListRules` for how many
+  rows or items a list holds (at least one by default: "Add at least 1
+  item" under a `RecordListField`); a `FormRule` for a check across
+  fields; and `visibleWhen` for a field that only applies sometimes. A
+  field whose rules hold `Validators.required()`, or a list whose
+  `ListRules` want an item, is marked required. A record list is a `Cell`
+  of its rows, so a `FormWizardStep` names it among its fields.
 - `mode` decides when a message shows: once its field is edited
   (`ValidationMode.onEdit`, the default), after a submit attempt, or at
   once. `errors` holds the messages shown, which the fields and the save

@@ -166,7 +166,7 @@ void main() {
       read: (s) => s.text('email').value,
       write: (s, v) => s.text('email').set(v),
       rules: (s) => [
-        FieldRules(s.text('email'), asyncValidators: [(_) async => null]),
+        FieldRules(s.text('email'), asyncValidators: [(_, _) async => null]),
       ],
     );
     addTearDown(form.dispose);

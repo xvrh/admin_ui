@@ -159,7 +159,7 @@ Iterable<ValidationRule> contactRules(
     fields.email,
     validators: [Validators.required(), Validators.email()],
     asyncValidators: [
-      (String email) async => await api.emailInUse(email)
+      (String email, _) async => await api.emailInUse(email)
           ? 'Already used by another contact'
           : null,
     ],

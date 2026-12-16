@@ -224,13 +224,21 @@ class ValueFormController<T> extends FormController {
   /// language too, rewords [errors] at once, and notifies in a microtask:
   /// the [ValueForm] sets it as it builds, when a save bar beside it cannot
   /// be marked to rebuild.
+  ///
+  /// An async check's message was worded when the check was answered, so a
+  /// field showing one, or waiting for one, is checked again at once: it is
+  /// pending until the answer comes in the new language.
   AdminLocalizations get localizations => _l10n;
   set localizations(AdminLocalizations value) {
     if (identical(value, _l10n)) return;
     _l10n = value;
     if (_disposed) return;
     _rebuildRules();
-    _validateAll();
+    final again = {
+      for (final MapEntry(key: id, value: state) in _states.entries)
+        if (state.forgetAsyncWording()) id,
+    };
+    _validateAll(now: again);
     scheduleMicrotask(_notifyIfChanged);
   }
 
@@ -703,7 +711,7 @@ class ValueFormController<T> extends FormController {
     String? message;
     for (final (i, rule) in rules.indexed) {
       if (!rule.hasAsync) continue;
-      message = await rule.validateAsync(values[i]! as List);
+      message = await rule.validateAsync(values[i]! as List, _l10n);
       if (_disposed || serial != state.serial) return;
       if (message != null) break;
     }
@@ -907,6 +915,16 @@ class _FieldState {
   void settle() {
     settled?.complete();
     settled = null;
+  }
+
+  /// Takes the values as not checked when the async check has a message
+  /// for them, or is waiting or in flight: its words are those of the
+  /// language the form is leaving. Whether it did: the next validation then
+  /// schedules the check again, which drops the one before.
+  bool forgetAsyncWording() {
+    if (!pending && asyncMessage == null) return false;
+    checkedFor = null;
+    return true;
   }
 }
 

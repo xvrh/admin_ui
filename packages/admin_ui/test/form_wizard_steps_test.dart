@@ -310,7 +310,7 @@ void main() {
     tester,
   ) async {
     final form = signUpForm(
-      usernameCheck: (v) async {
+      usernameCheck: (v, _) async {
         await Future<void>.delayed(const Duration(milliseconds: 500));
         return v == 'admin' ? 'That username is taken' : null;
       },
@@ -334,7 +334,7 @@ void main() {
 
   testWidgets('an async check that fails keeps the step', (tester) async {
     final form = signUpForm(
-      usernameCheck: (v) async {
+      usernameCheck: (v, _) async {
         await Future<void>.delayed(const Duration(milliseconds: 500));
         return v == 'admin' ? 'That username is taken' : null;
       },

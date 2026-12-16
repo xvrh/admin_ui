@@ -2,6 +2,21 @@
 
 ## 0.2.0
 
+- Breaking: an `AsyncFieldValidator` is handed the kit's strings after its
+  value, as a `FieldValidator` is: write `(email, l10n) async => …` where
+  you wrote `(email) async => …`, or `(email, _)` for a check that words
+  nothing. A slow check had no way to know the form's language, and an app
+  that worded its answer kept the page's strings in reach some other way.
+- `AdminMessages.locale` is the strings' `localeName` as a `Locale`
+  ('pt_BR' is Portuguese, of Brazil), on the kit's strings and on an app's
+  class that extends it. It is what a validator looks the app's own
+  strings up by: `ShopMessages.lookup(l10n.locale)`. A validator was handed
+  the kit's strings and nothing that named their language but a `String`.
+  The README's "An app's own strings" has a rule worded this way.
+- A form whose language changes runs again a slow check whose message it
+  shows, or that is in flight, at once and with no debounce: the field is
+  pending until the answer comes in the new language. The message stayed
+  in the language it was answered in until the field was edited.
 - `AdminFormats.ago(then, now:)` writes how long ago something was, short
   enough for a list's column: minutes under an hour ('5 min'), hours under
   a day ('3 h'), days under a week ('2 d'), and the date from then on

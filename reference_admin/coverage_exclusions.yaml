@@ -329,7 +329,6 @@ implicit_types:
     - AssetsMessagesEn
     - AssetsMessagesFr
     - AssetView
-    - AsyncFieldValidator
     - BooleanAppearance
     - Cell
     - ChangePasswordCallback
