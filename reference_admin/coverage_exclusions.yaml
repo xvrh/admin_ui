@@ -483,6 +483,7 @@ not_needed:
     - SliverCollectionTable
     - SliverPanel
     - StatCount
+    - StatGroup
     - StatusDot
     - StillLinearProgress
     - TableColumnGeometry
