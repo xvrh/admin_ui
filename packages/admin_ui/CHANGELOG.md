@@ -34,6 +34,13 @@
   `AdminLocalizations.ago(count, amount, unit)` is new, and a subclass for
   a language of the app's own adds it. The README's localisation section
   has "How long ago".
+- In a `SliverCollectionTable`, a cursor moved onto a row never built, as
+  Ctrl+End moves it to the last row, brings that row to the edge of the
+  screen it comes in by. The rows laid out there for the first time moved
+  the page by what they measured, which could leave the row whole but short
+  of that edge, depending on how far the page builds past the screen: with
+  Flutter 3.52's default, 0.8 of a screen, Ctrl+End could stop with the last
+  row 13 pixels above the bottom and what follows the table in sight.
 - `TextSelectionArea` makes text selectable as a `SelectionArea` does,
   and leaves a click on a control under it a click. Under a
   `SelectionArea`, a mouse press that moved two pixels started a

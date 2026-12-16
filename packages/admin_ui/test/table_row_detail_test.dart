@@ -744,7 +744,7 @@ void main() {
                 ),
           columns: [
             TableColumn(label: 'A', fixed: 400, cell: (l) => Text(l.name)),
-            TableColumn(label: 'B', fixed: 400, cell: (l) => Text('B ${l.id}')),
+            TableColumn(label: 'B', fixed: 600, cell: (l) => Text('B ${l.id}')),
             TableColumn(
               label: 'C',
               fixed: 400,
@@ -757,20 +757,27 @@ void main() {
         ),
         width: 500,
       );
-      expect(far, 0, reason: 'C starts 300 past the edge, beyond the cache');
+      // 500 past either edge lies beyond the cache, whether a fixed 250 or,
+      // from Flutter 3.52, 0.8 of the table's width.
+      expect(far, 0, reason: 'C starts 500 past the edge, beyond the cache');
       await tester.tap(find.text('Count 0'));
       await tester.pump();
       expect(find.text('Count 1'), findsOneWidget);
 
-      await tester.drag(find.text('B 1'), const Offset(-700, 0));
+      await tester.drag(find.text('B 1'), const Offset(-900, 0));
       await tester.pumpAndSettle();
       expect(
         _rect(tester, 'C 1').left,
-        800 - 700 + _padX,
+        1000 - 900 + _padX,
         reason: 'at the end',
       );
+      expect(
+        find.text('Birch', skipOffstage: false),
+        findsNothing,
+        reason: 'A ends 500 past the edge, beyond the cache',
+      );
       expect(find.text('Count 1', skipOffstage: false), findsOneWidget);
-      await tester.drag(find.text('C 1'), const Offset(700, 0));
+      await tester.drag(find.text('C 1'), const Offset(900, 0));
       await tester.pumpAndSettle();
       expect(find.text('Count 1'), findsOneWidget);
     });
