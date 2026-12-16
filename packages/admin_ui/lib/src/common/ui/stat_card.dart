@@ -15,6 +15,7 @@ import 'panel.dart';
 import 'severity.dart';
 import 'skeleton.dart';
 import 'status_pill.dart';
+import 'tag.dart';
 import 'tappable.dart';
 
 enum TrendDirection { up, down, flat }
@@ -38,6 +39,18 @@ class const StatCount(
 
   /// The line is written in [color] too, shaded to read on the card.
   final bool tinted = false,
+});
+
+/// A group of a [StatCard]'s [StatCard.breakdown]: a line per count, and a
+/// [tag] naming what they count, such as the priority of the alerts they
+/// split.
+class const StatGroup(
+  final List<StatCount> counts, {
+
+  /// At the group's end, beside its lines and centred on them while they
+  /// fit, and otherwise under them. Assistive technology reads it before
+  /// the counts.
+  final Tag? tag,
 });
 
 /// A change indicator on a [StatCard] — the delta label plus its direction.
@@ -72,8 +85,8 @@ class const StatDelta(
 /// is not: the delta already speaks the change it draws.
 ///
 /// A [breakdown] says what the figure is made of, a line per [StatCount],
-/// under the caption, its groups apart by a rule; assistive technology reads
-/// each line after the caption.
+/// under the caption, its [StatGroup]s apart by a rule; assistive technology
+/// reads each group's tag and lines after the caption.
 ///
 /// While [loading], the figure is a pulsing bar, and so are the [delta] and
 /// the [caption] the card is given, each as tall as what it stands in for,
@@ -112,7 +125,7 @@ class StatCard extends StatelessWidget {
   /// What the figure is made of, under the caption: groups of lines, a rule
   /// between two groups. A loading card draws it as a pulsing block of its
   /// size.
-  final List<List<StatCount>> breakdown;
+  final List<StatGroup> breakdown;
   final VoidCallback? onTap;
 
   /// Draws the figure, and the delta, caption and trend it is given, as
@@ -194,8 +207,11 @@ class StatCard extends StatelessWidget {
           TrendDirection.flat => delta.label,
         },
       ?caption,
-      for (final group in breakdown)
-        for (final count in group) '${count.count} ${count.label}',
+      for (final group in breakdown) ...[
+        if (group.tag case final tag?)
+          tag.value == null ? tag.label : '${tag.label} ${tag.value}',
+        for (final count in group.counts) '${count.count} ${count.label}',
+      ],
     ]);
   }
 
@@ -307,8 +323,7 @@ class StatCard extends StatelessWidget {
 
 /// A [StatCard]'s [StatCard.breakdown]: a line per count, a rule between
 /// groups.
-class const _Breakdown(final List<List<StatCount>> groups)
-    extends StatelessWidget {
+class const _Breakdown(final List<StatGroup> groups) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -321,7 +336,7 @@ class const _Breakdown(final List<List<StatCount>> groups)
     final iconSize = context.iconSizes.sm;
     // As wide as an icon where a line has one, so every line's text starts
     // at the same place.
-    final markerWidth = groups.any((g) => g.any((c) => c.icon != null))
+    final markerWidth = groups.any((g) => g.counts.any((c) => c.icon != null))
         ? iconSize
         : AdminSpacing.md;
     Widget line(StatCount count) {
@@ -368,10 +383,183 @@ class const _Breakdown(final List<List<StatCount>> groups)
       children: [
         for (final (i, group) in groups.indexed) ...[
           if (i > 0) Divider(height: AdminSpacing.md, color: colors.border),
-          for (final count in group) line(count),
+          if (group.tag case final tag?)
+            _TaggedGroup(
+              lines: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: AdminSpacing.xs,
+                children: [for (final count in group.counts) line(count)],
+              ),
+              tag: tag,
+              textDirection: Directionality.of(context),
+            )
+          else
+            for (final count in group.counts) line(count),
         ],
       ],
     );
+  }
+}
+
+enum _TaggedSlot { lines, tag }
+
+/// A [StatGroup]'s [lines] and its [tag]: side by side, the tag at the end
+/// and the two centred on one another, while the lines keep their one-line
+/// width beside it; otherwise the tag goes under the lines, at the end.
+class const _TaggedGroup({
+  required final Widget lines,
+  required final Widget tag,
+  required final TextDirection textDirection,
+}) extends SlottedMultiChildRenderObjectWidget<_TaggedSlot, RenderBox> {
+  @override
+  Iterable<_TaggedSlot> get slots => _TaggedSlot.values;
+
+  @override
+  Widget? childForSlot(_TaggedSlot slot) => switch (slot) {
+    _TaggedSlot.lines => lines,
+    _TaggedSlot.tag => tag,
+  };
+
+  @override
+  _RenderTaggedGroup createRenderObject(BuildContext context) =>
+      _RenderTaggedGroup(textDirection: textDirection);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderTaggedGroup renderObject,
+  ) {
+    renderObject.textDirection = textDirection;
+  }
+}
+
+class _RenderTaggedGroup({required var TextDirection _textDirection})
+    extends RenderBox
+    with SlottedContainerRenderObjectMixin<_TaggedSlot, RenderBox> {
+  /// Between the lines and the tag beside them.
+  static const _gap = AdminSpacing.md;
+
+  /// Between the lines and the tag under them.
+  static const _runGap = AdminSpacing.xs;
+
+  set textDirection(TextDirection value) {
+    if (value == _textDirection) return;
+    _textDirection = value;
+    markNeedsLayout();
+  }
+
+  RenderBox get _lines => childForSlot(_TaggedSlot.lines)!;
+  RenderBox get _tag => childForSlot(_TaggedSlot.tag)!;
+
+  bool _fits(double width) =>
+      _lines.getMaxIntrinsicWidth(double.infinity) +
+          _gap +
+          _tag.getMaxIntrinsicWidth(double.infinity) <=
+      width;
+
+  @override
+  double computeMinIntrinsicWidth(double height) => math.max(
+    _lines.getMinIntrinsicWidth(double.infinity),
+    _tag.getMinIntrinsicWidth(double.infinity),
+  );
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      _lines.getMaxIntrinsicWidth(double.infinity) +
+      _gap +
+      _tag.getMaxIntrinsicWidth(double.infinity);
+
+  double _height(double width, double Function(RenderBox, double) height) {
+    final tagWidth = math.min(
+      _tag.getMaxIntrinsicWidth(double.infinity),
+      width,
+    );
+    return _fits(width)
+        ? math.max(
+            height(_lines, width - _gap - tagWidth),
+            height(_tag, tagWidth),
+          )
+        : height(_lines, width) + _runGap + height(_tag, tagWidth);
+  }
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      _height(width, (child, width) => child.getMinIntrinsicHeight(width));
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      _height(width, (child, width) => child.getMaxIntrinsicHeight(width));
+
+  @override
+  Size computeDryLayout(covariant BoxConstraints constraints) =>
+      _plan(constraints, ChildLayoutHelper.dryLayoutChild).size;
+
+  @override
+  void performLayout() {
+    final plan = _plan(constraints, ChildLayoutHelper.layoutChild);
+    size = plan.size;
+    (_lines.parentData! as BoxParentData).offset = plan.lines;
+    (_tag.parentData! as BoxParentData).offset = plan.tag;
+  }
+
+  ({Size size, Offset lines, Offset tag}) _plan(
+    BoxConstraints constraints,
+    ChildLayouter layoutChild,
+  ) {
+    final width = constraints.hasBoundedWidth
+        ? constraints.maxWidth
+        : computeMaxIntrinsicWidth(double.infinity);
+    final rtl = _textDirection == TextDirection.rtl;
+    final tag = layoutChild(_tag, BoxConstraints(maxWidth: width));
+    double end(double childWidth) => rtl ? 0 : width - childWidth;
+    if (_fits(width)) {
+      final linesWidth = width - _gap - tag.width;
+      final lines = layoutChild(
+        _lines,
+        BoxConstraints.tightFor(width: linesWidth),
+      );
+      final height = math.max(lines.height, tag.height);
+      return (
+        size: constraints.constrain(Size(width, height)),
+        lines: Offset(
+          rtl ? width - linesWidth : 0,
+          (height - lines.height) / 2,
+        ),
+        tag: Offset(end(tag.width), (height - tag.height) / 2),
+      );
+    }
+    final lines = layoutChild(_lines, BoxConstraints.tightFor(width: width));
+    return (
+      size: constraints.constrain(
+        Size(width, lines.height + _runGap + tag.height),
+      ),
+      lines: Offset.zero,
+      tag: Offset(end(tag.width), lines.height + _runGap),
+    );
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    for (final child in children) {
+      context.paintChild(
+        child,
+        offset + (child.parentData! as BoxParentData).offset,
+      );
+    }
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    for (final child in children.toList().reversed) {
+      final hit = result.addWithPaintOffset(
+        offset: (child.parentData! as BoxParentData).offset,
+        position: position,
+        hitTest: (result, transformed) =>
+            child.hitTest(result, position: transformed),
+      );
+      if (hit) return true;
+    }
+    return false;
   }
 }
 

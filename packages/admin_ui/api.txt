@@ -776,6 +776,7 @@ widgets.dart StatCard
 widgets.dart StatCount
 widgets.dart StatDelta
 widgets.dart StatGrid
+widgets.dart StatGroup
 widgets.dart StatusDot
 widgets.dart StatusMeta
 widgets.dart StatusPill
