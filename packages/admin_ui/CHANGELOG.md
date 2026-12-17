@@ -54,6 +54,14 @@
 - `VersionRef` takes `group`, `scope` and `summary`, which `VersionList`
   shows: the heading it is filed under, what it covers ("Dutch"), and
   what it changed ("Title, Body").
+- `FieldBinding.labelFor` words a cell's value as its field shows it: a
+  `SelectField`, an `EnumSelectField` or a `MultiSelectField` gives a value
+  its option's label, so a `FieldBinder` can write it elsewhere, as in a
+  list of what changed. A host's own field gives one through
+  `bind(labelFor:)`.
+- `InlineDiff.words` reads the punctuation that ends a word as its own:
+  adding to a list, "Red, Blue" to "Red, Blue, Green", shows ", Green" as
+  added, where it struck out "Blue" and added "Blue, Green".
 - `clipboard.dart` is new: `writeClipboard` copies text and HTML together,
   and `readClipboard` answers what the clipboard holds, as a
   `ClipboardContent`. In a macOS app it is the system's pasteboard, through

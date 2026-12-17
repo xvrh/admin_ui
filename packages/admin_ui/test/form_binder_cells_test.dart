@@ -26,6 +26,19 @@ class const _RatingBinder() extends FieldBinder {
   }
 }
 
+/// Keeps what each field words its values with, and renders none.
+class _LabelReader extends FieldBinder {
+  final labels = <String, String? Function(Object? value)?>{};
+
+  @override
+  Widget? bind<V>(BuildContext context, Cell<V> cell, FieldBinding<V> binding) {
+    labels[cell.id] = binding.labelFor;
+    return null;
+  }
+}
+
+enum _Size { small, large }
+
 Widget _host(Widget child, {FieldBinder? binder}) => MaterialApp(
   theme: buildAppTheme(irisTheme.tokens),
   supportedLocales: _kitLanguages.locales,
@@ -68,6 +81,57 @@ void main() {
     expect(shell.fieldId, 'rating');
     expect(shell.required, isTrue);
     expect(find.byType(NumberBody), findsOneWidget);
+  });
+
+  testWidgets('a choice tells the binder the label of each value it offers', (
+    tester,
+  ) async {
+    final scope = LocalScope();
+    addTearDown(scope.dispose);
+    final binder = _LabelReader();
+    await tester.pumpWidget(
+      _host(
+        binder: binder,
+        Column(
+          children: [
+            SelectField(
+              scope.text('status'),
+              label: 'Status',
+              options: const [
+                SelectOption(value: '', label: 'Draft'),
+                SelectOption(value: 'live', label: 'Live'),
+              ],
+            ),
+            EnumSelectField(
+              scope.enumCell<_Size>(
+                'size',
+                encode: (size) => size.name,
+                decode: _Size.values.byName,
+                fallback: _Size.small,
+              ),
+              label: 'Size',
+              values: const [_Size.small],
+              labelOf: (size) => size == _Size.small ? 'Small' : 'Large',
+            ),
+            MultiSelectField(
+              scope.list('teams'),
+              label: 'Teams',
+              options: const [SelectOption(value: 'ops', label: 'Operations')],
+            ),
+            NumberField(scope.number('count'), label: 'Count'),
+          ],
+        ),
+      ),
+    );
+
+    String? label(String id, Object? value) => binder.labels[id]!(value);
+    expect([label('status', ''), label('status', 'live')], ['Draft', 'Live']);
+    expect(label('status', 'archived'), null);
+    expect(label('size', _Size.small), 'Small');
+    expect(label('size', _Size.large), null, reason: 'it is not offered');
+    expect(label('size', 'small'), null);
+    expect(label('teams', 'ops'), 'Operations');
+    expect(binder.labels['count'], null);
   });
 
   testWidgets('a cell no binder renders fails naming its type and the fix', (

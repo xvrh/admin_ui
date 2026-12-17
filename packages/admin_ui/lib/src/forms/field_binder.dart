@@ -54,6 +54,12 @@ abstract class const FieldBinder() {
 /// `ValueForm`. [body] edits one lane's cell; [laneBody], when set, edits a
 /// language lane knowing its code.
 ///
+/// [labelFor] words a value as the field shows it, for a binder that writes
+/// the cell's value elsewhere, such as in a list of what changed: the label
+/// of a choice's option, for one of the values of a `MultiSelectField`. It
+/// answers null for a value the field offers no label for, and is null on a
+/// field that shows its value as it is.
+///
 /// Visibility is not the binder's concern: while the form's rules hide the
 /// cell, `bind` folds away whatever the binder rendered.
 class const FieldBinding<V>({
@@ -68,6 +74,7 @@ class const FieldBinding<V>({
   final String? warning,
   final bool mergeSemantics = false,
   final Widget Function(ValueCell<V> lane, String lang)? laneBody,
+  final String? Function(Object? value)? labelFor,
 });
 
 /// Provides a [FieldBinder] to every field beneath it.
