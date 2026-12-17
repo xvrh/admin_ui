@@ -36,6 +36,10 @@ import '../../theme/tokens.dart';
 /// within, named by its label. The rows stack [AdminSpacing.xl] apart, a
 /// form's field rhythm, and hug their controls from the start edge.
 ///
+/// A test finds an option by the key the picker gives it, the same in every
+/// picker: [themeKey], [modeKey], [accentKey] and [densityKey], each of the
+/// value the option picks.
+///
 /// It holds no state: keep [value] where the app keeps its look, and build
 /// the app's themes from it (see [AdminAppearance]). A settings page adds
 /// its own rows, such as a language, beside or under it.
@@ -61,6 +65,22 @@ class const AppearancePicker({
   /// False disables the picker and dims its labels.
   final bool enabled = true,
 }) extends StatelessWidget {
+  /// The key of the radio that picks [theme].
+  static Key themeKey(AdminTheme theme) => ValueKey<AdminTheme>(theme);
+
+  /// The key of the option that picks [mode]: its segment, or its radio
+  /// where the segments do not fit.
+  static Key modeKey(ThemeMode mode) => ValueKey<ThemeMode>(mode);
+
+  /// The key of the swatch that picks [accent], one of the `accents`'
+  /// colours, or null for the theme's own.
+  static Key accentKey(Color? accent) => ValueKey<Color?>(accent);
+
+  /// The key of the option that picks [density]: its segment, or its radio
+  /// where the segments do not fit.
+  static Key densityKey(TableDensity density) =>
+      ValueKey<TableDensity>(density);
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.adminL10n.inputs;
@@ -78,7 +98,7 @@ class const AppearancePicker({
             onChanged: edit((theme) => value.copyWith(theme: theme)),
             options: [
               for (final theme in themes ?? adminThemes)
-                ChoiceOption(theme, theme.name),
+                ChoiceOption(theme, theme.name, key: themeKey(theme)),
             ],
           ),
         ),
@@ -90,6 +110,7 @@ class const AppearancePicker({
             value: value.mode,
             size: size,
             onChanged: edit((mode) => value.copyWith(mode: mode)),
+            keyOf: modeKey,
             options: [
               (ThemeMode.light, l10n.modeLight, context.icons.themeLight),
               (ThemeMode.dark, l10n.modeDark, context.icons.themeDark),
@@ -112,6 +133,7 @@ class const AppearancePicker({
               value: value.density,
               size: size,
               onChanged: edit((density) => value.copyWith(density: density)),
+              keyOf: densityKey,
               options: [
                 for (final density in TableDensity.values)
                   (density, l10n.densityName(density), null),
@@ -140,9 +162,19 @@ class const _Accents({
         Brightness.dark;
     final own = dark ? theme.darkPalette ?? theme.palette : theme.palette;
     final options = <SwatchOption<Color?>>[
-      SwatchOption(null, own.primary, l10n.themeAccent),
+      SwatchOption(
+        null,
+        own.primary,
+        l10n.themeAccent,
+        key: AppearancePicker.accentKey(null),
+      ),
       for (final MapEntry(key: name, value: color) in accents.entries)
-        SwatchOption(color, color, l10n.accentName(name)),
+        SwatchOption(
+          color,
+          color,
+          l10n.accentName(name),
+          key: AppearancePicker.accentKey(color),
+        ),
     ];
     final picked = options.where((o) => o.value == value.accent).firstOrNull;
     final change = onChanged;
@@ -184,6 +216,9 @@ class const _SegmentsOrRadios<T>({
   required final T value,
   required final ValueChanged<T>? onChanged,
   required final ControlSize size,
+
+  /// The key of an option's segment, and of its radio: one of the two shows.
+  required final Key Function(T value) keyOf,
   required final List<(T, String, IconData?)> options,
 }) extends StatefulWidget {
   @override
@@ -215,7 +250,12 @@ class _SegmentsOrRadiosState<T> extends State<_SegmentsOrRadios<T>> {
               onChanged: widget.onChanged,
               segments: [
                 for (final (value, label, icon) in options)
-                  SegmentOption(value, label, icon: icon),
+                  SegmentOption(
+                    value,
+                    label,
+                    key: widget.keyOf(value),
+                    icon: icon,
+                  ),
               ],
             ),
           ),
@@ -227,7 +267,12 @@ class _SegmentsOrRadiosState<T> extends State<_SegmentsOrRadios<T>> {
             onChanged: widget.onChanged,
             options: [
               for (final (value, label, icon) in options)
-                ChoiceOption(value, label, icon: icon),
+                ChoiceOption(
+                  value,
+                  label,
+                  key: widget.keyOf(value),
+                  icon: icon,
+                ),
             ],
           ),
         ),

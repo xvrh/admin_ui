@@ -2,6 +2,24 @@
 
 ## 0.2.0
 
+- A test finds by key the controls the kit builds for each value of a set
+  of its own, which took none: it found them by a word in the app's
+  language, a glyph, or a place in a row. The kit keys each by its value,
+  and a static says the key, the same in every instance and in a dialog the
+  kit opens:
+  - `LaneStack.laneKey('fr')` is around a language's lane, in a translated
+    `Field` and in every field built on a `LaneStack`: a test types French
+    in the `EditableText` under it.
+  - `AssetLibrary.viewKey(AssetView.list)` is a view's segment, and
+    `AssetLibrary.typeKey(AssetType.video)` a type's row in the open type
+    filter, `typeKey(null)` the row of all types. The filter's button takes
+    `AssetLibrary(typeFilterKey:)`, as any one control does.
+  - `AppearancePicker.themeKey(theme)`, `modeKey(ThemeMode.dark)`,
+    `accentKey(color)`, with `null` for the theme's own, and
+    `densityKey(TableDensity.compact)` are its options: a mode's or a
+    density's is its segment, or its radio where the segments do not fit.
+- `FilterMenuOption(key:)` keys the option's row in the open menu, as
+  `MenuItem(key:)` does.
 - Breaking: a `StatCard`'s `breakdown` is a list of `StatGroup`s, each a
   list of `StatCount`s and an optional `tag`: write
   `breakdown: [StatGroup([…])]` where you wrote `breakdown: [[…]]`. A

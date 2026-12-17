@@ -162,7 +162,7 @@ Finder get altField => find.descendant(
 
 /// The alt text's language lanes the editor shows, by code.
 Finder laneOf(String code) =>
-    find.descendant(of: editor, matching: find.byKey(ValueKey('lane-$code')));
+    find.descendant(of: editor, matching: find.byKey(LaneStack.laneKey(code)));
 
 void main() {
   testWidgets('opened on the app anchor, the editor sees the page\'s '
