@@ -6,7 +6,7 @@ import '../../../preview_shell.dart';
 import '../../demo_kit.dart';
 import 'mock_diff.dart';
 
-/// The inline word-level text diff on its own, unified and split.
+/// The inline word-level text diff on its own, unified, split and stacked.
 class TextDiffDemo extends StatelessWidget {
   @Preview(name: 'Inline text diff', wrapper: adminUiPreview)
   const TextDiffDemo({super.key});
@@ -36,6 +36,13 @@ class TextDiffDemo extends StatelessWidget {
           DemoVariant(
             label,
             TextDiff(before: before, after: after, layout: DiffLayout.split),
+          ),
+        const SizedBox(height: 8),
+        const DemoSection('Stacked (before over after)'),
+        for (final (label, before, after) in _pairs)
+          DemoVariant(
+            label,
+            TextDiff(before: before, after: after, layout: DiffLayout.stacked),
           ),
       ],
     );

@@ -191,7 +191,7 @@ class const _BlockRow({
   }) {
     final isAdd = after != null;
     final content = _inLanguage(Text(after ?? before ?? '', style: style));
-    if (layout == DiffLayout.unified) return content;
+    if (layout != DiffLayout.split) return content;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,

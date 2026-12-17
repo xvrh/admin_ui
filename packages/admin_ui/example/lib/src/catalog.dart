@@ -382,9 +382,8 @@ Map<String, dynamic> genericCatalog() => {
     },
   },
   'History': {
-    'Version diff (full screen)': const VersionHistoryDemo(),
-    'Diff in side sheet': const DiffSheetDemo(),
-    'Diff with field keys': const DiffFieldKeysDemo(),
+    'Version history (full screen)': const VersionHistoryDemo(),
+    'Version in side sheet': const VersionSheetDemo(),
     'Inline text diff': const TextDiffDemo(),
     'Block diff': const BlockDiffDemo(),
   },

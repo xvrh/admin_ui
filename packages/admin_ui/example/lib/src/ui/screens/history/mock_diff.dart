@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 /// Illustrative version history for a marketing home page — three locales,
 /// text + rich-body fields, every block op represented. The plain fields are
 /// compared from v4's values and the draft's, the sections and the body are
-/// authored as changes; the demo reuses the diff against any chosen base so
-/// the rendering is the point, not the arithmetic.
+/// authored as changes; the demos reuse the same changes for every version,
+/// so the rendering is the point, not the arithmetic.
 
 const _you = Color(0xFF5b5bd6);
 const _marina = Color(0xFF9333a8);
@@ -21,8 +21,8 @@ const draftRef = VersionRef(
   status: VersionStatus.draft,
 );
 
+/// The published versions, newest first: v4 is live.
 const versions = <VersionRef>[
-  draftRef,
   VersionRef(
     id: 'v4',
     label: 'Trimmed intro, added CTA',
@@ -30,8 +30,11 @@ const versions = <VersionRef>[
     initials: 'MC',
     color: _marina,
     timestamp: '2 hours ago',
-    status: VersionStatus.published,
+    status: VersionStatus.current,
     number: 4,
+    group: 'Today',
+    scope: 'All languages',
+    summary: 'Title, Slug, Meta description, Sections, Body',
   ),
   VersionRef(
     id: 'v3',
@@ -40,8 +43,11 @@ const versions = <VersionRef>[
     initials: 'YO',
     color: _you,
     timestamp: 'yesterday',
-    status: VersionStatus.published,
+    status: VersionStatus.archived,
     number: 3,
+    group: 'This week',
+    scope: 'English',
+    summary: 'Sections',
   ),
   VersionRef(
     id: 'v2',
@@ -50,8 +56,11 @@ const versions = <VersionRef>[
     initials: 'PN',
     color: _priya,
     timestamp: '3 days ago',
-    status: VersionStatus.published,
+    status: VersionStatus.archived,
     number: 2,
+    group: 'This week',
+    scope: 'Dutch',
+    summary: 'Body',
   ),
   VersionRef(
     id: 'v1',
@@ -60,8 +69,10 @@ const versions = <VersionRef>[
     initials: 'MC',
     color: _marina,
     timestamp: 'last week',
-    status: VersionStatus.published,
+    status: VersionStatus.archived,
     number: 1,
+    group: 'Earlier',
+    scope: 'All languages',
   ),
 ];
 
@@ -253,3 +264,74 @@ VersionDiff diffAgainst(String baseId) => VersionDiff.of(
   compare: draftRef,
   fields: _fields,
 );
+
+/// What version [id] changed, from the one before it; null for the first.
+VersionDiff? changesOf(String id) {
+  final i = versions.indexWhere((v) => v.id == id);
+  if (i == versions.length - 1) return null;
+  return VersionDiff.of(
+    base: versions[i + 1],
+    compare: versions[i],
+    fields: _fields,
+  );
+}
+
+/// Version [id] beside the draft: the diff runs from the draft to it.
+VersionDiff snapshotOf(String id) => VersionDiff.of(
+  base: draftRef,
+  compare: versionById(id),
+  fields: [for (final f in _fields) _reversed(f)],
+);
+
+/// The keys of the fields [changes] changed in [language].
+Set<String> changedIn(VersionDiff changes, String language) => {
+  for (final f in changes.fields)
+    if (f.only(language).changed) f.fieldKey,
+};
+
+/// [field] read the other way: what it added it removed.
+FieldDiff _reversed(FieldDiff field) => FieldDiff(
+  label: field.label,
+  fieldKey: field.fieldKey,
+  kind: field.kind,
+  translatable: field.translatable,
+  locales: [
+    for (final l in field.locales)
+      LocaleDiff(
+        locale: l.locale,
+        op: _flip(l.op),
+        before: l.after,
+        after: l.before,
+        blocks: [
+          for (final b in l.blocks)
+            BlockChange(
+              id: b.id,
+              type: b.type,
+              op: _flip(b.op),
+              before: b.after,
+              after: b.before,
+              fromIndex: b.toIndex,
+              toIndex: b.fromIndex,
+              summary: b.summary,
+            ),
+        ],
+      ),
+  ],
+  records: [
+    for (final r in field.records)
+      RecordChange(
+        id: r.id,
+        op: _flip(r.op),
+        label: r.label,
+        fields: [for (final f in r.fields) _reversed(f)],
+        fromIndex: r.toIndex,
+        toIndex: r.fromIndex,
+      ),
+  ],
+);
+
+DiffOp _flip(DiffOp op) => switch (op) {
+  DiffOp.added => DiffOp.removed,
+  DiffOp.removed => DiffOp.added,
+  _ => op,
+};

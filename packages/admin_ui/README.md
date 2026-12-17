@@ -2538,19 +2538,27 @@ class _NoteBoxState extends State<NoteBox> {
 
 ## Version history
 
-`DiffView` draws a `VersionDiff`: the fields that changed between two
-versions, per language, with their restore buttons. Build one from the
-two versions of a record by declaring its fields: `FieldDiff.text` for
-plain text, which the view diffs word by word, `FieldDiff.translated` for
-text by locale, and `FieldDiff.scalar` for any other value, compared as
-the text `format` gives it. Each works out its ops: a value on one side
-only is added or removed, and a null or empty one is absent.
-`VersionDiff.of` keeps every field in the order declared, unchanged ones
-included for the view's "Unchanged" switch, and collects the languages
-for its filter. A field's key is what `DiffView.onRestorePart` names in
-the `RestoreTarget` it hands back. A card is headed with the field's
-label alone; `DiffView(showFieldKeys: true)` puts the key after it, for
-readers who know a field by the name it has in code.
+Three views draw a record's history. `VersionList` lists its versions,
+newest first, under the `group` headings each `VersionRef` carries, with
+their time, author, `scope` and `summary`, and marks `selectedId`.
+`VersionChanges` draws what one version changed, a `VersionDiff` from the
+version before it: by language, each changed field a card.
+`VersionSnapshot` draws a version whole, in one language, beside the
+draft: its diff runs from the draft to the version, `changedHere` marks
+the fields the version changed itself, and `fieldAction`, `blockAction`
+and `bodyMenu` put the restore actions where the draft differs. A host
+switches between the two with a `Segmented`, and restores a whole version
+from its own header.
+
+Build a `VersionDiff` from two versions of a record by declaring its
+fields: `FieldDiff.text` for plain text, which the views diff word by
+word, `FieldDiff.translated` for text by locale, and `FieldDiff.scalar`
+for any other value, compared as the text `format` gives it. Each works
+out its ops: a value on one side only is added or removed, and a null or
+empty one is absent. `VersionDiff.of` keeps every field in the order
+declared, unchanged ones included for the whole version, and collects the
+languages. A view heads a field with its label alone; its key is what the
+host names it by, in `changedHere` and in the field an action hands back.
 
 ```dart
 typedef Product = ({

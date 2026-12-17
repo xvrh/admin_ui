@@ -315,60 +315,20 @@ class const DisplayMessagesFr([super.localeName = 'fr'])
   String get diffUnchanged => 'Inchangé';
 
   @override
-  String addedCount(int count) => plural(
-    count,
-    one: '${number(count)} ajouté',
-    other: '${number(count)} ajoutés',
-  );
-
-  @override
-  String removedCount(int count) => plural(
-    count,
-    one: '${number(count)} supprimé',
-    other: '${number(count)} supprimés',
-  );
-
-  @override
-  String changedCount(int count) => plural(
-    count,
-    one: '${number(count)} modifié',
-    other: '${number(count)} modifiés',
-  );
-
-  @override
-  String movedCount(int count) => plural(
-    count,
-    one: '${number(count)} déplacé',
-    other: '${number(count)} déplacés',
-  );
-
-  @override
   String get before => 'Avant';
 
   @override
   String get after => 'Après';
 
   @override
-  String authorAndTime(String author, String time) => '$author · $time';
-
-  @override
   String movedFromTo(int from, int to) =>
       'de la position ${number(from)} à ${number(to)}';
-
-  @override
-  String get unified => 'Unifiée';
-
-  @override
-  String get split => 'Côte à côte';
 
   @override
   String get noChanges => 'Aucune modification';
 
   @override
   String get versionsIdentical => 'Ces deux versions sont identiques.';
-
-  @override
-  String get noFieldChanges => 'Aucun champ modifié.';
 
   @override
   String get noBlockChanges => 'Aucun bloc modifié.';
@@ -386,34 +346,41 @@ class const DisplayMessagesFr([super.localeName = 'fr'])
   String get restore => 'Restaurer';
 
   @override
-  String get restoreThisVersion => 'Restaurer cette version';
-
-  @override
-  String get restoreThisField => 'Restaurer ce champ';
-
-  @override
-  String get restoreThisItem => 'Restaurer cet élément';
-
-  @override
   String get restoreLiveBlock => 'Rétablir la version en ligne de ce bloc';
 
   @override
   String get sharedLane => 'Commun';
 
   @override
-  String get versionCurrent => 'Actuelle';
+  String get versionLive => 'En ligne';
 
   @override
-  String get versionPublished => 'Publiée';
+  String get allLanguages => 'Toutes les langues';
 
   @override
-  String get versionRestored => 'Restaurée';
+  String blocksUnchanged(int count) => plural(
+    count,
+    one: '${number(count)} bloc inchangé',
+    other: '${number(count)} blocs inchangés',
+  );
 
   @override
-  String get versionArchived => 'Archivée';
+  String get changedInThisVersion => 'Modifié dans cette version';
 
   @override
-  String versionNumber(int version) => 'v$version';
+  String get notInYourDraft => 'N’est plus dans le brouillon';
+
+  @override
+  String goesBackAfter(String text) => 'revient après « $text »';
+
+  @override
+  String get goesBackAtTop => 'revient en haut';
+
+  @override
+  String get whatChanged => 'Ce qui a changé';
+
+  @override
+  String get wholeVersion => 'Version complète';
 
   @override
   String get mentionSuggestions => 'Personnes à mentionner';

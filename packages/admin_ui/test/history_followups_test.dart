@@ -82,22 +82,17 @@ VersionDiff _diff(
   ],
 );
 
-Future<void> _pumpDiff(
+Future<void> _pumpChanges(
   WidgetTester tester,
   VersionDiff diff, {
   required String admin,
-  DiffLayout layout = DiffLayout.unified,
 }) async {
   tester.view.physicalSize = const Size(1000, 800);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     _host(
-      SizedBox(
-        width: 900,
-        height: 700,
-        child: DiffView(diff: diff, initialLayout: layout),
-      ),
+      SizedBox(width: 900, height: 700, child: VersionChanges(diff: diff)),
       admin: admin,
     ),
   );
@@ -139,24 +134,24 @@ void main() {
   group('diff lanes keep their language direction', () {
     testWidgets('an English lane in an Arabic admin runs left to right, its '
         'period at the end', (tester) async {
-      await _pumpDiff(tester, _diff([_english]), admin: 'ar');
+      await _pumpChanges(tester, _diff([_english]), admin: 'ar');
 
-      final paragraph = _paragraph(tester, 'Ship');
+      final paragraph = _paragraph(tester, 'faster.');
       expect(paragraph.textDirection, TextDirection.ltr);
       final (first, last) = _ends(paragraph);
       expect(_visible(paragraph), endsWith('.'));
       expect(last.left, greaterThan(first.right));
-      // The content starts at its own (left) edge, while its locale tag, the
-      // lane's chrome, keeps the admin's start (right).
-      final tag = tester.getRect(find.text('EN'));
-      expect(first.left, lessThan(tag.left));
+      // The content starts at its own (left) edge, while its language's
+      // heading, the view's chrome, keeps the admin's start (right).
+      final heading = tester.getRect(find.text('EN'));
+      expect(first.left, lessThan(heading.left));
       expect(first.left, lessThan(450));
       expect(
         tester.renderObject<RenderParagraph>(find.text('EN')).textDirection,
         TextDirection.rtl,
       );
       expect(
-        Localizations.localeOf(tester.element(_text('Ship'))).languageCode,
+        Localizations.localeOf(tester.element(_text('faster.'))).languageCode,
         'en',
       );
     });
@@ -164,22 +159,22 @@ void main() {
     testWidgets('an Arabic lane in an English admin runs right to left', (
       tester,
     ) async {
-      await _pumpDiff(tester, _diff([_arabic]), admin: 'en');
+      await _pumpChanges(tester, _diff([_arabic]), admin: 'en');
 
-      final paragraph = _paragraph(tester, 'أهلا');
+      final paragraph = _paragraph(tester, 'بكم');
       expect(paragraph.textDirection, TextDirection.rtl);
       final (first, last) = _ends(paragraph);
       // The logical end — the period — is drawn leftmost.
       expect(last.right, lessThan(first.left));
-      final tag = tester.getRect(find.text('AR'));
-      expect(first.right, greaterThan(tag.right));
+      final heading = tester.getRect(find.text('AR'));
+      expect(first.right, greaterThan(heading.right));
       expect(first.right, greaterThan(450));
     });
 
     testWidgets('a value that is not per language keeps the admin direction', (
       tester,
     ) async {
-      await _pumpDiff(
+      await _pumpChanges(
         tester,
         _diff([
           const LocaleDiff(
@@ -191,17 +186,26 @@ void main() {
         ], translatable: false),
         admin: 'ar',
       );
-      expect(_paragraph(tester, 'Ship').textDirection, TextDirection.rtl);
+      expect(_paragraph(tester, 'faster.').textDirection, TextDirection.rtl);
     });
 
     testWidgets('split, the before column keeps the admin start while each '
         'side reads in its language', (tester) async {
-      await _pumpDiff(
-        tester,
-        _diff([_english]),
-        admin: 'ar',
-        layout: DiffLayout.split,
+      await tester.pumpWidget(
+        _host(
+          const SizedBox(
+            width: 900,
+            child: TextDiff(
+              before: 'Ship fast.',
+              after: 'Ship faster.',
+              layout: DiffLayout.split,
+              language: 'en',
+            ),
+          ),
+          admin: 'ar',
+        ),
       );
+      await tester.pumpAndSettle();
       final before = _paragraph(tester, 'Ship fast.');
       final after = _paragraph(tester, 'faster.');
       expect(before.textDirection, TextDirection.ltr);
@@ -213,7 +217,7 @@ void main() {
 
     testWidgets('a rich lane lays out its block text in the language, its '
         'marker and labels in the admin direction', (tester) async {
-      await _pumpDiff(
+      await _pumpChanges(
         tester,
         _diff([
           const LocaleDiff(
@@ -311,29 +315,41 @@ void main() {
   });
 
   group('muted text on a tinted row', () {
-    const rail = [
-      _draft,
+    const versions = [
       VersionRef(
         id: 'v2',
         label: 'Reordered sections',
         author: 'You',
         initials: 'YO',
         timestamp: 'yesterday',
-        status: VersionStatus.published,
+        status: VersionStatus.current,
+        scope: 'English',
+        summary: 'Sections',
       ),
-      _base,
+      VersionRef(
+        id: 'v1',
+        label: 'Trimmed intro',
+        author: 'Ada Park',
+        initials: 'AP',
+        timestamp: '2 hours ago',
+        status: VersionStatus.archived,
+        scope: 'Dutch',
+        summary: 'Intro',
+      ),
       VersionRef(
         id: 'v0',
         label: 'Initial publish',
         author: 'Ada Park',
         initials: 'AP',
         timestamp: 'last week',
-        status: VersionStatus.published,
+        status: VersionStatus.archived,
+        scope: 'All languages',
+        summary: 'Title, Body',
       ),
     ];
 
     for (final theme in ['Iris', 'shadcn', 'Ant']) {
-      testWidgets('$theme Light: the timeline caption reads on an endpoint '
+      testWidgets('$theme Light: a version\'s captions read when it is picked '
           'and under the pointer', (tester) async {
         final tokens = _tokens(theme);
         final p = tokens.palette;
@@ -342,10 +358,9 @@ void main() {
             SizedBox(
               width: 320,
               height: 420,
-              child: VersionTimeline(
-                versions: rail,
-                baseId: _base.id,
-                compareId: _draft.id,
+              child: VersionList(
+                versions: versions,
+                selectedId: 'v1',
                 onTap: (_) {},
               ),
             ),
@@ -358,38 +373,45 @@ void main() {
         await mouse.moveTo(tester.getCenter(find.text('Initial publish')));
         await tester.pumpAndSettle();
 
-        // The caption's worst contrast on its row's fill, over either page
+        // A caption's worst contrast on its row's fill, over either page
         // colour.
         double worst(String label, String caption) {
-          final row = tester
+          final fill = tester
               .widgetList<Container>(
                 find.ancestor(
                   of: find.text(label),
                   matching: find.byType(Container),
                 ),
               )
-              .firstWhere((c) => c.color != null);
+              .map((c) => (c.decoration as BoxDecoration?)?.color)
+              .firstWhere((c) => c != null, orElse: () => null);
           final ink = tester.widget<Text>(find.text(caption)).style!.color!;
           return [p.surface, p.background]
               .map(
-                (page) =>
-                    contrastRatio(ink, Color.alphaBlend(row.color!, page)),
+                (page) => contrastRatio(
+                  ink,
+                  fill == null ? page : Color.alphaBlend(fill, page),
+                ),
               )
               .reduce((a, b) => a < b ? a : b);
         }
 
-        expect(
-          worst('Working draft', 'You · just now'),
-          greaterThanOrEqualTo(4.5),
-        );
-        expect(
-          worst('Trimmed intro', 'Ada Park · 2 hours ago'),
-          greaterThanOrEqualTo(4.5),
-        );
-        expect(
-          worst('Initial publish', 'Ada Park · last week'),
-          greaterThanOrEqualTo(4.5),
-        );
+        for (final (label, captions) in [
+          ('Reordered sections', ['yesterday', 'You · English', 'Sections']),
+          ('Trimmed intro', ['2 hours ago', 'Ada Park · Dutch', 'Intro']),
+          (
+            'Initial publish',
+            ['last week', 'Ada Park · All languages', 'Title, Body'],
+          ),
+        ]) {
+          for (final caption in captions) {
+            expect(
+              worst(label, caption),
+              greaterThanOrEqualTo(4.5),
+              reason: '$caption under $label',
+            );
+          }
+        }
       });
     }
   });
@@ -522,13 +544,13 @@ void main() {
       status: VersionStatus.archived,
     );
 
-    testWidgets('shows its time alone in the timeline', (tester) async {
+    testWidgets('shows its time alone in the list', (tester) async {
       await tester.pumpWidget(
         _host(
           SizedBox(
             width: 330,
             height: 400,
-            child: VersionTimeline(
+            child: VersionList(
               versions: const [anonymous, _base],
               onTap: (_) {},
             ),
@@ -539,32 +561,6 @@ void main() {
       expect(find.text('Dec 15, 2026'), findsOneWidget);
       expect(find.textContaining(' · Dec'), findsNothing);
       expect(find.byType(Avatar), findsOneWidget, reason: 'Ada’s alone');
-    });
-
-    testWidgets('and in a comparison, where the side before the first has '
-        'neither time nor author', (tester) async {
-      const nothing = VersionRef(
-        id: '',
-        label: 'Nothing published',
-        author: '',
-        initials: '',
-        timestamp: '',
-        status: VersionStatus.archived,
-      );
-      await _pumpDiff(
-        tester,
-        const VersionDiff(base: nothing, compare: anonymous, fields: []),
-        admin: 'en',
-      );
-
-      expect(find.text('Nothing published'), findsOneWidget);
-      // Its time does not break inside, as an author's does not.
-      expect(
-        _visible(_paragraph(tester, 'Dec')).replaceAll('\u00A0', ' '),
-        'Dec 15, 2026',
-      );
-      expect(_text('·'), findsNothing);
-      expect(find.byType(Avatar), findsNothing);
     });
   });
 }

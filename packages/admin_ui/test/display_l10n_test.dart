@@ -40,7 +40,7 @@ const _base = VersionRef(
   author: 'Ann',
   initials: 'AN',
   timestamp: 'yesterday',
-  status: VersionStatus.published,
+  status: VersionStatus.current,
 );
 
 const _compare = VersionRef(
@@ -257,8 +257,12 @@ void main() {
               current: 1,
             ),
             const SizedBox(
+              height: 200,
+              child: VersionList(versions: [_base, _compare]),
+            ),
+            const SizedBox(
               height: 400,
-              child: DiffView(
+              child: VersionChanges(
                 diff: VersionDiff(base: _base, compare: _compare, fields: []),
               ),
             ),
@@ -270,7 +274,7 @@ void main() {
       expect(find.text('{ } 3 keys'), findsOneWidget);
       expect(find.text('Something went wrong'), findsOneWidget);
       expect(find.text('Retry'), findsOneWidget);
-      expect(find.text('BEFORE'), findsOneWidget);
+      expect(find.text('Live'), findsOneWidget);
       expect(find.text('No changes'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

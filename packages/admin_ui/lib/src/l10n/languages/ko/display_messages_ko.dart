@@ -287,27 +287,10 @@ class const DisplayMessagesKo([super.localeName = 'ko'])
   String get diffUnchanged => '변경 없음';
 
   @override
-  String addedCount(int count) => plural(count, other: '${number(count)}개 추가됨');
-
-  @override
-  String removedCount(int count) =>
-      plural(count, other: '${number(count)}개 삭제됨');
-
-  @override
-  String changedCount(int count) =>
-      plural(count, other: '${number(count)}개 변경됨');
-
-  @override
-  String movedCount(int count) => plural(count, other: '${number(count)}개 이동됨');
-
-  @override
   String get before => '변경 전';
 
   @override
   String get after => '변경 후';
-
-  @override
-  String authorAndTime(String author, String time) => '$author · $time';
 
   /// 번째 takes the particle, which would otherwise depend on how the
   /// number is read.
@@ -316,19 +299,10 @@ class const DisplayMessagesKo([super.localeName = 'ko'])
       '${number(from)}번째에서 ${number(to)}번째로';
 
   @override
-  String get unified => '통합';
-
-  @override
-  String get split => '분할';
-
-  @override
   String get noChanges => '변경 사항 없음';
 
   @override
   String get versionsIdentical => '두 버전이 동일합니다.';
-
-  @override
-  String get noFieldChanges => '변경된 필드가 없습니다.';
 
   @override
   String get noBlockChanges => '변경된 블록이 없습니다.';
@@ -346,34 +320,37 @@ class const DisplayMessagesKo([super.localeName = 'ko'])
   String get restore => '복원';
 
   @override
-  String get restoreThisVersion => '이 버전 복원';
-
-  @override
-  String get restoreThisField => '이 필드 복원';
-
-  @override
-  String get restoreThisItem => '이 항목 복원';
-
-  @override
   String get restoreLiveBlock => '이 블록을 게시된 버전으로 복원';
 
   @override
   String get sharedLane => '공통';
 
   @override
-  String get versionCurrent => '현재';
+  String get versionLive => '게시됨';
 
   @override
-  String get versionPublished => '게시됨';
+  String get allLanguages => '모든 언어';
 
   @override
-  String get versionRestored => '복원됨';
+  String blocksUnchanged(int count) => '변경 없는 블록 ${number(count)}개';
 
   @override
-  String get versionArchived => '보관됨';
+  String get changedInThisVersion => '이 버전에서 변경됨';
 
   @override
-  String versionNumber(int version) => 'v$version';
+  String get notInYourDraft => '초안에 더 이상 없음';
+
+  @override
+  String goesBackAfter(String text) => '“$text” 뒤로 돌아갑니다';
+
+  @override
+  String get goesBackAtTop => '맨 위로 돌아갑니다';
+
+  @override
+  String get whatChanged => '변경 사항';
+
+  @override
+  String get wholeVersion => '전체 버전';
 
   @override
   String get mentionSuggestions => '멘션할 사람';

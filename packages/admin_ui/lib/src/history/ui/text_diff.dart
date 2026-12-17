@@ -7,17 +7,18 @@ import '../../theme/tokens.dart';
 import '../diff_model.dart';
 
 /// How a diff is laid out: [unified] interleaves both sides in one block;
-/// [split] shows before and after in two aligned columns.
-enum DiffLayout { unified, split }
+/// [split] shows before and after in two aligned columns; [stacked] shows
+/// before over after, each a row led by its name.
+enum DiffLayout { unified, split, stacked }
 
 /// Inline word-level text diff. Word-diffs [before] → [after] and paints
 /// additions underlined on a green wash, deletions struck through on a red
 /// wash; the words keep the text colour. In
 /// [DiffLayout.split] the before column shows only deletions, the after column
-/// only additions.
+/// only additions; [DiffLayout.stacked] shows the same two sides as rows.
 ///
 /// A screen reader hears each run with its op — "deleted: Build, inserted:
-/// Ship, faster" — and, split, each column as Before or After.
+/// Ship, faster" — and, split or stacked, each side as Before or After.
 ///
 /// Given a [language], the text is laid out as that language's content
 /// ([LaneLanguage]): an English value in an Arabic admin runs left to right
@@ -49,6 +50,7 @@ class const TextDiff({
     }
 
     if (layout == DiffLayout.unified) return text(_Side.unified);
+    if (layout == DiffLayout.stacked) return _stacked(context, text);
 
     Widget column(String name, _Side side) => Expanded(
       child: Semantics(container: true, label: name, child: text(side)),
@@ -61,6 +63,38 @@ class const TextDiff({
         column(strings.before, _Side.before),
         const Gap(AdminSpacing.xl),
         column(strings.after, _Side.after),
+      ],
+    );
+  }
+
+  /// Before over after, their names in a column of their own.
+  Widget _stacked(BuildContext context, Widget Function(_Side side) text) {
+    final strings = context.adminL10n.display;
+    final name = context.type.caption.copyWith(
+      color: context.colors.foregroundMuted,
+    );
+    TableRow row(String label, _Side side, {required bool last}) => TableRow(
+      children: [
+        Padding(
+          padding: EdgeInsetsDirectional.only(
+            end: AdminSpacing.lg,
+            bottom: last ? 0 : AdminSpacing.sm,
+          ),
+          child: Text(label, style: name),
+        ),
+        Padding(
+          padding: EdgeInsets.only(bottom: last ? 0 : AdminSpacing.sm),
+          child: Semantics(container: true, label: label, child: text(side)),
+        ),
+      ],
+    );
+    return Table(
+      columnWidths: const {0: IntrinsicColumnWidth(), 1: FlexColumnWidth()},
+      defaultVerticalAlignment: TableCellVerticalAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        row(strings.before, _Side.before, last: false),
+        row(strings.after, _Side.after, last: true),
       ],
     );
   }

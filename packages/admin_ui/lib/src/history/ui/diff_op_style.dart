@@ -13,9 +13,8 @@ import '../../theme/tokens.dart';
 import '../diff_model.dart';
 
 /// How one [DiffOp] reads wherever a diff shows it — a block's rail, a
-/// record's tag, a count chip, a quick diff's label — so the same change
-/// looks the same in every view: one word, one glyph, one count symbol and
-/// one tone per op.
+/// record's tag, a quick diff's label — so the same change looks the same in
+/// every view: one word, one glyph and one tone per op.
 ///
 /// The tones are the status colours: added green, removed red, changed amber,
 /// moved the info blue. They sit far apart in hue in every shipped palette.
@@ -32,9 +31,6 @@ class DiffOpStyle {
   final String label;
 
   final IconData icon;
-
-  /// The count chips' prefix: + − ~ ⇅, or = for unchanged.
-  final String symbol;
 
   /// The raw tone, for rails and dots.
   final Color accent;
@@ -54,7 +50,6 @@ class DiffOpStyle {
     required this.op,
     required this.label,
     required this.icon,
-    required this.symbol,
     required this.accent,
     required this.text,
     required this.fill,
@@ -81,7 +76,6 @@ class DiffOpStyle {
     DiffOpStyle tone(
       String label,
       IconData icon,
-      String symbol,
       Color accent,
       Color text,
       Severity severity, {
@@ -90,7 +84,6 @@ class DiffOpStyle {
       op: op,
       label: label,
       icon: icon,
-      symbol: symbol,
       accent: accent,
       text: text,
       fill: colors.statusFill(tint ?? accent),
@@ -101,7 +94,6 @@ class DiffOpStyle {
       DiffOp.added => tone(
         strings.diffAdded,
         icons.diffAdded,
-        '+',
         colors.success,
         colors.successText,
         Severity.success,
@@ -109,7 +101,6 @@ class DiffOpStyle {
       DiffOp.removed => tone(
         strings.diffRemoved,
         icons.diffRemoved,
-        '−',
         colors.danger,
         colors.dangerText,
         Severity.danger,
@@ -117,7 +108,6 @@ class DiffOpStyle {
       DiffOp.changed => tone(
         strings.diffChanged,
         icons.diffChanged,
-        '~',
         colors.warning,
         colors.warningText,
         Severity.warning,
@@ -128,7 +118,6 @@ class DiffOpStyle {
       DiffOp.moved => tone(
         strings.diffMoved,
         icons.diffMoved,
-        '⇅',
         colors.info,
         colors.infoText,
         Severity.info,
@@ -137,7 +126,6 @@ class DiffOpStyle {
         op: op,
         label: strings.diffUnchanged,
         icon: icons.diffUnchanged,
-        symbol: '=',
         accent: colors.border,
         text: colors.readableOn(
           colors.foregroundMuted,

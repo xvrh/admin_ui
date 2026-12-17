@@ -184,7 +184,7 @@ deferred:
     - showProviderImport
 
 building_blocks:
-  reason: "(b) kit-author building blocks: the app uses the higher-level widget that composes them (AssetLibrary, showCropDialog, AssetListField, the auth forms, Collection, Tappable, the field presets, DiffView, FormSaveBar, FormWizard, CommandTrigger, NotificationCenter, AppearancePicker, Shell, SavedViewsBar, MentionField, the FieldDiff factories, …)"
+  reason: "(b) kit-author building blocks: the app uses the higher-level widget that composes them (AssetLibrary, showCropDialog, AssetListField, the auth forms, Collection, Tappable, the field presets, the version views, FormSaveBar, FormWizard, CommandTrigger, NotificationCenter, AppearancePicker, Shell, SavedViewsBar, MentionField, the FieldDiff factories, …)"
   symbols:
     - AddRowButton
     - adminAccents
@@ -364,7 +364,6 @@ implicit_types:
     - InputsMessagesAr
     - InputsMessagesEn
     - InputsMessagesFr
-    - languageNameOf
     - lineHeightOf
     - localeStatusMeta
     - maxFramedRect
@@ -386,7 +385,6 @@ implicit_types:
     - RecordChange
     - ReferenceResolver
     - ReferenceSearch
-    - RestoreTarget
     - SavedViewsLayout
     - saveStateFor
     - SelectAppearance
@@ -398,6 +396,8 @@ implicit_types:
     - ShellMessagesFr
     - shortcutLabel
     - SignInCallback
+    - SnapshotAction
+    - SnapshotMenu
     - spinnerValue
     - TableSort
     - TabsAlignment
@@ -409,6 +409,7 @@ implicit_types:
     - ToastPosition
     - ToastScopeState
     - ValidationMode
+    - VersionChangesAction
 
 kit_themes:
   reason: "(c) the kit's themes, which the app reaches through adminThemes (and the gallery by name), never as constants"

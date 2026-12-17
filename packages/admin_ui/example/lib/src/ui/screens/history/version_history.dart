@@ -6,10 +6,10 @@ import '../../../preview_shell.dart';
 import '../../demo_kit.dart';
 import 'mock_diff.dart';
 
-/// Full-screen surface: the version rail beside the diff panel. Tapping a
-/// version sets the BEFORE endpoint; the draft stays the AFTER side.
+/// Full-screen surface: the versions on the side, and the one picked as what
+/// it changed or as a whole beside the draft.
 class VersionHistoryDemo extends StatefulWidget {
-  @Preview(name: 'Version diff (full screen)', wrapper: adminUiPreview)
+  @Preview(name: 'Version history (full screen)', wrapper: adminUiPreview)
   const VersionHistoryDemo({super.key});
 
   @override
@@ -17,7 +17,7 @@ class VersionHistoryDemo extends StatefulWidget {
 }
 
 class _VersionHistoryDemoState extends State<VersionHistoryDemo> {
-  String _baseId = 'v4';
+  String _picked = 'v4';
 
   @override
   Widget build(BuildContext context) {
@@ -26,85 +26,34 @@ class _VersionHistoryDemoState extends State<VersionHistoryDemo> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            width: 312,
-            child: Container(
+            width: 320,
+            child: DecoratedBox(
               decoration: BoxDecoration(
-                color: context.colors.background,
-                border: Border(
-                  right: BorderSide(color: context.colors.borderSubtle),
+                color: context.colors.surfaceMuted,
+                border: BorderDirectional(
+                  end: BorderSide(color: context.colors.borderSubtle),
                 ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AdminSpacing.xl,
-                      AdminSpacing.xl,
-                      AdminSpacing.xl,
-                      AdminSpacing.md,
-                    ),
-                    child: Text('Version history', style: context.type.heading),
-                  ),
-                  Expanded(
-                    child: VersionTimeline(
-                      versions: versions,
-                      baseId: _baseId,
-                      compareId: draftRef.id,
-                      onTap: (v) {
-                        if (v.id != draftRef.id) setState(() => _baseId = v.id);
-                      },
-                    ),
-                  ),
-                ],
+              child: VersionList(
+                versions: versions,
+                selectedId: _picked,
+                onTap: (v) => setState(() => _picked = v.id),
+                header: const _DraftNote(),
               ),
             ),
           ),
-          Expanded(
-            child: DiffView(
-              diff: diffAgainst(_baseId),
-              onRestore: () => _restore(context),
-            ),
-          ),
+          Expanded(child: _VersionPane(versionId: _picked)),
         ],
       ),
     );
   }
-
-  Future<void> _restore(BuildContext context) async {
-    final base = versionById(_baseId);
-    final ok = await showConfirmDialog(
-      context,
-      title: 'Restore this version?',
-      message:
-          'The working draft will be rewound to “${base.label}”. '
-          'Collaborators see the change live.',
-      confirmLabel: 'Restore',
-    );
-    if (ok && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Restored “${base.label}” (demo)')),
-      );
-    }
-  }
 }
 
-/// The diff panel with each field's key after its label, for an app whose
-/// readers know a field by the name it has in code.
-class DiffFieldKeysDemo extends StatelessWidget {
-  @Preview(name: 'Diff with field keys', wrapper: adminUiPreview)
-  const DiffFieldKeysDemo({super.key});
-
-  @override
-  Widget build(BuildContext context) =>
-      Scaffold(body: DiffView(diff: diffAgainst('v4'), showFieldKeys: true));
-}
-
-/// In-editor surface: the same diff panel inside a side sheet over a stand-in
+/// In-editor surface: the same version inside a side sheet over a stand-in
 /// editor, shown open here; the button opens the real modal sheet.
-class DiffSheetDemo extends StatelessWidget {
-  @Preview(name: 'Diff in side sheet', wrapper: adminUiPreview)
-  const DiffSheetDemo({super.key});
+class VersionSheetDemo extends StatelessWidget {
+  @Preview(name: 'Version in side sheet', wrapper: adminUiPreview)
+  const VersionSheetDemo({super.key});
 
   static const _sheetWidth = 560.0;
 
@@ -113,11 +62,11 @@ class DiffSheetDemo extends StatelessWidget {
     return DemoPage(
       maxWidth: 1180,
       children: [
-        const DemoSection('Diff in a side sheet'),
+        const DemoSection('A version in a side sheet'),
         Text(
-          'The diff panel is surface-agnostic: full-screen beside the rail, or '
-          'slid in over the editor. At sheet width it tightens its inset, '
-          'folds Restore into an icon and wraps the endpoints.',
+          'The version views fill whatever holds them: full screen beside the '
+          'list, or slid in over the editor, where the whole version puts '
+          'each label above its value.',
           style: context.type.bodyMuted,
         ),
         const SizedBox(height: 16),
@@ -152,10 +101,7 @@ class DiffSheetDemo extends StatelessWidget {
                       child: SideSheet(
                         title: 'Version history',
                         onDismiss: () {},
-                        child: DiffView(
-                          diff: diffAgainst('v4'),
-                          onRestore: () {},
-                        ),
+                        child: const _VersionPane(versionId: 'v3', whole: true),
                       ),
                     ),
                   ],
@@ -172,19 +118,203 @@ class DiffSheetDemo extends StatelessWidget {
     showSideSheet(
       context,
       width: _sheetWidth,
-      builder: (context) => SideSheet(
+      builder: (context) => const SideSheet(
         title: 'Version history',
-        child: DiffView(
-          diff: diffAgainst('v4'),
-          onRestore: () {
-            Navigator.of(context).maybePop();
-            ScaffoldMessenger.of(context)
-                .showSnackBar(const SnackBar(content: Text('Restored (demo)')));
-          },
-        ),
+        child: _VersionPane(versionId: 'v3', whole: true),
       ),
     );
   }
+}
+
+/// What the draft holds that is not published yet, atop the versions.
+class const _DraftNote() extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      margin: const EdgeInsets.only(bottom: AdminSpacing.lg),
+      padding: const EdgeInsets.all(AdminSpacing.lg),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border.all(color: colors.border),
+        borderRadius: BorderRadius.circular(context.radii.radiusLarge),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(draftRef.label, style: context.type.bodyStrong),
+          const Gap(AdminSpacing.xxs),
+          Text(
+            'Changes in English and Dutch wait to be published.',
+            style: context.type.caption.copyWith(
+              color: colors.foregroundSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+enum _View { changes, whole }
+
+/// One version, as what it changed or, [whole], as a whole beside the
+/// draft.
+class const _VersionPane({
+  required final String versionId,
+  final bool whole = false,
+}) extends StatefulWidget {
+  @override
+  State<_VersionPane> createState() => _VersionPaneState();
+}
+
+class _VersionPaneState extends State<_VersionPane> {
+  late _View _view = widget.whole ? _View.whole : _View.changes;
+  String _language = 'en';
+
+  @override
+  Widget build(BuildContext context) {
+    final version = versionById(widget.versionId);
+    final changes = changesOf(widget.versionId);
+    final view = changes == null ? _View.whole : _view;
+    final display = context.adminL10n.display;
+    final header = _header(context, version, view, first: changes == null);
+    if (view == _View.changes) {
+      return VersionChanges(
+        key: ValueKey((view, version.id)),
+        diff: changes!,
+        languageName: (code) => languageNameOf(context, code),
+        headingAction: (code) => (
+          label: code.isEmpty
+              ? display.wholeVersion
+              : 'Whole version in ${languageNameOf(context, code)}',
+          onPressed: () => setState(() {
+            _view = _View.whole;
+            if (code.isNotEmpty) _language = code;
+          }),
+        ),
+        header: header,
+      );
+    }
+    return VersionSnapshot(
+      key: ValueKey((view, version.id)),
+      diff: snapshotOf(version.id),
+      language: _language,
+      changedHere: changes == null ? const {} : changedIn(changes, _language),
+      fieldAction: (field) => field.only(_language).changed
+          ? (
+              label: 'Restore',
+              tooltip:
+                  'Put this ${field.label.toLowerCase()} back in the draft',
+              onPressed: () => _done(context, 'Restored ${field.label}'),
+            )
+          : null,
+      blockAction: (field, block) => block.op == DiffOp.unchanged
+          ? null
+          : (
+              label: block.op == DiffOp.added ? 'Put back' : 'Restore',
+              tooltip: null,
+              onPressed: () => _done(context, 'Restored a block'),
+            ),
+      bodyMenu: (field) => (
+        label: 'Restore body',
+        entries: [
+          MenuItem(
+            'Restore the whole body',
+            onSelect: () => _done(context, 'Restored the body'),
+          ),
+          MenuItem(
+            'Put back only the missing blocks',
+            onSelect: () => _done(context, 'Put the missing blocks back'),
+          ),
+        ],
+      ),
+      header: header,
+    );
+  }
+
+  Widget _header(
+    BuildContext context,
+    VersionRef version,
+    _View view, {
+    required bool first,
+  }) {
+    final display = context.adminL10n.display;
+    final muted = context.type.caption.copyWith(
+      color: context.colors.foregroundMuted,
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AdminSpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(version.label, style: context.type.heading)),
+              if (version.status != VersionStatus.current) ...[
+                const Gap(AdminSpacing.md),
+                Button(
+                  'Restore this version',
+                  icon: context.icons.restore,
+                  onPressed: () => _restore(context, version),
+                ),
+              ],
+            ],
+          ),
+          const Gap(AdminSpacing.xs),
+          Text('${version.author} · ${version.timestamp}', style: muted),
+          const Gap(AdminSpacing.lg),
+          Wrap(
+            spacing: AdminSpacing.lg,
+            runSpacing: AdminSpacing.sm,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (!first)
+                Segmented<_View>(
+                  value: view,
+                  onChanged: (v) => setState(() => _view = v),
+                  segments: [
+                    SegmentOption(_View.changes, display.whatChanged),
+                    SegmentOption(_View.whole, display.wholeVersion),
+                  ],
+                ),
+              if (view == _View.whole)
+                Segmented<String>(
+                  size: ControlSize.small,
+                  semanticLabel: context.adminL10n.fields.languages,
+                  value: _language,
+                  onChanged: (code) => setState(() => _language = code),
+                  segments: [
+                    for (final code in const ['en', 'fr', 'nl'])
+                      SegmentOption(code, languageNameOf(context, code)),
+                  ],
+                ),
+            ],
+          ),
+          if (first) ...[
+            const Gap(AdminSpacing.sm),
+            Text('The first version: all it held is new.', style: muted),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _restore(BuildContext context, VersionRef version) async {
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Restore this version?',
+      message:
+          'The working draft will be rewound to “${version.label}”. '
+          'Collaborators see the change live.',
+      confirmLabel: 'Restore',
+    );
+    if (ok && context.mounted) _done(context, 'Restored “${version.label}”');
+  }
+
+  void _done(BuildContext context, String what) =>
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('$what (demo)')));
 }
 
 /// The page being edited, under the sheet.

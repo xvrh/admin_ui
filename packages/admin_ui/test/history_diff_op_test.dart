@@ -4,8 +4,8 @@ import 'package:admin_ui/src/common/ui/severity.dart';
 import 'package:admin_ui/src/history/diff_model.dart';
 import 'package:admin_ui/src/history/ui/block_diff.dart';
 import 'package:admin_ui/src/history/ui/diff_op_style.dart';
-import 'package:admin_ui/src/history/ui/diff_view.dart';
 import 'package:admin_ui/src/history/ui/quick_diff.dart';
+import 'package:admin_ui/src/history/ui/version_changes.dart';
 import 'package:admin_ui/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -146,7 +146,7 @@ void main() {
   group('vocabulary', () {
     final p = adminThemes.first.palette;
 
-    test('one word, glyph, symbol and severity per op', () {
+    test('one word, glyph and severity per op', () {
       final styles = [
         for (final op in DiffOp.values) DiffOpStyle.resolve(p, op),
       ];
@@ -161,7 +161,6 @@ void main() {
         },
       );
       expect(styles.map((s) => s.icon).toSet(), hasLength(styles.length));
-      expect(styles.map((s) => s.symbol).toSet(), hasLength(styles.length));
       expect(
         {for (final s in styles) s.op: s.severity},
         {
@@ -211,9 +210,8 @@ void main() {
       );
     });
 
-    testWidgets('DiffView names a changed record and field "Changed"', (
-      tester,
-    ) async {
+    testWidgets('VersionChanges names a changed record "Changed" and a moved '
+        'one "Moved"', (tester) async {
       const diff = VersionDiff(
         base: _vBase,
         compare: _vDraft,
@@ -251,19 +249,20 @@ void main() {
       await tester.pumpWidget(
         _host(
           p,
-          const SizedBox(width: 900, height: 700, child: DiffView(diff: diff)),
+          const SizedBox(
+            width: 900,
+            height: 700,
+            child: VersionChanges(diff: diff),
+          ),
         ),
       );
 
       expect(find.text('Edited'), findsNothing);
-      expect(find.text('Changed'), findsNWidgets(2));
+      expect(find.text('Changed'), findsOneWidget);
       expect(find.text('Moved'), findsOneWidget);
       expect(
-        tester.widget<Text>(find.text('~1')).style?.color,
-        p.readableOn(
-          DiffOpStyle.resolve(p, DiffOp.changed).text,
-          surfaces: [p.surfaceMuted],
-        ),
+        tester.widget<Text>(find.text('Changed')).style?.color,
+        DiffOpStyle.resolve(p, DiffOp.changed).text,
       );
     });
 

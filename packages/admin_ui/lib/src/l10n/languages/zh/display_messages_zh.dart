@@ -284,44 +284,20 @@ class const DisplayMessagesZh([super.localeName = 'zh'])
   String get diffUnchanged => '未更改';
 
   @override
-  String addedCount(int count) => '已添加 ${number(count)} 项';
-
-  @override
-  String removedCount(int count) => '已删除 ${number(count)} 项';
-
-  @override
-  String changedCount(int count) => '已更改 ${number(count)} 项';
-
-  @override
-  String movedCount(int count) => '已移动 ${number(count)} 项';
-
-  @override
   String get before => '修改前';
 
   @override
   String get after => '修改后';
 
   @override
-  String authorAndTime(String author, String time) => '$author · $time';
-
-  @override
   String movedFromTo(int from, int to) =>
       '从第 ${number(from)} 位移到第 ${number(to)} 位';
-
-  @override
-  String get unified => '单栏';
-
-  @override
-  String get split => '并排';
 
   @override
   String get noChanges => '无更改';
 
   @override
   String get versionsIdentical => '这两个版本完全相同。';
-
-  @override
-  String get noFieldChanges => '没有字段更改。';
 
   @override
   String get noBlockChanges => '没有区块更改。';
@@ -339,34 +315,37 @@ class const DisplayMessagesZh([super.localeName = 'zh'])
   String get restore => '恢复';
 
   @override
-  String get restoreThisVersion => '恢复此版本';
-
-  @override
-  String get restoreThisField => '恢复此字段';
-
-  @override
-  String get restoreThisItem => '恢复此项';
-
-  @override
   String get restoreLiveBlock => '恢复此区块的线上版本';
 
   @override
   String get sharedLane => '通用';
 
   @override
-  String get versionCurrent => '当前';
+  String get versionLive => '已上线';
 
   @override
-  String get versionPublished => '已发布';
+  String get allLanguages => '所有语言';
 
   @override
-  String get versionRestored => '已恢复';
+  String blocksUnchanged(int count) => '${number(count)} 个块未更改';
 
   @override
-  String get versionArchived => '已归档';
+  String get changedInThisVersion => '此版本中已更改';
 
   @override
-  String versionNumber(int version) => 'v$version';
+  String get notInYourDraft => '草稿中已不存在';
+
+  @override
+  String goesBackAfter(String text) => '回到“$text”之后';
+
+  @override
+  String get goesBackAtTop => '回到开头';
+
+  @override
+  String get whatChanged => '变更内容';
+
+  @override
+  String get wholeVersion => '完整版本';
 
   @override
   String get mentionSuggestions => '可提及的人';

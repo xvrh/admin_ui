@@ -271,8 +271,6 @@ icons.diffRemoved: MaterialIcons U+F00F1
 icons.diffChanged: MaterialIcons U+F00D
 icons.diffMoved: MaterialIcons U+F01FC
 icons.diffUnchanged: MaterialIcons U+F6E2
-icons.diffUnified: MaterialIcons U+F0023
-icons.diffSplit: MaterialIcons U+F482
 icons.lock: MaterialIcons U+F888
 icons.calendar: MaterialIcons U+F051F
 icons.time: MaterialIcons U+F012B
@@ -732,8 +730,6 @@ icons.diffRemoved: MaterialIcons U+F00F1
 icons.diffChanged: MaterialIcons U+F00D
 icons.diffMoved: MaterialIcons U+F01FC
 icons.diffUnchanged: MaterialIcons U+F6E2
-icons.diffUnified: MaterialIcons U+F0023
-icons.diffSplit: MaterialIcons U+F482
 icons.lock: MaterialIcons U+F888
 icons.calendar: MaterialIcons U+F051F
 icons.time: MaterialIcons U+F012B
@@ -1246,8 +1242,6 @@ icons.diffRemoved: MaterialIcons U+F00F1
 icons.diffChanged: MaterialIcons U+F00D
 icons.diffMoved: MaterialIcons U+F01FC
 icons.diffUnchanged: MaterialIcons U+F6E2
-icons.diffUnified: MaterialIcons U+F0023
-icons.diffSplit: MaterialIcons U+F482
 icons.lock: MaterialIcons U+F888
 icons.calendar: MaterialIcons U+F051F
 icons.time: MaterialIcons U+F012B
@@ -1755,8 +1749,6 @@ icons.diffRemoved: MaterialIcons U+F00F1
 icons.diffChanged: MaterialIcons U+F00D
 icons.diffMoved: MaterialIcons U+F01FC
 icons.diffUnchanged: MaterialIcons U+F6E2
-icons.diffUnified: MaterialIcons U+F0023
-icons.diffSplit: MaterialIcons U+F482
 icons.lock: MaterialIcons U+F888
 icons.calendar: MaterialIcons U+F051F
 icons.time: MaterialIcons U+F012B
@@ -2263,8 +2255,6 @@ icons.diffRemoved: MaterialIcons U+F00F1
 icons.diffChanged: MaterialIcons U+F00D
 icons.diffMoved: MaterialIcons U+F01FC
 icons.diffUnchanged: MaterialIcons U+F6E2
-icons.diffUnified: MaterialIcons U+F0023
-icons.diffSplit: MaterialIcons U+F482
 icons.lock: MaterialIcons U+F888
 icons.calendar: MaterialIcons U+F051F
 icons.time: MaterialIcons U+F012B
@@ -2742,8 +2732,6 @@ icons.diffRemoved: MaterialIcons U+F00F1
 icons.diffChanged: MaterialIcons U+F00D
 icons.diffMoved: MaterialIcons U+F01FC
 icons.diffUnchanged: MaterialIcons U+F6E2
-icons.diffUnified: MaterialIcons U+F0023
-icons.diffSplit: MaterialIcons U+F482
 icons.lock: MaterialIcons U+F888
 icons.calendar: MaterialIcons U+F051F
 icons.time: MaterialIcons U+F012B

@@ -1,8 +1,8 @@
 import 'package:admin_ui/src/history/diff_model.dart';
 import 'package:admin_ui/src/history/ui/block_diff.dart';
-import 'package:admin_ui/src/history/ui/diff_view.dart';
 import 'package:admin_ui/src/history/ui/text_diff.dart';
-import 'package:admin_ui/src/history/ui/version_timeline.dart';
+import 'package:admin_ui/src/history/ui/version_changes.dart';
+import 'package:admin_ui/src/history/ui/version_snapshot.dart';
 import 'package:admin_ui/src/theme/theme.dart';
 import 'package:admin_ui/src/theme/themes/carbon.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -115,6 +115,78 @@ void main() {
     expect(find.byType(TextDiff), findsOneWidget);
   });
 
+  group('TextDiff semantics', () {
+    testWidgets('each deleted and inserted run is announced with its op', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _host(
+          const TextDiff(
+            before: 'Build faster with Acme',
+            after: 'Ship faster with Acme Cloud',
+          ),
+        ),
+      );
+      final label = tester.getSemantics(find.byType(RichText)).label;
+      expect(label, contains('deleted: Build'));
+      expect(label, contains('inserted: Ship'));
+      expect(label, contains('inserted: Cloud'));
+      expect(label, contains('faster with Acme'));
+      handle.dispose();
+    });
+
+    for (final layout in [DiffLayout.split, DiffLayout.stacked]) {
+      testWidgets('${layout.name}, the two sides are named Before and After', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _host(
+            TextDiff(before: 'old word', after: 'new word', layout: layout),
+          ),
+        );
+        expect(
+          find.bySemanticsLabel(RegExp(r'^Before\ndeleted: old')),
+          findsOneWidget,
+        );
+        expect(
+          find.bySemanticsLabel(RegExp(r'^After\ninserted: new')),
+          findsOneWidget,
+        );
+        handle.dispose();
+      });
+    }
+  });
+
+  testWidgets('TextDiff stacked lays the before over the after, each led by '
+      'its name', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        const SizedBox(
+          width: 400,
+          child: TextDiff(
+            before: 'old word',
+            after: 'new word',
+            layout: DiffLayout.stacked,
+          ),
+        ),
+      ),
+    );
+    final before = tester.getTopLeft(find.text('Before'));
+    final after = tester.getTopLeft(find.text('After'));
+    expect(after.dy, greaterThan(before.dy));
+    expect(after.dx, before.dx);
+    final texts = find.byWidgetPredicate(
+      (w) => w is RichText && w.text.toPlainText().contains('word'),
+    );
+    expect(texts, findsNWidgets(2));
+    for (final text in texts.evaluate()) {
+      final box = (text.renderObject! as RenderBox).localToGlobal(Offset.zero);
+      expect(box.dx, greaterThan(tester.getTopRight(find.text('Before')).dx));
+    }
+  });
+
   testWidgets('BlockDiff hides unchanged blocks by default, shows on toggle', (
     tester,
   ) async {
@@ -197,95 +269,37 @@ void main() {
     expect(find.text('ADDED'), findsOneWidget);
   });
 
-  testWidgets('VersionTimeline marks base and compare endpoints', (
-    tester,
-  ) async {
+  testWidgets('BlockDiff stacked keeps one column, a changed block before '
+      'over after', (tester) async {
     await tester.pumpWidget(
       _host(
-        const SizedBox(
-          width: 320,
-          height: 600,
-          child: VersionTimeline(
-            versions: [_vCompare, _vBase],
-            baseId: 'v1',
-            compareId: 'draft',
-          ),
-        ),
-      ),
-    );
-    expect(find.text('BEFORE'), findsOneWidget);
-    expect(find.text('AFTER'), findsOneWidget);
-  });
-
-  testWidgets('DiffView shows no-changes empty state when nothing changed', (
-    tester,
-  ) async {
-    const diff = VersionDiff(
-      base: _vBase,
-      compare: _vCompare,
-      fields: [
-        FieldDiff(
-          label: 'Title',
-          fieldKey: 'title',
-          kind: DiffFieldKind.text,
-          locales: [
-            LocaleDiff(
-              locale: '',
-              op: DiffOp.unchanged,
-              before: 'x',
-              after: 'x',
+        const BlockDiff(
+          layout: DiffLayout.stacked,
+          blocks: [
+            BlockChange(
+              id: 'a',
+              type: 'paragraph',
+              op: DiffOp.added,
+              after: 'new block',
             ),
-          ],
-        ),
-      ],
-    );
-    await tester.pumpWidget(
-      _host(
-        const SizedBox(width: 800, height: 600, child: DiffView(diff: diff)),
-      ),
-    );
-    expect(find.text('No changes'), findsOneWidget);
-  });
-
-  testWidgets('DiffView renders a Restore action when onRestore is set', (
-    tester,
-  ) async {
-    var restored = false;
-    final diff = const VersionDiff(
-      base: _vBase,
-      compare: _vCompare,
-      fields: [
-        FieldDiff(
-          label: 'Title',
-          fieldKey: 'title',
-          kind: DiffFieldKind.text,
-          locales: [
-            LocaleDiff(
-              locale: '',
+            BlockChange(
+              id: 'b',
+              type: 'paragraph',
               op: DiffOp.changed,
-              before: 'old',
-              after: 'new',
+              before: 'one two',
+              after: 'one three',
             ),
           ],
         ),
-      ],
-    );
-    await tester.pumpWidget(
-      _host(
-        SizedBox(
-          width: 900,
-          height: 600,
-          child: DiffView(diff: diff, onRestore: () => restored = true),
-        ),
       ),
     );
-    await tester.tap(find.text('Restore this version'));
-    expect(restored, isTrue);
+    expect(find.text('—'), findsNothing, reason: 'no empty split column');
+    expect(find.text('Before'), findsOneWidget);
+    expect(find.text('After'), findsOneWidget);
   });
 
-  testWidgets('DiffView renders a recordList field with nested child diffs', (
-    tester,
-  ) async {
+  testWidgets('VersionChanges renders a recordList field with nested child '
+      'diffs', (tester) async {
     const diff = VersionDiff(
       base: _vBase,
       compare: _vCompare,
@@ -328,7 +342,11 @@ void main() {
     );
     await tester.pumpWidget(
       _host(
-        const SizedBox(width: 900, height: 600, child: DiffView(diff: diff)),
+        const SizedBox(
+          width: 900,
+          height: 600,
+          child: VersionChanges(diff: diff),
+        ),
       ),
     );
     expect(find.text('Pricing'), findsWidgets);
@@ -336,13 +354,13 @@ void main() {
     expect(find.textContaining('Heading', findRichText: true), findsOneWidget);
   });
 
-  testWidgets('DiffView fires per-field restore with the field target', (
+  testWidgets('VersionSnapshot hands a field action the field it is on', (
     tester,
   ) async {
-    RestoreTarget? target;
+    FieldDiff? target;
     const diff = VersionDiff(
-      base: _vBase,
-      compare: _vCompare,
+      base: _vCompare,
+      compare: _vBase,
       fields: [
         FieldDiff(
           label: 'Title',
@@ -352,8 +370,8 @@ void main() {
             LocaleDiff(
               locale: '',
               op: DiffOp.changed,
-              before: 'old',
-              after: 'new',
+              before: 'new',
+              after: 'old',
             ),
           ],
         ),
@@ -364,64 +382,20 @@ void main() {
         SizedBox(
           width: 900,
           height: 600,
-          child: DiffView(diff: diff, onRestorePart: (t) => target = t),
+          child: VersionSnapshot(
+            diff: diff,
+            language: 'en',
+            fieldAction: (field) => (
+              label: 'Restore',
+              tooltip: 'Restore this field',
+              onPressed: () => target = field,
+            ),
+          ),
         ),
       ),
     );
+    expect(find.text('old'), findsOneWidget);
     await tester.tap(find.byTooltip('Restore this field'));
     expect(target?.fieldKey, 'title');
-    expect(target?.recordId, isNull);
-  });
-
-  testWidgets('DiffView fires per-record restore with the record target', (
-    tester,
-  ) async {
-    RestoreTarget? target;
-    const diff = VersionDiff(
-      base: _vBase,
-      compare: _vCompare,
-      fields: [
-        FieldDiff(
-          label: 'Sections',
-          fieldKey: 'sections',
-          kind: DiffFieldKind.recordList,
-          locales: [],
-          records: [
-            RecordChange(
-              id: 'a',
-              op: DiffOp.changed,
-              label: 'Pricing',
-              fields: [
-                FieldDiff(
-                  label: 'Heading',
-                  fieldKey: 'heading',
-                  kind: DiffFieldKind.text,
-                  locales: [
-                    LocaleDiff(
-                      locale: '',
-                      op: DiffOp.changed,
-                      before: 'x',
-                      after: 'y',
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ],
-        ),
-      ],
-    );
-    await tester.pumpWidget(
-      _host(
-        SizedBox(
-          width: 900,
-          height: 600,
-          child: DiffView(diff: diff, onRestorePart: (t) => target = t),
-        ),
-      ),
-    );
-    await tester.tap(find.byTooltip('Restore this item'));
-    expect(target?.fieldKey, 'sections');
-    expect(target?.recordId, 'a');
   });
 }

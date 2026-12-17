@@ -325,63 +325,21 @@ class const DisplayMessagesIt([super.localeName = 'it'])
   String get diffUnchanged => 'Invariato';
 
   @override
-  String addedCount(int count) => plural(
-    count,
-    one: '${number(count)} aggiunto',
-    other: '${number(count)} aggiunti',
-  );
-
-  @override
-  String removedCount(int count) => plural(
-    count,
-    one: '${number(count)} rimosso',
-    other: '${number(count)} rimossi',
-  );
-
-  @override
-  String changedCount(int count) => plural(
-    count,
-    one: '${number(count)} modificato',
-    other: '${number(count)} modificati',
-  );
-
-  @override
-  String movedCount(int count) => plural(
-    count,
-    one: '${number(count)} spostato',
-    other: '${number(count)} spostati',
-  );
-
-  @override
   String get before => 'Prima';
 
   @override
   String get after => 'Dopo';
-
-  @override
-  String authorAndTime(String author, String time) => '$author · $time';
 
   /// "posizione" twice, as "alla" before a number such as 8 would elide.
   @override
   String movedFromTo(int from, int to) =>
       'dalla posizione ${number(from)} alla posizione ${number(to)}';
 
-  /// A layout, vista, is feminine.
-  @override
-  String get unified => 'Unificata';
-
-  /// A layout, vista, is feminine.
-  @override
-  String get split => 'Affiancata';
-
   @override
   String get noChanges => 'Nessuna modifica';
 
   @override
   String get versionsIdentical => 'Le due versioni sono identiche.';
-
-  @override
-  String get noFieldChanges => 'Nessun campo modificato.';
 
   @override
   String get noBlockChanges => 'Nessun blocco modificato.';
@@ -399,38 +357,43 @@ class const DisplayMessagesIt([super.localeName = 'it'])
   String get restore => 'Ripristina';
 
   @override
-  String get restoreThisVersion => 'Ripristina questa versione';
-
-  @override
-  String get restoreThisField => 'Ripristina questo campo';
-
-  @override
-  String get restoreThisItem => 'Ripristina questo elemento';
-
-  @override
   String get restoreLiveBlock =>
       'Ripristina la versione pubblicata di questo blocco';
 
   @override
   String get sharedLane => 'Condiviso';
 
-  @override
-  String get versionCurrent => 'Attuale';
-
   /// A version is feminine.
   @override
-  String get versionPublished => 'Pubblicata';
-
-  /// A version is feminine.
-  @override
-  String get versionRestored => 'Ripristinata';
-
-  /// A version is feminine.
-  @override
-  String get versionArchived => 'Archiviata';
+  String get versionLive => 'Pubblicata';
 
   @override
-  String versionNumber(int version) => 'v$version';
+  String get allLanguages => 'Tutte le lingue';
+
+  @override
+  String blocksUnchanged(int count) => plural(
+    count,
+    one: '1 blocco invariato',
+    other: '${number(count)} blocchi invariati',
+  );
+
+  @override
+  String get changedInThisVersion => 'Modificato in questa versione';
+
+  @override
+  String get notInYourDraft => 'Non è più nella bozza';
+
+  @override
+  String goesBackAfter(String text) => 'torna dopo «$text»';
+
+  @override
+  String get goesBackAtTop => 'torna all’inizio';
+
+  @override
+  String get whatChanged => 'Cosa è cambiato';
+
+  @override
+  String get wholeVersion => 'Versione completa';
 
   @override
   String get mentionSuggestions => 'Persone da menzionare';
