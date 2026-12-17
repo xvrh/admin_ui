@@ -512,6 +512,61 @@ void main() {
       expect(commentsInset, historyInset);
     });
   });
+  group('a version nobody is named for', () {
+    const anonymous = VersionRef(
+      id: 'v2',
+      label: 'Version 2',
+      author: '',
+      initials: '',
+      timestamp: 'Dec 15, 2026',
+      status: VersionStatus.archived,
+    );
+
+    testWidgets('shows its time alone in the timeline', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          SizedBox(
+            width: 330,
+            height: 400,
+            child: VersionTimeline(
+              versions: const [anonymous, _base],
+              onTap: (_) {},
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Dec 15, 2026'), findsOneWidget);
+      expect(find.textContaining(' · Dec'), findsNothing);
+      expect(find.byType(Avatar), findsOneWidget, reason: 'Ada’s alone');
+    });
+
+    testWidgets('and in a comparison, where the side before the first has '
+        'neither time nor author', (tester) async {
+      const nothing = VersionRef(
+        id: '',
+        label: 'Nothing published',
+        author: '',
+        initials: '',
+        timestamp: '',
+        status: VersionStatus.archived,
+      );
+      await _pumpDiff(
+        tester,
+        const VersionDiff(base: nothing, compare: anonymous, fields: []),
+        admin: 'en',
+      );
+
+      expect(find.text('Nothing published'), findsOneWidget);
+      // Its time does not break inside, as an author's does not.
+      expect(
+        _visible(_paragraph(tester, 'Dec')).replaceAll('\u00A0', ' '),
+        'Dec 15, 2026',
+      );
+      expect(_text('·'), findsNothing);
+      expect(find.byType(Avatar), findsNothing);
+    });
+  });
 }
 
 void _noop() {}

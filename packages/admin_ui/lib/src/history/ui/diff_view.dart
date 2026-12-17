@@ -312,29 +312,38 @@ class const _Header({
         ),
         const Gap(AdminSpacing.xs),
         Text(v.label, style: context.type.bodyStrong),
-        const Gap(AdminSpacing.xs),
-        Text.rich(
-          TextSpan(
-            children: [
-              WidgetSpan(
-                alignment: PlaceholderAlignment.middle,
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.only(
-                    end: AdminSpacing.sm,
+        if (v.author.isNotEmpty || v.timestamp.isNotEmpty) ...[
+          const Gap(AdminSpacing.xs),
+          Text.rich(
+            TextSpan(
+              children: [
+                if (v.author.isNotEmpty)
+                  WidgetSpan(
+                    alignment: PlaceholderAlignment.middle,
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        end: AdminSpacing.sm,
+                      ),
+                      child: Avatar(
+                        initials: v.initials,
+                        color: v.color,
+                        size: 15,
+                      ),
+                    ),
                   ),
-                  child: Avatar(initials: v.initials, color: v.color, size: 15),
+                TextSpan(
+                  text: v.author.isEmpty
+                      ? unbroken(v.timestamp)
+                      : context.adminL10n.display.authorAndTime(
+                          unbroken(v.author),
+                          unbroken(v.timestamp),
+                        ),
                 ),
-              ),
-              TextSpan(
-                text: context.adminL10n.display.authorAndTime(
-                  unbroken(v.author),
-                  unbroken(v.timestamp),
-                ),
-              ),
-            ],
+              ],
+            ),
+            style: context.type.caption,
           ),
-          style: context.type.caption,
-        ),
+        ],
       ],
     );
   }

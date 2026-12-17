@@ -466,7 +466,7 @@ void main() {
                       borderRadius: corners,
                       border: Border.fromBorderSide(halo),
                     )
-                  : null,
+                  : const BoxDecoration(),
               reason: reason,
             );
             expect(

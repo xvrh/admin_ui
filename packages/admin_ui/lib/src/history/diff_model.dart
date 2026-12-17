@@ -17,6 +17,8 @@ class const VersionRef({
 
   /// Human label for the entry — "Reworded hero", "Published v4".
   required final String label,
+
+  /// Who made it; empty where nobody is known, which shows its time alone.
   required final String author,
   required final String initials,
 
