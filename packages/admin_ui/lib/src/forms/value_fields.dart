@@ -165,7 +165,8 @@ class const FormErrorsScope({
 /// [FieldErrorsScope].
 /// [mergeSemantics] is the shell's, for a scalar: say true for a body that
 /// is one button-like control (a select trigger, a switch). Language lanes
-/// always keep their controls apart.
+/// always keep their controls apart. [labelFor] words the cell's values for
+/// the binder; see [FieldBinding].
 ///
 /// An ambient [FieldBinder] ([FieldBinderScope]) is asked first, and may
 /// render the cell its own way; otherwise it gives the language lanes their
@@ -192,6 +193,7 @@ Widget bind<V>(
   bool mergeSemantics = false,
   required Widget Function(ValueCell<V> lane) body,
   Widget Function(ValueCell<V> lane, String lang)? laneBody,
+  String? Function(Object? value)? labelFor,
 }) {
   final binder = FieldBinderScope.maybeOf(context);
   final binding = FieldBinding<V>(
@@ -206,6 +208,7 @@ Widget bind<V>(
     mergeSemantics: mergeSemantics,
     body: body,
     laneBody: laneBody,
+    labelFor: labelFor,
   );
   return _FieldVisibility.wrap(
     context,
@@ -312,6 +315,10 @@ Widget _kitField<V>(
       );
   }
 }
+
+/// The label [options] give a value, or null for one they do not offer.
+String? Function(Object? value) _labelIn<T>(List<SelectOption<T>> options) =>
+    (value) => options.where((o) => o.value == value).firstOrNull?.label;
 
 /// Folds [child] away while the enclosing [ValueForm]'s rules hide
 /// [fieldId], as [bind] does for the fields it renders: for a field that
@@ -1151,6 +1158,7 @@ class const SelectField<T>(
     errorText: errorText,
     warning: warning,
     mergeSemantics: true,
+    labelFor: _labelIn(options),
     body: (lane) => ValueListenableBuilder<T>(
       valueListenable: lane,
       builder: (_, v, _) => Select<T>(
@@ -1196,6 +1204,8 @@ class const EnumSelectField<E>(
     errorText: errorText,
     warning: warning,
     mergeSemantics: true,
+    labelFor: (value) =>
+        value is E && values.contains(value) ? labelOf(value) : null,
     body: (lane) => ValueListenableBuilder<E>(
       valueListenable: lane,
       builder: (_, current, _) => Select<E>(
@@ -1463,6 +1473,7 @@ class const MultiSelectField(
     readOnly: readOnly,
     errorText: errorText,
     warning: warning,
+    labelFor: _labelIn(options),
     body: (lane) => ValueListenableBuilder<List<String>>(
       valueListenable: lane,
       builder: (_, values, _) => MultiSelectBody(

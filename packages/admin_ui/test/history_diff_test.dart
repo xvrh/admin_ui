@@ -87,9 +87,32 @@ void main() {
       );
       expect(
         kept.where((s) => s.op == DiffOp.unchanged).map((s) => s.text.trim()),
-        ['We', 'furniture in Ghent since'],
+        ['We', 'furniture in Ghent since', '.'],
       );
-      expect(_joined(kept, DiffOp.removed), 'design2011.');
+      expect(_joined(kept, DiffOp.removed), 'design2011');
+    });
+
+    test('the punctuation that ends a word is not part of it', () {
+      List<(DiffOp, String)> words(String before, String after) => [
+        for (final s in InlineDiff.words(before, after)) (s.op, s.text),
+      ];
+      expect(words('Red, Pale blue', 'Red, Pale blue, Green'), [
+        (DiffOp.unchanged, 'Red, Pale blue'),
+        (DiffOp.added, ', Green'),
+      ]);
+      expect(words('Call us', 'Call us!'), [
+        (DiffOp.unchanged, 'Call us'),
+        (DiffOp.added, '!'),
+      ]);
+      expect(words('It costs 3.5 today', 'It costs 3.6 today'), [
+        (DiffOp.unchanged, 'It costs '),
+        (DiffOp.removed, '3.5'),
+        (DiffOp.added, '3.6'),
+        (DiffOp.unchanged, ' today'),
+      ]);
+      expect(words('One ... two', 'One ... two'), [
+        (DiffOp.unchanged, 'One ... two'),
+      ]);
     });
 
     test('merges a run of trailing removed tokens into one segment', () {

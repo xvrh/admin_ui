@@ -455,7 +455,11 @@ abstract final class InlineDiff {
     ];
   }
 
-  static final _token = RegExp(r'\s+|[^\s]+');
+  /// A word, the spaces around it, or the punctuation that ends it: a comma
+  /// added after a word leaves the word shared.
+  static final _token = RegExp(
+    r'\s+|[,.;:!?]+(?=\s|$)|\S+?(?=[,.;:!?]*(?:\s|$))',
+  );
 
   static List<String> _tokenize(String s) => [
     for (final m in _token.allMatches(s)) m[0]!,
