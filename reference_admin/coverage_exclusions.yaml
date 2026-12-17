@@ -514,6 +514,15 @@ files:
     - saveFile
     - uploadFile
 
+clipboard:
+  reason: "(e) the clipboard that carries HTML and files, for an app that copies rich content between apps, such as a block editor's blocks; no screen of this shop copies or pastes any, and its fields' own copy and paste is Flutter's"
+  symbols:
+    - ClipboardContent
+    - debugReadClipboardOverride
+    - debugWriteClipboardOverride
+    - readClipboard
+    - writeClipboard
+
 test_support:
   reason: "(d) the test-support library, package:admin_ui/testing.dart, which tests import and lib/ never does: test/support/fonts.dart calls loadAdminFonts; the rest serve a catalog's sweep harness, which the scenarios stand in for"
   symbols:

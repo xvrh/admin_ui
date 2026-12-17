@@ -9,7 +9,7 @@ import 'dart:typed_data';
 
 import 'package:admin_ui/admin_ui.dart';
 // ignore: implementation_imports
-import 'package:admin_ui/src/files/macos_objc.dart';
+import 'package:admin_ui/src/macos/objc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';

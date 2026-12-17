@@ -2,6 +2,14 @@
 
 ## 0.2.0
 
+- `clipboard.dart` is new: `writeClipboard` copies text and HTML together,
+  and `readClipboard` answers what the clipboard holds, as a
+  `ClipboardContent`. In a macOS app it is the system's pasteboard, through
+  AppKit called from Dart as `files.dart` calls it: the HTML reaches the
+  apps that paste it, and what they copy comes back with its HTML and its
+  files, those copied in Finder or an image as a PNG. Elsewhere it is
+  Flutter's clipboard, text alone. An app that copied through Flutter's
+  `Clipboard` kept text alone everywhere.
 - Breaking: a `StatCard`'s `breakdown` is a list of `StatGroup`s, each a
   list of `StatCount`s and an optional `tag`: write
   `breakdown: [StatGroup([…])]` where you wrote `breakdown: [[…]]`. A

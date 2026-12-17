@@ -2,6 +2,7 @@
 # The public API of package:admin_ui: one line per barrel and exported
 # symbol. ui.dart and admin_ui.dart re-export whole barrels.
 admin_ui.dart re-exports assets.dart
+admin_ui.dart re-exports clipboard.dart
 admin_ui.dart re-exports collection.dart
 admin_ui.dart re-exports comments.dart
 admin_ui.dart re-exports fields.dart
@@ -74,6 +75,11 @@ auth.dart SetPasswordForm
 auth.dart SignInCallback
 auth.dart SignInForm
 auth.dart passwordStrength
+clipboard.dart ClipboardContent
+clipboard.dart debugReadClipboardOverride
+clipboard.dart debugWriteClipboardOverride
+clipboard.dart readClipboard
+clipboard.dart writeClipboard
 collection.dart AsyncValueBuilder
 collection.dart AsyncValueController
 collection.dart BoolFilter

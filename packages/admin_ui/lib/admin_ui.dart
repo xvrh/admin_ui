@@ -2,10 +2,11 @@
 // Run `fvm dart run tool/gen_barrels.dart` to refresh.
 //
 /// The whole admin UI kit — ui.dart plus fields, collections, forms, assets,
-/// files and comments.
+/// files, clipboard and comments.
 library;
 
 export 'assets.dart';
+export 'clipboard.dart';
 export 'collection.dart';
 export 'comments.dart';
 export 'fields.dart';

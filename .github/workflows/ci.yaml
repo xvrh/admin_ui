@@ -72,11 +72,13 @@ jobs:
         working-directory: ${{ matrix.package }}
         run: flutter test
 
-  # In a macOS app files are dropped, picked and saved through AppKit,
-  # called from Dart (packages/admin_ui/lib/src/files/macos_*.dart). The
-  # example is built and run as a macOS app, a drag handed to Flutter's view
-  # and each panel answered, so a Flutter that changes what those calls meet
-  # fails here.
+  # In a macOS app files are dropped, picked and saved, and the clipboard
+  # copied to and pasted from, through AppKit called from Dart
+  # (packages/admin_ui/lib/src/macos/, files/macos_*.dart and
+  # clipboard/macos_pasteboard.dart). The example is built and run as a
+  # macOS app, a drag handed to Flutter's view, each panel answered and
+  # pasteboards written and read, so a Flutter that changes what those calls
+  # meet fails here.
   macos:
     name: macOS files · packages/admin_ui/example
     runs-on: macos-latest

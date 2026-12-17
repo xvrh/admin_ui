@@ -6,6 +6,7 @@
 import 'dart:async';
 import 'dart:ffi';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
 
@@ -156,12 +157,21 @@ final _sendBool = _msgSend
 final _sendBool1 = _msgSend
     .cast<NativeFunction<Bool Function(Id, Id, Id)>>()
     .asFunction<bool Function(Id, Id, Id)>();
+final _sendBool2 = _msgSend
+    .cast<NativeFunction<Bool Function(Id, Id, Id, Id)>>()
+    .asFunction<bool Function(Id, Id, Id, Id)>();
 final _sendSetBool = _msgSend
     .cast<NativeFunction<Void Function(Id, Id, Bool)>>()
     .asFunction<void Function(Id, Id, bool)>();
 final _sendIndex = _msgSend
     .cast<NativeFunction<Id Function(Id, Id, Uint64)>>()
     .asFunction<Id Function(Id, Id, int)>();
+final _sendUint2 = _msgSend
+    .cast<NativeFunction<Id Function(Id, Id, Uint64, Id)>>()
+    .asFunction<Id Function(Id, Id, int, Id)>();
+final _sendBytes = _msgSend
+    .cast<NativeFunction<Pointer<Uint8> Function(Id, Id)>>()
+    .asFunction<Pointer<Uint8> Function(Id, Id)>();
 final _sendPoint = _msgSend
     .cast<NativeFunction<CGPoint Function(Id, Id)>>()
     .asFunction<CGPoint Function(Id, Id)>();
@@ -188,6 +198,11 @@ Id send1(Id object, String selector, Id a) => _send1(object, sel(selector), a);
 Id send2(Id object, String selector, Id a, Id b) =>
     _send2(object, sel(selector), a, b);
 
+/// `[object selector:a with:b]` for an `NSUInteger` [a], answering an
+/// object.
+Id sendUint2(Id object, String selector, int a, Id b) =>
+    _sendUint2(object, sel(selector), a, b);
+
 /// `[object selector]`, answering nothing.
 void sendVoid(Id object, String selector) => _sendVoid0(object, sel(selector));
 
@@ -204,6 +219,10 @@ int sendInt(Id object, String selector) => _sendInt(object, sel(selector));
 
 /// `[object selector]`, answering a `BOOL`.
 bool sendBool(Id object, String selector) => _sendBool(object, sel(selector));
+
+/// `[object selector:a with:b]`, answering a `BOOL`.
+bool sendBool2(Id object, String selector, Id a, Id b) =>
+    _sendBool2(object, sel(selector), a, b);
 
 /// `[object selector:value]` for a `BOOL` [value].
 void sendSetBool(Id object, String selector, bool value) =>
@@ -237,6 +256,13 @@ Id nsString(String value) => using(
 /// The text of an `NSString`.
 String dartString(Id string) =>
     _sendUtf8(string, sel('UTF8String')).toDartString();
+
+/// The bytes of an `NSData`, copied.
+Uint8List dartBytes(Id data) {
+  final length = sendInt(data, 'length');
+  if (length == 0) return Uint8List(0);
+  return Uint8List.fromList(_sendBytes(data, sel('bytes')).asTypedList(length));
+}
 
 /// The items of an `NSArray`; none for nil.
 List<Id> nsArrayItems(Id array) {

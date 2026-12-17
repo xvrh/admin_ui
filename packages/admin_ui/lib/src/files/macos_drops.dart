@@ -17,9 +17,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:mime/mime.dart';
 
+import '../macos/objc.dart';
 import 'drop_region.dart';
 import 'local_file.dart';
-import 'macos_objc.dart';
 
 const _dragOperationNone = 0;
 const _dragOperationCopy = 1;

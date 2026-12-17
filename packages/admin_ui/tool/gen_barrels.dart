@@ -137,8 +137,20 @@ const curated = <BarrelDef>[
       'browser_upload_web.dart',
       'local_file.dart',
       'macos_drops.dart',
-      'macos_objc.dart',
       'macos_panels.dart',
+    },
+  ),
+  BarrelDef(
+    'clipboard.dart',
+    'The clipboard: in a macOS app the system pasteboard, its text, its HTML '
+        "and its files, through AppKit called from Dart: no plugin and no "
+        "native code of its own. Elsewhere Flutter's clipboard, text alone.",
+    ['clipboard'],
+    exclude: {
+      'macos_pasteboard.dart',
+      'platform_clipboard.dart',
+      'platform_clipboard_web.dart',
+      'text_clipboard.dart',
     },
   ),
   BarrelDef(
@@ -209,7 +221,7 @@ const umbrellas = <BarrelDef>[
   BarrelDef(
     'admin_ui.dart',
     'The whole admin UI kit — ui.dart plus fields, collections, forms, assets, '
-        'files and comments.',
+        'files, clipboard and comments.',
     [
       'ui.dart',
       'fields.dart',
@@ -217,6 +229,7 @@ const umbrellas = <BarrelDef>[
       'forms.dart',
       'assets.dart',
       'files.dart',
+      'clipboard.dart',
       'comments.dart',
     ],
   ),
