@@ -336,76 +336,20 @@ class const DisplayMessagesAr([super.localeName = 'ar'])
   String get diffUnchanged => 'بلا تغيير';
 
   @override
-  String addedCount(int count) => plural(
-    count,
-    zero: '${number(count)} إضافة',
-    one: 'إضافة واحدة',
-    two: 'إضافتان',
-    few: '${number(count)} إضافات',
-    many: '${number(count)} إضافة',
-    other: '${number(count)} إضافة',
-  );
-
-  @override
-  String removedCount(int count) => plural(
-    count,
-    zero: '${number(count)} عملية حذف',
-    one: 'عملية حذف واحدة',
-    two: 'عمليتا حذف',
-    few: '${number(count)} عمليات حذف',
-    many: '${number(count)} عملية حذف',
-    other: '${number(count)} عملية حذف',
-  );
-
-  @override
-  String changedCount(int count) => plural(
-    count,
-    zero: '${number(count)} تعديل',
-    one: 'تعديل واحد',
-    two: 'تعديلان',
-    few: '${number(count)} تعديلات',
-    many: '${number(count)} تعديلًا',
-    other: '${number(count)} تعديل',
-  );
-
-  @override
-  String movedCount(int count) => plural(
-    count,
-    zero: '${number(count)} عملية نقل',
-    one: 'عملية نقل واحدة',
-    two: 'عمليتا نقل',
-    few: '${number(count)} عمليات نقل',
-    many: '${number(count)} عملية نقل',
-    other: '${number(count)} عملية نقل',
-  );
-
-  @override
   String get before => 'قبل';
 
   @override
   String get after => 'بعد';
 
   @override
-  String authorAndTime(String author, String time) => '$author · $time';
-
-  @override
   String movedFromTo(int from, int to) =>
       'من الموضع ${number(from)} إلى ${number(to)}';
-
-  @override
-  String get unified => 'موحّد';
-
-  @override
-  String get split => 'جنبًا إلى جنب';
 
   @override
   String get noChanges => 'لا توجد تغييرات';
 
   @override
   String get versionsIdentical => 'هاتان النسختان متطابقتان.';
-
-  @override
-  String get noFieldChanges => 'لا تغييرات في الحقول.';
 
   @override
   String get noBlockChanges => 'لا تغييرات في الكتل.';
@@ -423,34 +367,45 @@ class const DisplayMessagesAr([super.localeName = 'ar'])
   String get restore => 'استعادة';
 
   @override
-  String get restoreThisVersion => 'استعادة هذه النسخة';
-
-  @override
-  String get restoreThisField => 'استعادة هذا الحقل';
-
-  @override
-  String get restoreThisItem => 'استعادة هذا العنصر';
-
-  @override
   String get restoreLiveBlock => 'استعادة النسخة المنشورة من هذه الكتلة';
 
   @override
   String get sharedLane => 'مشترك';
 
   @override
-  String get versionCurrent => 'الحالية';
+  String get versionLive => 'منشورة';
 
   @override
-  String get versionPublished => 'منشورة';
+  String get allLanguages => 'كل اللغات';
 
   @override
-  String get versionRestored => 'مستعادة';
+  String blocksUnchanged(int count) => plural(
+    count,
+    zero: '${number(count)} كتلة بلا تغيير',
+    one: 'كتلة واحدة بلا تغيير',
+    two: 'كتلتان بلا تغيير',
+    few: '${number(count)} كتل بلا تغيير',
+    many: '${number(count)} كتلة بلا تغيير',
+    other: '${number(count)} كتلة بلا تغيير',
+  );
 
   @override
-  String get versionArchived => 'مؤرشفة';
+  String get changedInThisVersion => 'تغيّر في هذه النسخة';
 
   @override
-  String versionNumber(int version) => 'الإصدار $version';
+  String get notInYourDraft => 'لم تعد في المسودة';
+
+  @override
+  String goesBackAfter(String text) => 'يعود بعد «$text»';
+
+  @override
+  String get goesBackAtTop => 'يعود إلى البداية';
+
+  @override
+  String get whatChanged => 'ما الذي تغيّر';
+
+  @override
+  String get wholeVersion => 'النسخة كاملة';
 
   @override
   String get mentionSuggestions => 'أشخاص للإشارة إليهم';

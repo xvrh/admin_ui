@@ -330,7 +330,6 @@ history.dart DiffOpStyle
 history.dart DiffOpTag
 history.dart DiffRestoreButton
 history.dart DiffSegment
-history.dart DiffView
 history.dart FieldChangeIndex
 history.dart FieldChangeSummary
 history.dart FieldDiff
@@ -339,12 +338,16 @@ history.dart InlineDiff
 history.dart LocaleDiff
 history.dart QuickDiffSurface
 history.dart RecordChange
-history.dart RestoreTarget
+history.dart SnapshotAction
+history.dart SnapshotMenu
 history.dart TextDiff
+history.dart VersionChanges
+history.dart VersionChangesAction
 history.dart VersionDiff
+history.dart VersionList
 history.dart VersionRef
+history.dart VersionSnapshot
 history.dart VersionStatus
-history.dart VersionTimeline
 l10n.dart AdminCupertinoLocalizationsBuilder
 l10n.dart AdminFormats
 l10n.dart AdminFormatsContext

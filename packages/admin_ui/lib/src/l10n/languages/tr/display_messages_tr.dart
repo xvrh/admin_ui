@@ -299,25 +299,10 @@ class const DisplayMessagesTr([super.localeName = 'tr'])
   String get diffUnchanged => 'Değişmedi';
 
   @override
-  String addedCount(int count) => '${number(count)} eklendi';
-
-  @override
-  String removedCount(int count) => '${number(count)} kaldırıldı';
-
-  @override
-  String changedCount(int count) => '${number(count)} değiştirildi';
-
-  @override
-  String movedCount(int count) => '${number(count)} taşındı';
-
-  @override
   String get before => 'Önce';
 
   @override
   String get after => 'Sonra';
-
-  @override
-  String authorAndTime(String author, String time) => '$author · $time';
 
   /// Ordinals take a dot, so the case ending falls on the noun.
   @override
@@ -325,19 +310,10 @@ class const DisplayMessagesTr([super.localeName = 'tr'])
       '${number(from)}. konumdan ${number(to)}. konuma';
 
   @override
-  String get unified => 'Birleşik';
-
-  @override
-  String get split => 'Yan yana';
-
-  @override
   String get noChanges => 'Değişiklik yok';
 
   @override
   String get versionsIdentical => 'Bu iki sürüm aynı.';
-
-  @override
-  String get noFieldChanges => 'Alan değişikliği yok.';
 
   @override
   String get noBlockChanges => 'Blok değişikliği yok.';
@@ -355,34 +331,41 @@ class const DisplayMessagesTr([super.localeName = 'tr'])
   String get restore => 'Geri yükle';
 
   @override
-  String get restoreThisVersion => 'Bu sürümü geri yükle';
-
-  @override
-  String get restoreThisField => 'Bu alanı geri yükle';
-
-  @override
-  String get restoreThisItem => 'Bu öğeyi geri yükle';
-
-  @override
   String get restoreLiveBlock => 'Bu bloğun yayındaki sürümünü geri yükle';
 
   @override
   String get sharedLane => 'Ortak';
 
   @override
-  String get versionCurrent => 'Güncel';
+  String get versionLive => 'Yayında';
 
   @override
-  String get versionPublished => 'Yayımlanmış';
+  String get allLanguages => 'Tüm diller';
 
   @override
-  String get versionRestored => 'Geri yüklenmiş';
+  String blocksUnchanged(int count) => plural(
+    count,
+    one: '1 blok değişmedi',
+    other: '${number(count)} blok değişmedi',
+  );
 
   @override
-  String get versionArchived => 'Arşivlenmiş';
+  String get changedInThisVersion => 'Bu sürümde değişti';
 
   @override
-  String versionNumber(int version) => 'v$version';
+  String get notInYourDraft => 'Artık taslakta yok';
+
+  @override
+  String goesBackAfter(String text) => '“$text” sonrasına geri gelir';
+
+  @override
+  String get goesBackAtTop => 'en başa geri gelir';
+
+  @override
+  String get whatChanged => 'Neler değişti';
+
+  @override
+  String get wholeVersion => 'Sürümün tamamı';
 
   @override
   String get mentionSuggestions => 'Bahsedilecek kişiler';

@@ -31,6 +31,16 @@ class const VersionRef({
 
   /// Monotonic version number, when the entry is an archived publish.
   final int? number,
+
+  /// The heading a [VersionList] files it under, such as "Today" or a month;
+  /// versions in a row with the same one share it. Null files it under none.
+  final String? group,
+
+  /// What it covers, shown after [author]: "Dutch", "All languages".
+  final String? scope,
+
+  /// What it changed, in a line: "Title, Body".
+  final String? summary,
 });
 
 /// A run of text within an inline diff, tagged with how it changed. [op] is one
@@ -98,16 +108,6 @@ class const LocaleDiff({
   final List<BlockChange> blocks = const [],
 }) {
   bool get changed => op != DiffOp.unchanged;
-
-  /// Counts of block ops, for a one-line summary ("2 added · 1 moved").
-  Map<DiffOp, int> get blockCounts {
-    final counts = <DiffOp, int>{};
-    for (final b in blocks) {
-      if (b.op == DiffOp.unchanged) continue;
-      counts[b.op] = (counts[b.op] ?? 0) + 1;
-    }
-    return counts;
-  }
 }
 
 /// A single field's change across one or more locales.
@@ -122,13 +122,13 @@ class const LocaleDiff({
 /// [DiffOp.unchanged] as the two differ or not.
 @immutable
 class const FieldDiff({
-  /// The reader's name for the field, in the admin's language: what a card
-  /// of the view is headed with.
+  /// The reader's name for the field, in the admin's language: what a view
+  /// heads it with.
   required final String label,
 
-  /// The app's name for the field: what a restore names in its
-  /// [RestoreTarget], and unique among a [VersionDiff]'s fields. The view
-  /// shows it only when asked to.
+  /// The app's name for the field, unique among a [VersionDiff]'s fields:
+  /// what a host names it by, as a snapshot's `changedHere` does. No view
+  /// shows it.
   required final String fieldKey,
   required final DiffFieldKind kind,
 
@@ -275,12 +275,6 @@ class const RecordChange({
       fromIndex != null && toIndex != null && fromIndex != toIndex;
 }
 
-/// What a granular restore acts on: a whole field by [fieldKey], or — when
-/// [recordId] is set — one record within that field's record list. The host
-/// rewinds just this part of the draft to the base version.
-@immutable
-class const RestoreTarget(final String fieldKey, {final String? recordId});
-
 /// A comparison between two [VersionRef] endpoints, decomposed per field and
 /// per locale. The View renders this directly; a Screen / diff engine builds it
 /// from two reconstructed entity snapshots.
@@ -293,18 +287,18 @@ class const VersionDiff({
   required final VersionRef compare,
   required final List<FieldDiff> fields,
 
-  /// Locale codes present across the diff, in display order (drives the filter).
+  /// Locale codes present across the diff, in the order a view shows them.
   final List<String> locales = const [],
 }) {
   /// The diff from [base] to [compare] over [fields] — usually built with
   /// [FieldDiff.text], [FieldDiff.translated] and [FieldDiff.scalar] from the
   /// two records — in the order they are declared.
   ///
-  /// Nothing is dropped: an unchanged field stays, for the view to show when
-  /// the reader asks for unchanged fields. The [locales] are every language
-  /// a translated field has a lane in, a record's fields included, in the
-  /// order they first appear. Each field's [FieldDiff.fieldKey] must be
-  /// unique, since a restore names the field by it.
+  /// Nothing is dropped: an unchanged field stays, for a view of the whole
+  /// version to show. The [locales] are every language a translated field
+  /// has a lane in, a record's fields included, in the order they first
+  /// appear. Each field's [FieldDiff.fieldKey] must be unique, since a host
+  /// names the field by it.
   factory VersionDiff.of({
     required VersionRef base,
     required VersionRef compare,

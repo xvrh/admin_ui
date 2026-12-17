@@ -309,18 +309,6 @@ class const DisplayMessagesNl([super.localeName = 'nl'])
   @override
   String get diffUnchanged => 'Ongewijzigd';
 
-  @override
-  String addedCount(int count) => '${number(count)} toegevoegd';
-
-  @override
-  String removedCount(int count) => '${number(count)} verwijderd';
-
-  @override
-  String changedCount(int count) => '${number(count)} gewijzigd';
-
-  @override
-  String movedCount(int count) => '${number(count)} verplaatst';
-
   /// Vóór, accented, so that it is not read as voor ("for") in capitals.
   @override
   String get before => 'Vóór';
@@ -329,26 +317,14 @@ class const DisplayMessagesNl([super.localeName = 'nl'])
   String get after => 'Na';
 
   @override
-  String authorAndTime(String author, String time) => '$author · $time';
-
-  @override
   String movedFromTo(int from, int to) =>
       'van positie ${number(from)} naar ${number(to)}';
-
-  @override
-  String get unified => 'Gecombineerd';
-
-  @override
-  String get split => 'Naast elkaar';
 
   @override
   String get noChanges => 'Geen wijzigingen';
 
   @override
   String get versionsIdentical => 'Deze twee versies zijn identiek.';
-
-  @override
-  String get noFieldChanges => 'Geen gewijzigde velden.';
 
   @override
   String get noBlockChanges => 'Geen gewijzigde blokken.';
@@ -366,34 +342,41 @@ class const DisplayMessagesNl([super.localeName = 'nl'])
   String get restore => 'Herstellen';
 
   @override
-  String get restoreThisVersion => 'Deze versie herstellen';
-
-  @override
-  String get restoreThisField => 'Dit veld herstellen';
-
-  @override
-  String get restoreThisItem => 'Dit item herstellen';
-
-  @override
   String get restoreLiveBlock => 'Live versie van dit blok herstellen';
 
   @override
   String get sharedLane => 'Gedeeld';
 
   @override
-  String get versionCurrent => 'Huidig';
+  String get versionLive => 'Live';
 
   @override
-  String get versionPublished => 'Gepubliceerd';
+  String get allLanguages => 'Alle talen';
 
   @override
-  String get versionRestored => 'Hersteld';
+  String blocksUnchanged(int count) => plural(
+    count,
+    one: '1 blok ongewijzigd',
+    other: '${number(count)} blokken ongewijzigd',
+  );
 
   @override
-  String get versionArchived => 'Gearchiveerd';
+  String get changedInThisVersion => 'Gewijzigd in deze versie';
 
   @override
-  String versionNumber(int version) => 'v$version';
+  String get notInYourDraft => 'Niet meer in je concept';
+
+  @override
+  String goesBackAfter(String text) => 'komt terug na ‘$text’';
+
+  @override
+  String get goesBackAtTop => 'komt bovenaan terug';
+
+  @override
+  String get whatChanged => 'Wat er veranderde';
+
+  @override
+  String get wholeVersion => 'Hele versie';
 
   @override
   String get mentionSuggestions => 'Personen om te vermelden';

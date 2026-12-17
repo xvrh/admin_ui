@@ -335,19 +335,6 @@ class const DisplayMessagesPl([super.localeName = 'pl'])
   @override
   String get diffUnchanged => 'Bez zmian';
 
-  /// Impersonal, so the count agrees with no noun.
-  @override
-  String addedCount(int count) => 'Dodano: ${number(count)}';
-
-  @override
-  String removedCount(int count) => 'Usunięto: ${number(count)}';
-
-  @override
-  String changedCount(int count) => 'Zmieniono: ${number(count)}';
-
-  @override
-  String movedCount(int count) => 'Przeniesiono: ${number(count)}';
-
   @override
   String get before => 'Przed';
 
@@ -355,26 +342,14 @@ class const DisplayMessagesPl([super.localeName = 'pl'])
   String get after => 'Po';
 
   @override
-  String authorAndTime(String author, String time) => '$author · $time';
-
-  @override
   String movedFromTo(int from, int to) =>
       'z pozycji ${number(from)} na ${number(to)}';
-
-  @override
-  String get unified => 'Ujednolicony';
-
-  @override
-  String get split => 'Obok siebie';
 
   @override
   String get noChanges => 'Brak zmian';
 
   @override
   String get versionsIdentical => 'Te dwie wersje są identyczne.';
-
-  @override
-  String get noFieldChanges => 'Brak zmian w polach.';
 
   @override
   String get noBlockChanges => 'Brak zmian w blokach.';
@@ -392,15 +367,6 @@ class const DisplayMessagesPl([super.localeName = 'pl'])
   String get restore => 'Przywróć';
 
   @override
-  String get restoreThisVersion => 'Przywróć tę wersję';
-
-  @override
-  String get restoreThisField => 'Przywróć to pole';
-
-  @override
-  String get restoreThisItem => 'Przywróć ten element';
-
-  @override
   String get restoreLiveBlock => 'Przywróć opublikowaną wersję tego bloku';
 
   @override
@@ -408,19 +374,37 @@ class const DisplayMessagesPl([super.localeName = 'pl'])
 
   /// Adjectives agreeing with wersja.
   @override
-  String get versionCurrent => 'Bieżąca';
+  String get versionLive => 'Opublikowana';
 
   @override
-  String get versionPublished => 'Opublikowana';
+  String get allLanguages => 'Wszystkie języki';
 
   @override
-  String get versionRestored => 'Przywrócona';
+  String blocksUnchanged(int count) => plural(
+    count,
+    one: '1 blok bez zmian',
+    few: '${number(count)} bloki bez zmian',
+    many: '${number(count)} bloków bez zmian',
+    other: '${number(count)} bloku bez zmian',
+  );
 
   @override
-  String get versionArchived => 'Zarchiwizowana';
+  String get changedInThisVersion => 'Zmienione w tej wersji';
 
   @override
-  String versionNumber(int version) => 'v$version';
+  String get notInYourDraft => 'Nie ma go już w wersji roboczej';
+
+  @override
+  String goesBackAfter(String text) => 'wraca po „$text”';
+
+  @override
+  String get goesBackAtTop => 'wraca na początek';
+
+  @override
+  String get whatChanged => 'Co się zmieniło';
+
+  @override
+  String get wholeVersion => 'Cała wersja';
 
   @override
   String get mentionSuggestions => 'Osoby do oznaczenia';

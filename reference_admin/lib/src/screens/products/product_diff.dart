@@ -26,11 +26,13 @@ abstract final class DiffKeys {
   static const photos = 'photos';
 }
 
-/// [revision] as the timeline shows it; [current] marks the newest.
+/// [revision] as the version list shows it; [current] marks the newest, and
+/// [summary] names what it changed.
 VersionRef versionRef(
   BuildContext context,
   ProductRevision revision, {
   required bool current,
+  String? summary,
 }) {
   final strings = context.strings.catalogue;
   final n = context.adminFormats.integer(revision.version);
@@ -42,6 +44,7 @@ VersionRef versionRef(
     timestamp: formatDateTime(context, revision.at),
     status: current ? VersionStatus.current : VersionStatus.archived,
     number: revision.version,
+    summary: summary,
   );
 }
 

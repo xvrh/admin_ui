@@ -2,6 +2,58 @@
 
 ## 0.2.0
 
+- Breaking: a record's history is three views, where it was
+  `VersionTimeline` and `DiffView`, both removed:
+  - `VersionList` lists the versions newest first, under the `group`
+    heading each carries, each with its time, its author and `scope`, its
+    `summary`, and a Live tag on the current one. It marks one version,
+    `selectedId`, where the timeline marked two ends: write
+    `VersionList(versions:, selectedId:, onTap:)` for
+    `VersionTimeline(versions:, baseId:, compareId:, onTap:)`. `header`
+    goes above the versions, scrolling with them.
+  - `VersionChanges` draws what a version changed, a `VersionDiff` from
+    the version before it: by language, then the fields the version
+    changed in it, each a card with its before over its after. A field
+    with no language follows under All languages. `languageName` names a
+    language heading, its code in capitals without one, and
+    `headingAction` puts a link on each heading, such as the whole
+    version in that language.
+  - `VersionSnapshot` draws a version whole, in one `language`, beside the
+    draft: its diff runs from the draft to the version. `changedHere`
+    marks the fields the version changed itself; `fieldAction`,
+    `blockAction` and `bodyMenu` put an action, such as Restore or Put
+    back, where the draft differs, and hand back the `FieldDiff` and the
+    `BlockChange` they are on. A body's block the draft no longer has says
+    where it goes back.
+
+  Write `VersionChanges(diff:)` for `DiffView(diff:)`, and a
+  `VersionSnapshot` for a version shown against the draft; a `Segmented`
+  of the host's switches between the two. `onRestore` and `restoreLabel`
+  have no counterpart: a whole version is restored from the host's own
+  button, in a view's `header`. `onRestorePart` is `fieldAction` or
+  `blockAction`, and `RestoreTarget` is removed with it. The unified and
+  split toggles, the language filter, the Unchanged switch, the count
+  chips and `showFieldKeys` are gone: a view shows changed fields by
+  language, or the whole version in one, and heads a field with its label
+  alone. Also removed, as only `DiffView` used them:
+  `LocaleDiff.blockCounts`, `DiffOpStyle.symbol`, `AdminIcons.diffUnified`
+  and `AdminIcons.diffSplit`, and `DisplayMessages.addedCount`,
+  `removedCount`, `changedCount`, `movedCount`, `authorAndTime`,
+  `unified`, `split`, `noFieldChanges`, `restoreThisVersion`,
+  `restoreThisField`, `restoreThisItem`, `versionCurrent`,
+  `versionPublished`, `versionRestored`, `versionArchived` and
+  `versionNumber`, in every language. `DisplayMessages` adds
+  `versionLive`, `allLanguages`, `blocksUnchanged`,
+  `changedInThisVersion`, `notInYourDraft`, `goesBackAfter`,
+  `goesBackAtTop`, `whatChanged` and `wholeVersion`, which an app that
+  implements it supplies.
+- `DiffLayout.stacked` lays a `TextDiff` out as its before over its after,
+  each a row led by its name and announced by it, as `VersionChanges`
+  draws a field; a `BlockDiff` keeps one column, as unified. A `switch`
+  over `DiffLayout` takes the new case.
+- `VersionRef` takes `group`, `scope` and `summary`, which `VersionList`
+  shows: the heading it is filed under, what it covers ("Dutch"), and
+  what it changed ("Title, Body").
 - `clipboard.dart` is new: `writeClipboard` copies text and HTML together,
   and `readClipboard` answers what the clipboard holds, as a
   `ClipboardContent`. In a macOS app it is the system's pasteboard, through

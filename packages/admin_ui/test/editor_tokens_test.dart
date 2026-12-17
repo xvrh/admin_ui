@@ -54,33 +54,6 @@ Widget _host(Widget child, AdminTokens tokens, {bool reduced = false}) =>
       ),
     );
 
-const _ref = VersionRef(
-  id: 'v1',
-  label: 'Published',
-  author: 'Ada Park',
-  initials: 'AP',
-  timestamp: 'yesterday',
-  status: VersionStatus.published,
-);
-
-const _diff = VersionDiff(
-  base: _ref,
-  compare: _ref,
-  locales: ['en', 'fr'],
-  fields: [
-    FieldDiff(
-      label: 'Title',
-      fieldKey: 'title',
-      kind: DiffFieldKind.text,
-      translatable: true,
-      locales: [
-        LocaleDiff(locale: 'en', op: DiffOp.changed, before: 'a', after: 'b'),
-        LocaleDiff(locale: 'fr', op: DiffOp.changed, before: 'c', after: 'd'),
-      ],
-    ),
-  ],
-);
-
 /// The corner radii of every box decoration under [of].
 Iterable<double> _radii(WidgetTester tester, Finder of) sync* {
   for (final box in tester.widgetList<Container>(
@@ -92,69 +65,8 @@ Iterable<double> _radii(WidgetTester tester, Finder of) sync* {
   }
 }
 
-/// A toggle button of a [DiffView]'s controls strip, found by label: the
-/// lanes' own locale tags are not tappable.
-Finder _toggle(String label) =>
-    find.ancestor(of: find.text(label), matching: find.byType(Tappable));
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-
-  group('DiffView controls', () {
-    for (final MapEntry(key: name, value: tokens) in _tokens.entries) {
-      testWidgets('$name: each toggle is a medium control, level with the '
-          'layout control', (tester) async {
-        tester.view.physicalSize = const Size(1200, 800);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
-        await tester.pumpWidget(
-          _host(
-            const SizedBox(
-              width: 1000,
-              height: 600,
-              child: DiffView(diff: _diff),
-            ),
-            tokens,
-          ),
-        );
-        final segmented = tester.getSize(find.byType(Segmented<DiffLayout>));
-        expect(segmented.height, tokens.sizes.medium);
-        for (final label in ['EN', 'FR', 'Unchanged']) {
-          final toggle = _toggle(label);
-          expect(toggle, findsOneWidget, reason: label);
-          expect(
-            tester.getSize(toggle).height,
-            tokens.sizes.medium,
-            reason: '$label beside a ${segmented.height}px Segmented',
-          );
-          expect(
-            tester.getCenter(toggle).dy,
-            moreOrLessEquals(
-              tester.getCenter(find.byType(Segmented<DiffLayout>)).dy,
-            ),
-            reason: label,
-          );
-          final box =
-              tester
-                      .widget<Container>(
-                        find
-                            .descendant(
-                              of: toggle,
-                              matching: find.byType(Container),
-                            )
-                            .first,
-                      )
-                      .decoration!
-                  as BoxDecoration;
-          expect(
-            (box.borderRadius! as BorderRadius).topLeft.x,
-            tokens.radii.button(ControlSize.medium),
-            reason: '$label takes the corner of the Segmented beside it',
-          );
-        }
-      });
-    }
-  });
 
   group('radii follow the theme', () {
     // The highlighted Hero has no preview while Text has one: two panes,

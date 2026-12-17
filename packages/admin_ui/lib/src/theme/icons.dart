@@ -324,12 +324,6 @@ class AdminIcons {
   /// A value a change left as it was.
   final IconData diffUnchanged;
 
-  /// Lays a diff out as one column.
-  final IconData diffUnified;
-
-  /// Lays a diff out side by side.
-  final IconData diffSplit;
-
   // Fields.
 
   /// Locked or secret: a password field's lead, a column that cannot be hidden,
@@ -551,8 +545,6 @@ class AdminIcons {
     this.diffChanged = Icons.edit_outlined,
     this.diffMoved = Icons.swap_vert_rounded,
     this.diffUnchanged = Icons.drag_handle_rounded,
-    this.diffUnified = Icons.notes_rounded,
-    this.diffSplit = Icons.vertical_split_outlined,
     this.lock = Icons.lock_outline_rounded,
     this.calendar = Icons.calendar_month_outlined,
     this.time = Icons.schedule_rounded,
@@ -685,8 +677,6 @@ class AdminIcons {
     required this.diffChanged,
     required this.diffMoved,
     required this.diffUnchanged,
-    required this.diffUnified,
-    required this.diffSplit,
     required this.lock,
     required this.calendar,
     required this.time,
@@ -815,8 +805,6 @@ class AdminIcons {
     IconData? diffChanged,
     IconData? diffMoved,
     IconData? diffUnchanged,
-    IconData? diffUnified,
-    IconData? diffSplit,
     IconData? lock,
     IconData? calendar,
     IconData? time,
@@ -942,8 +930,6 @@ class AdminIcons {
     diffChanged: diffChanged ?? this.diffChanged,
     diffMoved: diffMoved ?? this.diffMoved,
     diffUnchanged: diffUnchanged ?? this.diffUnchanged,
-    diffUnified: diffUnified ?? this.diffUnified,
-    diffSplit: diffSplit ?? this.diffSplit,
     lock: lock ?? this.lock,
     calendar: calendar ?? this.calendar,
     time: time ?? this.time,
@@ -1076,8 +1062,6 @@ class AdminIcons {
     ('diffChanged', diffChanged),
     ('diffMoved', diffMoved),
     ('diffUnchanged', diffUnchanged),
-    ('diffUnified', diffUnified),
-    ('diffSplit', diffSplit),
     ('lock', lock),
     ('calendar', calendar),
     ('time', time),

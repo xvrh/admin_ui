@@ -1,4 +1,6 @@
+import 'package:admin_ui/fields.dart' show languageNameOf;
 import 'package:admin_ui/history.dart';
+import 'package:admin_ui/l10n.dart';
 import 'package:admin_ui/theme.dart';
 import 'package:admin_ui/widgets.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,9 +11,9 @@ import '../../l10n/ref_strings.dart';
 import 'catalogue_widgets.dart';
 import 'product_diff.dart';
 
-/// The History tab: the versions newest first beside what changed between
-/// the one picked and the current one, each restorable whole or field by
-/// field.
+/// The History tab: the versions newest first beside the one picked, as
+/// what it changed or as a whole beside the current one, restorable whole
+/// or field by field.
 class const ProductHistoryView({
   super.key,
 
@@ -31,8 +33,12 @@ class const ProductHistoryView({
   State<ProductHistoryView> createState() => _ProductHistoryViewState();
 }
 
+enum _View { changes, whole }
+
 class _ProductHistoryViewState extends State<ProductHistoryView> {
-  String? _baseId;
+  String? _pickedId;
+  _View _view = _View.changes;
+  String? _language;
 
   @override
   Widget build(BuildContext context) {
@@ -62,59 +68,199 @@ class _ProductHistoryViewState extends State<ProductHistoryView> {
       return EmptyState(icon: Icons.history, title: strings.noHistory);
     }
     final current = revisions.first;
-    final base =
-        revisions
-            .skip(1)
-            .where((r) => 'v${r.version}' == _baseId)
-            .firstOrNull ??
-        revisions[1];
-    final refs = [
+    final pickedIndex = revisions.indexWhere((r) => _id(r) == _pickedId);
+    final picked = revisions[pickedIndex < 0 ? 0 : pickedIndex];
+    final changes = [
       for (final (i, r) in revisions.indexed)
-        versionRef(context, r, current: i == 0),
+        i + 1 < revisions.length
+            ? productDiff(
+                context,
+                base: revisions[i + 1],
+                compare: r,
+                compareIsCurrent: i == 0,
+                lookups: widget.lookups,
+              )
+            : null,
     ];
-    final onRestore = widget.onRestore;
-    final onRestorePart = widget.onRestorePart;
-    final diff = DiffView(
-      key: CatalogueKeys.diff,
-      diff: productDiff(
-        context,
-        base: base,
-        compare: current,
-        compareIsCurrent: true,
-        lookups: widget.lookups,
-      ),
-      restoreLabel: strings.restore,
-      onRestore: onRestore == null ? null : () => onRestore(base),
-      onRestorePart: onRestorePart == null
-          ? null
-          : (target) => onRestorePart(base, target.fieldKey),
-    );
-    final timeline = VersionTimeline(
+    final separator = context.adminL10n.assets.listSeparator;
+    final list = VersionList(
       key: CatalogueKeys.timeline,
-      versions: refs,
-      baseId: 'v${base.version}',
-      compareId: 'v${current.version}',
-      onTap: (v) {
-        if (v.id != 'v${current.version}') setState(() => _baseId = v.id);
-      },
+      versions: [
+        for (final (i, r) in revisions.indexed)
+          versionRef(
+            context,
+            r,
+            current: i == 0,
+            summary: changes[i]?.fields
+                .where((f) => f.changed)
+                .map((f) => f.label)
+                .join(separator),
+          ),
+      ],
+      selectedId: _id(picked),
+      onTap: (v) => setState(() => _pickedId = v.id),
+    );
+    final pane = KeyedSubtree(
+      key: CatalogueKeys.diff,
+      child: _pane(
+        context,
+        picked: picked,
+        current: current,
+        changes: changes[revisions.indexOf(picked)],
+      ),
     );
     if (AdminBreakpoint.of(context).isCompact) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(height: 232, child: Panel(child: timeline)),
+          SizedBox(height: 232, child: Panel(child: list)),
           const Gap(AdminSpacing.md),
-          Expanded(child: Panel(child: diff)),
+          Expanded(child: Panel(child: pane)),
         ],
       );
     }
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(width: 300, child: Panel(child: timeline)),
+        SizedBox(width: 300, child: Panel(child: list)),
         const Gap(AdminSpacing.lg),
-        Expanded(child: Panel(child: diff)),
+        Expanded(child: Panel(child: pane)),
       ],
+    );
+  }
+
+  static String _id(ProductRevision revision) => 'v${revision.version}';
+
+  Widget _pane(
+    BuildContext context, {
+    required ProductRevision picked,
+    required ProductRevision current,
+    required VersionDiff? changes,
+  }) {
+    final isCurrent = identical(picked, current);
+    // The current version is the one the others are restored into, and the
+    // first has nothing before it to have changed.
+    final view = isCurrent
+        ? _View.changes
+        : changes == null
+        ? _View.whole
+        : _view;
+    final page = Localizations.localeOf(context).languageCode;
+    final language =
+        _language ??
+        (shopLanguages.contains(page) ? page : shopLanguages.first);
+    final header = _header(
+      context,
+      picked: picked,
+      view: view,
+      language: language,
+      canSwitch: !isCurrent && changes != null,
+      canRestore: !isCurrent,
+    );
+    if (view == _View.changes) {
+      return VersionChanges(
+        key: ValueKey((view, picked.version)),
+        diff: changes!,
+        languageName: (code) => languageNameOf(context, code),
+        header: header,
+      );
+    }
+    final onRestorePart = widget.onRestorePart;
+    return VersionSnapshot(
+      key: ValueKey((view, picked.version)),
+      diff: productDiff(
+        context,
+        base: current,
+        compare: picked,
+        compareIsCurrent: false,
+        lookups: widget.lookups,
+      ),
+      language: language,
+      changedHere: {
+        for (final f in changes?.fields ?? const <FieldDiff>[])
+          if (f.only(language).changed) f.fieldKey,
+      },
+      fieldAction: onRestorePart == null
+          ? null
+          : (field) => field.only(language).changed
+                ? (
+                    label: context.strings.catalogue.restore,
+                    tooltip: null,
+                    onPressed: () => onRestorePart(picked, field.fieldKey),
+                  )
+                : null,
+      header: header,
+    );
+  }
+
+  Widget _header(
+    BuildContext context, {
+    required ProductRevision picked,
+    required _View view,
+    required String language,
+    required bool canSwitch,
+    required bool canRestore,
+  }) {
+    final strings = context.strings.catalogue;
+    final display = context.adminL10n.display;
+    final onRestore = widget.onRestore;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AdminSpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  strings.versionLabel(
+                    context.adminFormats.integer(picked.version),
+                  ),
+                  style: context.type.heading,
+                ),
+              ),
+              if (canRestore && onRestore != null) ...[
+                const Gap(AdminSpacing.md),
+                Button(
+                  strings.restore,
+                  icon: context.icons.restore,
+                  onPressed: () => onRestore(picked),
+                ),
+              ],
+            ],
+          ),
+          if (canSwitch || view == _View.whole) ...[
+            const Gap(AdminSpacing.md),
+            Wrap(
+              spacing: AdminSpacing.lg,
+              runSpacing: AdminSpacing.sm,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (canSwitch)
+                  Segmented<_View>(
+                    value: view,
+                    onChanged: (v) => setState(() => _view = v),
+                    segments: [
+                      SegmentOption(_View.changes, display.whatChanged),
+                      SegmentOption(_View.whole, display.wholeVersion),
+                    ],
+                  ),
+                if (view == _View.whole)
+                  Segmented<String>(
+                    size: ControlSize.small,
+                    semanticLabel: context.adminL10n.fields.languages,
+                    value: language,
+                    onChanged: (code) => setState(() => _language = code),
+                    segments: [
+                      for (final code in shopLanguages)
+                        SegmentOption(code, languageNameOf(context, code)),
+                    ],
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

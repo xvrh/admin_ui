@@ -286,38 +286,18 @@ abstract class const DisplayMessages(super.localeName) extends AdminMessages {
 
   String get diffUnchanged;
 
-  /// A count chip's accessible name: "2 added".
-  String addedCount(int count);
-
-  String removedCount(int count);
-
-  String changedCount(int count);
-
-  String movedCount(int count);
-
   /// The older side of a comparison, set in capitals by the widget.
   String get before;
 
   /// The newer side of a comparison, set in capitals by the widget.
   String get after;
 
-  /// Who made a version, and when: "Marina Cole · 2 hours ago".
-  String authorAndTime(String author, String time);
-
   /// Where a moved block or record sat, and sits now, 1-based.
   String movedFromTo(int from, int to);
-
-  /// A diff's single-column layout.
-  String get unified;
-
-  /// A diff's before | after layout.
-  String get split;
 
   String get noChanges;
 
   String get versionsIdentical;
-
-  String get noFieldChanges;
 
   String get noBlockChanges;
 
@@ -333,27 +313,38 @@ abstract class const DisplayMessages(super.localeName) extends AdminMessages {
   /// The quiet revert action of a diff.
   String get restore;
 
-  String get restoreThisVersion;
-
-  String get restoreThisField;
-
-  String get restoreThisItem;
-
   String get restoreLiveBlock;
 
   /// A field's lane that is not per language.
   String get sharedLane;
 
-  String get versionCurrent;
+  /// The version people see now, in a list of versions.
+  String get versionLive;
 
-  String get versionPublished;
+  /// The heading of what every language shares, among a version's changes
+  /// grouped by language.
+  String get allLanguages;
 
-  String get versionRestored;
+  /// How many blocks of a body a version left as they were.
+  String blocksUnchanged(int count);
 
-  String get versionArchived;
+  /// Beside a value the version shown changed itself.
+  String get changedInThisVersion;
 
-  /// An archived version by its number: "v3".
-  String versionNumber(int version);
+  /// Under a block a version had and the draft no longer does.
+  String get notInYourDraft;
+
+  /// Where such a block goes back: after the block that starts with [text].
+  String goesBackAfter(String text);
+
+  /// Where such a block goes back when none comes before it.
+  String get goesBackAtTop;
+
+  /// A version's view of what it changed.
+  String get whatChanged;
+
+  /// A version's view of all it held.
+  String get wholeVersion;
 
   // Mentions.
 
@@ -668,44 +659,20 @@ class const DisplayMessagesEn([super.localeName = 'en'])
   String get diffUnchanged => 'Unchanged';
 
   @override
-  String addedCount(int count) => '${number(count)} added';
-
-  @override
-  String removedCount(int count) => '${number(count)} removed';
-
-  @override
-  String changedCount(int count) => '${number(count)} changed';
-
-  @override
-  String movedCount(int count) => '${number(count)} moved';
-
-  @override
   String get before => 'Before';
 
   @override
   String get after => 'After';
 
   @override
-  String authorAndTime(String author, String time) => '$author · $time';
-
-  @override
   String movedFromTo(int from, int to) =>
       'from position ${number(from)} to ${number(to)}';
-
-  @override
-  String get unified => 'Unified';
-
-  @override
-  String get split => 'Split';
 
   @override
   String get noChanges => 'No changes';
 
   @override
   String get versionsIdentical => 'These two versions are identical.';
-
-  @override
-  String get noFieldChanges => 'No field changes.';
 
   @override
   String get noBlockChanges => 'No block changes.';
@@ -723,34 +690,41 @@ class const DisplayMessagesEn([super.localeName = 'en'])
   String get restore => 'Restore';
 
   @override
-  String get restoreThisVersion => 'Restore this version';
-
-  @override
-  String get restoreThisField => 'Restore this field';
-
-  @override
-  String get restoreThisItem => 'Restore this item';
-
-  @override
   String get restoreLiveBlock => 'Restore the live version of this block';
 
   @override
   String get sharedLane => 'Shared';
 
   @override
-  String get versionCurrent => 'Current';
+  String get versionLive => 'Live';
 
   @override
-  String get versionPublished => 'Published';
+  String get allLanguages => 'All languages';
 
   @override
-  String get versionRestored => 'Restored';
+  String blocksUnchanged(int count) => plural(
+    count,
+    one: '1 block unchanged',
+    other: '${number(count)} blocks unchanged',
+  );
 
   @override
-  String get versionArchived => 'Archived';
+  String get changedInThisVersion => 'Changed in this version';
 
   @override
-  String versionNumber(int version) => 'v$version';
+  String get notInYourDraft => 'Not in your draft any more';
+
+  @override
+  String goesBackAfter(String text) => 'goes back after “$text”';
+
+  @override
+  String get goesBackAtTop => 'goes back at the top';
+
+  @override
+  String get whatChanged => 'What changed';
+
+  @override
+  String get wholeVersion => 'Whole version';
 
   @override
   String get mentionSuggestions => 'People to mention';

@@ -1,8 +1,9 @@
 import 'package:admin_ui/src/common/ui/tree_editor.dart';
 import 'package:admin_ui/src/history/diff_model.dart';
-import 'package:admin_ui/src/history/ui/diff_view.dart';
 import 'package:admin_ui/src/history/ui/quick_diff.dart';
-import 'package:admin_ui/src/history/ui/version_timeline.dart';
+import 'package:admin_ui/src/history/ui/version_changes.dart';
+import 'package:admin_ui/src/history/ui/version_list.dart';
+import 'package:admin_ui/src/history/ui/version_snapshot.dart';
 import 'package:admin_ui/theme.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -59,29 +60,37 @@ const _diff = VersionDiff(
 );
 
 void main() {
-  testWidgets('DiffView: its toggles are buttons that say when they are on', (
-    tester,
-  ) async {
+  testWidgets('what changed is headed by language, then by field, each '
+      'heading announced alone', (tester) async {
     final handle = tester.ensureSemantics();
     await tester.pumpWidget(
       _host(
-        const SizedBox(width: 900, height: 600, child: DiffView(diff: _diff)),
+        SizedBox(
+          width: 900,
+          height: 600,
+          child: VersionChanges(
+            diff: _diff,
+            headingAction: (code) =>
+                (label: 'Whole version in $code', onPressed: () {}),
+          ),
+        ),
       ),
     );
-
+    for (final heading in ['EN', 'FR']) {
+      expect(
+        tester.getSemantics(find.text(heading)),
+        isSemantics(isHeader: true, label: heading),
+        reason: heading,
+      );
+    }
     expect(
-      tester.getSemantics(find.text('FR').first),
-      isSemantics(isButton: true, hasSelectedState: true, isSelected: true),
+      tester.getSemantics(find.text('Title').first),
+      isSemantics(isHeader: true, label: 'Title'),
     );
-    await tester.tap(find.text('FR').first);
-    await tester.pump();
     expect(
-      tester.getSemantics(find.text('FR').first),
-      isSemantics(isButton: true, hasSelectedState: true, isSelected: false),
-    );
-    expect(
-      tester.getSemantics(find.text('Unchanged')),
-      isSemantics(isButton: true, hasSelectedState: true, isSelected: false),
+      tester.getSemantics(find.text('Whole version in en')),
+      isNot(isSemantics(isHeader: true)),
+      reason: 'the heading\'s action is not part of it',
     );
     handle.dispose();
   });
@@ -96,7 +105,12 @@ void main() {
         SizedBox(
           width: 900,
           height: 600,
-          child: DiffView(diff: _diff, onRestorePart: (_) => restored++),
+          child: VersionSnapshot(
+            diff: _diff,
+            language: 'fr',
+            fieldAction: (_) =>
+                (label: 'Restore', tooltip: null, onPressed: () => restored++),
+          ),
         ),
       ),
     );
@@ -114,31 +128,29 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('VersionTimeline marks the compared endpoints selected', (
-    tester,
-  ) async {
+  testWidgets('VersionList marks the picked version selected', (tester) async {
     final handle = tester.ensureSemantics();
     await tester.pumpWidget(
       _host(
         SizedBox(
           width: 320,
           height: 400,
-          child: VersionTimeline(
+          child: VersionList(
             versions: const [_draft, _base],
-            baseId: 'v1',
-            compareId: 'draft',
+            selectedId: 'v1',
             onTap: (_) {},
           ),
         ),
       ),
     );
-    for (final label in ['Working draft', 'Spring update']) {
-      expect(
-        tester.getSemantics(find.text(label)),
-        isSemantics(isButton: true, hasSelectedState: true, isSelected: true),
-        reason: label,
-      );
-    }
+    expect(
+      tester.getSemantics(find.text('Spring update')),
+      isSemantics(isButton: true, hasSelectedState: true, isSelected: true),
+    );
+    expect(
+      tester.getSemantics(find.text('Working draft')),
+      isSemantics(isButton: true, hasSelectedState: true, isSelected: false),
+    );
     handle.dispose();
   });
 

@@ -377,8 +377,6 @@ void describeAdminIcons(AdminIcons v, String path, Map<String, String> out) {
   describeValue(v.diffChanged, '${p}diffChanged', out);
   describeValue(v.diffMoved, '${p}diffMoved', out);
   describeValue(v.diffUnchanged, '${p}diffUnchanged', out);
-  describeValue(v.diffUnified, '${p}diffUnified', out);
-  describeValue(v.diffSplit, '${p}diffSplit', out);
   describeValue(v.lock, '${p}lock', out);
   describeValue(v.calendar, '${p}calendar', out);
   describeValue(v.time, '${p}time', out);

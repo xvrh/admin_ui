@@ -1,6 +1,5 @@
 // A history view names a field by its label. The field's key, the app's own
-// name for it, follows the label only when the view is asked to show it, and
-// is what a restore names either way.
+// name for it, is never shown: it is what the view hands back to the host.
 
 import 'package:admin_ui/admin_ui.dart';
 import 'package:admin_ui/l10n/ar.dart';
@@ -52,7 +51,7 @@ final _diff = VersionDiff.of(
   ],
 );
 
-/// Each card's label and key, the record's own field last.
+/// Each field's label and key, the record's own field last.
 const _fields = [
   ('Meta description', 'metaDescription'),
   ('Title', 'title'),
@@ -61,11 +60,9 @@ const _fields = [
 ];
 
 Future<void> _pump(
-  WidgetTester tester, {
-  VersionDiff? diff,
-  bool? showFieldKeys,
+  WidgetTester tester,
+  Widget view, {
   Locale locale = const Locale('en'),
-  void Function(RestoreTarget target)? onRestorePart,
 }) async {
   tester.view.physicalSize = const Size(900, 1200);
   tester.view.devicePixelRatio = 1;
@@ -76,25 +73,19 @@ Future<void> _pump(
       locale: locale,
       supportedLocales: _kitLanguages.locales,
       localizationsDelegates: _kitLanguages.delegates,
-      home: Scaffold(
-        body: showFieldKeys == null
-            ? DiffView(diff: diff ?? _diff, onRestorePart: onRestorePart)
-            : DiffView(
-                diff: diff ?? _diff,
-                showFieldKeys: showFieldKeys,
-                onRestorePart: onRestorePart,
-              ),
-      ),
+      home: Scaffold(body: view),
     ),
   );
 }
 
-/// The one text that reads exactly [text], a card's header among them.
+/// The one text that reads exactly [text].
 Finder _reads(String text) => find.text(text, findRichText: true);
 
 void main() {
-  testWidgets('a card names its field by its label alone', (tester) async {
-    await _pump(tester);
+  testWidgets('what changed names each field by its label alone', (
+    tester,
+  ) async {
+    await _pump(tester, VersionChanges(diff: _diff));
     for (final (label, key) in _fields) {
       expect(_reads(label), findsOneWidget, reason: label);
       expect(
@@ -105,101 +96,70 @@ void main() {
     }
   });
 
-  testWidgets('a card is announced by its label, and by its key only when '
-      'that is shown', (tester) async {
-    final handle = tester.ensureSemantics();
-    // A card is one announcement, a line for each of its texts.
-    List<String> announced(String header) =>
-        tester.getSemantics(_reads(header)).label.split('\n');
-
-    await _pump(tester);
-    for (final (label, key) in _fields) {
-      final lines = announced(label);
-      expect(lines, contains(label));
-      expect(lines.where((line) => line.contains(key)), isEmpty, reason: label);
+  testWidgets('the whole version names each field by its label alone', (
+    tester,
+  ) async {
+    await _pump(tester, VersionSnapshot(diff: _diff, language: 'en'));
+    for (final (label, key) in _fields.take(3)) {
+      expect(_reads(label), findsOneWidget, reason: label);
+      expect(
+        find.textContaining(key, findRichText: true),
+        findsNothing,
+        reason: 'the key of $label',
+      );
     }
+  });
 
-    await _pump(tester, showFieldKeys: true);
-    for (final (label, key) in _fields) {
-      expect(announced('$label  $key'), contains('$label  $key'));
+  testWidgets('a field is announced as a heading, by its label alone', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await _pump(tester, VersionChanges(diff: _diff));
+    for (final (label, key) in _fields.take(3)) {
+      final node = tester.getSemantics(_reads(label));
+      expect(node, isSemantics(isHeader: true, label: label), reason: key);
     }
     handle.dispose();
   });
 
-  testWidgets('showFieldKeys names each key after its label, a record\'s '
-      'field included', (tester) async {
-    await _pump(tester, showFieldKeys: true);
-    for (final (label, key) in _fields) {
-      expect(_reads('$label  $key'), findsOneWidget, reason: label);
-      expect(_reads(label), findsNothing, reason: label);
+  testWidgets('an action hands back the field the host knows by its key', (
+    tester,
+  ) async {
+    final keys = <String>[];
+    await _pump(
+      tester,
+      VersionSnapshot(
+        diff: _diff,
+        language: 'en',
+        fieldAction: (field) => (
+          label: 'Restore',
+          tooltip: null,
+          onPressed: () => keys.add(field.fieldKey),
+        ),
+      ),
+    );
+    final restore = find.widgetWithText(Button, 'Restore');
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(restore.at(i));
     }
+    expect(keys, ['metaDescription', 'title', 'sections']);
   });
 
-  testWidgets('the key is the smaller, muted text', (tester) async {
-    await _pump(tester, showFieldKeys: true);
-    final context = tester.element(find.byType(DiffView));
-    final header = tester.widget<RichText>(_reads('Title  title'));
-    final spans = <InlineSpan>[];
-    header.text.visitChildren((span) {
-      if (span is TextSpan && span.text != null) spans.add(span);
-      return true;
-    });
-    final [label, gap, key] = spans.cast<TextSpan>();
-    expect(label.text, 'Title');
-    expect(gap.text, '  ');
-    expect(key.text, 'title');
-    expect(key.style!.fontSize, lessThan(label.style!.fontSize!));
-    expect(key.style!.color, context.colors.foregroundMutedOnTint);
-  });
-
-  testWidgets('false is the default', (tester) async {
-    await _pump(tester, showFieldKeys: false);
-    for (final (label, key) in _fields) {
-      expect(_reads(label), findsOneWidget, reason: label);
-      expect(find.textContaining(key, findRichText: true), findsNothing);
-    }
-    expect(const DiffView(diff: _empty).showFieldKeys, isFalse);
-  });
-
-  testWidgets('a view told to show its keys shows them, and hides them '
-      'again', (tester) async {
-    await _pump(tester);
-    expect(_reads('Title'), findsOneWidget);
-    await _pump(tester, showFieldKeys: true);
-    expect(_reads('Title  title'), findsOneWidget);
-    await _pump(tester, showFieldKeys: false);
-    expect(_reads('Title'), findsOneWidget);
-  });
-
-  for (final shown in [false, true]) {
-    testWidgets('a restore names the field by its key, keys '
-        '${shown ? 'shown' : 'hidden'}', (tester) async {
-      final targets = <RestoreTarget>[];
-      await _pump(tester, showFieldKeys: shown, onRestorePart: targets.add);
-      await tester.tap(find.byTooltip('Restore this field').first);
-      await tester.tap(find.byTooltip('Restore this item'));
-      expect(
-        [for (final t in targets) (t.fieldKey, t.recordId)],
-        [('metaDescription', null), ('sections', 's1')],
-      );
-    });
-  }
-
-  testWidgets('in a right-to-left page a card reads its label alone', (
+  testWidgets('in a right-to-left page a field reads its label alone', (
     tester,
   ) async {
     await _pump(
       tester,
-      locale: const Locale('ar'),
-      diff: VersionDiff.of(
-        base: _base,
-        compare: _draft,
-        fields: [FieldDiff.scalar('price', 'السعر', 1200, 1400)],
+      VersionChanges(
+        diff: VersionDiff.of(
+          base: _base,
+          compare: _draft,
+          fields: [FieldDiff.scalar('price', 'السعر', 1200, 1400)],
+        ),
       ),
+      locale: const Locale('ar'),
     );
     expect(_reads('السعر'), findsOneWidget);
     expect(find.textContaining('price', findRichText: true), findsNothing);
   });
 }
-
-const _empty = VersionDiff(base: _base, compare: _draft, fields: []);

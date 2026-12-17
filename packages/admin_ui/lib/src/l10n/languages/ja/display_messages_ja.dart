@@ -288,44 +288,20 @@ class const DisplayMessagesJa([super.localeName = 'ja'])
   String get diffUnchanged => '変更なし';
 
   @override
-  String addedCount(int count) => '${number(count)} 件追加';
-
-  @override
-  String removedCount(int count) => '${number(count)} 件削除';
-
-  @override
-  String changedCount(int count) => '${number(count)} 件変更';
-
-  @override
-  String movedCount(int count) => '${number(count)} 件移動';
-
-  @override
   String get before => '変更前';
 
   @override
   String get after => '変更後';
 
   @override
-  String authorAndTime(String author, String time) => '$author · $time';
-
-  @override
   String movedFromTo(int from, int to) =>
       '${number(from)} 番目から ${number(to)} 番目へ';
-
-  @override
-  String get unified => '統合表示';
-
-  @override
-  String get split => '並べて表示';
 
   @override
   String get noChanges => '変更はありません';
 
   @override
   String get versionsIdentical => 'この 2 つのバージョンは同じです。';
-
-  @override
-  String get noFieldChanges => 'フィールドの変更はありません。';
 
   @override
   String get noBlockChanges => 'ブロックの変更はありません。';
@@ -343,34 +319,37 @@ class const DisplayMessagesJa([super.localeName = 'ja'])
   String get restore => '復元';
 
   @override
-  String get restoreThisVersion => 'このバージョンを復元';
-
-  @override
-  String get restoreThisField => 'このフィールドを復元';
-
-  @override
-  String get restoreThisItem => 'この項目を復元';
-
-  @override
   String get restoreLiveBlock => 'このブロックの公開版を復元';
 
   @override
   String get sharedLane => '共通';
 
   @override
-  String get versionCurrent => '現在';
+  String get versionLive => '公開中';
 
   @override
-  String get versionPublished => '公開済み';
+  String get allLanguages => 'すべての言語';
 
   @override
-  String get versionRestored => '復元済み';
+  String blocksUnchanged(int count) => '変更なしのブロック ${number(count)} 個';
 
   @override
-  String get versionArchived => 'アーカイブ済み';
+  String get changedInThisVersion => 'このバージョンで変更';
 
   @override
-  String versionNumber(int version) => 'v$version';
+  String get notInYourDraft => '下書きにはもうありません';
+
+  @override
+  String goesBackAfter(String text) => '「$text」の後に戻ります';
+
+  @override
+  String get goesBackAtTop => '先頭に戻ります';
+
+  @override
+  String get whatChanged => '変更点';
+
+  @override
+  String get wholeVersion => 'バージョン全体';
 
   @override
   String get mentionSuggestions => 'メンション候補';

@@ -94,7 +94,7 @@ const curated = <BarrelDef>[
   ),
   BarrelDef(
     'history.dart',
-    'Revision/diff views — block, text and version-timeline.',
+    "Revision/diff views — block and text diffs, and a record's versions.",
     ['history', 'history/ui'],
   ),
   BarrelDef(
