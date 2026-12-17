@@ -43,6 +43,11 @@ class const MenuItem(
   /// widening the menu past its maximum width.
   final String? description,
   final IconData? icon,
+
+  /// The colour this item stands for, such as a highlight's: a small filled
+  /// square in place of [icon], outlined so a fill near the menu's own colour
+  /// still shows.
+  final Color? swatch,
   final String? shortcut,
 
   /// Called when the item is chosen, after the menu closes.
@@ -158,8 +163,8 @@ extension on MenuEntry {
 /// The pointer and the keyboard share one highlight: moving the pointer onto
 /// an item focuses it, so the next arrow key continues from there.
 ///
-/// Where any row of a menu carries an icon, the rows without one keep its
-/// place empty, so the labels line up in one column.
+/// Where any row of a menu carries an icon or a swatch, the rows without one
+/// keep its place empty, so the labels line up in one column.
 ///
 /// A [header] heads the open menu with content of its own, such as the
 /// signed-in account above its actions: it takes no focus, and the keys and
@@ -233,9 +238,9 @@ class Menu extends StatefulWidget {
   /// [Menu] an item is a plain focusable button, with no arrow-key model of
   /// its own, and a [MenuSubmenu] opens its menu on a tap or on Enter.
   ///
-  /// Pass [iconColumn] when another row of the same surface carries an icon:
-  /// a row without one then keeps its place empty, so the labels line up, as
-  /// in a [Menu].
+  /// Pass [iconColumn] when another row of the same surface carries an icon or
+  /// a swatch: a row without one then keeps its place empty, so the labels
+  /// line up, as in a [Menu].
   static Widget entry(
     BuildContext context,
     MenuEntry entry,
@@ -858,7 +863,7 @@ class _MenuPanelState extends State<_MenuPanel> {
     final entries = widget.entries;
     final iconColumn = entries.any(
       (entry) => switch (entry) {
-        MenuItem(:final icon) ||
+        MenuItem(:final icon, :final swatch) => icon != null || swatch != null,
         MenuCheckboxItem(:final icon) ||
         MenuSubmenu(:final icon) => icon != null,
         MenuDivider() || MenuHeader() => false,
@@ -963,9 +968,9 @@ class const _MenuRow({
   final VoidCallback? onSubmenuEntered,
   final FocusOnKeyEventCallback? onSubmenuKey,
 
-  /// Whether a row of the same menu carries an icon: a row without one then
-  /// keeps its place empty, so every label starts in one column, as
-  /// Fluent's and Carbon's menus line them up.
+  /// Whether a row of the same menu carries an icon or a swatch: a row
+  /// without one then keeps its place empty, so every label starts in one
+  /// column, as Fluent's and Carbon's menus line them up.
   final bool iconColumn = false,
 }) extends StatefulWidget {
   @override
@@ -1099,6 +1104,7 @@ class _MenuRowState extends State<_MenuRow> {
       ),
       MenuDivider() || MenuHeader() => (null, null, null, false),
     };
+    final swatch = entry is MenuItem ? entry.swatch : null;
     final checked = switch (entry) {
       MenuItem(:final checked) => checked,
       MenuCheckboxItem(:final checked) => checked,
@@ -1174,7 +1180,10 @@ class _MenuRowState extends State<_MenuRow> {
               constraints: const BoxConstraints(minHeight: 20),
               child: Row(
                 children: [
-                  if (icon != null) ...[
+                  if (swatch != null) ...[
+                    _Swatch(swatch, enabled: enabled),
+                    const Gap(AdminSpacing.md),
+                  ] else if (icon != null) ...[
                     Icon(icon, size: context.iconSizes.md, color: fg),
                     const Gap(AdminSpacing.md),
                   ] else if (widget.iconColumn)
@@ -1248,6 +1257,35 @@ class _MenuRowState extends State<_MenuRow> {
           style: context.type.caption.copyWith(color: enabled ? muted : fg),
         ),
       ],
+    );
+  }
+}
+
+/// [MenuItem.swatch], in the box an icon takes.
+class const _Swatch(final Color color, {required final bool enabled})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Opacity(
+      opacity: enabled ? 1 : colors.stateLayer.disabledContent,
+      child: SizedBox.square(
+        dimension: context.iconSizes.md,
+        child: Padding(
+          // token-literal: the margin a glyph keeps inside its own box
+          padding: const EdgeInsets.all(1),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(context.radii.radiusCheck),
+              border: Border.all(
+                color: colors.foregroundFaint,
+                width: context.stroke.hairline,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

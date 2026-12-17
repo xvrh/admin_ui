@@ -264,8 +264,9 @@ class _MenuDemoState extends State<MenuDemo> {
 /// second, the pointer rests on the danger row, above a checked radio row
 /// and a label too long for the surface. The third shows the other kinds of
 /// row: checkbox items checked and not, a submenu's row with its chevron,
-/// and a row with a description. Its own page, since an open menu takes
-/// focus and closes when it leaves.
+/// and a row with a description. The fourth has swatches, one near a light
+/// menu's colour and one near a dark one's. Its own page, since an open menu
+/// takes focus and closes when it leaves.
 class MenuHighlightDemo extends StatefulWidget {
   @Preview(name: 'Menu keyboard highlight', wrapper: adminUiPreview)
   const MenuHighlightDemo({super.key});
@@ -327,6 +328,15 @@ class _MenuHighlightDemoState extends State<MenuHighlightDemo> {
             alignment: AlignmentDirectional.centerStart,
             child: _StaticMenu(entries: _viewEntries),
           ),
+          const Gap(AdminSpacing.xl),
+          const DemoSection(
+            'Swatches, one checked and one disabled, beside a row with an '
+            'icon and one with neither',
+          ),
+          const Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: _StaticMenu(entries: _tintEntries),
+          ),
         ],
       ),
     );
@@ -338,10 +348,10 @@ class const _StaticMenu({required final List<MenuEntry> entries})
     extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    // As a menu lines its labels up where a row has an icon.
+    // As a menu lines its labels up where a row has an icon or a swatch.
     final iconColumn = entries.any(
       (entry) => switch (entry) {
-        MenuItem(:final icon) ||
+        MenuItem(:final icon, :final swatch) => icon != null || swatch != null,
         MenuCheckboxItem(:final icon) ||
         MenuSubmenu(:final icon) => icon != null,
         MenuDivider() || MenuHeader() => false,
@@ -406,6 +416,17 @@ const _viewEntries = <MenuEntry>[
     description: 'A CSV of the rows shown',
     onSelect: _noop,
   ),
+];
+
+const _tintEntries = <MenuEntry>[
+  MenuHeader('Tint'),
+  MenuItem('None', checked: false, onSelect: _noop),
+  MenuItem('Paper', swatch: Color(0xFFFCFCFD), checked: false, onSelect: _noop),
+  MenuItem('Honey', swatch: Color(0xFFFEF3C7), checked: true, onSelect: _noop),
+  MenuItem('Ink', swatch: Color(0xFF15181D), checked: false, onSelect: _noop),
+  MenuItem('Teal', swatch: Color(0xFF0D9488), checked: false),
+  MenuDivider(),
+  MenuItem('Edit tints', icon: Icons.palette_outlined, onSelect: _noop),
 ];
 
 /// Edit's shortcut as the platform writes it: ⌘E, or Ctrl+E.

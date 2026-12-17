@@ -62,6 +62,13 @@
 - `InlineDiff.words` reads the punctuation that ends a word as its own:
   adding to a list, "Red, Blue" to "Red, Blue, Green", shows ", Green" as
   added, where it struck out "Blue" and added "Blue, Green".
+- `MenuItem(swatch:)` draws a colour where the item's icon goes, for a menu
+  that picks one, such as a highlight or a label's colour: a small filled
+  square, outlined so that a near-white fill shows on a light menu and a
+  near-black one on a dark menu. Its label lines up with those of the items
+  that have an icon or nothing, and a `checked` item keeps its check at its
+  end. An item took an `IconData` alone, so such a menu had the colours'
+  names and not the colours.
 - `clipboard.dart` is new: `writeClipboard` copies text and HTML together,
   and `readClipboard` answers what the clipboard holds, as a
   `ClipboardContent`. In a macOS app it is the system's pasteboard, through
