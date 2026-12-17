@@ -358,10 +358,9 @@ class const _BlockRow({
                     const Gap(AdminSpacing.xxs),
                     Text(
                       '${context.adminL10n.display.notInYourDraft} · $gone',
-                      style: context.type.caption.copyWith(
-                        color: c.warningText,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: context.type
+                          .weighted(context.type.caption, FontWeight.w600)
+                          .copyWith(color: c.warningText),
                     ),
                   ],
                 ],
@@ -389,10 +388,9 @@ class const _ChangedHere({required final String label})
   @override
   Widget build(BuildContext context) => Text(
     '● $label',
-    style: context.type.caption.copyWith(
-      color: context.colors.warningText,
-      fontWeight: FontWeight.w600,
-    ),
+    style: context.type
+        .weighted(context.type.caption, FontWeight.w600)
+        .copyWith(color: context.colors.warningText),
   );
 }
 

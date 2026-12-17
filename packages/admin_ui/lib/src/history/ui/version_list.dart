@@ -74,10 +74,9 @@ class const _GroupHeading(final String label) extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: context.type.caption.copyWith(
-          color: context.colors.foregroundMuted,
-          fontWeight: FontWeight.w600,
-        ),
+        style: context.type
+            .weighted(context.type.caption, FontWeight.w600)
+            .copyWith(color: context.colors.foregroundMuted),
       ),
     ),
   );
