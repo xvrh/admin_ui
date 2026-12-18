@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart' show Bidi;
 import 'package:material_ui/material_ui.dart';
 
+import '../common/ui/content_language.dart';
 import '../common/ui/status_pill.dart';
 import '../l10n/admin_language.dart';
 import '../l10n/admin_ui_localizations.dart';
@@ -198,11 +199,19 @@ class LaneLanguage extends StatelessWidget {
     : code = lane.code,
       textDirection = lane.textDirection;
 
+  /// The [code] of the nearest one: the language of the content [context] is
+  /// in, or null outside any, where nothing says what a text is written in.
+  static String? maybeOf(BuildContext context) =>
+      ContentLanguage.maybeOf(context);
+
   @override
   Widget build(BuildContext context) {
-    final content = Directionality(
-      textDirection: textDirection ?? _directionOf(code),
-      child: child,
+    final content = ContentLanguage(
+      code: code,
+      child: Directionality(
+        textDirection: textDirection ?? _directionOf(code),
+        child: child,
+      ),
     );
     final ambient = Localizations.maybeLocaleOf(context);
     final scope = context.findAncestorWidgetOfExactType<Localizations>();

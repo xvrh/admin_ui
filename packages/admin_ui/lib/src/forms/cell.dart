@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../assets/ui/image_cropper.dart' show CropValue;
+import '../common/ui/spelling_marks.dart';
 import 'record_list_cell.dart';
 
 export 'record_list_cell.dart' show RecordListCell;
@@ -44,7 +45,8 @@ abstract class TextCell extends ValueCell<String> {
 
 /// One lane of a translated text field: a [TextCell] forwarding to its
 /// [controller]. The controller IS the value; `value`/`set` are the non-editor
-/// view (the editor binds the controller directly for live collab).
+/// view (the editor binds the controller directly for live collab). One that
+/// mixes in [SpellingMarks] has its text spell checked.
 class TextLane(
   @override final String id,
   @override final TextEditingController controller,
@@ -540,7 +542,7 @@ class _LocalTranslatedCell(@override final String id)
   @override
   TextCell lane(String lang) => _lanes.putIfAbsent(
     lang,
-    () => TextLane('$id/$lang', TextEditingController()),
+    () => TextLane('$id/$lang', SpellingTextController()),
   );
   void dispose() {
     for (final c in _lanes.values) {

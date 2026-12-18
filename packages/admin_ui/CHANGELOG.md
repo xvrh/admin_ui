@@ -77,6 +77,23 @@
   a shortcut, its `Menu`'s builder returning an empty box. A later `open()`
   opens it at the anchor again. A class that implements `PopoverController`,
   such as a test's stand-in, implements `openAt` too.
+- Text fields check the spelling of the language lane they are in. A
+  `SpellingScope(spelling:)` above the app gives each language's `Spelling`;
+  without one nothing changes. `Field`, `TextCellBody`, `TextBody`,
+  `InputField` and the built-in lanes of `TranslatableField` underline a
+  misspelt word and offer its likely spellings on a right-click, above Cut,
+  Copy and Paste. `spellCheck: false` leaves a field out, such as a slug. A
+  controller of an app's own shows marks once it mixes in `SpellingMarks`,
+  and `SpellCheck` goes around a `TextField` of its own.
+  `LaneLanguage.maybeOf` is the language of the content a context is in.
+  `TranslatableField.onChanged` is called when a lane's text changes, and no
+  longer when only its selection does.
+- A right-click held on a text field, or on anything else with a menu of its
+  own, under a `TextSelectionArea` (an `AdminScope`'s page) no longer reaches
+  the area too, which selected the text nearest to it and could close the
+  menu. Over plain text the area's menu opens at once, as before.
+- A press on an `InputField` is a press on what is around it too: a
+  `TapRegion` or a `Listener` around one took it for a press outside.
 - `Menu(search: MenuSearch())` heads a menu with a search box, as a block
   editor's menu has, which takes focus as the menu opens. Empty, the menu
   is its entries, submenus and all: ↓ and ↑ move from the box into them,

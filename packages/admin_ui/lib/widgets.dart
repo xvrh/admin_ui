@@ -163,6 +163,17 @@ export 'src/common/ui/side_sheet.dart'
 export 'src/common/ui/skeleton.dart' show Skeleton, SkeletonGroup, SkeletonText;
 export 'src/common/ui/slider.dart' show ValueSlider;
 export 'src/common/ui/sparkline.dart' show BarSparkline, Sparkline;
+export 'src/common/ui/spell_check.dart' show SpellCheck, SpellingScope;
+export 'src/common/ui/spelling.dart'
+    show
+        Spelling,
+        SpellingFor,
+        SpellingWord,
+        WordListSpelling,
+        misspellings,
+        spellingWords;
+export 'src/common/ui/spelling_marks.dart'
+    show SpellingMarks, SpellingTextController;
 export 'src/common/ui/spinner.dart' show LoadingOverlay, LoadingPanel, Spinner;
 export 'src/common/ui/split_view.dart' show SplitAxis, SplitView;
 export 'src/common/ui/stat_card.dart'

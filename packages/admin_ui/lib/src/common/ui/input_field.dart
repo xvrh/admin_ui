@@ -3,11 +3,8 @@
 /// @docImport 'search_field.dart';
 library;
 
-import 'dart:async';
 import 'dart:ui' show SemanticsValidationResult;
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -15,10 +12,11 @@ import '../../theme/sizes.dart';
 import '../../theme/spacing.dart';
 import '../../theme/tokens.dart';
 import '../text_metrics.dart';
-import 'browser_menu_hold.dart';
 import 'field_chrome.dart';
 import 'input_decoration.dart';
 import 'labeled_field.dart';
+import 'spell_check.dart';
+import 'spelling_marks.dart';
 
 /// A plain text input with the token field border, an optional label row and an
 /// inline [errorText] message.
@@ -104,6 +102,11 @@ class const InputField({
   /// or an identifier, read one character at a time.
   final bool monospace = false,
 
+  /// Whether the text is checked as prose in the language of the lane the
+  /// field is in (see [SpellCheck]). One that is obscured, [monospace] or of
+  /// a [keyboardType] for something else never is.
+  final bool spellCheck = true,
+
   /// The direction the text is typed and shown in, when not the ambient
   /// one. Null reads an email or URL [keyboardType] as left to right, since
   /// an address reads so in every language, and follows the ambient
@@ -126,17 +129,10 @@ class const InputField({
 }
 
 class _InputFieldState extends State<InputField> {
-  final _browserMenu = BrowserMenuHold();
-
-  /// Whether the field goes without its menu for a frame. Flutter decides
-  /// whether a field uses its own menu when the field takes the focus, and
-  /// on the web it does not while the browser's menu is on: a field focused
-  /// from the keyboard, the pointer elsewhere, would never open its menu.
-  /// Without one for a frame, then with it again, it decides anew.
-  bool _menuGone = false;
   TextEditingController? _own;
   TextEditingController get _controller =>
-      widget.controller ?? (_own ??= TextEditingController(text: widget.value));
+      widget.controller ??
+      (_own ??= SpellingTextController(text: widget.value));
 
   @override
   void didUpdateWidget(InputField old) {
@@ -150,27 +146,10 @@ class _InputFieldState extends State<InputField> {
         selection: TextSelection.collapsed(offset: value.length),
       );
     }
-    if (widget.contextMenuBuilder == null) _browserMenu.over = false;
-  }
-
-  void _enter() {
-    if (widget.contextMenuBuilder == null) return;
-    _browserMenu.over = true;
-    if (!kIsWeb) return;
-    unawaited(
-      _browserMenu.off.then((_) {
-        if (!mounted || !_browserMenu.over) return;
-        setState(() => _menuGone = true);
-        SchedulerBinding.instance.addPostFrameCallback((_) {
-          if (mounted) setState(() => _menuGone = false);
-        });
-      }),
-    );
   }
 
   @override
   void dispose() {
-    _browserMenu.over = false;
     _own?.dispose();
     super.dispose();
   }
@@ -181,7 +160,6 @@ class _InputFieldState extends State<InputField> {
       widget.textDirection,
       widget.keyboardType,
     );
-    final menu = widget.contextMenuBuilder;
     final decoration = fieldInputDecoration(
       context,
       hint: widget.hint,
@@ -189,11 +167,15 @@ class _InputFieldState extends State<InputField> {
       leadingIcon: widget.icon,
       suffix: widget.suffix,
     ).copyWith(counterText: '', hintTextDirection: direction);
-    return MouseRegion(
-      opaque: false,
-      onEnter: (_) => _enter(),
-      onExit: (_) => _browserMenu.over = false,
-      child: TextField(
+    return SpellCheck(
+      controller: _controller,
+      enabled:
+          widget.spellCheck &&
+          !widget.obscureText &&
+          !widget.monospace &&
+          isProse(widget.keyboardType),
+      contextMenuBuilder: widget.contextMenuBuilder,
+      builder: (context, menu) => TextField(
         controller: _controller,
         focusNode: widget.focusNode,
         autofocus: widget.autofocus,
@@ -216,7 +198,7 @@ class _InputFieldState extends State<InputField> {
                 hintStyle: _mono(context, decoration.hintStyle!),
               )
             : decoration,
-        contextMenuBuilder: _menuGone ? null : menu ?? _platformMenu,
+        contextMenuBuilder: menu,
       ),
     );
   }
@@ -227,14 +209,6 @@ class _InputFieldState extends State<InputField> {
             .applyMonoFont(style)
             .copyWith(fontFeatures: const [FontFeature.tabularFigures()])
       : style;
-
-  /// [TextField]'s own default: the platform's menu.
-  static Widget _platformMenu(
-    BuildContext context,
-    EditableTextState editableTextState,
-  ) => AdaptiveTextSelectionToolbar.editableText(
-    editableTextState: editableTextState,
-  );
 
   @override
   Widget build(BuildContext context) {
