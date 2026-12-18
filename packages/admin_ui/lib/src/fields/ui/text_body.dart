@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../common/ui/field_chrome.dart';
 import '../../common/ui/input_decoration.dart';
+import '../../common/ui/spell_check.dart';
+import '../../common/ui/spelling_marks.dart';
 import '../../theme/spacing.dart';
 import '../../theme/tokens.dart';
 import 'field_primitives.dart';
@@ -56,6 +58,11 @@ class const TextBody({
   /// Fixed text before and after the value — `https://`, `kg`.
   final String? prefix,
   final String? suffix,
+
+  /// Whether the value is checked as prose in the language of the lane it is
+  /// in (see [SpellCheck]): false for a slug or a code. One of a
+  /// [keyboardType] for something else never is.
+  final bool spellCheck = true,
 }) extends StatefulWidget {
   @override
   State<TextBody> createState() => _TextBodyState();
@@ -67,7 +74,7 @@ class _TextBodyState extends State<TextBody> {
 
   TextEditingController get _controller =>
       widget.controller ??
-      (_ownController ??= TextEditingController(text: widget.value ?? ''));
+      (_ownController ??= SpellingTextController(text: widget.value ?? ''));
   FocusNode get _focusNode =>
       widget.focusNode ?? (_ownFocusNode ??= FocusNode());
 
@@ -99,24 +106,29 @@ class _TextBodyState extends State<TextBody> {
     return FieldBodyScope(
       enabled: widget.enabled,
       readOnly: widget.controller == null && widget.onChanged == null,
-      builder: (context) => TextField(
+      builder: (context) => SpellCheck(
         controller: _controller,
-        focusNode: _focusNode,
-        readOnly: FieldStateScope.of(context).readOnly,
-        onChanged: widget.onChanged,
-        style: fieldTextStyle(context),
-        minLines: widget.minLines,
-        maxLines: widget.maxLines,
-        maxLength: widget.maxLength,
-        keyboardType: textKeyboardType(widget.keyboardType, widget.maxLines),
-        autofillHints: widget.autofillHints,
-        textDirection: direction,
-        decoration: textInputDecoration(
-          context,
-          hint: widget.hint,
-          prefix: widget.prefix,
-          suffix: widget.suffix,
+        enabled: widget.spellCheck && isProse(widget.keyboardType),
+        builder: (context, menu) => TextField(
+          controller: _controller,
+          focusNode: _focusNode,
+          readOnly: FieldStateScope.of(context).readOnly,
+          onChanged: widget.onChanged,
+          style: fieldTextStyle(context),
+          minLines: widget.minLines,
+          maxLines: widget.maxLines,
+          maxLength: widget.maxLength,
+          keyboardType: textKeyboardType(widget.keyboardType, widget.maxLines),
+          autofillHints: widget.autofillHints,
           textDirection: direction,
+          decoration: textInputDecoration(
+            context,
+            hint: widget.hint,
+            prefix: widget.prefix,
+            suffix: widget.suffix,
+            textDirection: direction,
+          ),
+          contextMenuBuilder: menu,
         ),
       ),
     );

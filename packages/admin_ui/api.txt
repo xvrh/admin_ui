@@ -778,6 +778,13 @@ widgets.dart SkeletonGroup
 widgets.dart SkeletonText
 widgets.dart SliverPanel
 widgets.dart Sparkline
+widgets.dart SpellCheck
+widgets.dart Spelling
+widgets.dart SpellingFor
+widgets.dart SpellingMarks
+widgets.dart SpellingScope
+widgets.dart SpellingTextController
+widgets.dart SpellingWord
 widgets.dart Spinner
 widgets.dart SplitAxis
 widgets.dart SplitButton
@@ -838,6 +845,7 @@ widgets.dart UploadItem
 widgets.dart UploadStatus
 widgets.dart UploadZone
 widgets.dart ValueSlider
+widgets.dart WordListSpelling
 widgets.dart ZoomController
 widgets.dart ZoomView
 widgets.dart describeError
@@ -845,6 +853,7 @@ widgets.dart fieldInputDecoration
 widgets.dart fieldTextStyle
 widgets.dart fuzzyMatch
 widgets.dart lineHeightOf
+widgets.dart misspellings
 widgets.dart motionDuration
 widgets.dart motionReduced
 widgets.dart peersOnField
@@ -857,5 +866,6 @@ widgets.dart showCommandPalette
 widgets.dart showConfirmDialog
 widgets.dart showModal
 widgets.dart showSideSheet
+widgets.dart spellingWords
 widgets.dart spinnerValue
 widgets.dart textGrowthOf

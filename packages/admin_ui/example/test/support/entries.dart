@@ -17,6 +17,7 @@ import 'package:admin_ui_example/src/ui/collection/table/data_table_states.dart'
 import 'package:admin_ui_example/src/ui/editor/insert_picker_demo.dart';
 import 'package:admin_ui_example/src/ui/fields/keyboard_focus.dart';
 import 'package:admin_ui_example/src/ui/fields/translated/source_target_pair_demo.dart';
+import 'package:admin_ui_example/src/ui/fields/translated/spell_check_demo.dart';
 import 'package:admin_ui_example/src/ui/foundations/appearance.dart';
 import 'package:admin_ui_example/src/ui/foundations/table_tokens.dart';
 import 'package:admin_ui_example/src/ui/primitives/button_anatomy.dart';
@@ -74,6 +75,7 @@ const previewOnly = <PreviewOnlyDemo>[
     'Overlay surfaces',
     OverlaySurfacesDemo.new,
   ),
+  PreviewOnlyDemo('SpellCheckDemo', 'Spell check', SpellCheckDemo.new),
   PreviewOnlyDemo(
     'ThumbnailImageDemo',
     'Thumbnail image',

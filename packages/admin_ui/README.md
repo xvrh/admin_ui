@@ -2146,6 +2146,26 @@ the fields only while it shows (`ValidationSummary.showsFor` says when). A
 `summary:`. `UnsavedChangesGuard` keeps unsaved edits from being lost to
 a back gesture, a sidebar tap or closing the tab.
 
+### Spell check
+
+The kit's text fields underline the misspelt words of a language lane and
+offer their likely spellings on a right-click. The dictionaries are the
+app's: a `SpellingScope(spelling:)` above its navigator takes a function that
+gives the `Spelling` of a language, asked once for each, or null where there
+is none.
+
+A field checks the language of the lane it is in, never the admin's, so one
+outside any lane is left alone; wrap a field whose language the app knows in
+a `LaneLanguage`. The words of the source text are right in its
+translations: a brand name is marked in the source at most. An address, a
+code, a search box and a read-only field are not checked, and
+`spellCheck: false` leaves out a field that is not prose, such as a slug.
+
+The controller draws the marks. The kit's own do; an app that gives a field
+a controller of its own mixes `SpellingMarks` into it, and overrides
+`wordsOf` when its text holds what is no word, such as a template's
+variables. Around a `TextField` of its own it puts a `SpellCheck`.
+
 ### A setting that applies at once
 
 A setting with no Save, such as a language that changes the page as it is

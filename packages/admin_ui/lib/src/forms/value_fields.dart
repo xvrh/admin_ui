@@ -13,6 +13,8 @@ import '../comments/ui/comment_field_button.dart';
 import '../common/ui/field_chrome.dart';
 import '../common/ui/input_decoration.dart';
 import '../common/ui/select.dart';
+import '../common/ui/spell_check.dart';
+import '../common/ui/spelling_marks.dart';
 import '../fields/ui/boolean_body.dart';
 import '../fields/ui/change_scope.dart';
 import '../fields/ui/color_body.dart';
@@ -291,9 +293,15 @@ Widget _kitField<V>(
               modifiedLanes: summary.lanes,
               laneBuilder: (l) => KeyedSubtree(
                 key: ValueKey('lane-${l.code}'),
-                child: laneBody != null
-                    ? laneBody(cell.lane(l.code), l.code)
-                    : b.body(cell.lane(l.code)),
+                child: SpellingScope(
+                  accepted: switch (cell.lane(lang.sourceLocale).value) {
+                    final String text when l.code != lang.sourceLocale => text,
+                    _ => '',
+                  },
+                  child: laneBody != null
+                      ? laneBody(cell.lane(l.code), l.code)
+                      : b.body(cell.lane(l.code)),
+                ),
               ),
               // One language shown is the field itself: its button counts
               // the language's threads too.
@@ -524,6 +532,11 @@ class const Field(
   /// Fixed text before and after the value — `https://`, `kg`.
   final String? prefix,
   final String? suffix,
+
+  /// Whether the value is checked as prose in the language of the lane it is
+  /// in (see [SpellCheck]): false for a slug or a code. One of a
+  /// [keyboardType] for something else never is.
+  final bool spellCheck = true,
   final bool required = false,
   final String? description,
   final bool enabled = true,
@@ -542,6 +555,7 @@ class const Field(
     textDirection: textDirection,
     prefix: prefix,
     suffix: suffix,
+    spellCheck: spellCheck,
   );
 
   @override
@@ -594,6 +608,9 @@ class const TextCellBody(
   /// Fixed text before and after the value — `https://`, `kg`.
   final String? prefix,
   final String? suffix,
+
+  /// See [TextBody.spellCheck].
+  final bool spellCheck = true,
 }) extends StatefulWidget {
   @override
   State<TextCellBody> createState() => _TextCellBodyState();
@@ -606,7 +623,7 @@ class _TextCellBodyState extends State<TextCellBody> {
   TextEditingController get _controller {
     final cell = widget.cell;
     if (cell is TextCell) return cell.controller;
-    return _owned ??= (TextEditingController(text: cell.value)
+    return _owned ??= (SpellingTextController(text: cell.value)
       ..addListener(_onLocal));
   }
 
@@ -659,22 +676,28 @@ class _TextCellBodyState extends State<TextCellBody> {
       widget.textDirection,
       widget.keyboardType,
     );
-    return TextField(
-      controller: _controller,
-      readOnly: FieldStateScope.of(context).readOnly,
-      style: fieldTextStyle(context),
-      minLines: widget.minLines,
-      maxLines: widget.maxLines,
-      maxLength: widget.maxLength,
-      keyboardType: textKeyboardType(widget.keyboardType, widget.maxLines),
-      autofillHints: widget.autofillHints,
-      textDirection: direction,
-      decoration: textInputDecoration(
-        context,
-        hint: widget.hint,
-        prefix: widget.prefix,
-        suffix: widget.suffix,
+    final controller = _controller;
+    return SpellCheck(
+      controller: controller,
+      enabled: widget.spellCheck && isProse(widget.keyboardType),
+      builder: (context, menu) => TextField(
+        controller: controller,
+        readOnly: FieldStateScope.of(context).readOnly,
+        style: fieldTextStyle(context),
+        minLines: widget.minLines,
+        maxLines: widget.maxLines,
+        maxLength: widget.maxLength,
+        keyboardType: textKeyboardType(widget.keyboardType, widget.maxLines),
+        autofillHints: widget.autofillHints,
         textDirection: direction,
+        decoration: textInputDecoration(
+          context,
+          hint: widget.hint,
+          prefix: widget.prefix,
+          suffix: widget.suffix,
+          textDirection: direction,
+        ),
+        contextMenuBuilder: menu,
       ),
     );
   }

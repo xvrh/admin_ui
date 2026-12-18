@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../common/text_metrics.dart';
 import '../../common/ui/field_chrome.dart';
 import '../../common/ui/input_decoration.dart';
+import '../../common/ui/spell_check.dart';
 import '../../i18n/locale_status.dart';
 import '../../l10n/admin_ui_localizations.dart';
 import '../../theme/spacing.dart';
@@ -241,7 +242,10 @@ class _SourceTargetPairState extends State<SourceTargetPair> {
                               field,
                               language,
                             ),
-                      child: widget.target,
+                      child: SpellingScope(
+                        accepted: widget.sourceText ?? '',
+                        child: widget.target,
+                      ),
                     ),
                   ),
                 ),

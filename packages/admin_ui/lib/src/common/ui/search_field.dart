@@ -169,6 +169,7 @@ class _SearchFieldState extends State<SearchField> {
       errorText: widget.errorText,
       icon: context.icons.search,
       textInputAction: widget.textInputAction,
+      spellCheck: false,
       onSubmitted: _submit,
       // The slot is kept while empty, so the clear button appearing on the
       // first keystroke doesn't reflow the text; until then it holds nothing

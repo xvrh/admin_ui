@@ -49,7 +49,6 @@ const _noPageYet = <String>{
   'FormShortcuts',
   'Glyph',
   'HighlightedText',
-  'LaneLanguage',
   'LaneStack',
   'Listbox',
   'ListboxMenu',
