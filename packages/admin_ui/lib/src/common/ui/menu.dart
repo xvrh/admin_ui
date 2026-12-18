@@ -169,6 +169,11 @@ extension on MenuEntry {
 /// A [header] heads the open menu with content of its own, such as the
 /// signed-in account above its actions: it takes no focus, and the keys and
 /// the screen reader's menu start at the first entry under it.
+///
+/// [PopoverController.openAt] opens the menu around a rect instead of its
+/// trigger, such as a text caret, for a menu a shortcut opens: [builder]
+/// may then return an empty box that only holds the menu's place, and the
+/// host takes focus back in [onOpenChanged].
 class Menu extends StatefulWidget {
   final List<MenuEntry> entries;
 

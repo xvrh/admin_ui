@@ -1354,7 +1354,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
             : rect.bottomLeft;
       }
     }
-    position == null ? menu.open() : openPopoverAt(menu, position);
+    position == null ? menu.open() : menu.openAt(position & Size.zero);
     return true;
   }
 

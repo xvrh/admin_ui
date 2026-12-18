@@ -154,6 +154,9 @@ class _PinnedController implements PopoverController {
   void open() {}
 
   @override
+  void openAt(Rect rect) {}
+
+  @override
   void close() {}
 
   @override
