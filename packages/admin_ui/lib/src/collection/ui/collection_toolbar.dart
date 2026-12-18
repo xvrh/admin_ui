@@ -13,6 +13,7 @@ import '../../common/ui/search_field.dart';
 import '../../l10n/admin_ui_localizations.dart';
 import '../../theme/spacing.dart';
 import '../../theme/tokens.dart';
+import 'toolbar_hold.dart';
 
 /// The standard collection header: an optional [leading] (title / count), a
 /// search field, the [filterBar], and a right cluster of [trailing] actions
@@ -25,6 +26,8 @@ import '../../theme/tokens.dart';
 /// [searchMaxWidth]: it gives up width to keep the filters beside it, and when
 /// they still don't fit they wrap onto the lines below. [trailing] stays at
 /// the end of the first line, and the lines under it run the full width.
+/// While a filter's menu is open, nothing in the toolbar moves: filters that
+/// widen wrap where they are, and the toolbar makes room once it closes.
 /// Pass [searchController] (typically
 /// `CollectionController.searchController`) so the box stays in sync with the
 /// query across rebuilds and route changes; the legacy [searchValue]/[onSearch]
@@ -56,7 +59,7 @@ class const CollectionToolbar({
 
   /// Right-aligned actions, gap-separated, level with the first line.
   final List<Widget> trailing = const [],
-}) extends StatelessWidget {
+}) extends StatefulWidget {
   /// The height of a one-line toolbar and of the [BulkActionBar] that takes
   /// its place: the theme's medium control height and an inset above and
   /// below, taller by as much as a button's label, or the bar's count, grows
@@ -72,49 +75,62 @@ class const CollectionToolbar({
   static const _inset = AdminSpacing.xs;
 
   @override
+  State<CollectionToolbar> createState() => _CollectionToolbarState();
+}
+
+class _CollectionToolbarState extends State<CollectionToolbar> {
+  /// Whether a filter's menu is open.
+  bool _held = false;
+
+  @override
   Widget build(BuildContext context) {
     final line = context.sizes.medium;
-    final hasSearch = searchController != null || onSearch != null;
-    final searchHint = this.searchHint ?? context.adminL10n.search;
+    final hasSearch =
+        widget.searchController != null || widget.onSearch != null;
+    final searchHint = widget.searchHint ?? context.adminL10n.search;
     final left = <Widget>[
-      ?leading,
+      ?widget.leading,
       if (hasSearch)
-        searchController != null
-            ? SearchField(controller: searchController, hint: searchHint)
+        widget.searchController != null
+            ? SearchField(controller: widget.searchController, hint: searchHint)
             : SearchField(
-                value: searchValue ?? '',
+                value: widget.searchValue ?? '',
                 hint: searchHint,
-                onChanged: onSearch,
+                onChanged: widget.onSearch,
               ),
-      ?filterBar,
+      ?widget.filterBar,
     ];
-    final fixed = searchWidth;
+    final fixed = widget.searchWidth;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: _inset),
-      child: _ToolbarFlow(
-        flexIndex: hasSearch ? (leading == null ? 0 : 1) : -1,
-        flexMin: fixed ?? searchMinWidth,
-        flexMax: fixed ?? searchMaxWidth,
-        spacing: AdminSpacing.sm,
-        runSpacing: AdminSpacing.sm,
-        lineHeight: line,
-        hasTrailing: trailing.isNotEmpty,
-        trailingGap: AdminSpacing.md,
-        textDirection: Directionality.of(context),
-        children: [
-          ...left,
-          if (trailing.isNotEmpty)
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final (i, w) in trailing.indexed) ...[
-                  if (i > 0) const Gap(AdminSpacing.sm),
-                  w,
+      padding: const EdgeInsets.symmetric(vertical: CollectionToolbar._inset),
+      child: ToolbarHold(
+        onHold: (held) => setState(() => _held = held),
+        child: _ToolbarFlow(
+          held: _held,
+          flexIndex: hasSearch ? (widget.leading == null ? 0 : 1) : -1,
+          flexMin: fixed ?? widget.searchMinWidth,
+          flexMax: fixed ?? widget.searchMaxWidth,
+          spacing: AdminSpacing.sm,
+          runSpacing: AdminSpacing.sm,
+          lineHeight: line,
+          hasTrailing: widget.trailing.isNotEmpty,
+          trailingGap: AdminSpacing.md,
+          textDirection: Directionality.of(context),
+          children: [
+            ...left,
+            if (widget.trailing.isNotEmpty)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final (i, w) in widget.trailing.indexed) ...[
+                    if (i > 0) const Gap(AdminSpacing.sm),
+                    w,
+                  ],
                 ],
-              ],
-            ),
-        ],
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -129,7 +145,12 @@ class const CollectionToolbar({
 /// With [hasTrailing], the last child sits at the end of the first line,
 /// [trailingGap] clear of the rest: only the first line gives up its width,
 /// and every line after it runs the full width.
+///
+/// While [held], each child keeps its line and its place on it, the flexing
+/// one its width, whatever the others grow to: one that no longer fits in
+/// what is left of its line wraps inside it.
 class const _ToolbarFlow({
+  required final bool held,
   required final int flexIndex,
   required final double flexMin,
   required final double flexMax,
@@ -144,6 +165,7 @@ class const _ToolbarFlow({
   @override
   _RenderToolbarFlow createRenderObject(BuildContext context) =>
       _RenderToolbarFlow(textDirection)
+        ..held = held
         ..flexIndex = flexIndex
         ..flexMin = flexMin
         ..flexMax = flexMax
@@ -159,6 +181,7 @@ class const _ToolbarFlow({
     _RenderToolbarFlow renderObject,
   ) {
     renderObject
+      ..held = held
       ..flexIndex = flexIndex
       ..flexMin = flexMin
       ..flexMax = flexMax
@@ -175,13 +198,40 @@ class _FlowParentData extends ContainerBoxParentData<RenderBox> {}
 
 /// Where [_RenderToolbarFlow] puts its children: a size and a start-edge
 /// offset each, and its own size.
-typedef _Placement = ({List<Size> sizes, List<Offset> offsets, Size size});
+typedef _Placement = ({
+  List<Size> sizes,
+  List<Offset> offsets,
+  Size size,
+
+  /// The line each child is on, and its top on that line.
+  List<int> lines,
+  List<double> tops,
+});
 
 class _RenderToolbarFlow(var TextDirection _textDirection)
     extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _FlowParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _FlowParentData> {
+  bool _held = false;
+  set held(bool value) {
+    if (value == _held) return;
+    _held = value;
+    markNeedsLayout();
+  }
+
+  /// The last placement made while not [_held], and the width it was in.
+  (double, _Placement)? _settled;
+
+  /// The placement to keep to: none once the toolbar or its children are no
+  /// longer those it was made for.
+  _Placement? _keptIn(double maxWidth, int children) => switch (_settled) {
+    (final width, final placement)
+        when _held && width == maxWidth && placement.lines.length == children =>
+      placement,
+    _ => null,
+  };
+
   int _flexIndex = -1;
   set flexIndex(int value) {
     if (value == _flexIndex) return;
@@ -267,9 +317,12 @@ class _RenderToolbarFlow(var TextDirection _textDirection)
     final loose = BoxConstraints(maxWidth: maxWidth);
     final trailing = _hasTrailing && children.isNotEmpty;
     final count = trailing ? children.length - 1 : children.length;
+    final kept = _keptIn(maxWidth, children.length);
     final sizes = [
       for (final (i, child) in children.indexed)
-        i == _flexIndex && i < count ? Size.zero : layoutChild(child, loose),
+        i < count && (i == _flexIndex || kept != null)
+            ? Size.zero
+            : layoutChild(child, loose),
     ];
     // The first line gives up the trailing cluster's width; the rest don't.
     final reserve = trailing ? sizes.last.width + _trailingGap : 0.0;
@@ -298,6 +351,22 @@ class _RenderToolbarFlow(var TextDirection _textDirection)
     }
 
     for (var i = 0; i < count; i++) {
+      if (kept != null) {
+        if (kept.lines[i] > runs.length) closeRun(i);
+        final start = i == runStart ? 0.0 : x + _spacing;
+        final room = math.max(0.0, limit() - start);
+        sizes[i] = layoutChild(
+          children[i],
+          i == _flexIndex
+              ? BoxConstraints.tightFor(
+                  width: math.min(kept.sizes[i].width, room),
+                )
+              : BoxConstraints(maxWidth: room),
+        );
+        offsets[i] = Offset(start, 0);
+        x = start + sizes[i].width;
+        continue;
+      }
       var first = i == runStart;
       if (i == _flexIndex) {
         var room = limit() - (first ? 0 : x + _spacing);
@@ -331,25 +400,34 @@ class _RenderToolbarFlow(var TextDirection _textDirection)
     }
     if (count > 0 || trailing) closeRun(count);
 
+    final lines = List<int>.filled(children.length, 0);
+    final tops = List<double>.filled(children.length, 0);
     var y = 0.0;
     for (final (i, (first, end, height)) in runs.indexed) {
       if (i > 0) y += _runSpacing;
+      var bottom = height;
       for (var j = first; j < end; j++) {
-        offsets[j] = Offset(offsets[j].dx, y + (height - sizes[j].height) / 2);
+        lines[j] = i;
+        tops[j] = kept?.tops[j] ?? (height - sizes[j].height) / 2;
+        offsets[j] = Offset(offsets[j].dx, y + tops[j]);
+        bottom = math.max(bottom, tops[j] + sizes[j].height);
       }
-      y += height;
+      y += bottom;
     }
     final width = constraints.hasBoundedWidth
         ? maxWidth
         : math.max(widest, firstLineWidth + reserve);
     if (trailing) {
       final size = sizes.last;
-      offsets.last = Offset(width - size.width, (runs[0].$3 - size.height) / 2);
+      tops.last = kept?.tops.last ?? (runs[0].$3 - size.height) / 2;
+      offsets.last = Offset(width - size.width, tops.last);
     }
     return (
       sizes: sizes,
       offsets: offsets,
       size: constraints.constrain(Size(width, y)),
+      lines: lines,
+      tops: tops,
     );
   }
 
@@ -360,6 +438,7 @@ class _RenderToolbarFlow(var TextDirection _textDirection)
   @override
   void performLayout() {
     final placement = _place(constraints, ChildLayoutHelper.layoutChild);
+    if (!_held) _settled = (constraints.maxWidth, placement);
     size = placement.size;
     final rtl = _textDirection == TextDirection.rtl;
     for (final (i, child) in _children.indexed) {

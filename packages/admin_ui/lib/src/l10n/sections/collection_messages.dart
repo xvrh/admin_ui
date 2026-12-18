@@ -94,6 +94,15 @@ abstract class const CollectionMessages(super.localeName)
   /// A yes/no filter's no.
   String get no;
 
+  /// A yes/no filter left unset, beside [yes] and [no].
+  String get either;
+
+  /// The button after the filters that opens the ones needed now and then.
+  String get more;
+
+  /// The accessible name of [more], which it contains.
+  String get moreFilters;
+
   /// A date range bound left open.
   String get any;
 
@@ -338,6 +347,15 @@ class const CollectionMessagesEn([super.localeName = 'en'])
 
   @override
   String get no => 'No';
+
+  @override
+  String get either => 'Any';
+
+  @override
+  String get more => 'More';
+
+  @override
+  String get moreFilters => 'More filters';
 
   @override
   String get any => 'Any';

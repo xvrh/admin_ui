@@ -19,13 +19,16 @@ import '../../common/ui/labeled_field.dart' show FieldMessage;
 import '../../common/ui/listbox.dart';
 import '../../common/ui/popover.dart';
 import '../../common/ui/popover_menu.dart';
+import '../../common/ui/segmented.dart';
 import '../../common/ui/tappable.dart';
 import '../../l10n/admin_ui_localizations.dart';
 import '../../l10n/date_locale.dart';
 import '../../l10n/formats.dart';
+import '../../theme/sizes.dart';
 import '../../theme/spacing.dart';
 import '../../theme/tokens.dart';
 import '../filter.dart';
+import 'toolbar_hold.dart';
 
 /// One option in an [OptionsFilterField].
 class const FilterOption(
@@ -68,6 +71,10 @@ class const BoolFilterField(
   super.label, {
   final String? yes,
   final String? no,
+
+  /// A muted line under [label] in the panel of [FilterBar.more], for what a
+  /// short label leaves out.
+  final String? description,
 }) extends FilterField {
   String _yes(BuildContext context) => yes ?? context.adminL10n.collection.yes;
 
@@ -81,6 +88,10 @@ class const TextFilterField(super.key, super.label) extends FilterField;
 /// editor in a popover, showing a summary + clear when active, plus a trailing
 /// "Clear all". Controlled: renders [active] and reports edits via [onChanged].
 ///
+/// The yes/no filters an app needs now and then go in [more]: one trailing
+/// button opens them in a panel, a row each, answered in place. One that is
+/// set shows its pill beside that button, so nothing narrows the list unseen.
+///
 /// Summaries follow the app's locale: numbers in its notation, dates as
 /// "Jan 5, 2026" ([DateFormat.yMMMd]), a search term in its quotes.
 class const FilterBar({
@@ -88,6 +99,14 @@ class const FilterBar({
   required final List<FilterField> fields,
   required final List<FilterCondition> active,
   required final ValueChanged<List<FilterCondition>> onChanged,
+
+  /// Controls of the list's own ahead of the filters, which wrap with them: a
+  /// [Segmented] between all and drafts.
+  final List<Widget> leading = const [],
+
+  /// The filters behind the "More" button, which is there when this is not
+  /// empty.
+  final List<BoolFilterField> more = const [],
 }) extends StatelessWidget {
   FilterCondition? _conditionFor(FieldId key) =>
       active.where((c) => c.field == key).firstOrNull;
@@ -101,17 +120,32 @@ class const FilterBar({
   @override
   Widget build(BuildContext context) {
     final anyActive = active.any((c) => c.isActive);
+    Widget pill(FilterField f) => _FieldButton(
+      key: ValueKey(f.key),
+      field: f,
+      condition: _conditionFor(f.key),
+      onChanged: (c) => _set(f.key, c),
+    );
     return Wrap(
       spacing: AdminSpacing.sm,
       runSpacing: AdminSpacing.sm,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        for (final f in fields)
-          _FieldButton(
-            field: f,
-            condition: _conditionFor(f.key),
-            onChanged: (c) => _set(f.key, c),
+        ...leading,
+        for (final f in fields) pill(f),
+        if (more.isNotEmpty) ...[
+          _MoreButton(
+            // Kept as a pill comes or goes around it, so its panel stays open.
+            key: const ValueKey(_MoreButton),
+            fields: more,
+            conditionFor: _conditionFor,
+            onChanged: _set,
           ),
+          // After the button, which its open panel is anchored to: setting a
+          // filter there moves neither.
+          for (final f in more)
+            if (_conditionFor(f.key)?.isActive ?? false) pill(f),
+        ],
         if (anyActive) _ClearAll(onTap: () => onChanged(const [])),
       ],
     );
@@ -119,6 +153,7 @@ class const FilterBar({
 }
 
 class const _FieldButton({
+  super.key,
   required final FilterField field,
   required final FilterCondition? condition,
   required final ValueChanged<FilterCondition?> onChanged,
@@ -157,7 +192,14 @@ class const _FieldButton({
     final summary = _summary(context);
     return Popover(
       side: PopoverSide.bottom,
-      anchor: (context, c) => _pill(context, c, active, summary),
+      onOpenChanged: (open) => ToolbarHold.hold(context, open),
+      anchor: (context, c) => _Pill(
+        popover: c,
+        label: field.label,
+        active: active,
+        summary: summary,
+        onClear: () => onChanged(null),
+      ),
       content: (context, c) {
         // The choice lists are listboxes on their own surface; the other
         // editors are forms on a popover's.
@@ -244,13 +286,23 @@ class const _FieldButton({
       },
     );
   }
+}
 
-  Widget _pill(
-    BuildContext context,
-    PopoverController c,
-    bool active,
-    String? summary,
-  ) {
+/// A filter's trigger: its [label], and once [active] its [summary] with a ×
+/// that clears it.
+class const _Pill({
+  required final PopoverController popover,
+  required final String label,
+
+  /// What it is called aloud, when [label] is too short to say.
+  final String? semanticLabel,
+  final bool active = false,
+  final String? summary,
+  final VoidCallback? onClear,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final summary = this.summary;
     final tokens = context.adminTokens;
     final colors = tokens.palette;
     final strings = context.adminL10n.collection;
@@ -278,12 +330,12 @@ class const _FieldButton({
     // The clear × is its own action, laid over the pill's end rather than
     // nested in the trigger, so each is one Tab stop.
     final pill = Tappable.states(
-      onTap: c.toggle,
-      expanded: c.isOpen,
+      onTap: popover.toggle,
+      expanded: popover.isOpen,
       focusRadius: tokens.radii.radiusField,
       semanticLabel: clearable
-          ? strings.filterValue(field.label, summary)
-          : field.label,
+          ? strings.filterValue(label, summary)
+          : semanticLabel ?? label,
       excludeSemantics: true,
       builder: (context, states) {
         // Idle, a field's box, as a select's: it lines up with the search
@@ -306,7 +358,7 @@ class const _FieldButton({
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                field.label,
+                label,
                 maxLines: 1,
                 style: context.type
                     .weighted(body, FontWeight.w500)
@@ -361,12 +413,115 @@ class const _FieldButton({
           child: Center(
             child: IconAction(
               context.icons.close,
-              label: strings.clearFilter(field.label),
+              label: strings.clearFilter(label),
               size: slot,
               color: activeText,
-              onPressed: () => onChanged(null),
+              onPressed: onClear,
             ),
           ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The button that opens [FilterBar.more]: a row per filter, its question at
+/// the start and Any, Yes and No at the end.
+class const _MoreButton({
+  super.key,
+  required final List<BoolFilterField> fields,
+  required final FilterCondition? Function(FieldId) conditionFor,
+  required final void Function(FieldId, FilterCondition?) onChanged,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final strings = context.adminL10n.collection;
+    return Popover(
+      onOpenChanged: (open) => ToolbarHold.hold(context, open),
+      anchor: (context, c) => _Pill(
+        popover: c,
+        label: strings.more,
+        semanticLabel: strings.moreFilters,
+      ),
+      content: (context, c) => PopoverMenuSurface(
+        minWidth: 280,
+        maxWidth: math.min(
+          440,
+          Popover.availableSizeOf(context)?.width ?? double.infinity,
+        ),
+        fitAvailableHeight: true,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AdminSpacing.lg),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AdminSpacing.lg,
+            children: [
+              for (final f in fields)
+                _MoreRow(
+                  field: f,
+                  value: switch (conditionFor(f.key)) {
+                    BoolFilter(:final value) => value,
+                    _ => null,
+                  },
+                  onChanged: (v) => onChanged(
+                    f.key,
+                    v == null ? null : BoolFilter(f.key, v, label: f.label),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class const _MoreRow({
+  required final BoolFilterField field,
+  required final bool? value,
+  required final ValueChanged<bool?> onChanged,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final type = context.type;
+    final colors = context.colors;
+    final description = field.description;
+    // Short of room for both side by side, the answers go under the question.
+    return OverflowBar(
+      alignment: MainAxisAlignment.spaceBetween,
+      spacing: AdminSpacing.xl,
+      overflowSpacing: AdminSpacing.sm,
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              field.label,
+              style: type
+                  .weighted(type.body, FontWeight.w500)
+                  .copyWith(color: colors.foreground),
+            ),
+            if (description != null)
+              Text(
+                description,
+                style: type.caption.copyWith(color: colors.foregroundMuted),
+              ),
+          ],
+        ),
+        Segmented<bool?>(
+          size: ControlSize.small,
+          semanticLabel: description == null
+              ? field.label
+              : '${field.label}, $description',
+          value: value,
+          onChanged: onChanged,
+          segments: [
+            SegmentOption(null, context.adminL10n.collection.either),
+            SegmentOption(true, field._yes(context)),
+            SegmentOption(false, field._no(context)),
+          ],
         ),
       ],
     );

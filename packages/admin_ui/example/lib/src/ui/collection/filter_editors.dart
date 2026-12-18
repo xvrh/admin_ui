@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../preview_shell.dart';
 import '../demo_kit.dart';
 
-enum _Editor { options, yesNo, longOptions }
+enum _Editor { options, yesNo, longOptions, more }
 
 /// Demo — a [FilterBar] pill with its editor open: the options editor, a
 /// multi-select list whose rows are the kit's listbox options (the
@@ -13,7 +13,9 @@ enum _Editor { options, yesNo, longOptions }
 /// pointer resting on "Draft"; or the yes/no editor, a single choice with
 /// the current one checked; or the options editor over options longer than
 /// its pill, which it grows to hold: two that differ only at their end, one
-/// told apart by its description, and one past the menu's widest that wraps.
+/// told apart by its description, and one past the menu's widest that wraps;
+/// or the panel behind "More", a row per filter needed now and then, with the
+/// one that is set beside its button.
 class FilterEditorsDemo extends StatefulWidget {
   final _Editor _editor;
 
@@ -26,6 +28,9 @@ class FilterEditorsDemo extends StatefulWidget {
   @Preview(name: 'Filter editor · long options, open', wrapper: adminUiPreview)
   const FilterEditorsDemo.longOptions({super.key})
     : _editor = _Editor.longOptions;
+
+  @Preview(name: 'Filter bar · more, open', wrapper: adminUiPreview)
+  const FilterEditorsDemo.more({super.key}) : _editor = _Editor.more;
 
   @override
   State<FilterEditorsDemo> createState() => _FilterEditorsDemoState();
@@ -40,6 +45,9 @@ class _FilterEditorsDemoState extends State<FilterEditorsDemo> {
       BoolFilter('featured', true, label: 'Featured'),
     ],
     _Editor.longOptions => const <FilterCondition>[],
+    _Editor.more => const <FilterCondition>[
+      BoolFilter('backorder', true, label: 'Backorder'),
+    ],
   };
 
   static const _status = OptionsFilterField('status', 'Status', [
@@ -50,6 +58,16 @@ class _FilterEditorsDemoState extends State<FilterEditorsDemo> {
   ]);
 
   static const _featured = BoolFilterField('featured', 'Featured');
+
+  static const _more = [
+    BoolFilterField(
+      'backorder',
+      'Backorder',
+      description: 'Sold while out of stock',
+    ),
+    BoolFilterField('video', 'Video', description: 'Has at least one'),
+    BoolFilterField('giftWrap', 'Gift wrap'),
+  ];
 
   static const _store = OptionsFilterField('store', 'Store', [
     FilterOption('live', 'Northwind Traders (main account) / Web shop (live)'),
@@ -69,18 +87,18 @@ class _FilterEditorsDemoState extends State<FilterEditorsDemo> {
   @override
   Widget build(BuildContext context) {
     final bar = FilterBar(
-      fields: [
-        switch (widget._editor) {
-          _Editor.options => _status,
-          _Editor.yesNo => _featured,
-          _Editor.longOptions => _store,
-        },
-      ],
+      fields: switch (widget._editor) {
+        _Editor.options => const [_status],
+        _Editor.yesNo => const [_featured],
+        _Editor.longOptions => const [_store],
+        _Editor.more => const [],
+      },
+      more: widget._editor == _Editor.more ? _more : const [],
       active: _active,
       onChanged: (next) => setState(() => _active = next),
     );
     return DemoPage(
-      maxWidth: 420,
+      maxWidth: widget._editor == _Editor.more ? 560 : 420,
       children: [
         PinnedOpen(
           makeRoom: true,

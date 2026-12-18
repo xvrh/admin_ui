@@ -156,6 +156,11 @@ const previewOnly = <PreviewOnlyDemo>[
     FilterEditorsDemo.longOptions,
   ),
   PreviewOnlyDemo(
+    'FilterEditorsDemo.more',
+    'Filter bar · more, open',
+    FilterEditorsDemo.more,
+  ),
+  PreviewOnlyDemo(
     'PasswordStrengthDemo',
     'Password strength',
     PasswordStrengthDemo.new,

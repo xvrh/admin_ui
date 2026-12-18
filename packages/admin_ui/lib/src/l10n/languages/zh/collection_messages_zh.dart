@@ -88,6 +88,15 @@ class const CollectionMessagesZh([super.localeName = 'zh'])
   String get no => '否';
 
   @override
+  String get either => '不限';
+
+  @override
+  String get more => '更多';
+
+  @override
+  String get moreFilters => '更多筛选条件';
+
+  @override
   String get any => '不限';
 
   @override

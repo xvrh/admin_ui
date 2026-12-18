@@ -89,6 +89,15 @@ class const CollectionMessagesNl([super.localeName = 'nl'])
   String get no => 'Nee';
 
   @override
+  String get either => 'Alle';
+
+  @override
+  String get more => 'Meer';
+
+  @override
+  String get moreFilters => 'Meer filters';
+
+  @override
   String get any => 'Onbeperkt';
 
   @override

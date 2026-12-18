@@ -91,6 +91,15 @@ class const CollectionMessagesPt([super.localeName = 'pt'])
   String get no => 'Não';
 
   @override
+  String get either => 'Qualquer';
+
+  @override
+  String get more => 'Mais';
+
+  @override
+  String get moreFilters => 'Mais filtros';
+
+  @override
   String get any => 'Qualquer data';
 
   @override
