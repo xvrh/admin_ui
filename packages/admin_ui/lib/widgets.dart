@@ -125,6 +125,7 @@ export 'src/common/ui/menu.dart'
         MenuEntry,
         MenuHeader,
         MenuItem,
+        MenuSearch,
         MenuSubmenu;
 export 'src/common/ui/menu_button.dart' show MenuButton;
 export 'src/common/ui/modal.dart'

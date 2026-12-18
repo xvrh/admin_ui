@@ -732,6 +732,7 @@ widgets.dart MenuDivider
 widgets.dart MenuEntry
 widgets.dart MenuHeader
 widgets.dart MenuItem
+widgets.dart MenuSearch
 widgets.dart MenuSubmenu
 widgets.dart Modal
 widgets.dart ModalAnchor

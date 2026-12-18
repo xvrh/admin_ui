@@ -556,6 +556,98 @@ class MenuPlacementDemo extends StatelessWidget {
   }
 }
 
+/// A menu headed by a search box, as a block editor's: empty, the menu
+/// itself, submenu and all; typing lists the items of every level that
+/// match.
+class MenuSearchDemo extends StatelessWidget {
+  @Preview(name: 'Menu search', wrapper: adminUiPreview)
+  const MenuSearchDemo({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget menu(String label) => Menu(
+      search: const MenuSearch(hint: 'Search actions…'),
+      builder: (context, c) => Button(
+        label,
+        trailingIcon: Icons.keyboard_arrow_down_rounded,
+        onPressed: c.toggle,
+      ),
+      entries: _blockEntries,
+    );
+    return Scaffold(
+      body: Padding(
+        padding: const EdgeInsets.all(AdminSpacing.xxl),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Type to search every level: "head" lists the headings under '
+              'Turn into. Empty, ↓ moves into the menu, and a letter typed '
+              'there goes back to the box.',
+              style: context.type.bodyMuted,
+            ),
+            const Gap(AdminSpacing.xxl),
+            Expanded(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: PinnedOpen(child: menu('Block'))),
+                  Expanded(
+                    child: PinnedOpen(levels: 2, child: menu('Turn into')),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+final _blockEntries = <MenuEntry>[
+  const MenuSubmenu(
+    'Turn into',
+    icon: Icons.autorenew_rounded,
+    keywords: ['convert'],
+    entries: [
+      MenuItem('Text', icon: Icons.notes_rounded, onSelect: _noop),
+      MenuItem(
+        'Heading 1',
+        icon: Icons.title_rounded,
+        keywords: ['h1'],
+        onSelect: _noop,
+      ),
+      MenuItem(
+        'Heading 2',
+        icon: Icons.title_rounded,
+        keywords: ['h2'],
+        onSelect: _noop,
+      ),
+      MenuItem(
+        'Bulleted list',
+        icon: Icons.format_list_bulleted_rounded,
+        keywords: ['ul'],
+        onSelect: _noop,
+      ),
+      MenuItem('Quote', icon: Icons.format_quote_rounded, onSelect: _noop),
+    ],
+  ),
+  const MenuItem(
+    'Duplicate',
+    icon: Icons.copy_rounded,
+    keywords: ['copy'],
+    onSelect: _noop,
+  ),
+  const MenuDivider(),
+  const MenuItem(
+    'Delete',
+    icon: Icons.delete_outline_rounded,
+    danger: true,
+    onSelect: _noop,
+  ),
+];
+
 const _folders = [
   'Archive',
   'Blog',

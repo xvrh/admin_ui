@@ -77,6 +77,22 @@
   a shortcut, its `Menu`'s builder returning an empty box. A later `open()`
   opens it at the anchor again. A class that implements `PopoverController`,
   such as a test's stand-in, implements `openAt` too.
+- `Menu(search: MenuSearch())` heads a menu with a search box, as a block
+  editor's menu has, which takes focus as the menu opens. Empty, the menu
+  is its entries, submenus and all: ↓ and ↑ move from the box into them,
+  and a letter typed on an item, at any level, goes to the box, where a
+  menu without one jumps to the item it starts. With text, the menu is the
+  items of every level that match it, best first, each a submenu's under
+  that submenu's label ("Heading 2" over "Turn into"); focus stays in the
+  box, ↑ and ↓ move the highlight, Enter chooses, and "Nothing matches"
+  when nothing does. The menu keeps the width it opened with. A
+  `MenuItem`, a `MenuCheckboxItem` and a `MenuSubmenu` take `keywords`,
+  other words a search finds them by: "h2" for Heading 2, "convert" for
+  what Turn into holds. In the catalog, "Menu search".
+- `MenuItem(iconWidget:)` shows an icon that is not an `IconData`, such as
+  an SVG glyph, in the icon's place: drawn in the row's `IconTheme`, so a
+  glyph that reads its colour there follows the highlight as an icon does,
+  as `InsertPickerEntry.iconWidget` does in the picker.
 - `clipboard.dart` is new: `writeClipboard` copies text and HTML together,
   and `readClipboard` answers what the clipboard holds, as a
   `ClipboardContent`. In a macOS app it is the system's pasteboard, through
