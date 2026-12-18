@@ -73,14 +73,16 @@ enum TabsRule {
   none,
 }
 
-/// The anatomy of a `Tabs` strip: its height at each size, what its labels
-/// are written in and how heavily, the selected tab's indicator, and the
-/// rule a line strip stands on. Provided via [AdminTokens]; read through
+/// The anatomy of a `Tabs` strip: its height at each size, how far a tab's
+/// label sits in from its edges and how far apart two tabs stand, what its
+/// labels are written in and how heavily, the selected tab's indicator, and
+/// the rule a line strip stands on. Provided via [AdminTokens]; read through
 /// `context.tabsStyle`.
 ///
-/// The defaults are the kit's own: 32, 40 and 48 tall, every label at the
-/// button weight, the selected one in the accent over a square indicator as
-/// wide as its tab, on a hairline.
+/// The defaults are the kit's own: 32, 40 and 48 tall, each label 8 in from
+/// its tab's edges at the small size and 12 at the others, the tabs side by
+/// side, every label at the button weight, the selected one in the accent
+/// over a square indicator as wide as its tab, on a hairline.
 @immutable
 class AdminTabsStyle {
   /// The strip's height at [ControlSize.small].
@@ -91,6 +93,16 @@ class AdminTabsStyle {
 
   /// The strip's height at [ControlSize.large].
   final double heightLarge;
+
+  /// How far a tab's content sits in from either edge of the tab, at every
+  /// size; null is 8 at [ControlSize.small] and 12 at the others. 0, with a
+  /// [gap], sets the first label on the strip's start, as Ant's line tabs
+  /// do. See [paddingXOf].
+  final double? paddingX;
+
+  /// Between two tabs, outside them both: no tab answers a press there, and
+  /// a [TabsIndicatorWidth.tab] indicator does not reach into it.
+  final double gap;
 
   /// What a line strip's selected label is written in. An enclosed strip's
   /// is always the foreground: its surface marks it.
@@ -124,6 +136,8 @@ class AdminTabsStyle {
     this.heightSmall = 32,
     this.heightMedium = 40,
     this.heightLarge = 48,
+    this.paddingX,
+    this.gap = 0,
     this.selectedInk = TabsSelectedInk.accent,
     this.restInk = TabsRestInk.muted,
     this.labelWeight,
@@ -133,6 +147,8 @@ class AdminTabsStyle {
     this.indicatorThickness,
     this.rule = TabsRule.hairline,
   }) : assert(heightSmall > 0 && heightMedium > 0 && heightLarge > 0),
+       assert(paddingX == null || paddingX >= 0),
+       assert(gap >= 0),
        assert(indicatorThickness == null || indicatorThickness > 0);
 
   /// The strip's height at [size], before a label's growth at a large text
@@ -142,6 +158,11 @@ class AdminTabsStyle {
     ControlSize.medium => heightMedium,
     ControlSize.large => heightLarge,
   };
+
+  /// How far a tab's content sits in from either edge at [size]: [paddingX],
+  /// or the kit's 8 at [ControlSize.small] and 12 at the others.
+  double paddingXOf(ControlSize size) =>
+      paddingX ?? (size == ControlSize.small ? 8 : 12);
 
   /// A line strip's selected label in [colors].
   Color selectedInkOf(AdminPalette colors) => switch (selectedInk) {
@@ -166,6 +187,8 @@ class AdminTabsStyle {
     double? heightSmall,
     double? heightMedium,
     double? heightLarge,
+    double? paddingX,
+    double? gap,
     TabsSelectedInk? selectedInk,
     TabsRestInk? restInk,
     FontWeight? labelWeight,
@@ -178,6 +201,8 @@ class AdminTabsStyle {
     heightSmall: heightSmall ?? this.heightSmall,
     heightMedium: heightMedium ?? this.heightMedium,
     heightLarge: heightLarge ?? this.heightLarge,
+    paddingX: paddingX ?? this.paddingX,
+    gap: gap ?? this.gap,
     selectedInk: selectedInk ?? this.selectedInk,
     restInk: restInk ?? this.restInk,
     labelWeight: labelWeight ?? this.labelWeight,
@@ -188,8 +213,9 @@ class AdminTabsStyle {
     rule: rule ?? this.rule,
   );
 
-  /// Interpolates the heights, and an [indicatorThickness] both sides
-  /// author; the rest comes from the side [t] is nearer.
+  /// Interpolates the heights, the [gap], and a [paddingX] or an
+  /// [indicatorThickness] both sides author; the rest comes from the side
+  /// [t] is nearer.
   static AdminTabsStyle lerp(AdminTabsStyle a, AdminTabsStyle b, double t) {
     if (t == 0) return a;
     if (t == 1) return b;
@@ -198,6 +224,10 @@ class AdminTabsStyle {
       heightSmall: lerpDouble(a.heightSmall, b.heightSmall, t)!,
       heightMedium: lerpDouble(a.heightMedium, b.heightMedium, t)!,
       heightLarge: lerpDouble(a.heightLarge, b.heightLarge, t)!,
+      paddingX: a.paddingX != null && b.paddingX != null
+          ? lerpDouble(a.paddingX, b.paddingX, t)
+          : near.paddingX,
+      gap: lerpDouble(a.gap, b.gap, t)!,
       selectedInk: near.selectedInk,
       restInk: near.restInk,
       labelWeight: near.labelWeight,
@@ -218,6 +248,8 @@ class AdminTabsStyle {
       other.heightSmall == heightSmall &&
       other.heightMedium == heightMedium &&
       other.heightLarge == heightLarge &&
+      other.paddingX == paddingX &&
+      other.gap == gap &&
       other.selectedInk == selectedInk &&
       other.restInk == restInk &&
       other.labelWeight == labelWeight &&
@@ -232,6 +264,8 @@ class AdminTabsStyle {
     heightSmall,
     heightMedium,
     heightLarge,
+    paddingX,
+    gap,
     selectedInk,
     restInk,
     labelWeight,
@@ -250,7 +284,10 @@ class AdminTabsStyle {
     final selected = selectedLabelWeight == null
         ? ''
         : '/w${selectedLabelWeight!.value}';
-    return 'AdminTabsStyle($heightSmall/$heightMedium/$heightLarge, '
+    final inset = paddingX == null ? '' : ', labels $paddingX in';
+    final apart = gap == 0 ? '' : ', $gap apart';
+    return 'AdminTabsStyle($heightSmall/$heightMedium/$heightLarge$inset'
+        '$apart, '
         '${restInk.name} to ${selectedInk.name}, $weight$selected, '
         '${indicatorShape.name} indicator as wide as its ${indicatorWidth.name}'
         '${indicatorThickness == null ? '' : ' $indicatorThickness thick'}, '

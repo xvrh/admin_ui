@@ -226,7 +226,7 @@ class StatCard extends StatelessWidget {
     final captionStyle = type.caption.copyWith(color: colors.foregroundMuted);
     final trend = this.trend;
     return Panel(
-      padding: const EdgeInsets.all(AdminSpacing.xl),
+      padding: EdgeInsets.all(context.cardStyle.padding),
       color: hover ? colors.background : colors.surface,
       child: _StatBody(
         textDirection: Directionality.of(context),

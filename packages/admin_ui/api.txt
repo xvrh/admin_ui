@@ -507,6 +507,7 @@ theme.dart AdminButtonInsets
 theme.dart AdminButtonMinWidth
 theme.dart AdminButtonPadding
 theme.dart AdminButtonStyle
+theme.dart AdminCardStyle
 theme.dart AdminControlSizes
 theme.dart AdminElevation
 theme.dart AdminFeedbackStyle
@@ -519,6 +520,7 @@ theme.dart AdminMotion
 theme.dart AdminNotificationStyle
 theme.dart AdminOverlayMotion
 theme.dart AdminOverlayStyle
+theme.dart AdminPageStyle
 theme.dart AdminPalette
 theme.dart AdminRadii
 theme.dart AdminSegmentedStyle

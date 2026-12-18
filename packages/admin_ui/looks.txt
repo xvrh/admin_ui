@@ -395,6 +395,8 @@ slider.ink: accent
 tabs.heightSmall: 32
 tabs.heightMedium: 40
 tabs.heightLarge: 48
+tabs.paddingX: null
+tabs.gap: 0
 tabs.selectedInk: accent
 tabs.restInk: muted
 tabs.labelWeight: null
@@ -414,6 +416,14 @@ tag.labelSize: null
 tag.labelWeight: w600
 notifications.unreadFill: null
 notifications.timestampPlacement: below
+page.gutter: 24
+page.compactGutter: 16
+page.paddingTop: 16
+page.headerGap: 16
+page.tabsGap: 16
+page.paddingBottom: 24
+page.maxWidth: null
+card.padding: 16
 breakpoints.medium: 600
 breakpoints.expanded: 1200
 
@@ -862,6 +872,8 @@ slider.ink: accent
 tabs.heightSmall: 40
 tabs.heightMedium: 48
 tabs.heightLarge: 56
+tabs.paddingX: null
+tabs.gap: 0
 tabs.selectedInk: accent
 tabs.restInk: secondary
 tabs.labelWeight: w500
@@ -910,6 +922,14 @@ tag.labelSize: null
 tag.labelWeight: w600
 notifications.unreadFill: null
 notifications.timestampPlacement: below
+page.gutter: 24
+page.compactGutter: 16
+page.paddingTop: 16
+page.headerGap: 16
+page.tabsGap: 16
+page.paddingBottom: 24
+page.maxWidth: null
+card.padding: 16
 breakpoints.medium: 600
 breakpoints.expanded: 1200
 
@@ -1381,6 +1401,8 @@ slider.ink: accent
 tabs.heightSmall: 32
 tabs.heightMedium: 36
 tabs.heightLarge: 40
+tabs.paddingX: null
+tabs.gap: 0
 tabs.selectedInk: foreground
 tabs.restInk: muted
 tabs.labelWeight: w500
@@ -1400,6 +1422,14 @@ tag.labelSize: null
 tag.labelWeight: w600
 notifications.unreadFill: null
 notifications.timestampPlacement: below
+page.gutter: 24
+page.compactGutter: 16
+page.paddingTop: 16
+page.headerGap: 16
+page.tabsGap: 16
+page.paddingBottom: 24
+page.maxWidth: null
+card.padding: 16
 breakpoints.medium: 600
 breakpoints.expanded: 1200
 
@@ -1917,6 +1947,8 @@ slider.ink: accent
 tabs.heightSmall: 38
 tabs.heightMedium: 46
 tabs.heightLarge: 56
+tabs.paddingX: null
+tabs.gap: 0
 tabs.selectedInk: accent
 tabs.restInk: foreground
 tabs.labelWeight: w400
@@ -1936,6 +1968,14 @@ tag.labelSize: null
 tag.labelWeight: w600
 notifications.unreadFill: null
 notifications.timestampPlacement: below
+page.gutter: 24
+page.compactGutter: 16
+page.paddingTop: 16
+page.headerGap: 16
+page.tabsGap: 16
+page.paddingBottom: 24
+page.maxWidth: null
+card.padding: 16
 breakpoints.medium: 600
 breakpoints.expanded: 1200
 
@@ -2396,6 +2436,8 @@ slider.ink: accent
 tabs.heightSmall: 32
 tabs.heightMedium: 44
 tabs.heightLarge: 52
+tabs.paddingX: null
+tabs.gap: 0
 tabs.selectedInk: foreground
 tabs.restInk: secondary
 tabs.labelWeight: w400
@@ -2415,6 +2457,14 @@ tag.labelSize: null
 tag.labelWeight: w600
 notifications.unreadFill: null
 notifications.timestampPlacement: below
+page.gutter: 24
+page.compactGutter: 16
+page.paddingTop: 16
+page.headerGap: 16
+page.tabsGap: 16
+page.paddingBottom: 24
+page.maxWidth: null
+card.padding: 16
 breakpoints.medium: 600
 breakpoints.expanded: 1200
 
@@ -2893,6 +2943,8 @@ slider.ink: foreground
 tabs.heightSmall: 32
 tabs.heightMedium: 40
 tabs.heightLarge: 48
+tabs.paddingX: null
+tabs.gap: 0
 tabs.selectedInk: foreground
 tabs.restInk: secondary
 tabs.labelWeight: w400
@@ -2941,6 +2993,14 @@ tag.labelSize: null
 tag.labelWeight: w600
 notifications.unreadFill: null
 notifications.timestampPlacement: below
+page.gutter: 24
+page.compactGutter: 16
+page.paddingTop: 16
+page.headerGap: 16
+page.tabsGap: 16
+page.paddingBottom: 24
+page.maxWidth: null
+card.padding: 16
 breakpoints.medium: 600
 breakpoints.expanded: 1200
 

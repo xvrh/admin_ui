@@ -1028,7 +1028,7 @@ class const ChartCard({
     }
 
     return Panel(
-      padding: const EdgeInsets.all(AdminSpacing.xl),
+      padding: EdgeInsets.all(context.cardStyle.padding),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,

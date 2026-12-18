@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'breakpoints.dart';
 import 'button_style.dart';
+import 'card_style.dart';
 import 'elevation.dart';
 import 'feedback_style.dart';
 import 'field_style.dart';
@@ -10,6 +11,7 @@ import 'icons.dart';
 import 'motion.dart';
 import 'notification_style.dart';
 import 'overlay_style.dart';
+import 'page_style.dart';
 import 'palette.dart';
 import 'radii.dart';
 import 'segmented_style.dart';
@@ -31,7 +33,7 @@ import 'typography.dart';
 /// building a [ThemeData] with a different [AdminTokens] (see
 /// `buildAppTheme`).
 ///
-/// Beside the scales, eleven anatomy members give each theme the shapes of
+/// Beside the scales, thirteen anatomy members give each theme the shapes of
 /// its reference system, so a component reads them rather than asking which
 /// theme it is in: [field] (outlined, filled or underlined boxes), [button]
 /// (alignment, padding, weight, disabled look), [shell] (the sidebar's and
@@ -40,9 +42,11 @@ import 'typography.dart';
 /// segments), [selection] (a switch's track, a checkbox's box, a radio's
 /// mark), [slider] (its track and thumb), [tabs] (a strip's height, its
 /// labels and its indicator), [feedback] (an alert's and a toast's fill
-/// and status bar), [tag] (a tag's label) and [notifications] (an inbox
-/// row's unread fill and where its time goes). [breakpoints] are the window
-/// widths where the layouts change.
+/// and status bar), [tag] (a tag's label), [notifications] (an inbox
+/// row's unread fill and where its time goes), [page] (the gutter and the
+/// room around a page's header, tabs and body) and [card] (a stat or chart
+/// card's padding). [breakpoints] are the window widths where the layouts
+/// change.
 @immutable
 class const AdminTokens({
   required final AdminPalette palette,
@@ -106,6 +110,13 @@ class const AdminTokens({
   /// `context.notificationStyle`.
   final AdminNotificationStyle notifications = const AdminNotificationStyle(),
 
+  /// The space around a page and between its parts. Read through
+  /// `context.pageStyle`.
+  final AdminPageStyle page = const AdminPageStyle(),
+
+  /// The anatomy of a stat or chart card. Read through `context.cardStyle`.
+  final AdminCardStyle card = const AdminCardStyle(),
+
   /// The widths where the compact, medium and expanded layouts start. Read
   /// through `context.breakpoints`, or classify the window with
   /// [AdminBreakpoint.of].
@@ -115,11 +126,11 @@ class const AdminTokens({
   /// [type] spec, [elevation], [focus] ring, control [sizes], [table]
   /// metrics, [motion], [stroke] widths, [iconSizes], [icons], the [field],
   /// [button], [shell], [overlay], [segmented], [selection], [slider],
-  /// [tabs], [feedback], [tag] and [notifications] anatomy, and the layout
-  /// [breakpoints]. Typography colours are derived from the palette so they
-  /// stay in sync (and [copyWith] keeps them so). Without an [elevation], a dark palette gets
-  /// [defaultDarkElevation] (shadows must be denser to read on a dark page)
-  /// and a light one [defaultElevation].
+  /// [tabs], [feedback], [tag], [notifications], [page] and [card] anatomy,
+  /// and the layout [breakpoints]. Typography colours are derived from the
+  /// palette so they stay in sync (and [copyWith] keeps them so). Without an
+  /// [elevation], a dark palette gets [defaultDarkElevation] (shadows must be
+  /// denser to read on a dark page) and a light one [defaultElevation].
   factory AdminTokens.from({
     required AdminPalette palette,
     AdminRadii? radii,
@@ -143,6 +154,8 @@ class const AdminTokens({
     AdminFeedbackStyle? feedback,
     AdminTagStyle? tag,
     AdminNotificationStyle? notifications,
+    AdminPageStyle? page,
+    AdminCardStyle? card,
     AdminBreakpoints? breakpoints,
   }) {
     return AdminTokens(
@@ -172,6 +185,8 @@ class const AdminTokens({
       feedback: feedback ?? const AdminFeedbackStyle(),
       tag: tag ?? const AdminTagStyle(),
       notifications: notifications ?? const AdminNotificationStyle(),
+      page: page ?? const AdminPageStyle(),
+      card: card ?? const AdminCardStyle(),
       breakpoints: breakpoints ?? const AdminBreakpoints(),
     );
   }
@@ -219,6 +234,8 @@ class const AdminTokens({
     AdminFeedbackStyle? feedback,
     AdminTagStyle? tag,
     AdminNotificationStyle? notifications,
+    AdminPageStyle? page,
+    AdminCardStyle? card,
     AdminBreakpoints? breakpoints,
   }) {
     return AdminTokens(
@@ -244,6 +261,8 @@ class const AdminTokens({
       feedback: feedback ?? this.feedback,
       tag: tag ?? this.tag,
       notifications: notifications ?? this.notifications,
+      page: page ?? this.page,
+      card: card ?? this.card,
       breakpoints: breakpoints ?? this.breakpoints,
     );
   }
@@ -287,6 +306,8 @@ class const AdminTokens({
         other.notifications,
         t,
       ),
+      page: AdminPageStyle.lerp(page, other.page, t),
+      card: AdminCardStyle.lerp(card, other.card, t),
       breakpoints: AdminBreakpoints.lerp(breakpoints, other.breakpoints, t),
     );
   }
@@ -317,6 +338,8 @@ class const AdminTokens({
           other.feedback == feedback &&
           other.tag == tag &&
           other.notifications == notifications &&
+          other.page == page &&
+          other.card == card &&
           other.breakpoints == breakpoints;
 
   @override
@@ -343,6 +366,8 @@ class const AdminTokens({
     feedback,
     tag,
     notifications,
+    page,
+    card,
     breakpoints,
   ]);
 }
@@ -509,6 +534,12 @@ extension AdminTokensContext on BuildContext {
   /// The active notification row look.
   /// `context.notificationStyle.unreadFillOf(context.colors)`, …
   AdminNotificationStyle get notificationStyle => adminTokens.notifications;
+
+  /// The active page spacing. `context.pageStyle.headerGap`, …
+  AdminPageStyle get pageStyle => adminTokens.page;
+
+  /// The active stat and chart card anatomy. `context.cardStyle.padding`, …
+  AdminCardStyle get cardStyle => adminTokens.card;
 
   /// The active layout breakpoints. `context.breakpoints.medium`, … (the
   /// window's class is [AdminBreakpoint.of]).

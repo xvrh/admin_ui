@@ -185,7 +185,7 @@ demo of the catalog, or both. *Known gaps* is what is missing.
 | `SwatchRow` | `radioGroup` | `swatch_row` | `swatch_row` | `sweep_a11y_guidelines` | exhibits |  |
 | `ValueSlider` |  | `controls_followups`, `inputs_rtl` | `controls_followups`, `inputs_rtl`, `slider` | `controls_followups` | demos | Takes no label. Announced by Material's `Slider`; the `slider` role is newer than the oldest Flutter the kit builds on. |
 | `Tag` |  | `controls_semantics`, `inputs_rtl`, `layout_tabs` and 2 more | `controls_semantics`, `inputs_rtl`, `layout_tabs` and 7 more | `controls_on_colors`, `controls`, `layout_tabs` and 3 more | exhibits, demos |  |
-| `Tabs` | `tab`, `tabBar` | `controls_api_tabs_keyed`, `controls_focus`, `layout_motion` and 2 more | `controls_api_tabs_keyed`, `layout_tabs`, `semantics_roles` and 2 more | `controls_focus`, `layout_tabs`, `sweep_a11y_guidelines` | exhibits, demos |  |
+| `Tabs` | `tab`, `tabBar` | `controls_api_tabs_keyed`, `controls_focus`, `layout_motion` and 3 more | `controls_api_tabs_keyed`, `layout_tabs`, `semantics_roles` and 2 more | `controls_focus`, `layout_tabs`, `sweep_a11y_guidelines` | exhibits, demos |  |
 | `TabPanel` | `tabPanel` | none | `semantics_roles` | none | none | On the web only: the other platforms read no such role. |
 | `Pagination` |  | `layout_keyboard` | `connected_pager`, `layout_keyboard` | `sweep_a11y_guidelines` | exhibits, demos |  |
 | `Breadcrumbs` | `navigation` | `controls_focus`, `display_rtl`, `frame_breadcrumbs` and 1 more | `display_l10n`, `frame_breadcrumbs`, `save_flow_chrome_page` | `controls_focus`, `sweep_a11y_guidelines` | exhibits, demos |  |
