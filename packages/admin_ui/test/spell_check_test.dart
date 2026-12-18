@@ -407,6 +407,26 @@ void main() {
     await tester.pump();
     expect(_marked(tester), ['emty']);
   });
+
+  testWidgets('a press on a field is inside what is around it', (tester) async {
+    final controller = TextEditingController(text: 'Your cart');
+    addTearDown(controller.dispose);
+    var outside = 0, pressed = 0;
+    await tester.pumpWidget(
+      _app(
+        TapRegion(
+          onTapOutside: (_) => outside++,
+          child: Listener(
+            onPointerDown: (_) => pressed++,
+            child: InputField(controller: controller),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byType(EditableText));
+    await tester.pumpAndSettle();
+    expect((outside, pressed), (0, 1));
+  });
 }
 
 class _Template({super.text}) extends TextEditingController with SpellingMarks {

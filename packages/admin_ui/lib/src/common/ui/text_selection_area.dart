@@ -19,6 +19,10 @@ import 'touch_target_adjustment.dart';
 /// [SelectionArea]. A drag that starts on a control becomes a selection once
 /// it has gone that far.
 ///
+/// A right-click waits the same way. One held a tenth of a second on a text
+/// field reaches a [SelectionArea] too, which selects the text nearest to it
+/// and can close the field's menu.
+///
 /// An `AdminScope` puts its page in one, and each modal opened from it in
 /// one of its own. Text outside an `AdminScope` takes one where a
 /// [SelectionArea] would go: it takes the same arguments. The kit's own
@@ -146,14 +150,15 @@ class const _PatientRegion({
   State<StatefulWidget> createState() => _PatientRegionState();
 }
 
-/// [SelectableRegion]'s own state, whose mouse drag waits for the other
-/// gestures to give up instead of taking the press as soon as it moves.
+/// [SelectableRegion]'s own state, whose mouse drag and right-click wait for
+/// the other gestures to give up instead of taking the press as soon as it
+/// moves, or lasts.
 ///
 /// Flutter offers no setting for that ([TapAndPanGestureRecognizer]'s
 /// `eagerVictoryOnDrag`, which the region leaves on for a mouse), so this
-/// reaches the drag's factory in the [RawGestureDetector] the region builds,
+/// reaches their factories in the [RawGestureDetector] the region builds,
 /// under a [TapRegion] and a [CompositedTransformTarget] from Flutter 3.47 to
-/// 3.52, and wraps it. Where it finds none, the region is Flutter's own:
+/// 3.52, and wraps them. Where it finds none, the region is Flutter's own:
 /// `test/text_selection_area_test.dart` fails on a Flutter that moved it.
 class _PatientRegionState extends SelectableRegionState {
   @override
@@ -163,6 +168,10 @@ class _PatientRegionState extends SelectableRegionState {
     final drag = gestures?[TapAndPanGestureRecognizer];
     if (drag != null && drag is! _PatientDrag) {
       gestures![TapAndPanGestureRecognizer] = _PatientDrag(drag);
+    }
+    final rightClick = gestures?.remove(TapGestureRecognizer);
+    if (rightClick != null) {
+      gestures![_PatientTap] = _PatientRightClick(rightClick);
     }
     return region;
   }
@@ -189,6 +198,23 @@ class const _PatientDrag(final GestureRecognizerFactory flutters)
     flutters.initializer(instance);
     instance.eagerVictoryOnDrag = false;
   }
+}
+
+/// Flutter's factory for the region's right-click, which then waits to be the
+/// last gesture left: over plain text, at once.
+class const _PatientRightClick(final GestureRecognizerFactory flutters)
+    extends GestureRecognizerFactory<_PatientTap> {
+  @override
+  _PatientTap constructor() => _PatientTap();
+
+  @override
+  void initializer(_PatientTap instance) => flutters.initializer(instance);
+}
+
+/// A tap that does not tell of its press before it has won it.
+class _PatientTap extends TapGestureRecognizer {
+  @override
+  void didExceedDeadline() {}
 }
 
 /// What an `AdminScope` chose for the text of its page, for the modals opened

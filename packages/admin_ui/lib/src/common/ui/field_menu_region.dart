@@ -33,11 +33,13 @@ class _FieldMenuRegionState extends State<FieldMenuRegion> {
   final _browserMenu = BrowserMenuHold();
   bool _over = false;
 
-  /// Whether the field goes without its menu for a frame. Flutter decides
-  /// whether a field uses its own menu when the field takes the focus, and
-  /// on the web it does not while the browser's menu is on: a field focused
-  /// from the keyboard, the pointer elsewhere, would never open its menu.
-  /// Without one for a frame, then with it again, it decides anew.
+  /// Whether the field, which has the focus, goes without its menu for a
+  /// frame. Flutter decides whether a field uses its own menu when the field
+  /// takes the focus, and on the web it does not while the browser's menu is
+  /// on: a field focused from the keyboard, the pointer elsewhere, would never
+  /// open its menu. Without one for a frame, then with it again, it decides
+  /// anew. One focused later decides then: a right-click that comes within
+  /// that frame would close the menu it opened.
   bool _menuGone = false;
 
   @override
@@ -52,6 +54,11 @@ class _FieldMenuRegionState extends State<FieldMenuRegion> {
     super.dispose();
   }
 
+  bool get _focused =>
+      FocusManager.instance.primaryFocus?.context
+          ?.findAncestorStateOfType<_FieldMenuRegionState>() ==
+      this;
+
   void _hold() {
     final over = _over && widget.menu != null;
     if (over == _browserMenu.over) return;
@@ -59,7 +66,7 @@ class _FieldMenuRegionState extends State<FieldMenuRegion> {
     if (!over || !kIsWeb) return;
     unawaited(
       _browserMenu.off.then((_) {
-        if (!mounted || !_browserMenu.over) return;
+        if (!mounted || !_browserMenu.over || !_focused) return;
         setState(() => _menuGone = true);
         SchedulerBinding.instance.addPostFrameCallback((_) {
           if (mounted) setState(() => _menuGone = false);
@@ -70,7 +77,6 @@ class _FieldMenuRegionState extends State<FieldMenuRegion> {
 
   @override
   Widget build(BuildContext context) => MouseRegion(
-    opaque: false,
     onEnter: (_) {
       _over = true;
       _hold();

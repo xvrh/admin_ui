@@ -154,6 +154,71 @@ void main() {
     );
   });
 
+  for (final (name, area, selects) in [
+    ('a right-click held on a field is the field\'s alone', _kit, false),
+    (
+      'under Flutter\'s SelectionArea the same click selects text beside it',
+      _flutters,
+      true,
+    ),
+  ]) {
+    testWidgets(name, (tester) async {
+      final controller = TextEditingController(text: 'Your cart');
+      addTearDown(controller.dispose);
+      final focus = FocusNode();
+      addTearDown(focus.dispose);
+      final page = _Page();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildAppTheme(defaultTokens),
+          home: area(
+            (content) => page.selected = content,
+            Material(
+              child: Column(
+                children: [
+                  InputField(controller: controller, focusNode: focus),
+                  const Text('Order 1042 shipped on Monday'),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final mouse = await tester.startGesture(
+        tester.getTopLeft(find.byType(EditableText)) + const Offset(10, 8),
+        kind: PointerDeviceKind.mouse,
+        buttons: kSecondaryMouseButton,
+      );
+      await tester.pump(kPressTimeout * 2);
+      await mouse.up();
+      await tester.pumpAndSettle();
+
+      expect(page.selected?.plainText, selects ? 'Order' : isNull);
+      if (selects) return;
+      expect(focus.hasFocus, isTrue);
+      expect(controller.selection.textInside(controller.text), 'Your');
+      expect(find.text('Copy'), findsOneWidget);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+  }
+
+  testWidgets('a right-click on text opens the area\'s menu as it is '
+      'pressed', (tester) async {
+    final page = await _pump(tester, _kit);
+    final mouse = await tester.startGesture(
+      tester.getCenter(find.text('Order 1042 shipped on Monday')),
+      kind: PointerDeviceKind.mouse,
+      buttons: kSecondaryMouseButton,
+    );
+    await tester.pumpAndSettle();
+    expect(page.selected?.plainText, isNotEmpty);
+    expect(find.text('Copy'), findsOneWidget);
+    await mouse.up();
+    await tester.pumpAndSettle();
+    expect(find.text('Copy'), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
   testWidgets('Tab goes to the first control, past the area', (tester) async {
     await _pump(tester, _kit);
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);

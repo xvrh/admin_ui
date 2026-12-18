@@ -88,6 +88,12 @@
   `LaneLanguage.maybeOf` is the language of the content a context is in.
   `TranslatableField.onChanged` is called when a lane's text changes, and no
   longer when only its selection does.
+- A right-click held on a text field, or on anything else with a menu of its
+  own, under a `TextSelectionArea` (an `AdminScope`'s page) no longer reaches
+  the area too, which selected the text nearest to it and could close the
+  menu. Over plain text the area's menu opens at once, as before.
+- A press on an `InputField` is a press on what is around it too: a
+  `TapRegion` or a `Listener` around one took it for a press outside.
 - `Menu(search: MenuSearch())` heads a menu with a search box, as a block
   editor's menu has, which takes focus as the menu opens. Empty, the menu
   is its entries, submenus and all: ↓ and ↑ move from the box into them,
