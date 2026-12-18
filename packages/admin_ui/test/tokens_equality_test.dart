@@ -60,6 +60,9 @@ void main() {
           (tokens.field.copyWith(), tokens.field),
           (tokens.button.copyWith(), tokens.button),
           (tokens.shell.copyWith(), tokens.shell),
+          (tokens.tabs.copyWith(), tokens.tabs),
+          (tokens.page.copyWith(), tokens.page),
+          (tokens.card.copyWith(), tokens.card),
           (tokens.focus.copyWith(), tokens.focus),
         ]) {
           expect(copy, original);
@@ -125,6 +128,26 @@ void main() {
       );
       expect(
         tokens.copyWith(shell: const AdminShellStyle(topBarHeight: 48)),
+        isNot(tokens),
+      );
+      expect(
+        tokens.copyWith(tabs: const AdminTabsStyle(paddingX: 0)),
+        isNot(tokens),
+      );
+      expect(
+        tokens.copyWith(tabs: const AdminTabsStyle(gap: 24)),
+        isNot(tokens),
+      );
+      expect(
+        tokens.copyWith(page: const AdminPageStyle(gutter: 32)),
+        isNot(tokens),
+      );
+      expect(
+        tokens.copyWith(page: const AdminPageStyle(maxWidth: 1440)),
+        isNot(tokens),
+      );
+      expect(
+        tokens.copyWith(card: const AdminCardStyle(padding: 20)),
         isNot(tokens),
       );
       expect(

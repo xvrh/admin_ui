@@ -51,13 +51,14 @@ class const PageHeader(
   static const _skeletonWidth = 240.0;
 
   /// The page's side gutter, shared by the header and the [PageScaffold]
-  /// body: 24, or 16 in a compact window, narrower than the theme's medium
+  /// body: the theme's `context.pageStyle.gutter` (24 in the kit's own), or
+  /// its `compactGutter` (16) in a window narrower than the theme's medium
   /// breakpoint (`context.breakpoints.medium`) — the layout margins of a
   /// compact window.
-  static double gutterOf(BuildContext context) =>
-      MediaQuery.sizeOf(context).width < context.breakpoints.medium
-      ? AdminSpacing.xl
-      : AdminSpacing.xxl;
+  static double gutterOf(BuildContext context) => context.pageStyle.gutterAt(
+    MediaQuery.sizeOf(context).width,
+    context.breakpoints,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -137,7 +138,10 @@ class const PageHeader(
     final gutter = gutterOf(context);
     final hasRow = titled || leading != null || actions.isNotEmpty;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AdminSpacing.xl),
+      padding: EdgeInsets.only(
+        top: context.pageStyle.paddingTop,
+        bottom: context.pageStyle.headerGap,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,

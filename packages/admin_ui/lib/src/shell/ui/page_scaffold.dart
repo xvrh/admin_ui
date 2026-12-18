@@ -16,7 +16,8 @@ import 'shell.dart';
 /// This is the single source of a page's title + padding — screens should not
 /// add their own outer [Padding] or re-roll a title. The header owns the top
 /// padding; the body adds the matching left/right/bottom gutter, which narrows
-/// in a compact window ([PageHeader.gutterOf]).
+/// in a compact window ([PageHeader.gutterOf]). The theme sets each
+/// (`context.pageStyle`), and how wide a page runs.
 ///
 /// [maxWidth] constrains and centers the content column — the header's title
 /// and actions and the body together, so they line up at every width, with
@@ -116,13 +117,14 @@ class PageScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     // The content gutter: [PageHeader]'s side gutter, with no top (the header
     // owns it, or a gap under the tabs) and a bottom breather.
+    final page = context.pageStyle;
     final side = PageHeader.gutterOf(context);
     final tabs = this.tabs;
     final gutter = EdgeInsets.fromLTRB(
       side,
-      tabs == null ? 0 : AdminSpacing.xl,
+      tabs == null ? 0 : page.tabsGap,
       side,
-      AdminSpacing.xxl,
+      page.paddingBottom,
     );
 
     final maxWidth = this.maxWidth;
@@ -210,7 +212,7 @@ class PageScaffold extends StatelessWidget {
       actions: actions,
     );
 
-    return Column(
+    final Widget scaffold = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         column(header),
@@ -228,6 +230,15 @@ class PageScaffold extends StatelessWidget {
         if (!scrollable) ?footer,
         ?bottomBar,
       ],
+    );
+    final pageWidth = page.maxWidth;
+    if (pageWidth == null) return scaffold;
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: pageWidth),
+        child: scaffold,
+      ),
     );
   }
 }

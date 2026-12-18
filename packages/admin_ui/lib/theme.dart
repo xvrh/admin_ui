@@ -17,6 +17,7 @@ export 'src/theme/button_style.dart'
         ButtonDisabledStyle,
         ButtonIconPlacement,
         ButtonLabelAlignment;
+export 'src/theme/card_style.dart' show AdminCardStyle;
 export 'src/theme/contrast.dart' show contrastRatio, relativeLuminance;
 export 'src/theme/elevation.dart'
     show AdminElevation, defaultDarkElevation, defaultElevation;
@@ -31,6 +32,7 @@ export 'src/theme/notification_style.dart'
     show AdminNotificationStyle, NotificationTimestampPlacement;
 export 'src/theme/overlay_style.dart'
     show AdminOverlayMotion, AdminOverlayStyle, TooltipText;
+export 'src/theme/page_style.dart' show AdminPageStyle;
 export 'src/theme/palette.dart' show AdminPalette;
 export 'src/theme/radii.dart' show AdminRadii, defaultRadii;
 export 'src/theme/segmented_style.dart'

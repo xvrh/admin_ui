@@ -553,6 +553,7 @@ class _TabsState extends State<Tabs> {
     if (widget.alignment == TabsAlignment.fill) {
       strip = _tabBar(
         Row(
+          spacing: context.tabsStyle.gap,
           children: [
             for (var i = 0; i < widget.tabs.length; i++)
               Expanded(child: _tab(i)),
@@ -561,6 +562,7 @@ class _TabsState extends State<Tabs> {
       );
     } else {
       WidgetsBinding.instance.addPostFrameCallback((_) => _updateFades());
+      final outset = _ringOutset();
       strip = _faded(
         Listener(
           key: _viewKey,
@@ -576,9 +578,11 @@ class _TabsState extends State<Tabs> {
             child: SingleChildScrollView(
               controller: _scroll,
               scrollDirection: Axis.horizontal,
+              padding: EdgeInsets.symmetric(horizontal: outset),
               child: _tabBar(
                 Row(
                   mainAxisSize: MainAxisSize.min,
+                  spacing: context.tabsStyle.gap,
                   children: [
                     // Whole-pixel widths keep every tab edge crisp.
                     for (var i = 0; i < widget.tabs.length; i++)
@@ -590,6 +594,7 @@ class _TabsState extends State<Tabs> {
           ),
         ),
       );
+      if (outset > 0) strip = _Outset(outset: outset, child: strip);
       final overflowLabel = widget.overflowMenuLabel;
       if (overflowLabel != null && _overflows) {
         strip = Row(
@@ -670,9 +675,18 @@ class _TabsState extends State<Tabs> {
   /// wherever the edge falls, some of a label shows in it — never only the
   /// padding between two. At most a fifth of a narrow strip.
   double _fadeWidth(double viewport) {
-    final padding = _Tab.paddingFor(widget.size);
-    return math.min(4 * padding, viewport / 5);
+    final padding = context.tabsStyle.paddingXOf(widget.size);
+    final between = 2 * padding + context.tabsStyle.gap;
+    return math.min(2 * between, viewport / 5);
   }
+
+  /// How far a tab's focus ring reaches past the first or the last tab's
+  /// edge, where a tab's padding is too narrow to hold it: the room the
+  /// scrolling strip leaves it beyond each end, so its clip never cuts it.
+  double _ringOutset() => math.max(
+    0,
+    FocusRing.reachOf(context) - context.tabsStyle.paddingXOf(widget.size),
+  );
 
   /// Fades whichever edge has content scrolled past it — so an overflowing strip
   /// signals there's more, without painting a surface-coloured gradient. The
@@ -719,9 +733,9 @@ class const _Tab(
   static double indicatorThicknessOf(BuildContext context) =>
       context.tabsStyle.indicatorThickness ?? context.stroke.indicator;
 
-  /// The inset of the tab's content from either side at [size].
-  static double paddingFor(ControlSize size) =>
-      size == ControlSize.small ? AdminSpacing.md : AdminSpacing.lg;
+  /// How far in from the inline [IconAction] box a menu's caret glyph sits.
+  static double get caretInset =>
+      (IconActionSize.inline.box - IconActionSize.inline.glyph) / 2;
 
   @override
   State<_Tab> createState() => _TabState();
@@ -881,16 +895,14 @@ class _TabState extends State<_Tab> {
     }
 
     final menu = enabled ? widget.item.menu : null;
-    final padding = _Tab.paddingFor(widget.size);
+    final padding = context.tabsStyle.paddingXOf(widget.size);
     // The caret's box pads its glyph; the tab's end padding gives that back,
     // so the glyph sits as far from the edge as the icon does from the start.
-    final caretInset =
-        (IconActionSize.inline.box - IconActionSize.inline.glyph) / 2;
+    final endPadding = menu == null
+        ? padding
+        : math.max(0.0, padding - _Tab.caretInset);
     Widget label = Padding(
-      padding: EdgeInsetsDirectional.only(
-        start: padding,
-        end: menu == null ? padding : padding - caretInset,
-      ),
+      padding: EdgeInsetsDirectional.only(start: padding, end: endPadding),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
@@ -905,7 +917,7 @@ class _TabState extends State<_Tab> {
             widget.item.trailing!,
           ],
           if (menu != null) ...[
-            Gap(AdminSpacing.sm - caretInset),
+            Gap(AdminSpacing.sm - _Tab.caretInset),
             _caret(menu, color: color, hovered: hovered),
           ],
         ],
@@ -913,13 +925,15 @@ class _TabState extends State<_Tab> {
     );
 
     // The keyboard focus ring, drawn round a box inset far enough that the
-    // whole ring, offset gap included, stays inside the tab: the strip's scroll
-    // clip can't cut it, and it keeps clear of the underline and of a folder
-    // tab's border. It sits behind the label and takes no space, so it never
-    // shifts layout and the label keeps the constraints a filled strip gives
-    // it. Gated on *primary* focus, not focus-within: an open overflow menu
-    // parents its focus under this tab (hasFocus true), but the ring should
-    // stay off then.
+    // whole ring, offset gap included, stays inside the tab: it keeps clear
+    // of the underline and of a folder tab's border. Where the tab's padding
+    // is narrower than that, the box goes no further in than the label's
+    // edge, and the ring reaches past the tab's sides, into the gap between
+    // two tabs or the room the strip leaves at its ends. It sits behind the
+    // label and takes no space, so it never shifts layout and the label
+    // keeps the constraints a filled strip gives it. Gated on *primary*
+    // focus, not focus-within: an open overflow menu parents its focus under
+    // this tab (hasFocus true), but the ring should stay off then.
     final showRing =
         states.contains(WidgetState.focused) && widget.node.hasPrimaryFocus;
     label = Stack(
@@ -928,7 +942,7 @@ class _TabState extends State<_Tab> {
       children: [
         Positioned.fill(
           child: Padding(
-            padding: EdgeInsets.all(_ringInset(context)),
+            padding: _ringBox(context, padding),
             child: FocusRing(
               focused: showRing,
               radius: context.radii.radiusSmall,
@@ -945,10 +959,17 @@ class _TabState extends State<_Tab> {
         : _underlined(label, inset: padding);
   }
 
-  /// How far in from the tab's edge the focus ring's box sits: as far as the
-  /// [FocusRing] reaches outside it, plus a small gap.
-  double _ringInset(BuildContext context) =>
-      AdminSpacing.xxs + math.max(0, FocusRing.reachOf(context));
+  /// How far in from the tab's edges the focus ring's box sits: as far as
+  /// the [FocusRing] reaches outside it, plus a small gap, and at the sides
+  /// no further in than the tab's [padding], where its content starts (a
+  /// menu's caret glyph included: its box's own padding is empty).
+  EdgeInsets _ringBox(BuildContext context, double padding) {
+    final inset = AdminSpacing.xxs + math.max(0, FocusRing.reachOf(context));
+    return EdgeInsets.symmetric(
+      horizontal: math.min(inset, padding),
+      vertical: inset,
+    );
+  }
 
   /// The [TabItem.menu] trigger. Hidden, it keeps its place (so the label
   /// never moves), its name and its focusability, and takes no pointer; only
@@ -1052,5 +1073,82 @@ class _TabState extends State<_Tab> {
         ),
       ),
     );
+  }
+}
+
+/// Lays [child] out [outset] wider than itself on either side and paints it
+/// centred on it, so a scrolling strip's clip leaves a focus ring room past
+/// its first and last tab while the tabs keep their place. Nothing past this
+/// box's own edges answers a press.
+class _Outset extends SingleChildRenderObjectWidget {
+  const _Outset({required this.outset, required Widget super.child});
+
+  final double outset;
+
+  @override
+  _RenderOutset createRenderObject(BuildContext context) =>
+      _RenderOutset(outset);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderOutset renderObject) {
+    renderObject.outset = outset;
+  }
+}
+
+class _RenderOutset extends RenderShiftedBox {
+  _RenderOutset(this._outset) : super(null);
+
+  double _outset;
+  set outset(double value) {
+    if (value == _outset) return;
+    _outset = value;
+    markNeedsLayout();
+  }
+
+  BoxConstraints _childConstraints(BoxConstraints constraints) =>
+      constraints.copyWith(
+        minWidth: constraints.minWidth + 2 * _outset,
+        maxWidth: constraints.maxWidth + 2 * _outset,
+      );
+
+  Size _sizeFor(BoxConstraints constraints, Size child) => constraints
+      .constrain(Size(math.max(0, child.width - 2 * _outset), child.height));
+
+  @override
+  double computeMinIntrinsicWidth(double height) =>
+      math.max(0, (child?.getMinIntrinsicWidth(height) ?? 0) - 2 * _outset);
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      math.max(0, (child?.getMaxIntrinsicWidth(height) ?? 0) - 2 * _outset);
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      child?.getMinIntrinsicHeight(width + 2 * _outset) ?? 0;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      child?.getMaxIntrinsicHeight(width + 2 * _outset) ?? 0;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final child = this.child;
+    if (child == null) return constraints.smallest;
+    return _sizeFor(
+      constraints,
+      child.getDryLayout(_childConstraints(constraints)),
+    );
+  }
+
+  @override
+  void performLayout() {
+    final child = this.child;
+    if (child == null) {
+      size = constraints.smallest;
+      return;
+    }
+    child.layout(_childConstraints(constraints), parentUsesSize: true);
+    size = _sizeFor(constraints, child.size);
+    (child.parentData! as BoxParentData).offset = Offset(-_outset, 0);
   }
 }

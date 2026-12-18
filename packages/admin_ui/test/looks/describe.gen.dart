@@ -28,6 +28,8 @@ void describeAdminTokens(AdminTokens v, String path, Map<String, String> out) {
   describeAdminFeedbackStyle(v.feedback, '${p}feedback', out);
   describeAdminTagStyle(v.tag, '${p}tag', out);
   describeAdminNotificationStyle(v.notifications, '${p}notifications', out);
+  describeAdminPageStyle(v.page, '${p}page', out);
+  describeAdminCardStyle(v.card, '${p}card', out);
   describeAdminBreakpoints(v.breakpoints, '${p}breakpoints', out);
 }
 
@@ -627,6 +629,8 @@ void describeAdminTabsStyle(
   describeValue(v.heightSmall, '${p}heightSmall', out);
   describeValue(v.heightMedium, '${p}heightMedium', out);
   describeValue(v.heightLarge, '${p}heightLarge', out);
+  describeValue(v.paddingX, '${p}paddingX', out);
+  describeValue(v.gap, '${p}gap', out);
   describeValue(v.selectedInk, '${p}selectedInk', out);
   describeValue(v.restInk, '${p}restInk', out);
   describeValue(v.labelWeight, '${p}labelWeight', out);
@@ -674,6 +678,30 @@ void describeAdminNotificationStyle(
   final p = path.isEmpty ? '' : '$path.';
   describeValue(v.unreadFill, '${p}unreadFill', out);
   describeValue(v.timestampPlacement, '${p}timestampPlacement', out);
+}
+
+void describeAdminPageStyle(
+  AdminPageStyle v,
+  String path,
+  Map<String, String> out,
+) {
+  final p = path.isEmpty ? '' : '$path.';
+  describeValue(v.gutter, '${p}gutter', out);
+  describeValue(v.compactGutter, '${p}compactGutter', out);
+  describeValue(v.paddingTop, '${p}paddingTop', out);
+  describeValue(v.headerGap, '${p}headerGap', out);
+  describeValue(v.tabsGap, '${p}tabsGap', out);
+  describeValue(v.paddingBottom, '${p}paddingBottom', out);
+  describeValue(v.maxWidth, '${p}maxWidth', out);
+}
+
+void describeAdminCardStyle(
+  AdminCardStyle v,
+  String path,
+  Map<String, String> out,
+) {
+  final p = path.isEmpty ? '' : '$path.';
+  describeValue(v.padding, '${p}padding', out);
 }
 
 void describeAdminBreakpoints(

@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../breakpoints.dart';
 import '../button_style.dart';
+import '../card_style.dart';
 import '../elevation.dart';
 import '../feedback_style.dart';
 import '../field_style.dart';
@@ -10,6 +11,7 @@ import '../icons.dart';
 import '../motion.dart';
 import '../notification_style.dart';
 import '../overlay_style.dart';
+import '../page_style.dart';
 import '../palette.dart';
 import '../radii.dart';
 import '../segmented_style.dart';
@@ -46,8 +48,8 @@ class const AdminTheme({
   /// [defaultTableMetrics]), [motion] (left out, [defaultMotion]), [stroke]
   /// widths, [iconSizes], the kit's [icons] (left out, [AdminIcons]'
   /// defaults), the [field], [button], [overlay], [segmented], [selection],
-  /// [slider], [tabs] and [tag] anatomy, and the layout [breakpoints] (left out,
-  /// [AdminBreakpoints]' defaults).
+  /// [slider], [tabs], [tag], [page] and [card] anatomy, and the layout
+  /// [breakpoints] (left out, [AdminBreakpoints]' defaults).
   /// The light set takes [elevation], [shell], [feedback] and
   /// [notifications], the dark set [darkElevation], [darkShell],
   /// [darkFeedback] and [darkNotifications]; left out, each mode gets the
@@ -89,6 +91,8 @@ class const AdminTheme({
     AdminTagStyle? tag,
     AdminNotificationStyle? notifications,
     AdminNotificationStyle? darkNotifications,
+    AdminPageStyle? page,
+    AdminCardStyle? card,
     AdminBreakpoints? breakpoints,
   }) = _PaletteTheme;
 
@@ -156,6 +160,8 @@ class _PaletteTheme implements AdminTheme {
   final AdminTagStyle? tag;
   final AdminNotificationStyle? notifications;
   final AdminNotificationStyle? darkNotifications;
+  final AdminPageStyle? page;
+  final AdminCardStyle? card;
   final AdminBreakpoints? breakpoints;
 
   _PaletteTheme({
@@ -187,6 +193,8 @@ class _PaletteTheme implements AdminTheme {
     this.tag,
     this.notifications,
     this.darkNotifications,
+    this.page,
+    this.card,
     this.breakpoints,
   }) : darkPalette = dark;
 
@@ -246,6 +254,8 @@ class _PaletteTheme implements AdminTheme {
     feedback: feedback,
     tag: tag,
     notifications: notifications,
+    page: page,
+    card: card,
     breakpoints: breakpoints,
   );
 
@@ -284,6 +294,8 @@ class _PaletteTheme implements AdminTheme {
     tag: tag,
     notifications: notifications,
     darkNotifications: darkNotifications,
+    page: page,
+    card: card,
     breakpoints: breakpoints,
   );
 

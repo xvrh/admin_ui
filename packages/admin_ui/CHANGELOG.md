@@ -94,6 +94,27 @@
   menu. Over plain text the area's menu opens at once, as before.
 - A press on an `InputField` is a press on what is around it too: a
   `TapRegion` or a `Listener` around one took it for a press outside.
+- A theme sets the space around a page and in its cards and tabs, so an
+  app can follow a design system or a prototype more closely. Every
+  default is the kit's own value, and nothing moves without a theme that
+  sets one.
+  - `AdminTokens.page`, an `AdminPageStyle` read through
+    `context.pageStyle` and given to `AdminTheme.from` as `page`: the
+    `gutter` (24) and `compactGutter` (16) a page's header, tabs and body
+    share with the top bar's end and the save bar, `paddingTop` above the
+    header (16), `headerGap` under it (16), `tabsGap` under a
+    `PageScaffold`'s tabs (16), `paddingBottom` under its body (24), and
+    `maxWidth`, the widest a page runs, its gutters included, centred
+    (none). `PageHeader.gutterOf` reads it.
+  - `AdminTokens.card`, an `AdminCardStyle` read through
+    `context.cardStyle` and given to `AdminTheme.from` as `card`: the
+    `padding` of a `StatCard` and a `ChartCard` (16).
+  - `AdminTabsStyle.paddingX`, how far a tab's label sits in from its
+    edges at every size (null: 8 at the small size, 12 at the others), and
+    `gap`, between two tabs (0). With no padding and a gap, as Ant's line
+    tabs have, the first label sits on the strip's start. A tab's focus
+    ring then goes round the tab and past it, and a scrolling strip leaves
+    it room at either end.
 - `Menu(search: MenuSearch())` heads a menu with a search box, as a block
   editor's menu has, which takes focus as the menu opens. Empty, the menu
   is its entries, submenus and all: ↓ and ↑ move from the box into them,

@@ -1,6 +1,7 @@
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:admin_ui/admin_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -18,6 +19,7 @@ Widget _host({
   int selected = 0,
   ControlSize size = ControlSize.medium,
   TabsVariant variant = TabsVariant.line,
+  TabsAlignment alignment = TabsAlignment.start,
   bool baseline = true,
   ValueChanged<int>? onChanged,
 }) => MaterialApp(
@@ -44,6 +46,7 @@ Widget _host({
               onChanged: onChanged ?? (_) {},
               size: size,
               variant: variant,
+              alignment: alignment,
               baseline: baseline,
             ),
           ],
@@ -62,6 +65,19 @@ Finder _indicator(Key key) => find.descendant(
   matching: find.byWidgetPredicate(
     (w) => w is Container && w.margin != null && w.decoration is BoxDecoration,
   ),
+);
+
+/// The focus ring's band round the tab keyed [key], drawn while it holds
+/// keyboard focus.
+Finder _ring(Key key) => find.descendant(
+  of: find.byKey(key),
+  matching: find.byWidgetPredicate((w) {
+    if (w is! DecoratedBox) return false;
+    final decoration = w.decoration;
+    if (decoration is! BoxDecoration) return false;
+    final border = decoration.border;
+    return border is Border && border.top.color == irisPalette.focusRing;
+  }),
 );
 
 BoxDecoration _indicatorLook(WidgetTester tester, Key key) =>
@@ -261,6 +277,87 @@ void main() {
       expect(tab.right - bar.right, padding);
       expect(bar.bottom, tab.bottom);
     }
+  });
+
+  testWidgets('a label sits in from its tab’s edges by the style’s padding: '
+      'by default 8 at the small size and 12 at the others', (tester) async {
+    for (final (style, size, padding) in [
+      (const AdminTabsStyle(), ControlSize.small, 8.0),
+      (const AdminTabsStyle(), ControlSize.medium, 12.0),
+      (const AdminTabsStyle(), ControlSize.large, 12.0),
+      (const AdminTabsStyle(paddingX: 16), ControlSize.small, 16.0),
+      (const AdminTabsStyle(paddingX: 0), ControlSize.large, 0.0),
+    ]) {
+      await tester.pumpWidget(_host(style: style, size: size));
+      await tester.pumpAndSettle();
+      final tab = tester.getRect(find.byKey(_one));
+      final label = tester.getRect(find.text('Details').last);
+      expect(label.left - tab.left, padding, reason: '$size $style');
+      // a tab's width is rounded up to a whole pixel
+      expect(tab.right - label.right, closeTo(padding, 1));
+    }
+  });
+
+  testWidgets('tabs stand the style’s gap apart, in a strip that scrolls or '
+      'fills', (tester) async {
+    const style = AdminTabsStyle(paddingX: 0, gap: 24);
+    for (final alignment in [TabsAlignment.start, TabsAlignment.fill]) {
+      await tester.pumpWidget(_host(style: style, alignment: alignment));
+      await tester.pumpAndSettle();
+      final one = tester.getRect(find.byKey(_one));
+      final two = tester.getRect(find.byKey(_two));
+      expect(two.left - one.right, 24, reason: '$alignment');
+      expect(one.left, tester.getTopLeft(find.byType(Tabs)).dx);
+    }
+    // With no padding, the first label is on the strip's start.
+    await tester.pumpWidget(_host(style: style));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.text('Details').last).dx,
+      tester.getTopLeft(find.byType(Tabs)).dx,
+    );
+  });
+
+  testWidgets('the focus ring stays inside a padded tab, and reaches past one '
+      'with no padding, which the strip leaves room for', (tester) async {
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTraditional;
+    addTearDown(
+      () => FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.automatic,
+    );
+
+    await tester.pumpWidget(_host());
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    var tab = tester.getRect(find.byKey(_one));
+    var ring = tester.getRect(_ring(_one));
+    expect(ring.left, greaterThan(tab.left));
+    expect(ring.right, lessThan(tab.right));
+
+    int? picked;
+    await tester.pumpWidget(
+      _host(
+        style: const AdminTabsStyle(paddingX: 0, gap: 24),
+        onChanged: (i) => picked = i,
+      ),
+    );
+    await tester.pumpAndSettle();
+    tab = tester.getRect(find.byKey(_one));
+    ring = tester.getRect(_ring(_one));
+    final view = tester.getRect(
+      find.descendant(of: find.byType(Tabs), matching: find.byType(Scrollable)),
+    );
+    expect(ring.left, lessThan(tab.left));
+    expect(ring.right, greaterThan(tab.right));
+    expect(view.left, lessThanOrEqualTo(ring.left));
+    expect(tab.left, tester.getTopLeft(find.byType(Tabs)).dx);
+
+    // A press on the second tab's very edge still picks it.
+    await tester.tapAt(
+      tester.getRect(find.byKey(_two)).centerLeft + const Offset(1, 0),
+    );
+    expect(picked, 1);
   });
 
   testWidgets('the indicator is as thick as the style says, or as the '
