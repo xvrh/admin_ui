@@ -666,7 +666,7 @@ void main() {
       expect(tester.getRect(find.byType(PopoverMenuSurface)).top, 296);
     });
 
-    testWidgets('openPopoverAt opens at the point, flips near the bottom-end '
+    testWidgets('openAt a point opens there, flips near the bottom-end '
         'corner, and open() goes back to the anchor', (tester) async {
       late PopoverController controller;
       await _pump(
@@ -682,14 +682,14 @@ void main() {
               const SizedBox(key: _content, width: 160, height: 100),
         ),
       );
-      openPopoverAt(controller, const Offset(100, 120));
+      controller.openAt(const Offset(100, 120) & Size.zero);
       await tester.pumpAndSettle();
       expect(
         tester.getRect(find.byKey(_content)),
         const Rect.fromLTWH(100, 126, 160, 100),
       );
 
-      openPopoverAt(controller, const Offset(780, 580));
+      controller.openAt(const Offset(780, 580) & Size.zero);
       await tester.pumpAndSettle();
       expect(controller.isOpen, isTrue);
       // Above the point, and shifted in to the 8px margin.
@@ -707,6 +707,48 @@ void main() {
       expect(
         tester.getRect(find.byKey(_content)).topLeft,
         const Offset(8, 492),
+      );
+    });
+
+    testWidgets('openAt a rect opens clear of it, moves when asked again, '
+        'and open() goes back to the anchor', (tester) async {
+      late PopoverController controller;
+      await _pump(
+        tester,
+        child: Popover(
+          anchor: (context, c) {
+            controller = c;
+            return const SizedBox.expand();
+          },
+          content: (context, c) =>
+              const SizedBox(key: _content, width: 160, height: 100),
+        ),
+      );
+      // A caret elsewhere on the page: a line 20px high. The popover stands
+      // below its bottom, not below the anchor.
+      controller.openAt(const Rect.fromLTWH(100, 120, 2, 20));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getRect(find.byKey(_content)),
+        const Rect.fromLTWH(100, 146, 160, 100),
+      );
+
+      // Asked again while open, near the bottom: above the line's top.
+      controller.openAt(const Rect.fromLTWH(500, 540, 2, 20));
+      await tester.pumpAndSettle();
+      expect(controller.isOpen, isTrue);
+      expect(
+        tester.getRect(find.byKey(_content)),
+        const Rect.fromLTWH(500, 434, 160, 100),
+      );
+
+      controller.close();
+      await tester.pumpAndSettle();
+      controller.open();
+      await tester.pumpAndSettle();
+      expect(
+        tester.getRect(find.byKey(_content)).topLeft,
+        const Offset(300, 296),
       );
     });
 

@@ -37,6 +37,17 @@ enum PopoverAlign { start, center, end }
 /// open/close it and reflect its open state.
 abstract class PopoverController {
   void open();
+
+  /// Opens the popover at [rect], in global coordinates, instead of at its
+  /// anchor: it places itself around [rect] as around an anchor of that size,
+  /// flipping and shifting from it and pointing its arrow at it, as Floating
+  /// UI's virtual elements do. For a popover that belongs to something no
+  /// widget stands for, such as a text caret or a selection, and for a menu
+  /// opened where the pointer was, a rect of no size. [rect] moves with the
+  /// anchor, as the anchor's own rect would: give the popover an anchor that
+  /// scrolls with what [rect] marks. A later [open] or [toggle] opens it at
+  /// the anchor again.
+  void openAt(Rect rect);
   void close();
   void toggle();
 
@@ -100,7 +111,8 @@ class const PopoverPlacement({
 /// on the side it fits instead of covering its trigger; content that cannot
 /// shrink, like a calendar, keeps its size and is clamped. [placementOf]
 /// tells the content where it ended up, and [showArrow] points it at the
-/// anchor.
+/// anchor. [PopoverController.openAt] opens it around a rect of the
+/// caller's instead, such as a text caret, with the same placement.
 ///
 /// Once open, the popover keeps the side it opened on while only its
 /// content changes size, as a search list does while it loads, fills and
@@ -246,20 +258,6 @@ class const Popover({
   State<Popover> createState() => _PopoverState();
 }
 
-/// Opens [controller], a [Popover]'s, at [globalPosition] instead of at its
-/// anchor: the popover places itself around that point as around an anchor
-/// of no size, flipping and shifting from it and pointing its arrow at it,
-/// as a context menu opens where the pointer was. A later
-/// [PopoverController.open] opens it at the anchor again.
-@internal
-void openPopoverAt(PopoverController controller, Offset globalPosition) {
-  assert(
-    controller is _PopoverState,
-    'openPopoverAt opens a Popover; $controller is not one',
-  );
-  (controller as _PopoverState)._openAt(globalPosition);
-}
-
 /// What the popover around [context] was asked for, for the surface that
 /// draws its arrow and caps its width: the [PopoverSide] it opens on and
 /// whether it shows an arrow. Null outside a popover.
@@ -317,7 +315,19 @@ class _PopoverState extends State<Popover> implements PopoverController {
   double? get anchorWidth => _anchorWidth;
 
   @override
-  void open() => _menu.open();
+  void open() => _openAround(null);
+
+  @override
+  void openAt(Rect rect) {
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return open();
+    _openAround(
+      Rect.fromPoints(
+        box.globalToLocal(rect.topLeft),
+        box.globalToLocal(rect.bottomRight),
+      ),
+    );
+  }
 
   @override
   void close() => _menu.close();
@@ -325,12 +335,19 @@ class _PopoverState extends State<Popover> implements PopoverController {
   // By [_isOpen], not the menu's: a popover that is leaving is still shown,
   // and toggling it opens it again.
   @override
-  void toggle() => _isOpen ? _menu.close() : _menu.open();
+  void toggle() => _isOpen ? _menu.close() : open();
 
-  void _openAt(Offset globalPosition) {
-    final box = context.findRenderObject();
-    if (box is! RenderBox || !box.hasSize) return _menu.open();
-    _menu.open(position: box.globalToLocal(globalPosition));
+  /// Where [openAt] put the popover, in the anchor's coordinates; null at
+  /// the anchor itself.
+  Rect? _at;
+
+  void _openAround(Rect? at) {
+    if (_isOpen) {
+      if (at != _at) setState(() => _at = at);
+    } else {
+      _at = at;
+    }
+    _menu.open();
   }
 
   @override
@@ -557,8 +574,8 @@ class _PopoverState extends State<Popover> implements PopoverController {
       ),
       overlayBuilder: (context, info) {
         _anchorWidth = info.anchorRect.width;
-        final anchor = switch (info.position) {
-          final at? => (info.anchorRect.topLeft + at) & Size.zero,
+        final anchor = switch (_at) {
+          final at? => at.shift(info.anchorRect.topLeft),
           null => info.anchorRect,
         };
         // An anchor laid out where nothing paints it, such as in a list's

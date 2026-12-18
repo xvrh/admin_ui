@@ -69,6 +69,14 @@
   that have an icon or nothing, and a `checked` item keeps its check at its
   end. An item took an `IconData` alone, so such a menu had the colours'
   names and not the colours.
+- Breaking: `PopoverController.openAt(rect)` opens a popover, or a `Menu`,
+  around a rect in global coordinates instead of around its anchor, with
+  the same placement: below the rect, flipped above it where there is no
+  room, kept inside the window. For what no widget stands for, such as a
+  text caret or a selection: a text editor opens its block menu there from
+  a shortcut, its `Menu`'s builder returning an empty box. A later `open()`
+  opens it at the anchor again. A class that implements `PopoverController`,
+  such as a test's stand-in, implements `openAt` too.
 - `clipboard.dart` is new: `writeClipboard` copies text and HTML together,
   and `readClipboard` answers what the clipboard holds, as a
   `ClipboardContent`. In a macOS app it is the system's pasteboard, through

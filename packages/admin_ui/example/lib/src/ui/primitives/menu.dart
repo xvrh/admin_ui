@@ -474,6 +474,9 @@ class _StaticController implements PopoverController {
   void open() {}
 
   @override
+  void openAt(Rect rect) {}
+
+  @override
   void close() {}
 
   @override

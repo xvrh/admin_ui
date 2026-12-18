@@ -78,7 +78,7 @@ class _ContextMenuRegionState extends State<ContextMenuRegion> {
     final menu = _menu;
     if (!widget.enabled || menu == null) return;
     _returnTo = FocusManager.instance.primaryFocus;
-    openPopoverAt(menu, position);
+    menu.openAt(position & Size.zero);
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
@@ -106,7 +106,7 @@ class _ContextMenuRegionState extends State<ContextMenuRegion> {
         Offset.zero & box.size,
       );
       final rtl = Directionality.of(context) == TextDirection.rtl;
-      openPopoverAt(menu, rtl ? rect.bottomRight : rect.bottomLeft);
+      menu.openAt((rtl ? rect.bottomRight : rect.bottomLeft) & Size.zero);
     } else {
       menu.open();
     }
