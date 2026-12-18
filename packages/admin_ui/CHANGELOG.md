@@ -89,6 +89,20 @@
   `MenuItem`, a `MenuCheckboxItem` and a `MenuSubmenu` take `keywords`,
   other words a search finds them by: "h2" for Heading 2, "convert" for
   what Turn into holds. In the catalog, "Menu search".
+- `FilterBar(more:)` keeps the yes/no filters an app needs now and then
+  behind one "More" button: a panel with a row for each, answered Any, Yes
+  or No in place, with its `BoolFilterField.description` under its label.
+  One that is set shows its pill beside the button, so nothing narrows the
+  list unseen. `CollectionMessages` adds `more`, `moreFilters` and
+  `either`, which an app that implements it supplies.
+- A `CollectionToolbar` keeps everything where it is while a `FilterBar`
+  menu in it is open. Ticking an option made the pill wider, the search box
+  gave up width or the filters dropped to the next line, and the menu moved
+  from under the pointer. What is new wraps in the filters' own room until
+  the menu closes.
+- `FilterBar(leading:)` puts an app's own controls ahead of the filters, in
+  the same wrap: write it for a `Wrap` around the control and the bar, which
+  moves the bar whole when it no longer fits.
 - `MenuItem(iconWidget:)` shows an icon that is not an `IconData`, such as
   an SVG glyph, in the icon's place: drawn in the row's `IconTheme`, so a
   glyph that reads its colour there follows the highlight as an icon does,

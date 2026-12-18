@@ -84,6 +84,15 @@ class const CollectionMessagesJa([super.localeName = 'ja'])
   String get no => 'いいえ';
 
   @override
+  String get either => 'すべて';
+
+  @override
+  String get more => 'その他';
+
+  @override
+  String get moreFilters => 'その他のフィルター';
+
+  @override
   String get any => '指定なし';
 
   @override

@@ -90,6 +90,15 @@ class const CollectionMessagesPl([super.localeName = 'pl'])
   @override
   String get no => 'Nie';
 
+  @override
+  String get either => 'Wszystkie';
+
+  @override
+  String get more => 'Więcej';
+
+  @override
+  String get moreFilters => 'Więcej filtrów';
+
   /// A date is feminine.
   @override
   String get any => 'Dowolna';

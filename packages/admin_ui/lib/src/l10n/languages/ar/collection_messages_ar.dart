@@ -93,6 +93,15 @@ class const CollectionMessagesAr([super.localeName = 'ar'])
   String get no => 'لا';
 
   @override
+  String get either => 'الكل';
+
+  @override
+  String get more => 'المزيد';
+
+  @override
+  String get moreFilters => 'المزيد من عوامل التصفية';
+
+  @override
   String get any => 'غير محدد';
 
   @override

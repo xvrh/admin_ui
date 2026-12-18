@@ -84,6 +84,15 @@ class const CollectionMessagesKo([super.localeName = 'ko'])
   String get no => '아니요';
 
   @override
+  String get either => '전체';
+
+  @override
+  String get more => '더보기';
+
+  @override
+  String get moreFilters => '필터 더보기';
+
+  @override
   String get any => '제한 없음';
 
   @override

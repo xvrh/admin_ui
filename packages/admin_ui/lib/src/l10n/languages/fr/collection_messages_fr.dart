@@ -89,6 +89,15 @@ class const CollectionMessagesFr([super.localeName = 'fr'])
   String get no => 'Non';
 
   @override
+  String get either => 'Indifférent';
+
+  @override
+  String get more => 'Plus';
+
+  @override
+  String get moreFilters => 'Plus de filtres';
+
+  @override
   String get any => 'Indifférent';
 
   @override

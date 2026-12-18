@@ -90,6 +90,15 @@ class const CollectionMessagesTr([super.localeName = 'tr'])
   String get no => 'Hayır';
 
   @override
+  String get either => 'Tümü';
+
+  @override
+  String get more => 'Daha fazla';
+
+  @override
+  String get moreFilters => 'Daha fazla filtre';
+
+  @override
   String get any => 'Fark etmez';
 
   @override
