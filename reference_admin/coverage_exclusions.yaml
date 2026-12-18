@@ -40,6 +40,7 @@ theme_internals:
     - AdminButtonMinWidth
     - AdminButtonPadding
     - AdminButtonStyle
+    - AdminCardStyle
     - AdminControlSizes
     - AdminElevation
     - AdminFeedbackStyle
@@ -51,6 +52,7 @@ theme_internals:
     - AdminNotificationStyle
     - AdminOverlayMotion
     - AdminOverlayStyle
+    - AdminPageStyle
     - AdminPalette
     - AdminSegmentedStyle
     - AdminSelectionStyle
