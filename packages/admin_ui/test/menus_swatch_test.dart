@@ -53,6 +53,38 @@ void main() {
     );
   });
 
+  testWidgets('an icon widget takes an icon\'s place, size and colour', (
+    tester,
+  ) async {
+    IconThemeData? glyph;
+    await open(tester, [
+      MenuItem(
+        'Glyph',
+        iconWidget: Builder(
+          builder: (context) {
+            glyph = IconTheme.of(context);
+            return const Placeholder();
+          },
+        ),
+        onSelect: () {},
+      ),
+      MenuItem('Edit tints', icon: Icons.palette_outlined, onSelect: () {}),
+      MenuItem('None', onSelect: () {}),
+    ]);
+    final icon = find.byIcon(Icons.palette_outlined);
+    expect(glyph!.size, tester.widget<Icon>(icon).size);
+    expect(glyph!.color, tester.widget<Icon>(icon).color);
+    expect(
+      tester.getRect(find.byType(Placeholder)).left,
+      tester.getRect(icon).left,
+    );
+    expect(tester.getSize(find.byType(Placeholder)), tester.getSize(icon));
+    expect(
+      tester.getRect(find.text('None')).left,
+      tester.getRect(find.text('Glyph')).left,
+    );
+  });
+
   testWidgets('a swatch alone makes the column', (tester) async {
     await open(tester, [
       MenuItem('None', onSelect: () {}),

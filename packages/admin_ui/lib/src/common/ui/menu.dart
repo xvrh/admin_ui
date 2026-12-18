@@ -5,16 +5,20 @@
 library;
 
 import 'dart:async';
-import 'dart:ui' show SemanticsRole;
 
 import 'package:flutter/foundation.dart' show internal;
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/link.dart';
 
+import '../../l10n/admin_ui_localizations.dart';
 import '../../theme/spacing.dart';
 import '../../theme/tokens.dart';
+import '../fuzzy.dart';
+import 'input_decoration.dart';
+import 'listbox.dart';
 import 'popover.dart';
 import 'popover_menu.dart';
 import 'tappable.dart';
@@ -44,6 +48,12 @@ class const MenuItem(
   final String? description,
   final IconData? icon,
 
+  /// An icon that is not an [IconData], such as an SVG glyph, shown in place
+  /// of [icon]. It is drawn in the row's [IconTheme], whose size and colour
+  /// follow the highlight as [icon]'s do: a glyph that reads its colour from
+  /// there matches the other rows.
+  final Widget? iconWidget,
+
   /// The colour this item stands for, such as a highlight's: a small filled
   /// square in place of [icon], outlined so a fill near the menu's own colour
   /// still shows.
@@ -60,6 +70,10 @@ class const MenuItem(
   /// and marks the chosen one with a trailing check. Null, it is a plain
   /// action.
   final bool? checked,
+
+  /// Other words a [Menu.search] finds the item by, besides its label:
+  /// "h2" for Heading 2, "copy" for Duplicate.
+  final List<String> keywords = const [],
 }) extends MenuEntry {
   bool get _enabled => uri != null || onSelect != null;
 }
@@ -86,6 +100,10 @@ class const MenuCheckboxItem(
   /// A second, muted line under [label], as [MenuItem.description].
   final String? description,
   final bool keepOpen = false,
+
+  /// Other words a [Menu.search] finds the item by, as
+  /// [MenuItem.keywords].
+  final List<String> keywords = const [],
 }) extends MenuEntry;
 
 /// A row that opens a nested menu of [entries] beside it, as Radix's `Sub`
@@ -112,6 +130,10 @@ class const MenuSubmenu(
   final String? description,
   required final List<MenuEntry> entries,
   final bool enabled = true,
+
+  /// Other words a [Menu.search] finds the submenu's items by, as its
+  /// [label] does: "convert" for the items of Turn into.
+  final List<String> keywords = const [],
 }) extends MenuEntry;
 
 /// A hairline separating groups of items.
@@ -124,6 +146,12 @@ class const MenuDivider() extends MenuEntry;
 /// Screen readers get the label as written. A [Listbox]'s group headings
 /// look the same.
 class const MenuHeader(final String label) extends MenuEntry;
+
+/// The search box that heads a [Menu]; see [Menu.search].
+class const MenuSearch({
+  /// The box's placeholder: the kit's "Search…" when null.
+  final String? hint,
+});
 
 /// The rows a menu's keys and pointer move between, and what they show.
 extension on MenuEntry {
@@ -174,8 +202,31 @@ extension on MenuEntry {
 /// trigger, such as a text caret, for a menu a shortcut opens: [builder]
 /// may then return an empty box that only holds the menu's place, and the
 /// host takes focus back in [onOpenChanged].
+///
+/// A [search] box heads a menu whose items are many or nested, as a text
+/// editor's block menu: see there.
 class Menu extends StatefulWidget {
   final List<MenuEntry> entries;
+
+  /// Heads the menu with a search box, as a text editor's block menu, which
+  /// takes focus as the menu opens.
+  ///
+  /// With the box empty, the menu is its [entries], submenus and all: ↓ and
+  /// ↑ move from the box to the first and the last item, and from there the
+  /// keys are any menu's. A letter typed on an item, at any level, goes to
+  /// the box, where a menu without one jumps to the item it starts.
+  ///
+  /// With text in the box, the menu is the items of every level that match
+  /// it, best first: a match on an item's label ranks above one on its
+  /// `keywords`, and that above one on the label or keywords of a submenu it
+  /// sits in. A match inside a submenu says which, in place of its
+  /// description: Heading 2 under "Turn into", or "Format › Turn into" two
+  /// levels down. Focus stays in the box: ↑ and ↓ move the
+  /// highlight over the matches, Home and End stay the text's, Enter chooses
+  /// the highlighted one, and the pointer moves the highlight too. The menu
+  /// keeps the width it opened with, so it does not resize as the text
+  /// changes, and says so when nothing matches.
+  final MenuSearch? search;
 
   /// Shown above the entries, in the menu's padding, and parted from them by
   /// a divider. Not an item: the arrow keys and typeahead never reach it.
@@ -206,6 +257,7 @@ class Menu extends StatefulWidget {
     super.key,
     required this.entries,
     required this.builder,
+    this.search,
     this.header,
     this.side = PopoverSide.bottom,
     this.align = PopoverAlign.start,
@@ -232,6 +284,7 @@ class Menu extends StatefulWidget {
     this.maxWidth = 320,
     this.onOpenChanged,
   }) : entries = const [],
+       search = null,
        header = null,
        side = PopoverSide.bottom,
        align = PopoverAlign.start,
@@ -281,6 +334,9 @@ class _MenuState extends State<Menu> {
 
   /// Set by ↑ on the closed trigger, so the menu opens on its last item.
   bool _openOnLast = false;
+
+  /// The search box's way in from every level of the open menu.
+  final _searchHook = _SearchHook();
 
   @override
   void dispose() {
@@ -359,12 +415,14 @@ class _MenuState extends State<Menu> {
         return _MenuPanel(
           entries: widget._entriesOf?.call(context) ?? widget.entries,
           header: widget.header,
+          search: widget.search,
           controller: c,
           tree: _MenuTree(
             close: c.close,
             tabOut: (forward) => _tabOut(c, forward: forward),
             minWidth: widget.minWidth,
             maxWidth: widget.maxWidth,
+            search: widget.search == null ? null : _searchHook,
           ),
           startOnLast: last,
           onEscape: widget._returnFocus == null ? null : () => _escape(c),
@@ -384,7 +442,69 @@ class const _MenuTree({
   required final ValueChanged<bool> tabOut,
   required final double minWidth,
   required final double maxWidth,
+
+  /// A searchable menu's box, for every level to type into.
+  final _SearchHook? search,
 });
+
+/// A searchable menu's way into its box from any level: a letter typed on
+/// an item of a submenu goes there too.
+class _SearchHook {
+  /// Moves focus to the box and adds [char] to its text; set while the
+  /// menu's first level is open.
+  ValueChanged<String>? type;
+}
+
+/// An item a [Menu.search] found, and the labels of the submenus it sits
+/// in, outermost first.
+class const _Match(final MenuEntry entry, final List<String> path);
+
+/// The items of every level of [entries] that [query] matches, best first:
+/// a match on an item's label above one on its keywords, and that above one
+/// on a submenu it sits in, as the insert picker ranks its entries. Ties
+/// keep the menu's order.
+List<_Match> _matchesFor(String query, List<MenuEntry> entries) {
+  int? best(Iterable<String> texts, int boost) {
+    int? top;
+    for (final text in texts) {
+      final match = fuzzyMatch(query, text);
+      if (match != null && (top == null || match.score + boost > top)) {
+        top = match.score + boost;
+      }
+    }
+    return top;
+  }
+
+  int? higher(int? a, int? b) => a == null || (b != null && b > a) ? b : a;
+
+  final found = <(int, int, _Match)>[];
+  void walk(List<MenuEntry> entries, List<String> path, int? under) {
+    for (final entry in entries) {
+      switch (entry) {
+        case MenuSubmenu(:final label, :final keywords, :final entries):
+          if (!entry.enabled) continue;
+          walk(entries, [
+            ...path,
+            label,
+          ], higher(under, best([label, ...keywords], 0)));
+        case MenuItem(:final label, :final keywords) ||
+            MenuCheckboxItem(:final label, :final keywords):
+          final score = higher(
+            higher(best([label], 100), best(keywords, 20)),
+            under,
+          );
+          if (score != null) {
+            found.add((score, found.length, _Match(entry, path)));
+          }
+        case MenuDivider() || MenuHeader():
+      }
+    }
+  }
+
+  walk(entries, const [], null);
+  found.sort((a, b) => a.$1 == b.$1 ? a.$2.compareTo(b.$2) : b.$1 - a.$1);
+  return [for (final (_, _, match) in found) match];
+}
 
 /// A panel's handle on one of its [MenuSubmenu] rows: the row's popover once
 /// it is built, and the panel it opens.
@@ -448,6 +568,9 @@ class const _MenuPanel({
   /// [Menu.header]; a submenu has none.
   final Widget? header,
 
+  /// [Menu.search]; a submenu has none.
+  final MenuSearch? search,
+
   /// This level's popover.
   required final PopoverController controller,
   required final _MenuTree tree,
@@ -507,12 +630,47 @@ class _MenuPanelState extends State<_MenuPanel> {
   Timer? _closeTimer;
   _PointerGrace? _grace;
 
+  /// [Menu.search]'s box, on a searchable menu's first level; null on any
+  /// other.
+  TextEditingController? _searchText;
+  FocusNode? _searchNode;
+
+  /// The highlight over [_matches], which the box's keys move.
+  ListboxController? _highlight;
+
+  /// The box's text, trimmed, as last matched.
+  String _query = '';
+  List<_Match> _matches = const [];
+  List<GlobalKey<_MenuRowState>> _matchRows = const [];
+  int? _announced;
+
+  /// The panel's content, measured as it opens: a search keeps its width.
+  final _content = GlobalKey();
+  double? _width;
+
+  bool get _searching => _query.isNotEmpty;
+
   @override
   void initState() {
     super.initState();
     _syncNodes();
+    if (widget.search != null) {
+      _searchText = TextEditingController()..addListener(_onSearchText);
+      _searchNode = FocusNode(debugLabel: 'Menu search');
+      _highlight = ListboxController(onActivate: _choose)
+        ..addListener(_onHighlight);
+      widget.tree.search?.type = _typeIntoSearch;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      if (_searchNode case final box?) {
+        final content = _content.currentContext?.findRenderObject();
+        if (content is RenderBox && content.hasSize) {
+          setState(() => _width = content.size.width);
+        }
+        box.requestFocus();
+        return;
+      }
       final enabled = _enabledIndexes;
       if (Popover.openedByKeyboard(context) && enabled.isNotEmpty) {
         _focusItem(widget.startOnLast ? enabled.last : enabled.first);
@@ -526,10 +684,18 @@ class _MenuPanelState extends State<_MenuPanel> {
   void didUpdateWidget(_MenuPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
     _syncNodes();
+    if (_searching && widget.entries != oldWidget.entries) {
+      _match(keepHighlight: true);
+    }
   }
 
   @override
   void dispose() {
+    final hook = widget.tree.search;
+    if (hook != null && hook.type == _typeIntoSearch) hook.type = null;
+    _searchText?.dispose();
+    _searchNode?.dispose();
+    _highlight?.dispose();
     _typedReset?.cancel();
     _openTimer?.cancel();
     _closeTimer?.cancel();
@@ -770,11 +936,132 @@ class _MenuPanelState extends State<_MenuPanel> {
         !keyboard.isControlPressed &&
         !keyboard.isMetaPressed &&
         !keyboard.isAltPressed) {
-      _typeahead(char);
+      if (widget.tree.search?.type case final type?) {
+        type(char);
+      } else {
+        _typeahead(char);
+      }
       return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
   }
+
+  /// The search box's keys. Empty, ↓ and ↑ move into the rows; with text,
+  /// they move the highlight over the matches, and Enter chooses the
+  /// highlighted one.
+  KeyEventResult _onSearchKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+    final key = event.logicalKey;
+    final enter =
+        key == LogicalKeyboardKey.enter ||
+        key == LogicalKeyboardKey.numpadEnter;
+    if (key == LogicalKeyboardKey.tab) {
+      if (event is KeyDownEvent) {
+        widget.tree.tabOut(!HardwareKeyboard.instance.isShiftPressed);
+      }
+      return KeyEventResult.handled;
+    }
+    // The text's, as in any field.
+    if (key == LogicalKeyboardKey.home || key == LogicalKeyboardKey.end) {
+      return KeyEventResult.ignored;
+    }
+    if (!_searching) {
+      if (key == LogicalKeyboardKey.arrowDown) {
+        _move(1);
+        return KeyEventResult.handled;
+      }
+      if (key == LogicalKeyboardKey.arrowUp) {
+        _move(-1);
+        return KeyEventResult.handled;
+      }
+      // Nothing to choose: Enter stays in the box.
+      return enter ? KeyEventResult.handled : KeyEventResult.ignored;
+    }
+    final result = _highlight!.handleKey(event, textInput: true);
+    return enter ? KeyEventResult.handled : result;
+  }
+
+  /// A letter typed on an item, at any level: the box takes focus, and the
+  /// letter.
+  void _typeIntoSearch(String char) {
+    _closeSubmenus();
+    _searchNode!.requestFocus();
+    final text = _searchText!.text + char;
+    _searchText!.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
+
+  void _onSearchText() {
+    final query = _searchText!.text.trim();
+    // The caret moving changes the value, not the query.
+    if (query == _query) return;
+    _query = query;
+    _closeSubmenus();
+    _match(keepHighlight: false);
+  }
+
+  /// Matches the box's text against the entries again: as it changes, from
+  /// the best match; as the entries change, from where the highlight is.
+  void _match({required bool keepHighlight}) {
+    final matches = _searching
+        ? _matchesFor(_query, widget.entries)
+        : const <_Match>[];
+    setState(() {
+      _matches = matches;
+      _matchRows = [for (final _ in matches) GlobalKey<_MenuRowState>()];
+    });
+    String labelOf(int index) => matches[index].entry._rowLabel!;
+    bool enabledOf(int index) => matches[index].entry._rowEnabled;
+    if (keepHighlight) {
+      _highlight!.update(
+        matches.length,
+        labelOf: labelOf,
+        enabledOf: enabledOf,
+      );
+    } else {
+      _announced = null;
+      _highlight!.reset(matches.length, labelOf: labelOf, enabledOf: enabledOf);
+    }
+  }
+
+  void _onHighlight() {
+    setState(() {});
+    final highlight = _highlight!;
+    final index = highlight.highlighted;
+    if (index == null || !highlight.highlightFromKeyboard) return;
+    final row = _matchRows[index].currentContext;
+    if (row != null) {
+      Scrollable.ensureVisible(
+        row,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
+      Scrollable.ensureVisible(
+        row,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+      );
+    }
+    // Focus stays in the box: the screen reader hears where the highlight
+    // went, as a listbox's does.
+    if (index != _announced && SemanticsBinding.instance.semanticsEnabled) {
+      _announced = index;
+      SemanticsService.sendAnnouncement(
+        View.of(context),
+        context.adminL10n.inputs.optionOf(
+          _matches[index].entry._rowLabel!,
+          index + 1,
+          _matches.length,
+        ),
+        Directionality.of(context),
+      );
+    }
+  }
+
+  /// Enter on a match: what a tap on its row does.
+  void _choose(int index) => _matchRows[index].currentState?._choose();
 
   /// [_onKey] for a submenu's row, which answers before the popover it
   /// anchors, whose own keys would take the arrows and Escape: Escape
@@ -865,39 +1152,80 @@ class _MenuPanelState extends State<_MenuPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final entries = widget.entries;
+    final entries = _searching
+        ? [for (final match in _matches) match.entry]
+        : widget.entries;
     final iconColumn = entries.any(
       (entry) => switch (entry) {
-        MenuItem(:final icon, :final swatch) => icon != null || swatch != null,
+        MenuItem(:final icon, :final iconWidget, :final swatch) =>
+          icon != null || iconWidget != null || swatch != null,
         MenuCheckboxItem(:final icon) ||
         MenuSubmenu(:final icon) => icon != null,
         MenuDivider() || MenuHeader() => false,
       },
     );
-    Widget list = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const Gap(AdminSpacing.xs),
-        for (var i = 0; i < entries.length; i++)
-          if (_nodes[i] != null)
+    Widget list;
+    if (!_searching) {
+      list = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Gap(AdminSpacing.xs),
+          for (var i = 0; i < entries.length; i++)
+            if (_nodes[i] != null)
+              _MenuRow(
+                entry: entries[i],
+                tree: widget.tree,
+                focusNode: _nodes[i],
+                onPointerMove: (position) => _onPointerMove(i, position),
+                onPointerExit: (position) => _onPointerExit(i, position),
+                submenu: _links[i],
+                onSubmenuClick: () => _clickSubmenu(i),
+                onSubmenuEntered: _onSubmenuEntered,
+                onSubmenuKey: _onSubmenuRowKey,
+                iconColumn: iconColumn,
+              )
+            else
+              Menu.entry(context, entries[i], widget.controller),
+          const Gap(AdminSpacing.xs),
+        ],
+      );
+    } else if (_matches.isEmpty) {
+      list = Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AdminSpacing.lg,
+          vertical: AdminSpacing.md,
+        ),
+        child: Text(
+          context.adminL10n.display.nothingMatches(_query),
+          style: context.type.body.copyWith(
+            color: context.colors.foregroundMuted,
+          ),
+        ),
+      );
+    } else {
+      final highlighted = _highlight!.highlighted;
+      list = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Gap(AdminSpacing.xs),
+          for (var i = 0; i < _matches.length; i++)
             _MenuRow(
-              entry: entries[i],
+              key: _matchRows[i],
+              entry: _matches[i].entry,
               tree: widget.tree,
-              focusNode: _nodes[i],
-              onPointerMove: (position) => _onPointerMove(i, position),
-              onPointerExit: (position) => _onPointerExit(i, position),
-              submenu: _links[i],
-              onSubmenuClick: () => _clickSubmenu(i),
-              onSubmenuEntered: _onSubmenuEntered,
-              onSubmenuKey: _onSubmenuRowKey,
+              highlighted: i == highlighted,
+              path: _matches[i].path.isEmpty
+                  ? null
+                  : _matches[i].path.join(' › '),
+              onPointerMove: (_) => _highlight!.highlight(i),
               iconColumn: iconColumn,
-            )
-          else
-            Menu.entry(context, entries[i], widget.controller),
-        const Gap(AdminSpacing.xs),
-      ],
-    );
+            ),
+          const Gap(AdminSpacing.xs),
+        ],
+      );
+    }
     if (entries.isNotEmpty) {
       list = Semantics(
         container: true,
@@ -925,23 +1253,35 @@ class _MenuPanelState extends State<_MenuPanel> {
         ],
       );
     }
+    // A menu capped short of its rows keeps its scrollbar showing, so the
+    // rows below the cap are not a secret.
+    Widget body = ScrollConfiguration(
+      behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+      child: Scrollbar(
+        controller: _scroll,
+        thumbVisibility: true,
+        child: SingleChildScrollView(controller: _scroll, child: list),
+      ),
+    );
+    if (_searchText != null) {
+      // The box stays put above the rows as they scroll.
+      body = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _searchBox(context),
+          Flexible(child: body),
+        ],
+      );
+    }
     Widget panel = PopoverMenuSurface(
+      width: _width,
       minWidth: widget.tree.minWidth,
       maxWidth: widget.tree.maxWidth,
       fitAvailableHeight: true,
-      child: Focus(
-        focusNode: _panelNode,
-        onKeyEvent: _onKey,
-        // A menu capped short of its rows keeps its scrollbar showing, so
-        // the rows below the cap are not a secret.
-        child: ScrollConfiguration(
-          behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
-          child: Scrollbar(
-            controller: _scroll,
-            thumbVisibility: true,
-            child: SingleChildScrollView(controller: _scroll, child: list),
-          ),
-        ),
+      child: KeyedSubtree(
+        key: _content,
+        child: Focus(focusNode: _panelNode, onKeyEvent: _onKey, child: body),
       ),
     );
     if (widget.onPointerEnter case final onEnter?) {
@@ -951,13 +1291,50 @@ class _MenuPanelState extends State<_MenuPanel> {
     }
     return panel;
   }
+
+  Widget _searchBox(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      AdminSpacing.xs,
+      AdminSpacing.xs,
+      AdminSpacing.xs,
+      0,
+    ),
+    child: Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onKeyEvent: _onSearchKey,
+      child: TextField(
+        controller: _searchText,
+        focusNode: _searchNode,
+        style: fieldTextStyle(context),
+        // Enter is the box's keys' to answer: a submitted field would
+        // otherwise let go of focus.
+        onEditingComplete: () {},
+        decoration: fieldInputDecoration(
+          context,
+          hint: widget.search?.hint ?? context.adminL10n.searchPlaceholder,
+          leadingIcon: context.icons.search,
+        ),
+      ),
+    ),
+  );
 }
 
 /// A row that takes focus: a [MenuItem], a [MenuCheckboxItem] or a
 /// [MenuSubmenu], whose row also anchors its submenu's popover.
 class const _MenuRow({
+  super.key,
   required final MenuEntry entry,
   required final _MenuTree tree,
+
+  /// Set on a [Menu.search] match, whose highlight the search box moves:
+  /// the row is then a menu item that takes no focus, highlighted while
+  /// this is true.
+  final bool? highlighted,
+
+  /// A match's way down to it, the labels of the submenus it sits in: shown
+  /// in place of its description.
+  final String? path,
 
   /// Set inside a [Menu], whose panel moves focus between rows; the row is
   /// then a menu item, highlighted while it holds focus.
@@ -989,7 +1366,22 @@ class _MenuRowState extends State<_MenuRow> {
 
   bool _focused = false;
 
-  bool get _inMenu => widget.focusNode != null;
+  bool get _inMenu => widget.focusNode != null || widget.highlighted != null;
+
+  /// A match's row takes no focus: the search box keeps it.
+  FocusNode? _inert;
+
+  /// What a tap on the row does; null on a disabled row.
+  VoidCallback? _tap;
+
+  /// Chooses the row, as a tap on it does: Enter on a match.
+  void _choose() => _tap?.call();
+
+  @override
+  void dispose() {
+    _inert?.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1110,6 +1502,7 @@ class _MenuRowState extends State<_MenuRow> {
       MenuDivider() || MenuHeader() => (null, null, null, false),
     };
     final swatch = entry is MenuItem ? entry.swatch : null;
+    final iconWidget = entry is MenuItem ? entry.iconWidget : null;
     final checked = switch (entry) {
       MenuItem(:final checked) => checked,
       MenuCheckboxItem(:final checked) => checked,
@@ -1140,6 +1533,7 @@ class _MenuRowState extends State<_MenuRow> {
       AdminSpacing.sm,
     );
 
+    _tap = enabled ? onTap : null;
     return Tappable.states(
       key: switch (entry) {
         MenuItem(:final key) ||
@@ -1148,7 +1542,15 @@ class _MenuRowState extends State<_MenuRow> {
         _ => null,
       },
       onTap: enabled ? onTap : null,
-      focusNode: widget.focusNode,
+      focusNode:
+          widget.focusNode ??
+          (widget.highlighted == null
+              ? null
+              : _inert ??= FocusNode(
+                  debugLabel: 'Menu match',
+                  canRequestFocus: false,
+                  skipTraversal: true,
+                )),
       showFocusRing: false,
       role: !_inMenu
           ? null
@@ -1167,10 +1569,11 @@ class _MenuRowState extends State<_MenuRow> {
         final highlighted =
             enabled &&
             (open ||
-                (_inMenu
-                    ? _focused
-                    : states.contains(WidgetState.hovered) ||
-                          states.contains(WidgetState.focused)));
+                (widget.highlighted ??
+                    (_inMenu
+                        ? _focused
+                        : states.contains(WidgetState.hovered) ||
+                              states.contains(WidgetState.focused))));
         return DecoratedBox(
           decoration: BoxDecoration(
             color: highlighted ? highlightFill : null,
@@ -1188,13 +1591,31 @@ class _MenuRowState extends State<_MenuRow> {
                   if (swatch != null) ...[
                     _Swatch(swatch, enabled: enabled),
                     const Gap(AdminSpacing.md),
+                  ] else if (iconWidget != null) ...[
+                    IconTheme.merge(
+                      data: IconThemeData(
+                        size: context.iconSizes.md,
+                        color: fg,
+                      ),
+                      child: SizedBox.square(
+                        dimension: context.iconSizes.md,
+                        child: iconWidget,
+                      ),
+                    ),
+                    const Gap(AdminSpacing.md),
                   ] else if (icon != null) ...[
                     Icon(icon, size: context.iconSizes.md, color: fg),
                     const Gap(AdminSpacing.md),
                   ] else if (widget.iconColumn)
                     Gap(context.iconSizes.md + AdminSpacing.md),
                   Expanded(
-                    child: _label(context, fg, description, muted, enabled),
+                    child: _label(
+                      context,
+                      fg,
+                      widget.path ?? description,
+                      muted,
+                      enabled,
+                    ),
                   ),
                   if (shortcut != null) ...[
                     const Gap(AdminSpacing.lg),
