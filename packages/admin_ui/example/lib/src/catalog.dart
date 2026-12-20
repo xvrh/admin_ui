@@ -13,6 +13,7 @@ import 'ui/collection/collection_connected.dart';
 import 'ui/collection/collection_toolbar.dart';
 import 'ui/collection/column_chooser.dart';
 import 'ui/collection/kanban.dart';
+import 'ui/collection/list_detail.dart';
 import 'ui/collection/save_view_dialog.dart';
 import 'ui/collection/saved_views.dart';
 import 'ui/collection/saved_views_inspector.dart';
@@ -338,6 +339,11 @@ Map<String, dynamic> genericCatalog() => {
       },
     },
     'Toolbar + bulk actions': const CollectionToolbarDemo(),
+    'List and detail': {
+      'List': const ListDetailDemo(),
+      'A row open': const ListDetailDemo.open(),
+      'Narrow window': const ListDetailDemo.narrow(),
+    },
     'Column chooser': const ColumnChooserDemo(),
     'Saved views': {
       'Full workflow': const SavedViewsDemo(),

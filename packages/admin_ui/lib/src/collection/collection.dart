@@ -71,6 +71,10 @@ class Collection<T> extends StatelessWidget {
   /// [CollectionViewMode.table], a corner checkbox on cards.
   final bool selectable;
 
+  /// The row whose record is open beside the collection, by its row key, or
+  /// null for none (table view only); see [CollectionTable.openRow].
+  final Object? openRow;
+
   final List<int> pageSizes;
 
   /// Shows the footer's page-size select. Off by default — most lists
@@ -188,6 +192,7 @@ class Collection<T> extends StatelessWidget {
     this.canOpen,
     this.editTrigger = TableEditTrigger.auto,
     this.selectable = false,
+    this.openRow,
     this.pageSizes = const [10, 25, 50],
     this.showPageSize = false,
     this.viewMode = CollectionViewMode.table,
@@ -277,6 +282,7 @@ class Collection<T> extends StatelessWidget {
             editTrigger: editTrigger,
             selected: selectable ? c.selected : null,
             onSelectionChanged: selectable ? c.setSelected : null,
+            openRow: openRow,
             onHideColumn: onHideColumn,
             onPinColumn: onPinColumn,
             onManageColumns: onManageColumns,

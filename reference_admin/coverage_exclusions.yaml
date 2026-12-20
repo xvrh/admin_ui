@@ -455,6 +455,7 @@ not_needed:
     - ChartSeries
     - CropDialogScope
     - CroppedImage
+    - ListDetail
     - croppedImageRect
     - DashedBorder
     - DateField

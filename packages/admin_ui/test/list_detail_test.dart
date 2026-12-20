@@ -1,0 +1,233 @@
+import 'package:admin_ui/admin_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+Future<void> _window(
+  WidgetTester tester,
+  Size size, {
+  bool ringOnReturn = true,
+}) async {
+  await tester.binding.setSurfaceSize(size);
+  addTearDown(() => tester.binding.setSurfaceSize(null));
+  await tester.pumpWidget(_Page(ringOnReturn: ringOnReturn));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('the list narrows beside the detail, and a row stays where it '
+      'was clicked', (tester) async {
+    await _window(tester, const Size(1200, 600));
+    expect(find.text('Amount 4'), findsOneWidget);
+    final before = tester.getTopLeft(find.text('Order 4')).dy;
+
+    await tester.tap(find.text('Order 4'));
+    await tester.pumpAndSettle();
+    expect(find.text('Detail of 4'), findsOneWidget);
+    expect(find.text('Amount 4'), findsNothing);
+    expect(tester.getTopLeft(find.text('Order 4')).dy, before);
+    expect(tester.getTopLeft(find.text('Detail of 4')).dx, 300);
+
+    await tester.tap(find.text('Order 6'));
+    await tester.pumpAndSettle();
+    expect(find.text('Detail of 6'), findsOneWidget);
+    expect(find.text('Detail of 4'), findsNothing);
+
+    await tester.tap(find.text('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('Amount 4'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('Order 4')).dy, before);
+  });
+
+  testWidgets('the list keeps its scroll as the detail comes and goes', (
+    tester,
+  ) async {
+    await _window(tester, const Size(1200, 600));
+    await tester.drag(find.text('Order 8'), const Offset(0, -600));
+    await tester.pumpAndSettle();
+    final row = find.text('Order 20');
+    final before = tester.getTopLeft(row).dy;
+
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(row).dy, before);
+    await tester.tap(find.text('Back'));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(row).dy, before);
+  });
+
+  testWidgets('too narrow for both, the detail covers the list, which waits '
+      'behind it', (tester) async {
+    await _window(tester, const Size(700, 600));
+    await tester.tap(find.text('Order 4'));
+    await tester.pumpAndSettle();
+    expect(find.text('Detail of 4'), findsOneWidget);
+    expect(find.text('Order 4'), findsNothing);
+    expect(find.text('Order 4', skipOffstage: false), findsOneWidget);
+
+    await tester.tap(find.text('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('Amount 4'), findsOneWidget);
+  });
+
+  testWidgets('the focus returns to the row opened, on its name, as the '
+      'detail closes', (tester) async {
+    await _window(tester, const Size(1200, 600));
+    await tester.tap(find.text('Order 4'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(TextField).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Back'));
+    await tester.pumpAndSettle();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.text('Detail of 5'), findsOneWidget);
+  });
+
+  testWidgets('the keyboard goes from row to row beside the detail', (
+    tester,
+  ) async {
+    await _window(tester, const Size(1200, 600));
+    await tester.tap(find.text('Order 4'));
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.text('Detail of 5'), findsOneWidget);
+  });
+
+  testWidgets('the keyboard stays on its row as others come in before it, and '
+      'goes to the row opened by another way', (tester) async {
+    await _window(tester, const Size(1200, 600));
+    await tester.tap(find.text('Order 4'));
+    await tester.pumpAndSettle();
+
+    final page = tester.state<_PageState>(find.byType(_Page));
+    page.insertFirst(100);
+    await tester.pumpAndSettle();
+    expect(find.text('Order 100'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.text('Detail of 5'), findsOneWidget);
+
+    page.open(100);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Back'));
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.text('Detail of 1'), findsOneWidget);
+  });
+
+  testWidgets('without ringOnReturn, the row a click opened has no ring after, '
+      'and the one the keyboard opened has', (tester) async {
+    final ring = find.byWidgetPredicate((w) => w is FocusRing && w.focused);
+    await _window(tester, const Size(1200, 600), ringOnReturn: false);
+    await tester.tap(find.text('Order 4'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(TextField));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Back'));
+    await tester.pumpAndSettle();
+    expect(ring, findsNothing);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.text('Detail of 5'), findsOneWidget);
+    await tester.tap(find.text('Back'));
+    await tester.pumpAndSettle();
+    expect(ring, findsOneWidget);
+  });
+
+  testWidgets('the open row is filled and announced as selected', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await _window(tester, const Size(1200, 600));
+    await tester.tap(find.text('Order 4'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSemantics(find.text('Order 4')),
+      isSemantics(isSelected: true),
+    );
+    expect(
+      tester.getSemantics(find.text('Order 5')),
+      isNot(isSemantics(isSelected: true)),
+    );
+    handle.dispose();
+  });
+}
+
+class const _Page({final bool ringOnReturn = true}) extends StatefulWidget {
+  @override
+  State<_Page> createState() => _PageState();
+}
+
+class _PageState extends State<_Page> {
+  late final _orders = CollectionController<int>(
+    fetcher: (q) async => CollectionPage(items: [..._ids], total: _ids.length),
+    rowKey: (id) => id,
+    initialQuery: const CollectionQuery(pageSize: 30),
+  );
+  final _ids = [for (var i = 1; i <= 30; i++) i];
+  int? _open;
+
+  void insertFirst(int id) {
+    _ids.insert(0, id);
+    _orders.refresh();
+  }
+
+  void open(int id) => setState(() => _open = id);
+
+  @override
+  void dispose() {
+    _orders.dispose();
+    super.dispose();
+  }
+
+  static final _name = TableColumn<int>(
+    id: 'name',
+    label: 'Order',
+    cell: (id) => Text('Order $id'),
+  );
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    theme: buildAppTheme(defaultTokens),
+    home: Scaffold(
+      body: ListDetail(
+        list: (context, beside) => Collection<int>(
+          controller: _orders,
+          columns: [
+            if (!beside)
+              TableColumn(label: 'ID', fixed: 80, cell: (id) => Text('#$id')),
+            _name,
+            if (!beside)
+              TableColumn(label: 'Amount', cell: (id) => Text('Amount $id')),
+          ],
+          selectable: !beside,
+          openRow: _open,
+          ringOnReturn: widget.ringOnReturn,
+          onRowTap: (id) => setState(() => _open = id),
+        ),
+        detail: switch (_open) {
+          final id? => Column(
+            key: ValueKey(id),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Detail of $id'),
+              const TextField(),
+              Button('Back', onPressed: () => setState(() => _open = null)),
+            ],
+          ),
+          null => null,
+        },
+      ),
+    ),
+  );
+}
