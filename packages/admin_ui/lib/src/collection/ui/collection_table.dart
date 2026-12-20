@@ -1,3 +1,6 @@
+/// @docImport 'list_detail.dart';
+library;
+
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -386,6 +389,12 @@ class CollectionTable<T> extends StatefulWidget {
   final Set<T>? selected;
   final ValueChanged<Set<T>>? onSelectionChanged;
 
+  /// The row whose record is open beside the table, by its [rowKey], or null
+  /// for none: the one the detail of a [ListDetail] shows. It is filled as a
+  /// selected row is, and announced as selected, whether or not the table
+  /// has checkboxes.
+  final Object? openRow;
+
   /// Explicit per-column pixel widths, keyed by [TableColumn.key]. A key present
   /// here overrides the column's [TableColumn.fixed]/[TableColumn.flex] sizing;
   /// keys absent fall back to declared sizing. Pair with [onColumnResize] to let
@@ -481,10 +490,11 @@ class CollectionTable<T> extends StatefulWidget {
   /// table built in its place to start there through [initialPosition].
   final ValueChanged<CollectionPosition>? onLeave;
 
-  /// Whether the cell [initialPosition] puts the focus back on shows its
-  /// ring, however the row was opened: the mark of where the user came
-  /// from, until their next click. With false it shows only when the
-  /// keyboard opened the row, as a browser shows focus.
+  /// Whether the cell [initialPosition] puts the focus back on, or the one
+  /// of the [openRow] just closed, shows its ring, however the row was
+  /// opened: the mark of where the user came from, until their next click.
+  /// With false it shows only when the keyboard opened the row, as a browser
+  /// shows focus.
   final bool ringOnReturn;
 
   /// What names the rows asked for — a page, a sort, a search, filters.
@@ -606,6 +616,7 @@ class CollectionTable<T> extends StatefulWidget {
     this.editTrigger = TableEditTrigger.auto,
     this.selected,
     this.onSelectionChanged,
+    this.openRow,
     this.columnWidths,
     this.onColumnResize,
     this.onHideColumn,
@@ -660,6 +671,7 @@ class CollectionTable<T> extends StatefulWidget {
     required this.editTrigger,
     required this.selected,
     required this.onSelectionChanged,
+    required this.openRow,
     required this.columnWidths,
     required this.onColumnResize,
     required this.onHideColumn,
@@ -776,6 +788,9 @@ class const SliverCollectionTable<T>({
 
   /// See [CollectionTable.onSelectionChanged].
   final ValueChanged<Set<T>>? onSelectionChanged,
+
+  /// See [CollectionTable.openRow].
+  final Object? openRow,
 
   /// See [CollectionTable.columnWidths].
   final Map<String, double>? columnWidths,
@@ -900,6 +915,7 @@ class const SliverCollectionTable<T>({
     editTrigger: editTrigger,
     selected: selected,
     onSelectionChanged: onSelectionChanged,
+    openRow: openRow,
     columnWidths: columnWidths,
     onColumnResize: onColumnResize,
     onHideColumn: onHideColumn,
@@ -1230,7 +1246,10 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
   @override
   void didUpdateWidget(covariant CollectionTable<T> old) {
     super.didUpdateWidget(old);
+    final focused = _focusedKey;
     _syncRows();
+    _followRow(focused);
+    if (old.openRow != null && widget.openRow == null) _onRowClosed();
     if (!identical(widget.columnWidths, old.columnWidths)) _resized.clear();
     if (widget.scrollToTopOn != old.scrollToTopOn) {
       _start = null;
@@ -1369,6 +1388,9 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
   }
 
   bool _isSelected(T row) => _selectedKeys.contains(_keyOf(row));
+
+  bool _isOpen(T row) =>
+      widget.openRow != null && _keyOf(row) == widget.openRow;
 
   // ── selection ──
 
@@ -1582,6 +1604,58 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
   void _onPointerDown(PointerDownEvent event) {
     final coarse = isCoarsePointer(event.kind);
     if (coarse != _coarse) setState(() => _touch = coarse);
+  }
+
+  /// The key of the row the focused cell is in, as the rows stand.
+  Object? get _focusedKey {
+    final row = _signals.cursor?.row ?? 0;
+    if (row == 0 || row > _lines.length) return null;
+    final index = _lines[row - 1];
+    if (index == null) return null;
+    for (final MapEntry(:key, :value) in _indexByKey.entries) {
+      if (value == index) return key;
+    }
+    return null;
+  }
+
+  /// The detail beside the list closed: whether the focus it gives back is
+  /// ringed.
+  void _onRowClosed() {
+    _pointerFocus = !widget.ringOnReturn && !(_opened?.keyboard ?? false);
+    _syncRing();
+  }
+
+  /// The [CollectionTable.openRow] the focused cell has been put on.
+  Object? _followedOpen;
+
+  /// Keeps the focused cell on its row, [focused], as others come and go
+  /// around it, and puts it on the row that opens, however it was opened: the
+  /// keyboard goes on from there.
+  void _followRow(Object? focused) {
+    final open = widget.openRow;
+    if (open == null) _followedOpen = null;
+    final opened = open != _followedOpen && _indexByKey.containsKey(open);
+    if (opened) _followedOpen = open;
+    final index = _indexByKey[opened ? open : focused];
+    if (index == null) return;
+    _signals.cursor = (
+      row: _gridRows[index],
+      col: _signals.cursor?.col ?? (_selectable ? 1 : 0),
+    );
+  }
+
+  /// Keeps the focused cell in its column as the columns around it come and
+  /// go, or in the first one after the checkboxes once its own has gone.
+  void _followColumn(List<TableColumn<T>> before) {
+    final cursor = _signals.cursor;
+    if (cursor == null || _cols.isEmpty || cursor.col >= before.length) return;
+    final key = before[cursor.col].key;
+    if (cursor.col < _cols.length && _cols[cursor.col].key == key) return;
+    final at = _cols.indexWhere((c) => c.key == key);
+    _signals.cursor = (
+      row: cursor.row,
+      col: at >= 0 ? at : math.min(_selectable ? 1 : 0, _cols.length - 1),
+    );
   }
 
   /// [row], [col] kept inside the grid as it stands, on the header, a data
@@ -2085,7 +2159,9 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
     );
 
     final metrics = context.tableMetrics;
+    final columnsBefore = _cols;
     _cols = _columnsFor(metrics);
+    _followColumn(columnsBefore);
     // New groups or details may stand where the focused cell was: it moves
     // on to the row a group heads, and onto a detail as a whole.
     if (_signals.cursor case final cursor?
@@ -2324,7 +2400,9 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
             : colors.surface;
       }
       final row = rows[index];
-      if (_selectable && _isSelected(row)) return colors.tableRowSelected;
+      if (_isOpen(row) || (_selectable && _isSelected(row))) {
+        return colors.tableRowSelected;
+      }
       return widget.rowFill?.call(row) ??
           (widget.striped && index.isOdd
               ? colors.tableRowStripe
@@ -2492,7 +2570,8 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
         signals: _signals,
         registry: _bodyCells,
         cell: cell,
-        selected: selected,
+        selected: selected || _isOpen(row),
+        open: _isOpen(row),
         accent: accent,
         // A row whose detail is open has no rule under it.
         ruled: !_details.containsKey(v.row + 1),
@@ -2944,6 +3023,10 @@ class const _BodyCell({
   required final _Cell cell,
   required final bool selected,
 
+  /// Whether the row is the table's [CollectionTable.openRow], announced on
+  /// the cell that carries [tapSemantics].
+  required final bool open,
+
   /// The row's accent edge, drawn on the first cell.
   final Color? accent,
 
@@ -3112,6 +3195,9 @@ class _BodyCellState extends State<_BodyCell> with _CursorWatch<_BodyCell> {
           child: child,
         ),
       );
+    }
+    if (widget.tapSemantics) {
+      child = Semantics(selected: widget.open ? true : null, child: child);
     }
     return Listener(onPointerDown: (_) => widget.onPointerDown(), child: child);
   }

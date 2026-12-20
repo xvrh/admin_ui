@@ -127,6 +127,20 @@
   `MenuItem`, a `MenuCheckboxItem` and a `MenuSubmenu` take `keywords`,
   other words a search finds them by: "h2" for Heading 2, "convert" for
   what Turn into holds. In the catalog, "Menu search".
+- `ListDetail` keeps a list in view beside the record opened from it, for
+  records of a few fields edited one after the other. The list narrows to
+  `listWidth` and is told so (`beside`), to draw itself down to what names
+  a row; the detail takes the rest, and where the two do not fit, under
+  `minDetailWidth`, it covers the list. The list is one widget throughout,
+  so its scroll, its search and its focus stay as the detail comes and
+  goes.
+- `Collection(openRow:)`, also on `CollectionTable` and
+  `SliverCollectionTable`, fills the row whose record is open beside the
+  list, by its `rowKey`, and says it is selected. The focused cell goes to
+  the row that opens, however it was opened, and once it closes
+  `ringOnReturn` says whether that cell is ringed.
+- A table's focused cell stays on its row and in its column as rows and
+  columns come and go around it, where it stayed at its place in the grid.
 - `FilterBar(more:)` keeps the yes/no filters an app needs now and then
   behind one "More" button: a panel with a row for each, answered Any, Yes
   or No in place, with its `BoolFilterField.description` under its label.

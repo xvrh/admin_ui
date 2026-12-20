@@ -114,6 +114,7 @@ collection.dart FilterOption
 collection.dart InMemorySavedViewsStore
 collection.dart KanbanBoard
 collection.dart KanbanColumn
+collection.dart ListDetail
 collection.dart LocalCollectionSource
 collection.dart LocaleRollup
 collection.dart MatchCell

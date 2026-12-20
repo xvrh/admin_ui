@@ -67,6 +67,7 @@ export 'src/collection/ui/filter_bar.dart'
         OptionsFilterField,
         TextFilterField;
 export 'src/collection/ui/kanban_board.dart' show KanbanBoard, KanbanColumn;
+export 'src/collection/ui/list_detail.dart' show ListDetail;
 export 'src/collection/ui/match_cell.dart' show MatchCell;
 export 'src/collection/ui/pager.dart' show Pager;
 export 'src/collection/ui/save_view_dialog.dart' show showSaveViewDialog;
