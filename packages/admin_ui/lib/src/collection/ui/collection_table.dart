@@ -1630,10 +1630,12 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
 
   /// Keeps the focused cell on its row, [focused], as others come and go
   /// around it, and puts it on the row that opens, however it was opened: the
-  /// keyboard goes on from there.
+  /// keyboard goes on from there. While an error stands in for the rows there
+  /// is none to put it on, and one that opens waits for them.
   void _followRow(Object? focused) {
     final open = widget.openRow;
     if (open == null) _followedOpen = null;
+    if (_rowCount == 0) return;
     final opened = open != _followedOpen && _indexByKey.containsKey(open);
     if (opened) _followedOpen = open;
     final index = _indexByKey[opened ? open : focused];
