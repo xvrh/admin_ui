@@ -314,7 +314,10 @@ class const Listbox({
   required final ListboxController controller,
   required final int itemCount,
   required final IndexedWidgetBuilder itemBuilder,
-  final EdgeInsetsGeometry padding = const EdgeInsets.all(AdminSpacing.xs),
+
+  /// Around the rows; [PopoverMenuSurface.rowInset] on every side when null,
+  /// which keeps them clear of the surface's corners.
+  final EdgeInsetsGeometry? padding,
 
   /// Makes the list the focus target; see [Listbox].
   final FocusNode? focusNode,
@@ -454,7 +457,9 @@ class _ListboxState extends State<Listbox> {
   }
 
   /// [Listbox.padding] in the ambient direction.
-  EdgeInsets get _padding => widget.padding.resolve(Directionality.of(context));
+  EdgeInsets get _padding =>
+      (widget.padding ?? EdgeInsets.all(PopoverMenuSurface.rowInset(context)))
+          .resolve(Directionality.of(context));
 
   @override
   Widget build(BuildContext context) {
@@ -462,7 +467,7 @@ class _ListboxState extends State<Listbox> {
       child: ListView.builder(
         controller: _scroll,
         shrinkWrap: true,
-        padding: widget.padding,
+        padding: _padding,
         itemCount: widget.itemCount,
         // A heading shares its first option's row, so revealing the option
         // brings its heading into view with it.
@@ -593,8 +598,10 @@ class const ListboxOption({
   /// [Listbox]'s default padding its text lines up with a field trigger's —
   /// the popover's hairline border, where it has one, is painted over its
   /// content, not around it.
-  static double contentInset(BuildContext context) =>
-      math.max(0, context.sizes.fieldPaddingX - AdminSpacing.xs);
+  static double contentInset(BuildContext context) => math.max(
+    0,
+    context.sizes.fieldPaddingX - PopoverMenuSurface.rowInset(context),
+  );
 
   /// The width a row needs to show [label] and [description] on one line
   /// each, after a [leading] widget that wide (none when 0) and before the
@@ -926,6 +933,16 @@ class const ListboxMenu({
   State<ListboxMenu> createState() => _ListboxMenuState();
 }
 
+/// The gap around a [ListboxMenu]'s filter box, and around a picker's search
+/// box drawn as one: concentric with the surface's corners, and never under
+/// the 6 it keeps under a small menu radius.
+@internal
+double listboxFilterInset(BuildContext context) => PopoverMenuSurface.insetFor(
+  context,
+  context.radii.radiusField,
+  min: AdminSpacing.sm,
+);
+
 class _ListboxMenuState extends State<ListboxMenu> {
   final _ownFilter = TextEditingController();
   final _filterNode = FocusNode(debugLabel: 'Listbox filter');
@@ -953,7 +970,9 @@ class _ListboxMenuState extends State<ListboxMenu> {
     final measure = widget.optionsWidth;
     if (measure == null) return trigger;
     final screen = Popover.availableSizeOf(context)?.width ?? double.infinity;
-    final options = (_optionsWidth ??= measure(context)) + 2 * AdminSpacing.xs;
+    final options =
+        (_optionsWidth ??= measure(context)) +
+        2 * PopoverMenuSurface.rowInset(context);
     return options.clamp(
       trigger,
       math.max(trigger, math.min(ListboxMenu.maxWidth, screen)),
@@ -1052,7 +1071,7 @@ class _ListboxMenuState extends State<ListboxMenu> {
         children: [
           if (_filtered) ...[
             Padding(
-              padding: const EdgeInsets.all(AdminSpacing.sm),
+              padding: EdgeInsets.all(listboxFilterInset(context)),
               // The field's own state — an error, a host that draws its
               // chrome — is not the box's.
               child: FieldStateScope(
@@ -1139,7 +1158,9 @@ class const _MenuFooter(final String text, {final IconData? icon})
     final style = context.type.caption.copyWith(color: colors.foregroundMuted);
     return Padding(
       padding: EdgeInsets.symmetric(
-        horizontal: ListboxOption.contentInset(context) + AdminSpacing.xs,
+        horizontal:
+            PopoverMenuSurface.rowInset(context) +
+            ListboxOption.contentInset(context),
         vertical: AdminSpacing.sm,
       ),
       child: Row(

@@ -115,6 +115,7 @@ class _ColumnChooserState extends State<ColumnChooser> {
           ]
         : ordered;
 
+    final inset = PopoverMenuSurface.rowInset(context);
     Widget row(ColumnChoice c, int i) => _Row(
       key: ValueKey(c.key),
       index: i,
@@ -135,26 +136,22 @@ class _ColumnChooserState extends State<ColumnChooser> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _header(context),
-        if (_searchable) _tools(context, listed),
+        _header(context, inset),
+        if (_searchable) _tools(context, listed, inset),
         Flexible(
           child: filtering
               ? ListView(
                   shrinkWrap: true,
-                  padding: const EdgeInsets.symmetric(
-                    vertical: AdminSpacing.xs,
-                  ),
+                  padding: EdgeInsets.symmetric(vertical: inset),
                   children: [
                     for (final (i, c) in listed.indexed) row(c, i),
-                    if (listed.isEmpty) _noMatch(context),
+                    if (listed.isEmpty) _noMatch(context, inset),
                   ],
                 )
               : ReorderableListView.builder(
                   shrinkWrap: true,
                   buildDefaultDragHandles: false,
-                  padding: const EdgeInsets.symmetric(
-                    vertical: AdminSpacing.xs,
-                  ),
+                  padding: EdgeInsets.symmetric(vertical: inset),
                   itemCount: listed.length,
                   onReorderItem: _reorder,
                   proxyDecorator: (child, _, _) =>
@@ -166,7 +163,9 @@ class _ColumnChooserState extends State<ColumnChooser> {
     );
   }
 
-  Widget _header(BuildContext context) {
+  /// [inset] is the rows' gap from the panel's side: the title lines up with
+  /// their content, and the header keeps as clear of the top corners.
+  Widget _header(BuildContext context, double inset) {
     final colors = context.colors;
     final strings = context.adminL10n;
     final muted = colors.readableOn(
@@ -174,10 +173,10 @@ class _ColumnChooserState extends State<ColumnChooser> {
       surfaces: [colors.surface],
     );
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(
-        AdminSpacing.md,
-        AdminSpacing.sm,
-        AdminSpacing.sm,
+      padding: EdgeInsetsDirectional.fromSTEB(
+        inset + AdminSpacing.xs,
+        inset + AdminSpacing.xxs,
+        inset + AdminSpacing.xxs,
         AdminSpacing.xs,
       ),
       child: Row(
@@ -217,11 +216,11 @@ class _ColumnChooserState extends State<ColumnChooser> {
     );
   }
 
-  Widget _tools(BuildContext context, List<ColumnChoice> listed) {
+  Widget _tools(BuildContext context, List<ColumnChoice> listed, double inset) {
     final strings = context.adminL10n.collection;
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AdminSpacing.md,
+      padding: EdgeInsets.symmetric(
+        horizontal: inset + AdminSpacing.xs,
         vertical: AdminSpacing.xs,
       ),
       child: Column(
@@ -254,11 +253,11 @@ class _ColumnChooserState extends State<ColumnChooser> {
     );
   }
 
-  Widget _noMatch(BuildContext context) {
+  Widget _noMatch(BuildContext context, double inset) {
     final colors = context.colors;
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AdminSpacing.md,
+      padding: EdgeInsets.symmetric(
+        horizontal: inset + AdminSpacing.xs,
         vertical: AdminSpacing.md,
       ),
       child: Text(
@@ -409,8 +408,8 @@ class _RowState extends State<_Row> {
     return Padding(
       // Half the hairline gap on either side, so neighbouring fills never
       // touch.
-      padding: const EdgeInsets.symmetric(
-        horizontal: AdminSpacing.xs,
+      padding: EdgeInsets.symmetric(
+        horizontal: PopoverMenuSurface.rowInset(context),
         vertical: AdminSpacing.xxs / 2,
       ),
       child: CallbackShortcuts(

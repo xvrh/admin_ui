@@ -317,7 +317,10 @@ class Menu extends StatefulWidget {
         ),
       ),
       MenuDivider() => const _MenuDividerRow(),
-      MenuHeader(:final label) => MenuGroupLabel(label, inset: AdminSpacing.lg),
+      MenuHeader(:final label) => MenuGroupLabel(
+        label,
+        inset: PopoverMenuSurface.rowInset(context) + AdminSpacing.md,
+      ),
     };
   }
 
@@ -1155,6 +1158,7 @@ class _MenuPanelState extends State<_MenuPanel> {
     final entries = _searching
         ? [for (final match in _matches) match.entry]
         : widget.entries;
+    final inset = PopoverMenuSurface.rowInset(context);
     final iconColumn = entries.any(
       (entry) => switch (entry) {
         MenuItem(:final icon, :final iconWidget, :final swatch) =>
@@ -1170,7 +1174,7 @@ class _MenuPanelState extends State<_MenuPanel> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Gap(AdminSpacing.xs),
+          Gap(inset),
           for (var i = 0; i < entries.length; i++)
             if (_nodes[i] != null)
               _MenuRow(
@@ -1187,14 +1191,14 @@ class _MenuPanelState extends State<_MenuPanel> {
               )
             else
               Menu.entry(context, entries[i], widget.controller),
-          const Gap(AdminSpacing.xs),
+          Gap(inset),
         ],
       );
     } else if (_matches.isEmpty) {
       list = Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AdminSpacing.lg,
-          vertical: AdminSpacing.md,
+        padding: EdgeInsets.symmetric(
+          horizontal: inset + AdminSpacing.md,
+          vertical: inset + AdminSpacing.xs,
         ),
         child: Text(
           context.adminL10n.display.nothingMatches(_query),
@@ -1209,7 +1213,7 @@ class _MenuPanelState extends State<_MenuPanel> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Gap(AdminSpacing.xs),
+          Gap(inset),
           for (var i = 0; i < _matches.length; i++)
             _MenuRow(
               key: _matchRows[i],
@@ -1222,7 +1226,7 @@ class _MenuPanelState extends State<_MenuPanel> {
               onPointerMove: (_) => _highlight!.highlight(i),
               iconColumn: iconColumn,
             ),
-          const Gap(AdminSpacing.xs),
+          Gap(inset),
         ],
       );
     }
@@ -1239,11 +1243,13 @@ class _MenuPanelState extends State<_MenuPanel> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Its text level with the rows' labels, and as much farther from
+          // the top corners as the rows are from the sides.
           Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AdminSpacing.lg,
-              AdminSpacing.md,
-              AdminSpacing.lg,
+            padding: EdgeInsets.fromLTRB(
+              inset + AdminSpacing.md,
+              inset + AdminSpacing.xs,
+              inset + AdminSpacing.md,
               AdminSpacing.sm,
             ),
             child: header,
@@ -1269,7 +1275,7 @@ class _MenuPanelState extends State<_MenuPanel> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _searchBox(context),
+          _searchBox(context, inset),
           Flexible(child: body),
         ],
       );
@@ -1292,32 +1298,36 @@ class _MenuPanelState extends State<_MenuPanel> {
     return panel;
   }
 
-  Widget _searchBox(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(
-      AdminSpacing.xs,
-      AdminSpacing.xs,
-      AdminSpacing.xs,
-      0,
-    ),
-    child: Focus(
-      canRequestFocus: false,
-      skipTraversal: true,
-      onKeyEvent: _onSearchKey,
-      child: TextField(
-        controller: _searchText,
-        focusNode: _searchNode,
-        style: fieldTextStyle(context),
-        // Enter is the box's keys' to answer: a submitted field would
-        // otherwise let go of focus.
-        onEditingComplete: () {},
-        decoration: fieldInputDecoration(
-          context,
-          hint: widget.search?.hint ?? context.adminL10n.searchPlaceholder,
-          leadingIcon: context.icons.search,
+  /// The search box, as far from the side as the rows' highlights, or
+  /// farther where its corners need it.
+  Widget _searchBox(BuildContext context, double rowInset) {
+    final inset = PopoverMenuSurface.insetFor(
+      context,
+      context.radii.radiusField,
+      min: rowInset,
+    );
+    return Padding(
+      padding: EdgeInsets.fromLTRB(inset, inset, inset, 0),
+      child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        onKeyEvent: _onSearchKey,
+        child: TextField(
+          controller: _searchText,
+          focusNode: _searchNode,
+          style: fieldTextStyle(context),
+          // Enter is the box's keys' to answer: a submitted field would
+          // otherwise let go of focus.
+          onEditingComplete: () {},
+          decoration: fieldInputDecoration(
+            context,
+            hint: widget.search?.hint ?? context.adminL10n.searchPlaceholder,
+            leadingIcon: context.icons.search,
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// A row that takes focus: a [MenuItem], a [MenuCheckboxItem] or a
@@ -1394,7 +1404,7 @@ class _MenuRowState extends State<_MenuRow> {
         // The submenu's first row level with this one, past its panel's
         // top inset; its edge on this row's highlight, over the parent's
         // side inset, as Radix's.
-        alignOffset: -AdminSpacing.xs,
+        alignOffset: -PopoverMenuSurface.rowInset(context),
         gap: 0,
         autofocus: false,
         anchor: (context, c) {
@@ -1451,7 +1461,9 @@ class _MenuRowState extends State<_MenuRow> {
       );
     }
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AdminSpacing.xs),
+      padding: EdgeInsets.symmetric(
+        horizontal: PopoverMenuSurface.rowInset(context),
+      ),
       child: child,
     );
   }
