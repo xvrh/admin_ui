@@ -212,31 +212,7 @@ class _MenuDemoState extends State<MenuDemo> {
               trailingIcon: Icons.keyboard_arrow_down_rounded,
               onPressed: c.toggle,
             ),
-            header: Row(
-              children: [
-                const Avatar(name: 'Jane Doe', size: 32),
-                const Gap(AdminSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Jane Doe',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.type.bodyStrong,
-                      ),
-                      Text(
-                        'jane@example.com',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.type.bodyMuted,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+            header: const _AccountHeader(),
             entries: [
               MenuItem(
                 'Profile',
@@ -254,6 +230,119 @@ class _MenuDemoState extends State<MenuDemo> {
         ),
         SizedBox(height: MediaQuery.textScalerOf(context).scale(200)),
       ],
+    );
+  }
+}
+
+/// The signed-in account, over an account menu's entries.
+class const _AccountHeader() extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        const Avatar(name: 'Jane Doe', size: 32),
+        const Gap(AdminSpacing.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Jane Doe',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.type.bodyStrong,
+              ),
+              Text(
+                'jane@example.com',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.type.bodyMuted,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Menus under a theme with a large menu radius, 22 around rows rounded to
+/// 14: the rows keep 8 from the panel's edge, where the kit's own radii
+/// leave 4, so a highlight's corner follows the panel's. An account menu's
+/// header keeps its text level with the rows' labels and moves down from the
+/// top as they move in from the sides; the second menu has the pointer on
+/// its first row, by the top corner.
+class MenuLargeRadiusDemo extends StatelessWidget {
+  @Preview(name: 'Menu under a large radius', wrapper: adminUiPreview)
+  const MenuLargeRadiusDemo({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final tokens = context.adminTokens;
+    return Theme(
+      data: theme.copyWith(
+        extensions: [
+          for (final extension in theme.extensions.values)
+            if (extension is! AdminTokens) extension,
+          tokens.copyWith(
+            radii: tokens.radii.copyWith(
+              radiusSmall: 14,
+              radius: 16,
+              radiusMenu: 22,
+            ),
+          ),
+        ],
+      ),
+      child: DemoPage(
+        maxWidth: 520,
+        children: [
+          const DemoSection('Open, under an account header'),
+          PinnedOpen(
+            makeRoom: true,
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Menu(
+                minWidth: 240,
+                builder: (context, c) => Button(
+                  'Account',
+                  trailingIcon: Icons.keyboard_arrow_down_rounded,
+                  onPressed: c.toggle,
+                ),
+                header: const _AccountHeader(),
+                entries: const [
+                  MenuItem(
+                    'Profile',
+                    icon: Icons.person_outline_rounded,
+                    onSelect: _noop,
+                  ),
+                  MenuItem(
+                    'Settings',
+                    icon: Icons.settings_outlined,
+                    onSelect: _noop,
+                  ),
+                  MenuDivider(),
+                  MenuItem(
+                    'Sign out',
+                    icon: Icons.logout_rounded,
+                    onSelect: _noop,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const Gap(AdminSpacing.xl),
+          const DemoSection('The pointer on the first row'),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: PinnedHover(
+              target: (widget) =>
+                  widget is Text && widget.data == 'Last edited',
+              child: const _StaticMenu(entries: _sortEntries),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -367,7 +456,7 @@ class const _StaticMenu({required final List<MenuEntry> entries})
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Gap(AdminSpacing.xs),
+          Gap(PopoverMenuSurface.rowInset(context)),
           for (final entry in entries)
             Menu.entry(
               context,
@@ -375,7 +464,7 @@ class const _StaticMenu({required final List<MenuEntry> entries})
               _staticController,
               iconColumn: iconColumn,
             ),
-          const Gap(AdminSpacing.xs),
+          Gap(PopoverMenuSurface.rowInset(context)),
         ],
       ),
     );

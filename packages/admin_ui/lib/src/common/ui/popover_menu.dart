@@ -66,6 +66,27 @@ class const PopoverMenuSurface({
   final double? radius,
   required final Widget child,
 }) extends StatelessWidget {
+  /// The gap between the surface's edge and a box inside it whose corners
+  /// are [radius], such as a search box: the theme's menu radius less
+  /// [radius], so the two corners are concentric, and never under [min].
+  ///
+  /// Under a menu radius close to [radius] the gap is [min]; a theme with a
+  /// large menu radius keeps the box clear of the surface's corners. It is
+  /// measured from the theme's `radiusMenu`, not from a surface's own
+  /// [radius].
+  static double insetFor(
+    BuildContext context,
+    double radius, {
+    double min = AdminSpacing.xs,
+  }) => math.max(min, context.radii.radiusMenu - radius);
+
+  /// The gap between the surface's edge and a row's highlight, whose
+  /// corners are the theme's `radiusSmall`: [insetFor] that radius. The rows
+  /// of a [Menu] and of a [Listbox] keep it on either side, above the first
+  /// and below the last.
+  static double rowInset(BuildContext context) =>
+      insetFor(context, context.radii.radiusSmall);
+
   @override
   Widget build(BuildContext context) {
     final page = context.colors;

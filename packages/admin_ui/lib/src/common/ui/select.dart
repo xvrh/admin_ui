@@ -17,6 +17,7 @@ import 'field_chrome.dart';
 import 'input_decoration.dart';
 import 'listbox.dart';
 import 'popover.dart';
+import 'popover_menu.dart';
 import 'spinner.dart';
 import 'tappable.dart';
 
@@ -876,13 +877,13 @@ class const _MessageRow({
   @override
   Widget build(BuildContext context) {
     final sizes = context.sizes;
+    // As tall as one option in the list's padding.
+    final inset = PopoverMenuSurface.rowInset(context);
     return Container(
-      constraints: BoxConstraints(
-        minHeight: sizes.medium + 2 * AdminSpacing.xs,
-      ),
+      constraints: BoxConstraints(minHeight: sizes.medium + 2 * inset),
       padding: EdgeInsets.symmetric(
         horizontal: sizes.fieldPaddingX,
-        vertical: AdminSpacing.xs,
+        vertical: inset,
       ),
       child: Row(
         children: [

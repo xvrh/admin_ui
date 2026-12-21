@@ -566,13 +566,13 @@ class const _NoMatch(final String text) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sizes = context.sizes;
+    // As tall as one suggestion in the list's padding.
+    final inset = PopoverMenuSurface.rowInset(context);
     return Container(
-      constraints: BoxConstraints(
-        minHeight: sizes.medium + 2 * AdminSpacing.xs,
-      ),
+      constraints: BoxConstraints(minHeight: sizes.medium + 2 * inset),
       padding: EdgeInsets.symmetric(
         horizontal: sizes.fieldPaddingX,
-        vertical: AdminSpacing.xs,
+        vertical: inset,
       ),
       alignment: AlignmentDirectional.centerStart,
       child: Text(

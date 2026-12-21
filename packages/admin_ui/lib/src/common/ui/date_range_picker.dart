@@ -480,7 +480,7 @@ class _PresetListState extends State<_PresetList> {
       includeSemantics: false,
       onKeyEvent: _onKey,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(AdminSpacing.xs),
+        padding: EdgeInsets.all(PopoverMenuSurface.rowInset(context)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

@@ -71,6 +71,11 @@ const previewOnly = <PreviewOnlyDemo>[
   PreviewOnlyDemo('MenuPlacementDemo', 'Menu placement', MenuPlacementDemo.new),
   PreviewOnlyDemo('MenuSearchDemo', 'Menu search', MenuSearchDemo.new),
   PreviewOnlyDemo(
+    'MenuLargeRadiusDemo',
+    'Menu under a large radius',
+    MenuLargeRadiusDemo.new,
+  ),
+  PreviewOnlyDemo(
     'OverlaySurfacesDemo',
     'Overlay surfaces',
     OverlaySurfacesDemo.new,

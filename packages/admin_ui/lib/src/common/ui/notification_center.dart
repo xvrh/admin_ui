@@ -704,11 +704,14 @@ class const _Hairline() extends StatelessWidget {
   );
 }
 
-/// The row of a full-width button: the footer's "View all", "Load more".
+/// The row of a full-width button: the footer's "View all", "Load more",
+/// as far from the panel's edge as a menu's rows.
 class const _Strip({required final Widget child}) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) =>
-      Padding(padding: const EdgeInsets.all(AdminSpacing.xs), child: child);
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.all(PopoverMenuSurface.rowInset(context)),
+    child: child,
+  );
 }
 
 /// How the inbox's rows take its height.

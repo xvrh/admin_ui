@@ -2475,6 +2475,26 @@
   table row is `$layer-selected-01` with 5% of the primary in it, #D5D9E2
   and in dark mode #373B42; it was the primary at 10% in the surface. Code
   is set in IBM Plex Mono where the app bundles the family.
+- A popover menu's rows keep clear of its rounded corners under a theme
+  with a large menu radius: the gap from the surface's edge to a row's
+  highlight is `radiusMenu` less `radiusSmall`, so the two corners are
+  concentric, and never under 4. It was 4 whatever the radii, so a theme
+  with a menu radius of 22 and rows rounded to 14 had its first and last
+  rows, and a `Menu`'s `header`, crowd the corners. The rows of a `Menu`,
+  a `Listbox` (and so a `Select`'s, a multi-select's, a filter's and a
+  mention's list), a column chooser and a date range's presets take the
+  gap, and what sits beside them grows with it: a `Menu`'s header, group
+  labels, search box and "nothing matches" line, a listbox's footer, a
+  column chooser's header and tools, a notification inbox's "View all".
+  The text of a listbox's options stays level with its trigger's. A filter
+  box, and a reference picker's search box, keep 6 from the edge, or the
+  menu radius less the field's where that is more. Every shipped theme
+  keeps 4.
+
+  `PopoverMenuSurface.rowInset(context)` is that gap, for an app's own
+  rows on the surface, and `PopoverMenuSurface.insetFor(context, radius)`
+  the gap for a box of another corner. `Listbox(padding:)` is null by
+  default, for `rowInset` on every side.
 
 ## 0.1.0
 

@@ -7,7 +7,8 @@ import '../../common/ui/button.dart';
 import '../../common/ui/checkbox.dart';
 import '../../common/ui/field_chrome.dart';
 import '../../common/ui/input_decoration.dart';
-import '../../common/ui/listbox.dart' show ListboxCreateOption;
+import '../../common/ui/listbox.dart'
+    show ListboxCreateOption, listboxFilterInset;
 import '../../common/ui/popover.dart';
 import '../../common/ui/popover_menu.dart';
 import '../../common/ui/skeleton.dart';
@@ -947,7 +948,7 @@ class _ReferencePickerState<T, K extends Object>
   /// The search box, drawn as a listbox menu's filter box is.
   Widget _searchBox() {
     return Padding(
-      padding: const EdgeInsets.all(AdminSpacing.sm),
+      padding: EdgeInsets.all(listboxFilterInset(context)),
       // The field's own state is not the box's.
       child: FieldStateScope(
         child: ChromelessFieldScope.reset(
