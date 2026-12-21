@@ -1,4 +1,5 @@
 /// @docImport 'form_wizard.dart';
+/// @docImport 'validation.dart';
 library;
 
 import 'dart:math' as math;
@@ -27,6 +28,15 @@ import 'value_form_controller.dart';
 /// it is, and hides again once they all pass. Each field is found in the
 /// ambient [FormFieldScope], which a [ValueForm] provides; a message filed
 /// under an id no field registered is listed without a link.
+///
+/// So it lists what a submit found, not what an edit already shows. Under
+/// [ValidationMode.onEdit] a field edited into a mistake shows its message
+/// at once and holds the submit back ([ValueFormController.canSubmit]):
+/// there is no attempt to refuse, a save bar counts the fields that need
+/// attention, and the summary stays hidden until a submit turns up a
+/// message no edit had shown, a new record's blank fields or a server's
+/// refusal. From then to the next save it follows the edits. A form whose
+/// summary should list every mistake validates [ValidationMode.onSubmit].
 ///
 /// While hidden it takes no room, and its [margin] with it: a host spaces it
 /// from what follows with the margin, not a gap of its own, so a valid form

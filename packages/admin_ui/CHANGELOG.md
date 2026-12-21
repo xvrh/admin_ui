@@ -2,6 +2,15 @@
 
 ## 0.2.0
 
+- The README's Forms section, `ValidationSummary` and `ValidationMode` say
+  when a summary shows: it lists what a refused submit found, a new
+  record's blank fields or a server's messages. Under
+  `ValidationMode.onEdit` a field edited into a mistake shows its message
+  and holds Save back, so no submit is refused: the save bar's "2 fields
+  need attention" says it, and a summary on the page stays hidden. A form
+  whose summary should list every mistake validates `onSubmit`. They
+  presented the summary as part of every form, and an edit form's never
+  showed for a mistake of the edit.
 - A list whose refetch fails once a row has been clicked shows its error,
   with its Retry, and its rows again when they load: a `CollectionTable`, a
   `SliverCollectionTable` and a `Collection` threw a `RangeError` there, and
