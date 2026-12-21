@@ -226,6 +226,45 @@ void main() {
     expect(find.text('1–3 of 3'), findsOneWidget);
   });
 
+  testWidgets(
+    'a reload that fails after a row was clicked shows the error, and '
+    'Retry brings the rows back',
+    (tester) async {
+      var fail = false;
+      final c = _controller(() {
+        if (fail) throw Exception('SocketException: Connection refused');
+        return 3;
+      });
+      addTearDown(c.dispose);
+      final opened = <int>[];
+      await tester.pumpWidget(
+        _host(
+          Collection<_Row>(
+            controller: c,
+            columns: _columns,
+            onRowTap: (r) => opened.add(r.id),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('row 1'));
+      await tester.pumpAndSettle();
+      expect(opened, [1]);
+
+      fail = true;
+      await c.refresh(background: true);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byType(ErrorState), findsOneWidget);
+
+      fail = false;
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ErrorState), findsNothing);
+      expect(find.text('row 1'), findsOneWidget);
+    },
+  );
+
   testWidgets('deleting the last page\'s rows lands on the page before', (
     tester,
   ) async {

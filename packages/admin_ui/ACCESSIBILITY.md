@@ -212,7 +212,7 @@ demo of the catalog, or both. *Known gaps* is what is missing.
 | `TreeEditor` |  | `canvas_tree_focus`, `display_rtl`, `history_a11y` and 1 more | `canvas_tree_focus`, `editor_tokens`, `history_a11y` and 1 more | `history_a11y`, `history_tree_editor` | demos |  |
 | `KanbanBoard` |  | `sweep_collection_assets`, `toolbar_kanban` | `sweep_collection_assets`, `toolbar_kanban` | `toolbar_a11y` | demos |  |
 | `CollectionTable` | `cell`, `columnHeader`, `row`, `table` | `collection_builders`, `collection_followups`, `collection_l10n` and 17 more | `collection_followups`, `collection_rtl`, `collection_table_edit_trigger` and 8 more | `collection_followups`, `collection_shell_contrast`, `table_a11y` and 3 more | demos |  |
-| `SliverCollectionTable` | `cell`, `columnHeader`, `row`, `table` | `table_a11y`, `table_sliver` | `table_a11y`, `table_sliver` | `table_a11y` | demos |  |
+| `SliverCollectionTable` | `cell`, `columnHeader`, `row`, `table` | `table_a11y`, `table_sliver`, `table_states` | `table_a11y`, `table_sliver` | `table_a11y` | demos |  |
 | `ColumnChooser` |  | `toolbar_column_chooser` | `toolbar_column_chooser` | `toolbar_a11y`, `toolbar_column_chooser` | demos |  |
 | `NotificationCenter` |  | `inbox_actions`, `inbox_states`, `inputs_rtl` and 1 more | `inbox_actions`, `inbox_page`, `inbox_row_look` and 4 more | `inbox_actions`, `inbox_row_look`, `notification_center` and 1 more | exhibits, demos |  |
 | `UploadZone` |  | `controls_focus`, `layout_keyboard` | `display_l10n`, `layout_keyboard`, `semantics_roles` | `controls_focus`, `dataviz_on_colors`, `sweep_a11y_guidelines` | exhibits, demos |  |
