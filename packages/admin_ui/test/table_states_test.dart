@@ -1,8 +1,10 @@
 import 'package:admin_ui/src/collection/ui/collection_table.dart';
+import 'package:admin_ui/src/collection/ui/table_edit_session.dart';
 import 'package:admin_ui/src/common/ui/delayed_loading.dart';
 import 'package:admin_ui/src/common/ui/focus_ring.dart';
 import 'package:admin_ui/src/common/ui/skeleton.dart';
 import 'package:admin_ui/theme.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -57,6 +59,39 @@ Future<void> _pump(
       ),
     ),
   );
+}
+
+/// Either table over [_rows], with [error] in their place when given.
+Widget _failing(
+  bool sliver, {
+  required Widget? error,
+  required ValueChanged<_Row> onRowTap,
+  Object? openRow,
+}) {
+  final columns = [
+    TableColumn<_Row>(label: 'Product', cell: (r) => Text(r.name)),
+  ];
+  return sliver
+      ? CustomScrollView(
+          slivers: [
+            SliverCollectionTable<_Row>(
+              rows: _rows,
+              rowKey: (r) => r.id,
+              error: error,
+              openRow: openRow,
+              onRowTap: onRowTap,
+              columns: columns,
+            ),
+          ],
+        )
+      : CollectionTable<_Row>(
+          rows: _rows,
+          rowKey: (r) => r.id,
+          error: error,
+          openRow: openRow,
+          onRowTap: onRowTap,
+          columns: columns,
+        );
 }
 
 void main() {
@@ -125,6 +160,95 @@ void main() {
     await tester.tap(find.text('Alpha'));
     await tester.pump();
     expect(taps, [1]);
+  });
+
+  for (final sliver in [false, true]) {
+    final table = sliver ? 'SliverCollectionTable' : 'CollectionTable';
+
+    testWidgets('$table: a refetch that fails after a click shows its error, '
+        'and the keyboard goes on from the row once the rows are back', (
+      tester,
+    ) async {
+      final taps = <int>[];
+      Widget page({Widget? error}) =>
+          _failing(sliver, error: error, onRowTap: (r) => taps.add(r.id));
+      await _pump(tester, page());
+      await tester.tap(find.text('Bravo'));
+      await tester.pumpAndSettle();
+      expect(taps, [2]);
+
+      await _pump(tester, page(error: const Text('Failed')));
+      expect(tester.takeException(), isNull);
+      expect(find.text('Failed'), findsOneWidget);
+      expect(find.text('Bravo'), findsNothing);
+
+      await _pump(tester, page());
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(taps, [2, 3]);
+    });
+
+    testWidgets('$table: a record opened while an error stands in has the '
+        'keyboard once the rows are back', (tester) async {
+      final taps = <int>[];
+      Widget page({Widget? error, Object? openRow}) => _failing(
+        sliver,
+        error: error,
+        openRow: openRow,
+        onRowTap: (r) => taps.add(r.id),
+      );
+      await _pump(tester, page(error: const Text('Failed')));
+      await _pump(tester, page(error: const Text('Failed'), openRow: 2));
+      expect(tester.takeException(), isNull);
+      expect(find.text('Failed'), findsOneWidget);
+
+      await _pump(tester, page(openRow: 2));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(taps, [3]);
+    });
+  }
+
+  testWidgets('a refetch that fails keeps what is being typed in a cell', (
+    tester,
+  ) async {
+    Widget table({Widget? error}) => CollectionTable<_Row>(
+      rows: _rows,
+      rowKey: (r) => r.id,
+      error: error,
+      columns: [
+        TableColumn(
+          label: 'Product',
+          cell: (r) => Text(r.name),
+          editBuilder: (r, session) => TableTextEditor(
+            session: session,
+            value: r.name,
+            onCommit: (_) {},
+          ),
+        ),
+      ],
+    );
+    await _pump(tester, table());
+    await tester.tap(find.text('Bravo'));
+    await tester.pump(kDoubleTapMinTime);
+    await tester.tap(find.text('Bravo'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), 'Bravissimo');
+
+    await _pump(tester, table(error: const Text('Failed')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Failed'), findsOneWidget);
+
+    await _pump(tester, table());
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TableTextEditor, 'Bravissimo'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('Bravo'), findsOneWidget);
   });
 
   testWidgets('a refetch holds Enter, Space and F2, not the arrows', (

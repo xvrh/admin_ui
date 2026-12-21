@@ -2,6 +2,13 @@
 
 ## 0.2.0
 
+- A list whose refetch fails once a row has been clicked shows its error,
+  with its Retry, and its rows again when they load: a `CollectionTable`, a
+  `SliverCollectionTable` and a `Collection` threw a `RangeError` there, and
+  drew neither. So did a table given an `openRow` while its error showed,
+  and one whose refetch failed while a cell was edited. A `CollectionTable`
+  keeps what is being typed in the cell, and the row opened behind an error
+  has the keyboard once the rows are back.
 - `AdminTheme.withFontFallback(['Noto Naskh Arabic'])` is the theme, under
   its name, with text that also falls back to those families, in its light
   and dark sets, for a script its font does not cover: a device finds a
