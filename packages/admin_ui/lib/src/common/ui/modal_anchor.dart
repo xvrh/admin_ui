@@ -2,13 +2,13 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 import '../../l10n/admin_ui_localizations.dart';
 import '../../theme/tokens.dart';
 import '../motion.dart';
+import 'pop_up_focus_scope.dart';
 import 'side_sheet.dart' show SideSheetSide;
 import 'text_selection_area.dart';
 import 'touch_target_adjustment.dart';
@@ -42,15 +42,16 @@ class ModalAnchorController {
 
   /// Opens [builder] over the app: scrim, focus trap, Escape and tap-outside
   /// dismiss. Resolves with the value passed to [close], or null on dismiss or
-  /// when the anchor unmounts. It moves over [duration], or the theme's
-  /// `motion.slow` when null, easing in on `motion.enter` and out on
-  /// `motion.exit`; under reduced motion it appears at once.
-  /// [slideFrom] gives the side-sheet entrance
-  /// (e.g. `Offset(1, 0)` with [alignment] `AlignmentDirectional.centerEnd`);
-  /// its x runs in the reading direction, so it is mirrored in right-to-left
-  /// text. `Offset.zero` fades. [fade] defaults to fading only when there is
-  /// no slide; pass `true` to combine both (the ⌘K drop-in). The scrim is the
-  /// palette's `scrim` unless [barrierColor] overrides it.
+  /// when the anchor unmounts. A field in it with `autofocus` has the keyboard
+  /// as it opens, or as it comes in later. It moves over [duration], or the
+  /// theme's `motion.slow` when null, easing in on `motion.enter` and out on
+  /// `motion.exit`; under reduced motion it appears at once. [slideFrom] gives
+  /// the side-sheet entrance (e.g. `Offset(1, 0)` with [alignment]
+  /// `AlignmentDirectional.centerEnd`); its x runs in the reading direction, so
+  /// it is mirrored in right-to-left text. `Offset.zero` fades. [fade] defaults
+  /// to fading only when there is no slide; pass `true` to combine both (the ⌘K
+  /// drop-in). The scrim is the palette's `scrim` unless [barrierColor]
+  /// overrides it.
   ///
   /// One modal at a time: shown while the anchor's modal is closing, it
   /// opens once that one has gone, so a drawer or a menu can [close] and
@@ -332,26 +333,14 @@ class _ModalAnchorState extends State<ModalAnchor>
 
   Widget _overlay(BuildContext context) {
     final slide = _slideFrom != Offset.zero;
-    // FocusScope bounds Tab traversal to the modal; the traversal group pins
-    // the policy. The autofocus node takes focus on open (so Escape works
-    // immediately) but is skipped by Tab, which lands on real content. Escape
-    // is bound above the scope, so it still closes the modal once focus falls
-    // back to the scope itself (its focused descendant removed or hidden).
-    Widget content = CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.escape): () => _close(null),
-      },
-      child: FocusScope(
-        child: FocusTraversalGroup(
-          child: Focus(
-            autofocus: true,
-            skipTraversal: true,
-            // Same shim as showModal: keeps the surface clickable when it
-            // floats over a web platform view (an embedded iframe, say).
-            child: PointerInterceptor(
-              child: carryTextSelection(context)(Builder(builder: _builder!)),
-            ),
-          ),
+    // The traversal group pins the policy.
+    Widget content = PopUpFocusScope(
+      onEscape: () => _close(null),
+      child: FocusTraversalGroup(
+        // Same shim as showModal: keeps the surface clickable when it
+        // floats over a web platform view (an embedded iframe, say).
+        child: PointerInterceptor(
+          child: carryTextSelection(context)(Builder(builder: _builder!)),
         ),
       ),
     );

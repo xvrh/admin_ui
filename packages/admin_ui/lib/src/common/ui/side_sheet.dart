@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui' show SemanticsRole;
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/admin_ui_localizations.dart';
@@ -9,6 +8,7 @@ import '../../theme/spacing.dart';
 import '../../theme/tokens.dart';
 import 'chrome_theme.dart';
 import 'icon_action.dart';
+import 'pop_up_focus_scope.dart';
 import 'text_selection_area.dart';
 import 'touch_target_adjustment.dart';
 
@@ -17,15 +17,16 @@ import 'touch_target_adjustment.dart';
 enum SideSheetSide { start, end }
 
 /// Slides [builder] in from an edge as a modal panel — scrim, focus trap,
-/// Escape / tap-to-dismiss and the return value are handled here. The
-/// builder returns the surface too, a [SideSheet]: the host only sizes and
-/// places it, and gives it no `Material` or text style of its own. The
-/// side-sheet counterpart to `showModal`. Returns whatever the content
-/// pops. The scrim is the palette's `scrim` unless [barrierColor]
-/// overrides it. The sheet slides over the theme's `motion.slow`, easing in
-/// on `motion.enter` and out on `motion.exit`, and appears at once under
-/// reduced motion. Opened from chrome drawn in a palette of its own (a dark
-/// sidebar's menu), it is drawn in the page's, as from the page.
+/// Escape / tap-to-dismiss and the return value are handled here. The builder
+/// returns the surface too, a [SideSheet]: the host only sizes and places it,
+/// and gives it no `Material` or text style of its own. The side-sheet
+/// counterpart to `showModal`. Returns whatever the content pops. A field in it
+/// with `autofocus` has the keyboard as the sheet opens, or as it comes in
+/// later. The scrim is the palette's `scrim` unless [barrierColor] overrides
+/// it. The sheet slides over the theme's `motion.slow`, easing in on
+/// `motion.enter` and out on `motion.exit`, and appears at once under reduced
+/// motion. Opened from chrome drawn in a palette of its own (a dark sidebar's
+/// menu), it is drawn in the page's, as from the page.
 Future<T?> showSideSheet<T>(
   BuildContext context, {
   required WidgetBuilder builder,
@@ -86,21 +87,13 @@ class const _SideSheetHost({
   @override
   Widget build(BuildContext context) {
     final capped = math.min(width, MediaQuery.sizeOf(context).width);
-    return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.escape): () =>
-            Navigator.of(context).maybePop(),
-      },
-      // Takes focus on open so Escape works at once, but is no Tab stop.
-      child: Focus(
-        autofocus: true,
-        skipTraversal: true,
-        child: Align(
-          alignment: side == SideSheetSide.end
-              ? AlignmentDirectional.centerEnd
-              : AlignmentDirectional.centerStart,
-          child: SizedBox(width: capped, height: double.infinity, child: child),
-        ),
+    return PopUpFocusScope(
+      onEscape: () => Navigator.of(context).maybePop(),
+      child: Align(
+        alignment: side == SideSheetSide.end
+            ? AlignmentDirectional.centerEnd
+            : AlignmentDirectional.centerStart,
+        child: SizedBox(width: capped, height: double.infinity, child: child),
       ),
     );
   }

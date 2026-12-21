@@ -2,6 +2,13 @@
 
 ## 0.2.0
 
+- The command palette has the keyboard as it opens: typing searches and the
+  arrows move, where nothing answered until its field was clicked. So does
+  a field with `autofocus` in a pop-up from `showSideSheet`,
+  `ModalAnchorController.show` or `showSheet`, as one in `showModal` did: as
+  the pop-up opens, or when the field comes in once something has loaded.
+  With no field that asks, Escape still closes it at once and Tab goes to
+  its first control.
 - The README's Forms section, `ValidationSummary` and `ValidationMode` say
   when a summary shows: it lists what a refused submit found, a new
   record's blank fields or a server's messages. Under
