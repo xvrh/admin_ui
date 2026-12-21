@@ -15,7 +15,7 @@ class AppearanceController({
   /// Stores the prefs after every change; null while nobody is signed in.
   var Future<void> Function(UserPrefs prefs)? save,
 }) extends ChangeNotifier {
-  AdminAppearance _look = AdminAppearance(theme: irisTheme);
+  AdminAppearance _look = AdminAppearance(theme: themeNamed(null));
   Locale? _locale;
   bool _reduceMotion = false;
 
@@ -32,15 +32,8 @@ class AppearanceController({
   Locale? get locale => _locale;
   bool get reduceMotion => _reduceMotion;
 
-  AdminTokens get lightTokens => _withFallback(_look.tokens(Brightness.light));
-  AdminTokens get darkTokens => _withFallback(_look.tokens(Brightness.dark));
-
-  /// The kit holds one token set per theme, accent and brightness; this
-  /// holds the one with the Arabic fallback beside it.
-  static final _fallback = Expando<AdminTokens>('Arabic fallback');
-
-  static AdminTokens _withFallback(AdminTokens tokens) =>
-      _fallback[tokens] ??= withArabicFallback(tokens);
+  AdminTokens get lightTokens => _look.tokens(Brightness.light);
+  AdminTokens get darkTokens => _look.tokens(Brightness.dark);
 
   void setLook(AdminAppearance look) => _change(() => _look = look);
   void setTheme(String name) =>

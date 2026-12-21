@@ -146,6 +146,29 @@ void main() {
 }
 ```
 
+A font covers some scripts and not others: Inter, Roboto and IBM Plex Sans
+draw no Arabic, say. A device then finds a font of its own for the
+character, a different one on each platform. To draw it in one face everywhere, bundle that face
+as above and have each theme fall back to it:
+
+```dart
+/// The themes the app offers, each drawing Arabic in a face the app bundles.
+final themes = [
+  for (final theme in adminThemes)
+    theme.withFontFallback(const ['Noto Naskh Arabic']),
+];
+```
+
+`withFontFallback` gives a copy of the theme, under the same name, whose
+light and dark text try those families, in order, after the theme's own
+font and the platform's. The app draws with the copies it offers: `themes`
+goes to its `AppearancePicker` and to `AdminAppearance.fromJson`, and its
+first `AdminAppearance` takes its theme from it. Make the list once, as
+above; a copy builds its tokens when they are first read, as a theme does.
+A theme of your own can name its fallback where it names its font,
+`AdminTypeSpec(fontFamilyFallback: …)`, and `AdminTokens.withFontFallback`
+does the same to one token set.
+
 ### Platform notes
 
 - **Files.** Dropping files on an asset control and browsing for them in

@@ -88,16 +88,13 @@ class const AdminAppearance({
   /// brightness, from this appearance or any other, so an app that rebuilds
   /// with an unchanged look builds no tokens.
   AdminTokens tokens(Brightness brightness) {
-    final cache = _tokens[theme] ??= {};
-    return cache[(accent?.toARGB32(), brightness)] ??= _build(brightness);
-  }
-
-  AdminTokens _build(Brightness brightness) {
     final base = brightness == Brightness.dark
         ? theme.dark ?? theme.tokens
         : theme.tokens;
     final accent = this.accent;
-    return accent == null ? base : base.branded(accent);
+    if (accent == null) return base;
+    final branded = _branded[base] ??= {};
+    return branded[accent.toARGB32()] ??= base.branded(accent);
   }
 
   /// `buildAppTheme(tokens(brightness))`, built once per token set.
@@ -150,10 +147,10 @@ class const AdminAppearance({
   }
 }
 
-/// Each theme's token sets, by accent and brightness. Held on the theme, so
-/// they go when it does.
-final _tokens = Expando<Map<(int?, Brightness), AdminTokens>>(
-  'AdminAppearance tokens',
-);
+/// A theme's token set under each accent. Held on the set, which the theme
+/// holds, so they go when it does, and a theme that holds a set for each
+/// platform (one with a font fallback, under a test that overrides the
+/// platform) has that platform's under each accent.
+final _branded = Expando<Map<int, AdminTokens>>('AdminAppearance tokens');
 
 final _themeData = Expando<ThemeData>('AdminAppearance theme data');

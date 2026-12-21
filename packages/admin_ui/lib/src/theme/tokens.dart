@@ -203,6 +203,16 @@ class const AdminTokens({
     feedback: feedback.branded(seed),
   );
 
+  /// A copy whose text also falls back to [families], in order, for the
+  /// characters the theme's font has no glyph for: see
+  /// [AdminTypography.withFontFallback]. This token set itself when it
+  /// already lists them.
+  AdminTokens withFontFallback(List<String> families) {
+    final typography = this.typography.withFontFallback(families);
+    if (identical(typography, this.typography)) return this;
+    return copyWith(typography: typography);
+  }
+
   /// A copy with the given members replaced.
   ///
   /// A new [palette] without a [typography] re-derives the typography from

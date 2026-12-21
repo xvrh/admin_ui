@@ -451,6 +451,19 @@ class const AdminTypeSpec({
     uppercaseLabels: uppercaseLabels ?? this.uppercaseLabels,
   );
 
+  /// A copy that also falls back to [families], in order, after the families
+  /// it already falls back to; one it already lists stays where it is. This
+  /// spec itself when that adds none.
+  AdminTypeSpec withFontFallback(List<String> families) {
+    final fallback = [...?fontFamilyFallback];
+    final listed = fallback.length;
+    for (final family in families) {
+      if (!fallback.contains(family)) fallback.add(family);
+    }
+    if (fallback.length == listed) return this;
+    return copyWith(fontFamilyFallback: fallback);
+  }
+
   /// Applies this spec's font to [style]: its [fontFamily], through
   /// [AdminFonts.resolve], else the style keeps its family (platform
   /// default). [fontFamilyFallback] goes after the style's own fallback and
@@ -833,6 +846,47 @@ class AdminTypography {
   TextStyle weighted(TextStyle style, FontWeight weight) {
     final copy = style.copyWith(fontWeight: weight);
     return spec.isMono(style) ? spec.applyMonoFont(copy) : spec.applyFont(copy);
+  }
+
+  /// A copy whose text also falls back to [families]: its [spec] lists them
+  /// ([AdminTypeSpec.withFontFallback]), and every style that names a family
+  /// carries them after its own fallback and the platform's UI font, as
+  /// [AdminTypography.from] builds it from that spec. No font is resolved
+  /// again, and a typography built by hand keeps its styles. This typography
+  /// itself when its spec already lists them.
+  AdminTypography withFontFallback(List<String> families) {
+    final spec = this.spec.withFontFallback(families);
+    if (identical(spec, this.spec)) return this;
+    final s = spec._withFallback;
+    return AdminTypography(
+      sizeDisplayLarge: sizeDisplayLarge,
+      sizeDisplayMedium: sizeDisplayMedium,
+      sizeDisplaySmall: sizeDisplaySmall,
+      sizeHeadlineMedium: sizeHeadlineMedium,
+      sizeHeadlineSmall: sizeHeadlineSmall,
+      sizeTitleLarge: sizeTitleLarge,
+      fieldLabel: s(fieldLabel),
+      fieldText: s(fieldText),
+      fieldTextLarge: s(fieldTextLarge),
+      fieldDescription: s(fieldDescription),
+      fieldMessage: s(fieldMessage),
+      pageTitle: s(pageTitle),
+      heading: s(heading),
+      dialogTitle: s(dialogTitle),
+      sectionLabel: s(sectionLabel),
+      body: s(body),
+      bodyStrong: s(bodyStrong),
+      bodyMuted: s(bodyMuted),
+      bodySmall: s(bodySmall),
+      caption: s(caption),
+      micro: s(micro),
+      button: s(button),
+      buttonSmall: s(buttonSmall),
+      buttonLarge: s(buttonLarge),
+      mono: s(mono),
+      monoSmall: s(monoSmall),
+      spec: spec,
+    );
   }
 
   static AdminTypography lerp(AdminTypography a, AdminTypography b, double t) {
