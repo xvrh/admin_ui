@@ -23,6 +23,7 @@ import '../../common/ui/menu.dart';
 import '../../common/ui/popover.dart';
 import '../../common/ui/skeleton.dart';
 import '../../common/ui/tappable.dart';
+import '../../common/ui/text_selection_area.dart';
 import '../../common/ui/tip.dart';
 import '../../l10n/admin_ui_localizations.dart';
 import '../../l10n/sections/collection_messages.dart';
@@ -340,7 +341,9 @@ class const TableSort(final FieldId key, {final bool ascending = true});
 /// or enters a cell holding a control, which keeps its own keys until Escape
 /// or F2 leaves it — Space toggles its selection and F2 edits. On a header,
 /// Enter or Space sorts, Alt+↓ or Shift+F10 opens the column menu and
-/// Alt+←/→ resizes by 16px (8 with Shift).
+/// Alt+←/→ resizes by 16px (8 with Shift). A click puts the keyboard on its
+/// cell, and so does a drag that selects a cell's text: while some is
+/// selected, Shift with an arrow, Home or End grows the selection instead.
 ///
 /// **Right to left**, under an RTL [Directionality], the table mirrors: the
 /// first column and the pinned ones sit on the right, a column resizes from
@@ -1848,6 +1851,11 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
       return KeyEventResult.ignored;
     }
 
+    // Text selected in a cell grows with Shift, as elsewhere on the page.
+    if (shift && !alt && _growsText(key) && hasSelectedText(context)) {
+      return KeyEventResult.ignored;
+    }
+
     // The rows or columns may have shrunk under the focused cell.
     final cursor = _signals.cursor ?? _home;
     final at = _within(cursor.row, cursor.col);
@@ -1919,6 +1927,15 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
     _syncRing();
     return KeyEventResult.handled;
   }
+
+  /// Whether Shift with [key] grows a selection of text.
+  static bool _growsText(LogicalKeyboardKey key) =>
+      key == LogicalKeyboardKey.arrowUp ||
+      key == LogicalKeyboardKey.arrowDown ||
+      key == LogicalKeyboardKey.arrowLeft ||
+      key == LogicalKeyboardKey.arrowRight ||
+      key == LogicalKeyboardKey.home ||
+      key == LogicalKeyboardKey.end;
 
   void _focusGrid() {
     _pointerFocus = false;

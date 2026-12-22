@@ -2,6 +2,16 @@
 
 ## 0.2.0
 
+- A click on a cell of a `CollectionTable` or a `SliverCollectionTable`
+  under an `AdminScope` leaves the keyboard on the table: F2 or Enter edits
+  the cell and the arrows move from it, where they did nothing until the
+  table was entered with Tab. With `onRowTap` a quick click did leave it
+  there, and one held a tenth of a second did not. The page's text selection
+  took the keyboard on every press; a `TextSelectionArea` now leaves it to
+  the widget the press lands on, when that widget has it or takes it, so a
+  `ZoomView` pressed as long keeps its keys too. Text is selected by a drag
+  and copied as before, in a table too, and Shift with an arrow still grows
+  what is selected there.
 - A pop-up from `ModalAnchorController.show` or `showSheet` asks before it
   drops unsaved edits: with a form in it under an `UnsavedChangesGuard`,
   Escape, a click outside and back ask "Discard changes?", as they do in

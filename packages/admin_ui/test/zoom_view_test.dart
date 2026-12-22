@@ -18,6 +18,7 @@ Widget _host({
   String? semanticLabel,
   TextDirection direction = TextDirection.ltr,
   bool reducedMotion = false,
+  Widget Function(Widget view)? area,
   Widget? child,
 }) => MaterialApp(
   theme: buildAppTheme(defaultTokens),
@@ -27,19 +28,21 @@ Widget _host({
       builder: (context) => MediaQuery(
         data: MediaQuery.of(context).copyWith(disableAnimations: reducedMotion),
         child: Scaffold(
-          body: Align(
-            alignment: AlignmentDirectional.topStart,
-            child: SizedBox.fromSize(
-              size: size,
-              child: ZoomView(
-                contentSize: contentSize,
-                controller: controller,
-                maxScale: maxScale,
-                showControls: showControls,
-                semanticLabel: semanticLabel,
-                child:
-                    child ??
-                    const ColoredBox(key: _content, color: Color(0xFF3366CC)),
+          body: (area ?? (view) => view)(
+            Align(
+              alignment: AlignmentDirectional.topStart,
+              child: SizedBox.fromSize(
+                size: size,
+                child: ZoomView(
+                  contentSize: contentSize,
+                  controller: controller,
+                  maxScale: maxScale,
+                  showControls: showControls,
+                  semanticLabel: semanticLabel,
+                  child:
+                      child ??
+                      const ColoredBox(key: _content, color: Color(0xFF3366CC)),
+                ),
               ),
             ),
           ),
@@ -432,6 +435,30 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.digit0);
     await tester.pumpAndSettle();
     expect(controller.isFitted, isTrue);
+  });
+
+  testWidgets('keys zoom after a press held on it under a text selection', (
+    tester,
+  ) async {
+    final controller = ZoomController();
+    await tester.pumpWidget(
+      _host(
+        controller: controller,
+        area: (view) => TextSelectionArea(child: view),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final mouse = await tester.startGesture(
+      const Offset(200, 150),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pump(kPressTimeout * 2);
+    await mouse.up();
+    await tester.pumpAndSettle();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.equal);
+    await tester.pumpAndSettle();
+    expect(controller.scale, closeTo(2 / 3, 1e-9));
   });
 
   testWidgets('a trackpad pinch zooms about the pointer and a two-finger '

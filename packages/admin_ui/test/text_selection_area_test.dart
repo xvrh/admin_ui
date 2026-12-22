@@ -248,6 +248,132 @@ void main() {
     );
   });
 
+  group('the keyboard', () {
+    /// A text on its own, above a text in a widget that takes the keyboard as
+    /// it is pressed.
+    Future<FocusNode> pumpPanel(
+      WidgetTester tester,
+      Widget Function(Widget child) area,
+    ) async {
+      final panel = FocusNode(debugLabel: 'panel');
+      addTearDown(panel.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildAppTheme(defaultTokens),
+          home: area(
+            Material(
+              child: Column(
+                children: [
+                  const Text('Order 1042 shipped on Monday'),
+                  Focus(
+                    focusNode: panel,
+                    child: Listener(
+                      onPointerDown: (_) => panel.requestFocus(),
+                      child: const Text('Two parcels'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return panel;
+    }
+
+    Future<void> press(
+      WidgetTester tester,
+      String text, {
+      PointerDeviceKind kind = PointerDeviceKind.mouse,
+      int buttons = kPrimaryButton,
+    }) async {
+      final pointer = await tester.startGesture(
+        tester.getCenter(find.text(text)),
+        kind: kind,
+        buttons: buttons,
+      );
+      await tester.pump(kPressTimeout * 2);
+      await pointer.up();
+      // Past the double-click window: the next press is a click of its own.
+      await tester.pump(kDoubleTapTimeout);
+      await tester.pumpAndSettle();
+    }
+
+    final mac = TargetPlatformVariant.only(TargetPlatform.macOS);
+
+    for (final (name, kind, buttons) in [
+      ('a click', PointerDeviceKind.mouse, kPrimaryButton),
+      ('a right-click', PointerDeviceKind.mouse, kSecondaryButton),
+      ('a finger\'s tap', PointerDeviceKind.touch, kPrimaryButton),
+    ]) {
+      testWidgets('$name leaves it to the widget it lands on, and takes it '
+          'from any other', (tester) async {
+        final panel = await pumpPanel(
+          tester,
+          (child) => TextSelectionArea(child: child),
+        );
+        await press(tester, 'Two parcels', kind: kind, buttons: buttons);
+        expect(panel.hasPrimaryFocus, isTrue);
+
+        await press(
+          tester,
+          'Order 1042 shipped on Monday',
+          kind: kind,
+          buttons: buttons,
+        );
+        expect(panel.hasFocus, isFalse);
+        expect(
+          FocusManager.instance.primaryFocus?.debugLabel,
+          'TextSelectionArea',
+        );
+      }, variant: mac);
+    }
+
+    testWidgets('a click leaves it to the widget it lands on in an area with '
+        'a focus node of the app\'s', (tester) async {
+      final area = FocusNode();
+      addTearDown(area.dispose);
+      final panel = await pumpPanel(
+        tester,
+        (child) => TextSelectionArea(focusNode: area, child: child),
+      );
+      await press(tester, 'Two parcels');
+      expect(panel.hasPrimaryFocus, isTrue);
+      await press(tester, 'Order 1042 shipped on Monday');
+      expect(area.hasPrimaryFocus, isTrue);
+    }, variant: mac);
+
+    testWidgets('a click leaves it to a widget in a focus scope of its own', (
+      tester,
+    ) async {
+      final panel = await pumpPanel(
+        tester,
+        (child) => TextSelectionArea(child: FocusScope(child: child)),
+      );
+      await press(tester, 'Two parcels');
+      expect(panel.hasPrimaryFocus, isTrue);
+      await press(tester, 'Order 1042 shipped on Monday');
+      expect(panel.hasFocus, isFalse);
+    }, variant: mac);
+
+    testWidgets('under Flutter\'s SelectionArea a click takes it from the '
+        'widget it lands on', (tester) async {
+      final panel = await pumpPanel(
+        tester,
+        (child) => SelectionArea(child: child),
+      );
+      await press(tester, 'Two parcels');
+      expect(
+        panel.hasFocus,
+        isFalse,
+        reason:
+            'Flutter leaves the keyboard to the widget that is pressed now: '
+            'TextSelectionArea need not hand it back',
+      );
+    }, variant: mac);
+  });
+
   group('a page that replaces the one whose text was selected', () {
     /// The texts on screen that show a selection.
     List<String> selected(WidgetTester tester) => [
