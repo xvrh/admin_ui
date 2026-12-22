@@ -2,6 +2,13 @@
 
 ## 0.2.0
 
+- The command palette has the keyboard as it opens: typing searches and the
+  arrows move, where nothing answered until its field was clicked. So does
+  a field with `autofocus` in a pop-up from `showSideSheet`,
+  `ModalAnchorController.show` or `showSheet`, as one in `showModal` did: as
+  the pop-up opens, or when the field comes in once something has loaded.
+  With no field that asks, Escape still closes it at once and Tab goes to
+  its first control.
 - A `Sidebar` beside a page leaves the scroll keys to the page on iOS,
   Android and their browsers. Its list shared the page's
   `PrimaryScrollController` there, so Page Down threw and moved nothing, as

@@ -220,6 +220,47 @@ void main() {
     expect(find.byType(CommandPalette), findsNothing);
   });
 
+  testWidgets('an opened palette takes the typing and the arrows, with no '
+      'click in its field', (tester) async {
+    final ran = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AdminScope(
+          child: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showCommandPalette(
+                  context,
+                  items: [
+                    _item('New page', 'Commands', () => ran.add('new')),
+                    _item('Manage pages', 'Commands', () => ran.add('manage')),
+                    _item('Sign out', 'Commands', () => ran.add('out')),
+                  ],
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    // Typed into whatever has the keyboard: `enterText` would focus the
+    // field first.
+    expect(tester.testTextInput.hasAnyClients, isTrue);
+    tester.testTextInput.enterText('page');
+    await tester.pumpAndSettle();
+    expect(find.text('Sign out'), findsNothing);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(ran, hasLength(1));
+    expect(find.byType(CommandPalette), findsNothing);
+  });
+
   testWidgets('section headers and the selected row read as text', (
     tester,
   ) async {
