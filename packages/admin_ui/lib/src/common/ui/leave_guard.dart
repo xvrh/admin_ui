@@ -1,6 +1,7 @@
 /// @docImport 'admin_scope.dart';
 library;
 
+import 'package:flutter/foundation.dart' show internal;
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -150,4 +151,24 @@ class LeaveGuardScope extends InheritedNotifier<LeaveGuardRegistry> {
         ?.notifier;
     return registry?.confirmLeave(context) ?? Future.value(true);
   }
+}
+
+/// Provides a pop-up's own registry to the guards in it, which the pop-up
+/// asks before it is dismissed.
+///
+/// It stands beside the [LeaveGuardScope], which stays the page's: work in a
+/// pop-up is lost with the page as well, so a guard registers with both, and
+/// a sidebar's item in a navigation drawer asks the form under the drawer.
+@internal
+class const PopUpGuardScope({
+  super.key,
+  required final LeaveGuardRegistry guards,
+  required super.child,
+}) extends InheritedWidget {
+  /// The registry of the pop-up [context] is in, or null outside one.
+  static LeaveGuardRegistry? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<PopUpGuardScope>()?.guards;
+
+  @override
+  bool updateShouldNotify(PopUpGuardScope old) => guards != old.guards;
 }

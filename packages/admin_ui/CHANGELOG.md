@@ -2,6 +2,18 @@
 
 ## 0.2.0
 
+- A pop-up from `ModalAnchorController.show` or `showSheet` asks before it
+  drops unsaved edits: with a form in it under an `UnsavedChangesGuard`,
+  Escape, a click outside and back ask "Discard changes?", as they do in
+  `showModal` and `showSideSheet`. They closed it at once before, and the
+  text was gone. `ModalAnchorController.maybeClose` asks as Escape does, for
+  a close or Cancel button; `close` still closes at once, for a save that is
+  done.
+- `showAssetDetail`'s sheet asks before it closes on alt text typed and not
+  saved, and so does the page `AssetDetailView` stands in. After an
+  `onSaveAlt` that throws, its Save button works again.
+- A page under an `UnsavedChangesGuard` whose `ModalAnchor` goes while its
+  modal is open no longer fails an assertion in debug builds.
 - The command palette has the keyboard as it opens: typing searches and the
   arrows move, where nothing answered until its field was clicked. So does
   a field with `autofocus` in a pop-up from `showSideSheet`,

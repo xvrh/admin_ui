@@ -2,12 +2,14 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 import '../../l10n/admin_ui_localizations.dart';
 import '../../theme/tokens.dart';
 import '../motion.dart';
+import 'leave_guard.dart';
 import 'pop_up_focus_scope.dart';
 import 'side_sheet.dart' show SideSheetSide;
 import 'text_selection_area.dart';
@@ -52,6 +54,9 @@ class ModalAnchorController {
   /// to fading only when there is no slide; pass `true` to combine both (the ⌘K
   /// drop-in). The scrim is the palette's `scrim` unless [barrierColor]
   /// overrides it.
+  ///
+  /// With unsaved edits under an `UnsavedChangesGuard` in it, Escape, a tap
+  /// outside and back ask first, and so does [maybeClose].
   ///
   /// One modal at a time: shown while the anchor's modal is closing, it
   /// opens once that one has gone, so a drawer or a menu can [close] and
@@ -105,7 +110,15 @@ class ModalAnchorController {
   }
 
   /// Plays the exit transition and resolves the pending [show] with [result].
+  /// It closes at once, whatever is unsaved in the modal: for a Save that is
+  /// done. A close or Cancel button calls [maybeClose].
   void close([Object? result]) => _state?._close(result);
+
+  /// Closes the modal as Escape does: once the guards in it let go of their
+  /// unsaved edits, asking the user when one holds some. The pending [show]
+  /// resolves with null. Resolves true as it closes the modal, and false
+  /// when the user stays or none is open.
+  Future<bool> maybeClose() => _state?._maybeClose() ?? Future.value(false);
 }
 
 /// Hosts portal modals for [child]'s subtree. The modal content sees exactly
@@ -136,11 +149,10 @@ class const ModalAnchor({
     return inherited.controller;
   }
 
-  static final _openCount = ValueNotifier<int>(0);
-  static final _openCounts = Expando<ValueNotifier<int>>();
+  static final _openOn = Expando<_RouteModals>();
 
-  static ValueNotifier<int> _openCountOn(Route<Object?> route) =>
-      _openCounts[route] ??= ValueNotifier(0);
+  static _RouteModals _modalsOn(Route<Object?> route) =>
+      _openOn[route] ??= _RouteModals();
 
   /// How many portal modals are open on [route]: shown by an anchor inside
   /// it, each holding the route's back with a [LocalHistoryEntry].
@@ -148,13 +160,42 @@ class const ModalAnchor({
   /// Pop coordination hook: [ModalRoute.popDisposition] consults [PopScope]
   /// vetoes *before* local history, so a blocking guard on the page (e.g.
   /// `UnsavedChangesGuard`) must stand down while this is non-zero, or back
-  /// would prompt instead of closing the modal. Counted per route, so a
-  /// modal in another window or on another route leaves the guard alone.
+  /// would prompt instead of closing the modal. A guard inside a modal
+  /// stands down too: the modal asks it before it closes. Counted per route,
+  /// so a modal in another window or on another route leaves the guard alone.
   static ValueListenable<int> openCountOn(Route<Object?> route) =>
-      _openCountOn(route);
+      _modalsOn(route).count;
 
   @override
   State<ModalAnchor> createState() => _ModalAnchorState();
+}
+
+/// The portal modals open on a route, in the order they opened.
+class _RouteModals {
+  final _open = <_ModalAnchorState>[];
+  final count = ValueNotifier<int>(0);
+
+  bool isTop(_ModalAnchorState anchor) =>
+      _open.isNotEmpty && identical(_open.last, anchor);
+
+  void add(_ModalAnchorState anchor) {
+    _open.add(anchor);
+    count.value = _open.length;
+  }
+
+  void remove(_ModalAnchorState anchor) {
+    _open.remove(anchor);
+    // An anchor unmounted with its modal open closes it while the tree is
+    // locked, and a guard on the page rebuilds on the count.
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback(
+        (_) => count.value = _open.length,
+      );
+    } else {
+      count.value = _open.length;
+    }
+  }
 }
 
 class _ModalAnchorState extends State<ModalAnchor>
@@ -178,7 +219,10 @@ class _ModalAnchorState extends State<ModalAnchor>
   bool _closing = false;
   FocusNode? _restoreTo;
   LocalHistoryEntry? _historyEntry;
-  ValueNotifier<int>? _routeOpenCount;
+  _RouteModals? _onRoute;
+
+  /// The guards in the open modal.
+  final _guards = LeaveGuardRegistry();
 
   ModalAnchorController? _fallback;
   ModalAnchorController get _controller =>
@@ -219,6 +263,7 @@ class _ModalAnchorState extends State<ModalAnchor>
       _countClosed();
     }
     _removeHistory();
+    _guards.dispose();
     _curved.dispose();
     _anim.dispose();
     super.dispose();
@@ -231,16 +276,12 @@ class _ModalAnchorState extends State<ModalAnchor>
   }
 
   void _countOpen(Route<Object?>? route) {
-    ModalAnchor._openCount.value++;
-    if (route != null) {
-      _routeOpenCount = ModalAnchor._openCountOn(route)..value += 1;
-    }
+    if (route != null) _onRoute = ModalAnchor._modalsOn(route)..add(this);
   }
 
   void _countClosed() {
-    ModalAnchor._openCount.value--;
-    _routeOpenCount?.value--;
-    _routeOpenCount = null;
+    _onRoute?.remove(this);
+    _onRoute = null;
   }
 
   Future<T?> _show<T>({
@@ -311,6 +352,22 @@ class _ModalAnchorState extends State<ModalAnchor>
     return completer.future.then((v) => v as T?);
   }
 
+  /// Whether a back press is this modal's to answer by asking its guards: it
+  /// is the top one on its route, and one of them blocks.
+  bool get _holdsBack => _guards.blocks && (_onRoute?.isTop(this) ?? false);
+
+  Future<bool> _maybeClose() async {
+    final completer = _completer;
+    if (completer == null || _closing) return false;
+    if (_guards.blocks) {
+      if (!await _guards.confirmLeave(context)) return false;
+      // Closed meanwhile, by its page or by a call to `close`.
+      if (!mounted || completer != _completer || _closing) return false;
+    }
+    unawaited(_close(null));
+    return true;
+  }
+
   Future<void> _close(Object? result) async {
     final completer = _completer;
     if (completer == null || _closing) return;
@@ -335,13 +392,29 @@ class _ModalAnchorState extends State<ModalAnchor>
     final slide = _slideFrom != Offset.zero;
     // The traversal group pins the policy.
     Widget content = PopUpFocusScope(
-      onEscape: () => _close(null),
+      onEscape: _maybeClose,
       child: FocusTraversalGroup(
         // Same shim as showModal: keeps the surface clickable when it
         // floats over a web platform view (an embedded iframe, say).
         child: PointerInterceptor(
           child: carryTextSelection(context)(Builder(builder: _builder!)),
         ),
+      ),
+    );
+    content = PopUpGuardScope(
+      guards: _guards,
+      child: ListenableBuilder(
+        listenable: Listenable.merge([_guards, _onRoute?.count]),
+        // A PopScope is asked before the modal's LocalHistoryEntry goes,
+        // which cannot be put back.
+        builder: (context, child) => PopScope<Object?>(
+          canPop: !_holdsBack,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop && _holdsBack) _maybeClose();
+          },
+          child: child!,
+        ),
+        child: content,
       ),
     );
     content = Align(alignment: _alignment, child: content);
@@ -374,7 +447,7 @@ class _ModalAnchorState extends State<ModalAnchor>
                 opacity: _curved,
                 child: ModalBarrier(
                   dismissible: _dismissible,
-                  onDismiss: () => _close(null),
+                  onDismiss: _maybeClose,
                   color: _barrierColor ?? context.colors.scrim,
                   semanticsLabel: context.adminL10n.dismiss,
                 ),
