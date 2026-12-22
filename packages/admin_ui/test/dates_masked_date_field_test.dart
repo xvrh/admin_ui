@@ -87,10 +87,10 @@ void main() {
     expect(_captured, isNull);
   });
 
-  testWidgets('Feb 30 clamps to a real date', (tester) async {
+  testWidgets('Feb 30 is no date, not the 28th', (tester) async {
     await tester.pumpWidget(_host(locale: 'en_US'));
-    await _type(tester, '02302026');
-    expect(_captured, DateTime(2026, 2, 28));
+    await _typeEach(tester, '02302026');
+    expect(_captured, #unset);
   });
 
   testWidgets('date & time parses both halves', (tester) async {

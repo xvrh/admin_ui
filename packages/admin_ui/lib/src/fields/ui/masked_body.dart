@@ -270,10 +270,12 @@ class const MaskedBody({
 }
 
 class _MaskedBodyState extends State<MaskedBody> {
-  late final MaskFormatter _formatter =
-      widget.formatter ?? MaskFormatter(widget.mask, eager: widget.eager);
+  late MaskFormatter _formatter = _formatterOf(widget);
   TextEditingController? _ownController;
   FocusNode? _ownFocusNode;
+
+  static MaskFormatter _formatterOf(MaskedBody body) =>
+      body.formatter ?? MaskFormatter(body.mask, eager: body.eager);
 
   String get _seed => _formatter.format(widget.value ?? '');
 
@@ -310,6 +312,11 @@ class _MaskedBodyState extends State<MaskedBody> {
   @override
   void didUpdateWidget(covariant MaskedBody old) {
     super.didUpdateWidget(old);
+    if (widget.formatter != old.formatter ||
+        widget.mask != old.mask ||
+        widget.eager != old.eager) {
+      _formatter = _formatterOf(widget);
+    }
     if (widget.controller == null &&
         widget.value != null &&
         _seed != _controller.text) {

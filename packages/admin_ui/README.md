@@ -2185,6 +2185,30 @@ it from the fields only while it shows (`ValidationSummary.showsFor` says
 when). A `FormWizard` places one between its indicator and the step with
 `summary:`.
 
+### Dates
+
+A date is typed straight through, `6/18/2026` or `06182026`, and the
+keyboard goes from the month to the day to the year by itself. One copied
+from another page, a spreadsheet or a log is pasted whole into any part of
+the field:
+
+| Pasted | In a `DateField`, in English |
+|---|---|
+| `6/18/2026`, `6/18/26`, `06182026` | June 18, 2026 |
+| `2026-06-18`, `2026-06-18T14:30:00Z` | June 18, 2026 |
+| `Jun 18, 2026`, `Thursday, 18 June 2026` | June 18, 2026 |
+| `02/30/2026`, `Jun 18`, `tomorrow` | what it held, and "Enter a date like 06/18/2026" |
+
+Numbers are read in the order of the reader's language, so `6/8/2026` is
+the 6th of August in French, and months by their names in that language or
+in English. A date-and-time field takes the time as well; one written with
+its zone lands on the user's clock.
+
+The editor in the popover shows that message itself. A `DateBody` with
+`editor: DateEditorStyle.inline`, or a bare `MaskedDateField`, has no room
+for it: it turns red and hands the message to `onInvalid`, for the app to
+show under the field.
+
 ### Spell check
 
 The kit's text fields underline the misspelt words of a language lane and
