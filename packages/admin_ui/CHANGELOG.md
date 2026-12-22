@@ -9,6 +9,12 @@
   the pop-up opens, or when the field comes in once something has loaded.
   With no field that asks, Escape still closes it at once and Tab goes to
   its first control.
+- A `Sidebar` beside a page leaves the scroll keys to the page on iOS,
+  Android and their browsers. Its list shared the page's
+  `PrimaryScrollController` there, so Page Down threw and moved nothing, as
+  did Space and the arrow keys in a browser, and a tap on the iOS status bar
+  scrolled the sidebar too. On every platform, a drag no longer moves a
+  sidebar whose entries all fit.
 - The README's Forms section, `ValidationSummary` and `ValidationMode` say
   when a summary shows: it lists what a refused submit found, a new
   record's blank fields or a server's messages. Under
