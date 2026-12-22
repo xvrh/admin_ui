@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../common/ui/field_chrome.dart';
 import '../../common/ui/input_decoration.dart';
+import '../../common/ui/kept_selection.dart';
 import '../../theme/tokens.dart';
 import 'field_primitives.dart';
 
@@ -332,16 +333,19 @@ class _MaskedBodyState extends State<MaskedBody> {
       fieldTextStyle(context)
           .copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 
-  TextField _field(BuildContext context, InputDecoration decoration) {
-    return TextField(
-      controller: _controller,
-      focusNode: _focusNode,
-      readOnly: FieldStateScope.of(context).readOnly,
-      onChanged: widget.onChanged,
-      keyboardType: widget.keyboardType,
-      inputFormatters: [_formatter],
-      style: _textStyle(context),
-      decoration: decoration,
+  Widget _field(BuildContext context, InputDecoration decoration) {
+    return KeptSelection(
+      builder: (context, selectAllOnFocus) => TextField(
+        controller: _controller,
+        focusNode: _focusNode,
+        readOnly: FieldStateScope.of(context).readOnly,
+        onChanged: widget.onChanged,
+        keyboardType: widget.keyboardType,
+        inputFormatters: [_formatter],
+        style: _textStyle(context),
+        decoration: decoration,
+        selectAllOnFocus: selectAllOnFocus,
+      ),
     );
   }
 

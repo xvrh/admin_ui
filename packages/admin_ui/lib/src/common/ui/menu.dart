@@ -18,6 +18,7 @@ import '../../theme/spacing.dart';
 import '../../theme/tokens.dart';
 import '../fuzzy.dart';
 import 'input_decoration.dart';
+import 'kept_selection.dart';
 import 'listbox.dart';
 import 'popover.dart';
 import 'popover_menu.dart';
@@ -1312,17 +1313,20 @@ class _MenuPanelState extends State<_MenuPanel> {
         canRequestFocus: false,
         skipTraversal: true,
         onKeyEvent: _onSearchKey,
-        child: TextField(
-          controller: _searchText,
-          focusNode: _searchNode,
-          style: fieldTextStyle(context),
-          // Enter is the box's keys' to answer: a submitted field would
-          // otherwise let go of focus.
-          onEditingComplete: () {},
-          decoration: fieldInputDecoration(
-            context,
-            hint: widget.search?.hint ?? context.adminL10n.searchPlaceholder,
-            leadingIcon: context.icons.search,
+        child: KeptSelection(
+          builder: (context, selectAllOnFocus) => TextField(
+            controller: _searchText,
+            focusNode: _searchNode,
+            style: fieldTextStyle(context),
+            // Enter is the box's keys' to answer: a submitted field would
+            // otherwise let go of focus.
+            onEditingComplete: () {},
+            decoration: fieldInputDecoration(
+              context,
+              hint: widget.search?.hint ?? context.adminL10n.searchPlaceholder,
+              leadingIcon: context.icons.search,
+            ),
+            selectAllOnFocus: selectAllOnFocus,
           ),
         ),
       ),

@@ -271,6 +271,24 @@ class const Popover({
   return (side: popover.side, showArrow: popover.showArrow);
 }
 
+/// Whether [context] is in the content of an open popover that [under] is
+/// not in: one over what [under] is in.
+@internal
+bool isInPopoverOver(BuildContext context, BuildContext under) {
+  _PopoverState? around(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_PopoverScope>()?.state;
+  final over = around(context);
+  if (over == null) return false;
+  for (
+    var popover = around(under);
+    popover != null;
+    popover = around(popover.context)
+  ) {
+    if (popover == over) return false;
+  }
+  return true;
+}
+
 class _PopoverState extends State<Popover> implements PopoverController {
   /// Open popovers, oldest first; the last one answers a stray Escape.
   static final _stack = <_PopoverState>[];

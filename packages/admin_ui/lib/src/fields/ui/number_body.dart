@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../common/text_metrics.dart';
 import '../../common/ui/field_chrome.dart';
 import '../../common/ui/input_decoration.dart';
+import '../../common/ui/kept_selection.dart';
 import '../../l10n/admin_ui_localizations.dart';
 import '../../l10n/formats.dart';
 import '../../theme/field_style.dart';
@@ -517,28 +518,31 @@ class _NumberBodyState extends State<NumberBody> {
 
     final field = Semantics(
       hint: affixes.isEmpty ? null : affixes.join(' '),
-      child: TextField(
-        controller: _controller,
-        focusNode: _focusNode,
-        readOnly: state.readOnly,
-        onChanged: editable ? _onText : null,
-        onSubmitted: editable ? (_) => _commit() : null,
-        keyboardType: TextInputType.numberWithOptions(
-          decimal: _decimals > 0,
-          signed: _allowsNegative,
+      child: KeptSelection(
+        builder: (context, selectAllOnFocus) => TextField(
+          controller: _controller,
+          focusNode: _focusNode,
+          readOnly: state.readOnly,
+          onChanged: editable ? _onText : null,
+          onSubmitted: editable ? (_) => _commit() : null,
+          keyboardType: TextInputType.numberWithOptions(
+            decimal: _decimals > 0,
+            signed: _allowsNegative,
+          ),
+          inputFormatters: [_textFormatter],
+          // A number reads left to right in every script, so a minus stays in
+          // front of it, and still starts at the right in right-to-left text.
+          // Physical: the number's own order.
+          textDirection: TextDirection.ltr,
+          textAlign: direction == TextDirection.rtl
+              // Physical: the start of a right-to-left field.
+              ? TextAlign.right
+              : TextAlign.start,
+          style: fieldTextStyle(context)
+              .copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+          decoration: decoration,
+          selectAllOnFocus: selectAllOnFocus,
         ),
-        inputFormatters: [_textFormatter],
-        // A number reads left to right in every script, so a minus stays in
-        // front of it, and still starts at the right in right-to-left text.
-        // Physical: the number's own order.
-        textDirection: TextDirection.ltr,
-        textAlign: direction == TextDirection.rtl
-            // Physical: the start of a right-to-left field.
-            ? TextAlign.right
-            : TextAlign.start,
-        style: fieldTextStyle(context)
-            .copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-        decoration: decoration,
       ),
     );
 

@@ -7,6 +7,7 @@ import '../../common/ui/button.dart';
 import '../../common/ui/checkbox.dart';
 import '../../common/ui/field_chrome.dart';
 import '../../common/ui/input_decoration.dart';
+import '../../common/ui/kept_selection.dart';
 import '../../common/ui/listbox.dart'
     show ListboxCreateOption, listboxFilterInset;
 import '../../common/ui/popover.dart';
@@ -952,8 +953,8 @@ class _ReferencePickerState<T, K extends Object>
       // The field's own state is not the box's.
       child: FieldStateScope(
         child: ChromelessFieldScope.reset(
-          child: Builder(
-            builder: (context) => TextField(
+          child: KeptSelection(
+            builder: (context, selectAllOnFocus) => TextField(
               controller: _controller,
               focusNode: widget.searchFocus,
               autofocus: true,
@@ -972,6 +973,7 @@ class _ReferencePickerState<T, K extends Object>
                     ? Spinner(size: context.sizes.fieldIcon, announce: false)
                     : null,
               ),
+              selectAllOnFocus: selectAllOnFocus,
             ),
           ),
         ),

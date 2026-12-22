@@ -7,6 +7,7 @@ import '../../common/ui/avatar.dart';
 import '../../common/ui/button.dart';
 import '../../common/ui/icon_action.dart';
 import '../../common/ui/input_decoration.dart';
+import '../../common/ui/kept_selection.dart';
 import '../../common/ui/popover.dart';
 import '../../common/ui/popover_menu.dart';
 import '../../common/ui/tappable.dart';
@@ -319,13 +320,16 @@ class _ThreadState extends State<_Thread> {
       child: Row(
         children: [
           Expanded(
-            child: TextField(
-              controller: _reply,
-              style: fieldTextStyle(context),
-              onSubmitted: (_) => _send(),
-              decoration: fieldInputDecoration(
-                context,
-                hint: messages.replyPlaceholder,
+            child: KeptSelection(
+              builder: (context, selectAllOnFocus) => TextField(
+                controller: _reply,
+                style: fieldTextStyle(context),
+                onSubmitted: (_) => _send(),
+                decoration: fieldInputDecoration(
+                  context,
+                  hint: messages.replyPlaceholder,
+                ),
+                selectAllOnFocus: selectAllOnFocus,
               ),
             ),
           ),
