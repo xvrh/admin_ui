@@ -898,6 +898,9 @@ class _SidebarState extends State<Sidebar> {
                           _move(toEnd: true),
                     },
                     child: ListView(
+                      // The page's scroll view is the primary one, which the
+                      // scroll keys and iOS's status bar tap move.
+                      primary: false,
                       // The tiles' content, like the section labels, starts at
                       // the shell inset — under the top bar's leading slot.
                       padding: EdgeInsets.symmetric(

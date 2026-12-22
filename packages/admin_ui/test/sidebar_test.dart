@@ -2,6 +2,7 @@ import 'package:admin_ui/src/shell/ui/sidebar.dart';
 import 'package:admin_ui/theme.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -120,5 +121,80 @@ void main() {
     expect(contrastRatio(badge, tile), greaterThan(1.1));
     expect(contrastRatio(textColor('12'), badge), greaterThanOrEqualTo(4.5));
     await mouse.removePointer();
+  });
+
+  group('beside a page that scrolls', () {
+    Widget app({required int items}) => MaterialApp(
+      home: Scaffold(
+        body: Row(
+          children: [
+            Sidebar(
+              entries: [
+                for (var i = 0; i < items; i++)
+                  NavItem('Item $i', icon: Icons.circle_outlined, onTap: () {}),
+              ],
+            ),
+            Expanded(
+              child: ListView.builder(
+                itemCount: 80,
+                itemExtent: 50,
+                itemBuilder: (_, i) => Text('Row $i'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    ScrollPosition sidebar(WidgetTester tester) => tester
+        .state<ScrollableState>(
+          find.descendant(
+            of: find.byType(Sidebar),
+            matching: find.byType(Scrollable),
+          ),
+        )
+        .position;
+    ScrollPosition page(WidgetTester tester) =>
+        tester.state<ScrollableState>(find.byType(Scrollable).last).position;
+
+    testWidgets('the scroll keys move the page', (tester) async {
+      await tester.pumpWidget(app(items: 40));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
+      await tester.pumpAndSettle();
+
+      expect(page(tester).pixels, greaterThan(0));
+      expect(sidebar(tester).pixels, 0);
+    }, variant: TargetPlatformVariant.mobile());
+
+    testWidgets('a tap on the status bar brings the page alone to its top', (
+      tester,
+    ) async {
+      tester.view.padding = const FakeViewPadding(top: 60);
+      addTearDown(tester.view.resetPadding);
+      await tester.pumpWidget(app(items: 40));
+      page(tester).jumpTo(500);
+      sidebar(tester).jumpTo(200);
+
+      tester.simulateStatusBarTap();
+      await tester.pumpAndSettle();
+
+      expect(page(tester).pixels, 0);
+      expect(sidebar(tester).pixels, 200);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+    testWidgets('a drag moves it only when its entries overflow', (
+      tester,
+    ) async {
+      bool takesDrag() {
+        final position = sidebar(tester);
+        return position.physics.shouldAcceptUserOffset(position);
+      }
+
+      await tester.pumpWidget(app(items: 3));
+      expect(takesDrag(), isFalse);
+
+      await tester.pumpWidget(app(items: 40));
+      expect(takesDrag(), isTrue);
+    });
   });
 }
