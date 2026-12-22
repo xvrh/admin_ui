@@ -175,7 +175,7 @@ demo of the catalog, or both. *Known gaps* is what is missing.
 <!-- status:begin -->
 | Component | Roles it sets | Keyboard | Name, role and state | Contrast | Targets | Known gaps |
 |---|---|---|---|---|---|---|
-| `Button` |  | `auth`, `button`, `controls_anatomy` and 24 more | `alert`, `auth`, `button` and 25 more | `alert`, `buttons_anatomy`, `controls_anatomy` and 7 more | exhibits, demos |  |
+| `Button` |  | `auth`, `button`, `controls_anatomy` and 25 more | `alert`, `auth`, `button` and 25 more | `alert`, `buttons_anatomy`, `controls_anatomy` and 7 more | exhibits, demos |  |
 | `IconAction` |  | `core_icon_action`, `tappable`, `toolbar_kanban` | `core_icon_action`, `tappable`, `toolbar_kanban` | `buttons_anatomy`, `shell_anatomy`, `sweep_a11y_guidelines` | exhibits, demos |  |
 | `TextLink` |  | `controls_text_link` | `controls_text_link` | none | demos | As tall as its line of text, 16 to 18px: under 24px where it is not in a sentence. |
 | `Toggle` |  | `controls_anatomy`, `controls_followups`, `controls_keyboard` and 2 more | `controls_anatomy`, `controls_followups`, `controls_semantics` and 1 more | `controls_anatomy`, `controls_followups`, `controls_on_colors` and 3 more | exhibits, demos | With no label, its target is its track, 18 to 22px tall in every theme but Material and Carbon. |
@@ -201,8 +201,8 @@ demo of the catalog, or both. *Known gaps* is what is missing.
 | `Alert` | `alert` | none | `alert`, `semantics_roles`, `text_inputs_auth_forms` | `alert`, `feedback_style`, `sweep_a11y_guidelines` | exhibits, demos | A danger alert that is read out is an `alert`; a warning is a live region; info and success are not read out unless asked to be. |
 | `AnnouncementBar` |  | none | `announcement_bar`, `dialogs_announcement_wrap` | `announcement_bar`, `dialogs_announcement_wrap`, `sweep_a11y_guidelines` | exhibits, demos |  |
 | `Toast` | `alert` | `inputs_rtl`, `overlays_toast`, `toasts_handle` | `inputs_rtl`, `overlays_toast`, `semantics_roles` and 1 more | `feedback_style`, `surfaces_overlay`, `sweep_a11y_guidelines` | exhibits, demos | A danger toast is an `alert`; the others are live regions. |
-| `Modal` | `alertDialog`, `dialog` | `overlays_modal`, `overlays_toast`, `pop_up_focus` | `dialogs_modal_size`, `overlays_modal`, `overlays_toast` and 1 more | `surfaces_overlay`, `sweep_a11y_guidelines` | exhibits, demos |  |
-| `SideSheet` | `dialog` | `inputs_rtl`, `overlays_sheet`, `pop_up_focus` and 1 more | `inputs_rtl`, `overlays_sheet`, `shell_notification_inbox` | `surfaces_overlay`, `sweep_a11y_guidelines` | exhibits, demos |  |
+| `Modal` | `alertDialog`, `dialog` | `overlays_modal`, `overlays_toast`, `pop_up_focus` and 1 more | `dialogs_modal_size`, `overlays_modal`, `overlays_toast` and 1 more | `surfaces_overlay`, `sweep_a11y_guidelines` | exhibits, demos |  |
+| `SideSheet` | `dialog` | `inputs_rtl`, `overlays_sheet`, `pop_up_focus` and 2 more | `inputs_rtl`, `overlays_sheet`, `shell_notification_inbox` | `surfaces_overlay`, `sweep_a11y_guidelines` | exhibits, demos |  |
 | `Spinner` |  | `controls_semantics` | `controls_semantics` | none | demos | A named live region with no `loadingSpinner` role: see the roles left out. |
 | `ProgressBar` | `progressBar`, from Material's indicator | none | `display_l10n`, `semantics_roles`, `sweeps_reduced_motion` | `progress_bar` | demos | With no value it is no progress bar, and its name is read as text. Where no role is read (iOS, the desktops) its value is the number alone, "62". |
 | `Shell` | `main` | `form_leave_sidebar`, `save_flow_chrome_page`, `shell_compact` and 3 more | `save_flow_chrome_page`, `semantics_roles`, `shell_compact` and 2 more | `shell_anatomy` | demos | The main landmark is on the web only: the other platforms read no such role. |

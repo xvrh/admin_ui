@@ -1,8 +1,11 @@
 // What AssetDetailView.onSaveAlt is handed: the whole alt text, with a
 // language the person cleared left out, so the app stores it in place of
-// the old.
+// the old. And that the sheet asks before it loses what was typed.
+
+import 'dart:async';
 
 import 'package:admin_ui/admin_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -178,5 +181,104 @@ void main() {
       {'en': 'Gloves'},
       {'en': 'Gloves'},
     ]);
+  });
+
+  group('showAssetDetail', () {
+    final question = find.text('Discard changes?');
+    final sheet = find.byType(AssetDetailView);
+
+    /// Opens the sheet over a page, its alt text saved by [onSave].
+    Future<void> open(
+      WidgetTester tester,
+      Future<Asset?> Function(Map<String, String> alt) onSave,
+    ) async {
+      tester.view.physicalSize = const Size(900, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      late BuildContext page;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildAppTheme(irisTheme.tokens),
+          home: AdminScope(
+            child: LangScope(
+              locales: _locales,
+              visibleLocales: const {'en'},
+              sourceLocale: 'en',
+              activeLocale: 'en',
+              onVisibleLocalesChanged: (_) {},
+              child: Builder(
+                builder: (context) {
+                  page = context;
+                  return const Scaffold(body: SizedBox.expand());
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      showAssetDetail(
+        ModalAnchor.of(page),
+        context: page,
+        asset: _asset({'en': 'Gloves'}),
+        onSaveAlt: onSave,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    for (final (way, dismiss)
+        in <(String, Future<void> Function(WidgetTester))>[
+          ('Escape', (t) => t.sendKeyEvent(LogicalKeyboardKey.escape)),
+          ('a click outside', (t) => t.tapAt(const Offset(5, 5))),
+          ('its close button', (t) => t.tap(find.bySemanticsLabel('Close'))),
+        ]) {
+      testWidgets('$way asks before typed alt text is lost, and not once it '
+          'is saved', (tester) async {
+        await open(tester, (alt) async => _asset(alt));
+        await _type(tester, 0, 'Leather gloves');
+        await dismiss(tester);
+        await tester.pumpAndSettle();
+        expect(question, findsOneWidget);
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+        expect(find.text('Leather gloves'), findsOneWidget);
+
+        await _save(tester);
+        await dismiss(tester);
+        await tester.pumpAndSettle();
+        expect(question, findsNothing);
+        expect(sheet, findsNothing);
+      });
+    }
+
+    testWidgets('it asks while a save is on its way, and after one that '
+        'failed', (tester) async {
+      final answer = Completer<Asset?>();
+      await open(tester, (alt) => answer.future);
+      await _type(tester, 0, 'Leather gloves');
+      await _save(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(question, findsNothing);
+      expect(find.text('Saving in progress — leave anyway?'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      answer.complete(null);
+      await tester.pumpAndSettle();
+      expect(_canSave(tester), isTrue);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(question, findsOneWidget);
+    });
+
+    testWidgets('a save that throws can be tried again', (tester) async {
+      final errors = <Object>[];
+      await runZonedGuarded(() async {
+        await open(tester, (alt) async => throw StateError('offline'));
+        await _type(tester, 0, 'Leather gloves');
+        await _save(tester);
+      }, (error, _) => errors.add(error));
+      expect(errors.single, isStateError);
+      expect(_canSave(tester), isTrue);
+    });
   });
 }

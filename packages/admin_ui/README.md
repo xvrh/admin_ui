@@ -2165,6 +2165,12 @@ width, and `FormWizard` splits a form into steps that validate before the
 next shows. `UnsavedChangesGuard` keeps unsaved edits from being lost to
 a back gesture, a sidebar tap or closing the tab.
 
+Around a form in a pop-up, it asks before Escape, a click outside or back
+closes the pop-up, whether `showModal`, `showSideSheet` or a `ModalAnchor`
+opened it. For a close or Cancel button to ask too, have it call
+`Navigator.of(context).maybePop()`, or `modals.maybeClose()` on an anchor.
+`Navigator.pop` and `modals.close` close at once, for a save that is done.
+
 `ValidationSummary` lists what a refused submit found, each entry a link
 to its field: the fields of a new record left blank, a server's messages.
 It is not where a form says that a field was edited into a mistake. Under
@@ -2688,7 +2694,7 @@ that can do without one.
 | `AssetSourceScope` | Above asset fields | `AssetBody`, `AssetMediaCanvas` and the asset editor. They read it with `maybeOf`: without a scope, asset fields show read-only placeholders. |
 | `LangScope` | Above forms with translated fields | `bind()`, and so every field preset, when bound to a translated cell. Also `AssetDetailView` when given `onSaveAlt`; `showAssetDetail` takes it from its `context:`. |
 | `CommandScope` | `AdminScope`, around the app shell | Your code that registers commands with `CommandScope.of(context)`. `FormFieldCommands` adds the current form's fields to it when one is present. |
-| `LeaveGuardScope` | `AdminScope`, over its `leaveGuards` registry | `UnsavedChangesGuard`, which registers with it, and `Sidebar`, which calls `LeaveGuardScope.confirmLeave` before it navigates. Without one, only a route's own back is guarded. |
+| `LeaveGuardScope` | `AdminScope`, over its `leaveGuards` registry | `UnsavedChangesGuard`, which registers with it, and `Sidebar`, which calls `LeaveGuardScope.confirmLeave` before it navigates. Without one, only a route's own back and the closing of a pop-up are guarded. |
 | `ValueFormScope` | `ValueForm`, around a form | `bind()`, and so every field preset, which reads its field's visibility and requiredness from the form's rules. Without one, a field shows as its own parameters say. |
 | `FieldFeedbackScope` | `ValueForm`, around a form | `FieldShell` and `LabeledField`, for the reserved message line, the "Checking…" line and the optional mark (on the fields the form validates); `FormGrid`, whose rows close up for the reserved line. Without one, none of the three shows unless a field asks. |
 

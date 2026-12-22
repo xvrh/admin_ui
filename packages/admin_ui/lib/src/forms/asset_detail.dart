@@ -22,7 +22,9 @@ import '../theme/sizes.dart';
 import '../theme/spacing.dart';
 import '../theme/tokens.dart';
 import 'cell.dart' show LocalScope, TranslatedCell;
+import 'form_controller.dart';
 import 'relayed_scopes.dart';
+import 'unsaved_changes_guard.dart';
 import 'value_fields.dart' show Field;
 
 /// Opens [asset] in a side sheet at the end edge of [modals]: a large
@@ -32,6 +34,7 @@ import 'value_fields.dart' show Field;
 /// the host owns confirmation and the actual removal. [onSaveAlt] enables the default-alt editor (see
 /// [AssetDetailView]), which needs a [LangScope]; it is handed the whole alt
 /// text, to store in place of the old (see [AssetDetailView.onSaveAlt]).
+/// With alt text typed and not saved, the sheet asks before it closes.
 ///
 /// The sheet sees the scopes above [modals]'s anchor. When that anchor sits
 /// above the page that provides them, as `AdminScope`'s does around the
@@ -66,7 +69,7 @@ Future<void> showAssetDetail(
           actions: actions,
           footerActions: footerActions,
           sections: sections,
-          onDismiss: () => modals.close(),
+          onDismiss: modals.maybeClose,
           onDelete: onDelete == null
               ? null
               : () {
@@ -270,8 +273,14 @@ class const _AltEditor({
 
 class _AltEditorState extends State<_AltEditor> {
   final _scope = LocalScope();
+  final _form = _AltForm();
   late Map<String, String> _saved = Map.of(widget.initial);
   bool _saving = false;
+
+  /// Every lane's language. Dirty tracking and save span them all: hidden
+  /// languages keep their text, and languages no longer in the project still
+  /// round-trip.
+  Set<String> _languages = const {};
 
   TranslatedCell<String> get _cell => _scope.translated('alt');
 
@@ -284,36 +293,71 @@ class _AltEditorState extends State<_AltEditor> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final languages = {
+      for (final l in LangScope.of(context).locales) l.code,
+      ...widget.initial.keys,
+    };
+    for (final lang in _languages.difference(languages)) {
+      _cell.lane(lang).removeListener(_update);
+    }
+    for (final lang in languages.difference(_languages)) {
+      _cell.lane(lang).addListener(_update);
+    }
+    _languages = languages;
+    _update();
+  }
+
+  @override
   void dispose() {
+    for (final lang in _languages) {
+      _cell.lane(lang).removeListener(_update);
+    }
     _scope.dispose();
+    _form.dispose();
     super.dispose();
   }
 
-  Future<void> _save(Set<String> languages) async {
+  /// Trimmed compare, matching what a save would persist, so a successful
+  /// save reads clean even though the lane keeps the user's whitespace.
+  void _update() {
+    final dirty = _languages.any(
+      (lang) => _cell.lane(lang).value.trim() != (_saved[lang] ?? ''),
+    );
+    _form.status = _saving
+        ? FormStatus.submitting
+        : dirty
+        ? FormStatus.dirty
+        : FormStatus.clean;
+  }
+
+  Future<void> _save() async {
     final alt = {
-      for (final lang in languages)
+      for (final lang in _languages)
         if (_cell.lane(lang).value.trim().isNotEmpty)
           lang: _cell.lane(lang).value.trim(),
     };
-    setState(() => _saving = true);
-    final updated = await widget.onSave(alt);
-    if (!mounted) return;
-    setState(() {
-      _saving = false;
-      if (updated != null) _saved = Map.of(updated.alt);
-    });
+    _saving = true;
+    _update();
+    Asset? updated;
+    try {
+      updated = await widget.onSave(alt);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          if (updated != null) _saved = Map.of(updated.alt);
+        });
+        _update();
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final scope = LangScope.of(context);
-    // Dirty tracking and save span every lane — hidden languages keep their
-    // text, and languages no longer in the project still round-trip.
-    final languages = {
-      for (final l in scope.locales) l.code,
-      ...widget.initial.keys,
-    };
-    return Column(
+    final column = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // Each lane says whether the library holds alt text in its language,
@@ -340,32 +384,46 @@ class _AltEditorState extends State<_AltEditor> {
           ),
         ),
         ListenableBuilder(
-          listenable: Listenable.merge([
-            for (final lang in languages) _cell.lane(lang),
-          ]),
-          builder: (context, _) {
-            // Trimmed compare, matching what a save would persist — so a
-            // successful save reads clean even though the lane keeps the
-            // user's whitespace.
-            final dirty = languages.any(
-              (lang) => _cell.lane(lang).value.trim() != (_saved[lang] ?? ''),
-            );
-            return Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: Button(
-                _saving
-                    ? context.adminL10n.saving
-                    : context.adminL10n.assets.saveAltText,
-                variant: ButtonVariant.secondary,
-                size: ControlSize.small,
-                onPressed: dirty && !_saving ? () => _save(languages) : null,
-              ),
-            );
-          },
+          listenable: _form,
+          builder: (context, _) => Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: Button(
+              _saving
+                  ? context.adminL10n.saving
+                  : context.adminL10n.assets.saveAltText,
+              variant: ButtonVariant.secondary,
+              size: ControlSize.small,
+              onPressed: _form.canSubmit ? _save : null,
+            ),
+          ),
         ),
       ],
     );
+    return UnsavedChangesGuard(controller: _form, child: column);
   }
+}
+
+/// The alt text's save state, for the guard that asks before it is lost.
+class _AltForm extends FormController {
+  FormStatus _status = FormStatus.clean;
+
+  @override
+  FormStatus get status => _status;
+  set status(FormStatus status) {
+    if (status == _status) return;
+    _status = status;
+    notifyListeners();
+  }
+
+  @override
+  Map<String, String?> get errors => const {};
+
+  /// Saved by the editor's own button.
+  @override
+  Future<void> submit() async {}
+
+  @override
+  void reset() {}
 }
 
 class const _UrlRow({required final String url}) extends StatelessWidget {

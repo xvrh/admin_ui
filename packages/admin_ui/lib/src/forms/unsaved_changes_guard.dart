@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:material_ui/material_ui.dart';
 
 import '../common/ui/leave_guard.dart';
@@ -20,6 +21,12 @@ import 'form_controller.dart';
 /// on a confirm. On the web the registry also turns on the browser's own
 /// prompt while the form blocks, for reloading or closing the tab. One
 /// prompt answers for every guard on the page.
+///
+/// Around a form in a pop-up it asks before the pop-up is dismissed: by
+/// Escape, a tap outside or back, and by a close or Cancel button that calls
+/// `Navigator.maybePop`, or [ModalAnchorController.maybeClose] on an anchor.
+/// `Navigator.pop` and [ModalAnchorController.close] close without asking,
+/// for a save that is done.
 ///
 /// Mid-save the prompt says so ([savingTitle], [savingMessage]): if the save
 /// fails after the page is gone, the edits go with it.
@@ -59,16 +66,20 @@ class const UnsavedChangesGuard({
 }
 
 class _UnsavedChangesGuardState extends State<UnsavedChangesGuard> {
-  /// The nearest registry, registered with only while [widget] is enabled.
-  LeaveGuardRegistry? _scope;
-  LeaveGuardRegistry? _registry;
+  /// The page's registry and that of the pop-up this is in, registered with
+  /// only while [widget] is enabled.
+  Set<LeaveGuardRegistry> _scopes = const {};
+  Set<LeaveGuardRegistry> _registries = const {};
   FormController? _registered;
-  VoidCallback? _unregister;
+  var _unregister = <VoidCallback>[];
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _scope = LeaveGuardScope.maybeOf(context);
+    _scopes = {
+      ?LeaveGuardScope.maybeOf(context),
+      ?PopUpGuardScope.maybeOf(context),
+    };
     _register();
   }
 
@@ -80,29 +91,43 @@ class _UnsavedChangesGuardState extends State<UnsavedChangesGuard> {
 
   @override
   void dispose() {
-    _unregister?.call();
+    _leave();
     super.dispose();
   }
 
+  /// The question while it is open: a pop-up's Escape, then a back press
+  /// that leaves the page, ask it once.
+  Future<bool>? _prompt;
+
+  Future<bool> _ask() => _prompt ??= _confirmLeave(
+    context,
+    widget,
+  ).whenComplete(() => _prompt = null);
+
+  void _leave() {
+    for (final unregister in _unregister) {
+      unregister();
+    }
+  }
+
   void _register() {
-    final registry = widget.enabled ? _scope : null;
+    final registries = widget.enabled ? _scopes : const <LeaveGuardRegistry>{};
     final controller = widget.controller;
-    if (registry == _registry && controller == _registered) return;
-    _unregister?.call();
-    _registry = registry;
+    if (setEquals(registries, _registries) && controller == _registered) return;
+    _leave();
+    _registries = registries;
     _registered = controller;
     // Unlike the PopScope, this does not stand down for an open portal
     // modal: a back press closes the modal, but leaving the page loses the
     // edits under it. A ⌘K palette's "go to" that asks the registry also
     // runs while the palette is still closing, and would otherwise be let
     // through.
-    _unregister = registry?.register(
-      LeaveGuardEntry(
-        blocks: () => controller.blocksNavigation,
-        confirm: (_) => _confirmLeave(context, widget),
-        listenable: controller,
-      ),
+    final entry = LeaveGuardEntry(
+      blocks: () => controller.blocksNavigation,
+      confirm: (_) => _ask(),
+      listenable: controller,
     );
+    _unregister = [for (final registry in registries) registry.register(entry)];
   }
 
   @override
@@ -119,14 +144,15 @@ class _UnsavedChangesGuardState extends State<UnsavedChangesGuard> {
         // While a portal modal is open on this route, the next back belongs
         // to it (its LocalHistoryEntry closes it) — but PopScope vetoes are
         // consulted before local history, so the guard must stand down or
-        // back would prompt to discard instead of closing the modal.
+        // back would prompt to discard instead of closing the modal. A guard
+        // in the modal leaves it to the modal too, which asks it.
         final block =
             widget.enabled && controller.blocksNavigation && modals.value == 0;
         return PopScope<Object?>(
           canPop: !block,
           onPopInvokedWithResult: (didPop, result) async {
             if (didPop || !block) return;
-            final leave = await _confirmLeave(context, widget);
+            final leave = await _ask();
             if (!leave || !context.mounted) return;
             // `pop`, not `maybePop`: the form is still dirty, so asking the
             // PopScope again would only bring the prompt back.
