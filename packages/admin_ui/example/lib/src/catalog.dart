@@ -35,6 +35,7 @@ import 'ui/fields/basic/color_field_view.dart';
 import 'ui/fields/basic/create_from_text.dart';
 import 'ui/fields/basic/date_field_view.dart';
 import 'ui/fields/basic/field_anatomy.dart';
+import 'ui/fields/basic/field_chrome.dart';
 import 'ui/fields/basic/field_heights.dart';
 import 'ui/fields/basic/field_validation_states.dart';
 import 'ui/fields/basic/key_value_field_view.dart';
@@ -243,6 +244,7 @@ Map<String, dynamic> genericCatalog() => {
     'Revealed field': const FormsRevealDemo(),
     'Repeater / array': const RepeaterDemo(),
     'Basic': {
+      'Field chrome': const FieldChromeDemo(),
       'Field heights': const FieldHeightsDemo(),
       'Field anatomy': const FieldAnatomyDemo(),
       'Validation states': const FieldValidationStatesDemo(),
