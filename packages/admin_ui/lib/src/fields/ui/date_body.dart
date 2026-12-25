@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:material_ui/material_ui.dart';
@@ -9,9 +11,9 @@ import '../../common/ui/calendar.dart';
 import '../../common/ui/clear_button.dart';
 import '../../common/ui/field_chrome.dart';
 import '../../common/ui/input_decoration.dart';
+import '../../common/ui/labeled_field.dart';
 import '../../common/ui/popover.dart';
 import '../../common/ui/popover_menu.dart';
-import '../../common/ui/tappable.dart';
 import '../../common/ui/tip.dart';
 import '../../l10n/admin_ui_localizations.dart';
 import '../../l10n/date_locale.dart';
@@ -20,6 +22,8 @@ import '../../theme/field_style.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
+import 'date_reader.dart';
+import 'field_primitives.dart';
 import 'masked_body.dart';
 
 /// What the control captures.
@@ -53,6 +57,22 @@ enum DateEditorStyle { segmented, masked, inline }
 /// until a value is set — above the calendar. Opened from the keyboard, focus
 /// lands on the calendar's day; a time-only editor takes it on its first cell.
 ///
+/// **Typing.** A date is typed straight through, `6/18/2026` or `06182026`:
+/// a cell that is full, or that no further digit fits, hands the keyboard to
+/// the next, and so does a separator. A year of two digits is the near one,
+/// 2026 for 26.
+///
+/// **Pasting.** A paste into any cell, or into the field of another [editor],
+/// is read whole: in the locale's order with or without leading zeros, in
+/// ISO's, or with the month spelled out in the locale's language or English.
+/// A [DateGranularity.date] field takes the day of a date and time; a
+/// [DateGranularity.dateTime] one keeps its time when a day alone is pasted,
+/// and takes a time written with a zone (`2026-06-18T14:30:00Z`) to the
+/// user's clock, or to UTC's when [value] is in UTC. Text that says no date
+/// for certain (30 February, a day without its year, `06/08/2026` in a
+/// locale that writes the year first) changes nothing, and the editor says
+/// what it takes.
+///
 /// A null [onChanged] makes it read-only: the value stays at full contrast
 /// and focusable, but nothing opens and no chevron or clear shows. A disabled
 /// look, and a red outline, come from the enclosing [FieldStateScope].
@@ -60,6 +80,12 @@ class const DateBody({
   super.key,
   final DateTime? value,
   final ValueChanged<DateTime?>? onChanged,
+
+  /// Reports a short message while the text of a [DateEditorStyle.inline]
+  /// field is no date, and null once it is one again, for a shell to show
+  /// under the field; see [MaskedDateField.onInvalid]. The other editors say
+  /// it in their popover.
+  final ValueChanged<String?>? onInvalid,
   final DateGranularity granularity = DateGranularity.date,
 
   /// Selectable bounds; days outside are shown disabled in the calendar.
@@ -161,6 +187,7 @@ class const DateBody({
     final field = MaskedDateField(
       value: value,
       onChanged: onChanged,
+      onInvalid: onInvalid,
       granularity: granularity,
       locale: loc,
     );
@@ -247,7 +274,7 @@ class const DateBody({
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (editor == DateEditorStyle.masked)
-            MaskedDateField(
+            _MaskedEditor(
               value: value,
               granularity: granularity,
               locale: loc,
@@ -291,14 +318,43 @@ class const DateBody({
   }
 }
 
-/// Which date part a cell edits.
-enum _DatePart { year, month, day }
+/// The [DateEditorStyle.masked] editor of a popover: the field, and under it
+/// why its text is no date.
+class const _MaskedEditor({
+  required final DateTime? value,
+  required final DateGranularity granularity,
+  required final String? locale,
+  required final ValueChanged<DateTime?> onChanged,
+}) extends StatefulWidget {
+  @override
+  State<_MaskedEditor> createState() => _MaskedEditorState();
+}
+
+class _MaskedEditorState extends State<_MaskedEditor> {
+  String? _error;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      MaskedDateField(
+        value: widget.value,
+        granularity: widget.granularity,
+        locale: widget.locale,
+        onChanged: widget.onChanged,
+        onInvalid: (error) => setState(() => _error = error),
+      ),
+      if (_error case final error?) FieldErrorText(error),
+    ],
+  );
+}
 
 /// A strict, segmented editor whose date cells follow the locale's part order
 /// (en_US `MM / DD / YYYY`, fr `DD / MM / YYYY`, ja `YYYY / MM / DD`) and
 /// separator. Each cell is bounded; editing one never disturbs the others.
-/// Pasting a full value into *any* cell is detected and distributed across the
-/// cells in the same order — so a locale-shaped paste lands correctly.
+/// A whole date pasted into *any* cell is read by a [DateReader] and fills
+/// them all; text it reads no date in changes none, and the legend gives way
+/// to a message.
 ///
 /// With no [value] the cells are blank, each showing its part's token; the
 /// first entry fills the parts not typed from [today] and [defaultTime].
@@ -309,93 +365,105 @@ class const _DateEditor({
   required final DateTime today,
   required final TimeOfDay defaultTime,
   required final ValueChanged<DateTime> onChanged,
-}) extends StatelessWidget {
-  bool get _hasDate => granularity != DateGranularity.time;
-  bool get _hasTime => granularity != DateGranularity.date;
+}) extends StatefulWidget {
+  @override
+  State<_DateEditor> createState() => _DateEditorState();
+}
 
-  int _digits(_DatePart p) => p == _DatePart.year ? 4 : 2;
+class _DateEditorState extends State<_DateEditor> {
+  /// The value the next edit starts from: the last one reported, until the
+  /// host has had a frame to answer it. Two keys may come within a frame,
+  /// and the second must not undo the first.
+  DateTime? _value;
 
-  // Part order + separator from the locale's short-date pattern
-  // (en_US: M/d/y, fr: dd/MM/y, de: dd.MM.y, ja: y/MM/dd).
-  (List<_DatePart>, String) _localeDate() => _localeDateLayout(locale);
+  /// The day typed, which the month it was typed under may not have:
+  /// `31/07/2026` typed over a day in June passes by 30 June.
+  int? _day;
+
+  /// Why the last entry was not taken.
+  String? _error;
+
+  bool get _hasDate => widget.granularity != DateGranularity.time;
+  bool get _hasTime => widget.granularity != DateGranularity.date;
+
+  @override
+  void initState() {
+    super.initState();
+    _value = widget.value;
+  }
+
+  @override
+  void didUpdateWidget(covariant _DateEditor old) {
+    super.didUpdateWidget(old);
+    if (widget.value != old.value && widget.value != _value) {
+      _day = null;
+      _error = null;
+    }
+    _value = widget.value;
+  }
 
   void _emit({int? year, int? month, int? day, int? hour, int? minute}) {
-    var v = value;
+    final v = _value;
+    final today = widget.today;
+    if (day != null) _day = day;
     var y = (year ?? v?.year ?? today.year).clamp(1, 9999);
     var mo = (month ?? v?.month ?? today.month).clamp(1, 12);
-    var d = (day ?? v?.day ?? today.day).clamp(
+    var d = (_day ?? v?.day ?? today.day).clamp(
       1,
       DateUtils.getDaysInMonth(y, mo),
     );
-    var h = (hour ?? v?.hour ?? defaultTime.hour).clamp(0, 23);
-    var mi = (minute ?? v?.minute ?? defaultTime.minute).clamp(0, 59);
-    onChanged(DateTime(y, mo, d, h, mi));
+    var h = (hour ?? v?.hour ?? widget.defaultTime.hour).clamp(0, 23);
+    var mi = (minute ?? v?.minute ?? widget.defaultTime.minute).clamp(0, 59);
+    _report(DateTime(y, mo, d, h, mi));
   }
 
-  // A full value pasted into one cell. The date is always 8 digits (YYYY+MM+DD
-  // in some order) and the time the trailing 4. We try ISO, then the locale
-  // order, then DMY/MDY, and take the first interpretation that's a real date
-  // — so an ISO paste works in a US/French editor and vice versa.
-  void _onBulk(List<_DatePart> order, String digits) {
-    var dateLen = _hasDate ? 8 : 0;
-    var total = dateLen + (_hasTime ? 4 : 0);
-    // Paste lands on top of the cell's existing digits — keep the trailing run.
-    if (digits.length > total) digits = digits.substring(digits.length - total);
-    if (digits.length < total) return;
+  void _report(DateTime next) {
+    setState(() {
+      _value = next;
+      _error = null;
+    });
+    widget.onChanged(next);
+    // A host that kept another value, or none, is what the next edit is of.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _value = widget.value;
+    });
+  }
 
-    int? hour, minute;
-    if (_hasTime) {
-      var t = digits.substring(dateLen);
-      hour = int.parse(t.substring(0, 2));
-      minute = int.parse(t.substring(2, 4));
-    }
-    if (!_hasDate) {
-      _emit(hour: hour, minute: minute);
+  void _onPaste(String text) {
+    final reading = _readFor(
+      widget.granularity,
+      text,
+      locale: widget.locale,
+      now: widget.today,
+      utc: _value?.isUtc ?? false,
+    );
+    if (reading == null) {
+      _refuse();
       return;
     }
-
-    var d8 = digits.substring(0, 8);
-    const iso = [_DatePart.year, _DatePart.month, _DatePart.day];
-    const dmy = [_DatePart.day, _DatePart.month, _DatePart.year];
-    const mdy = [_DatePart.month, _DatePart.day, _DatePart.year];
-    for (var cand in [iso, order, dmy, mdy]) {
-      var p = _slice(d8, cand);
-      if (_validDate(p)) {
-        _emit(
-          year: p[_DatePart.year],
-          month: p[_DatePart.month],
-          day: p[_DatePart.day],
-          hour: hour,
-          minute: minute,
-        );
-        return;
-      }
-    }
-    // Nothing fully valid — fall back to the locale order (clamped by _emit).
-    var p = _slice(d8, order);
+    final (:day, :time) = reading;
     _emit(
-      year: p[_DatePart.year],
-      month: p[_DatePart.month],
-      day: p[_DatePart.day],
-      hour: hour,
-      minute: minute,
+      year: day?.year,
+      month: day?.month,
+      day: day?.day,
+      hour: time?.hour,
+      minute: time?.minute,
     );
   }
 
-  Map<_DatePart, int> _slice(String d8, List<_DatePart> order) {
-    var map = <_DatePart, int>{};
-    var idx = 0;
-    for (var p in order) {
-      map[p] = int.parse(d8.substring(idx, idx + _digits(p)));
-      idx += _digits(p);
-    }
-    return map;
-  }
+  void _refuse() => setState(
+    () => _error = _entryError(
+      context,
+      _DateShape.of(
+        widget.locale,
+        widget.granularity,
+        context.adminL10n.fields.dateTokens,
+      ),
+    ),
+  );
 
-  bool _validDate(Map<_DatePart, int> p) {
-    var y = p[_DatePart.year]!, mo = p[_DatePart.month]!, d = p[_DatePart.day]!;
-    if (mo < 1 || mo > 12 || y < 1 || y > 9999) return false;
-    return d >= 1 && d <= DateUtils.getDaysInMonth(y, mo);
+  void _clearError() {
+    if (_error != null) setState(() => _error = null);
   }
 
   /// The cells' [tokens], in the order the cells are laid out. In
@@ -403,7 +471,7 @@ class const _DateEditor({
   /// Latin ones in the mirrored order of the date cells, and the time is a
   /// left-to-right isolate, in the order of its cells.
   String _legend(
-    List<_DatePart> order,
+    List<DatePart> order,
     String sep,
     TextDirection direction,
     ({String year, String month, String day, String hour, String minute})
@@ -417,7 +485,7 @@ class const _DateEditor({
     final time = rtl
         ? '\u2066${tokens.hour}\u200E : ${tokens.minute}\u2069'
         : '${tokens.hour} : ${tokens.minute}';
-    return switch (granularity) {
+    return switch (widget.granularity) {
       DateGranularity.date => date,
       DateGranularity.dateTime => '$date$mark · $time',
       DateGranularity.time => time,
@@ -426,14 +494,10 @@ class const _DateEditor({
 
   @override
   Widget build(BuildContext context) {
-    var (order, sep) = _localeDate();
-    var v = value;
+    var (order, sep) = dateLayoutOf(widget.locale);
+    var v = widget.value;
     final messages = context.adminL10n.fields;
     final tokens = messages.dateTokens;
-    var bulk = [
-      for (var p in order) _digits(p),
-      if (_hasTime) ...[2, 2],
-    ].fold(0, (a, c) => a + c);
 
     Widget seg(
       int? value,
@@ -442,48 +506,60 @@ class const _DateEditor({
       double width,
       String semantic,
       String token,
-      ValueChanged<int> onCh,
-    ) => _Seg(
+      ValueChanged<int> onCh, {
+      DateTime? today,
+      bool last = false,
+    }) => _Seg(
       value: value,
       min: min,
       max: max,
       width: width,
       semantic: semantic,
       token: token,
-      bulkDigits: bulk,
+      today: today,
+      last: last,
       onChanged: onCh,
-      onBulk: (d) => _onBulk(order, d),
+      onTyped: _clearError,
+      onPaste: _onPaste,
+      onRefused: _refuse,
     );
 
-    Widget cell(_DatePart p) => switch (p) {
-      _DatePart.year => seg(
-        v?.year,
-        1,
-        9999,
-        60,
-        messages.year,
-        _partToken(p, tokens),
-        (n) => _emit(year: n),
-      ),
-      _DatePart.month => seg(
-        v?.month,
-        1,
-        12,
-        42,
-        messages.month,
-        _partToken(p, tokens),
-        (n) => _emit(month: n),
-      ),
-      _DatePart.day => seg(
-        v?.day,
-        1,
-        31,
-        42,
-        messages.day,
-        _partToken(p, tokens),
-        (n) => _emit(day: n),
-      ),
-    };
+    Widget cell(DatePart p) {
+      final last = !_hasTime && p == order.last;
+      return switch (p) {
+        DatePart.year => seg(
+          v?.year,
+          1,
+          9999,
+          60,
+          messages.year,
+          _partToken(p, tokens),
+          (n) => _emit(year: n),
+          today: widget.today,
+          last: last,
+        ),
+        DatePart.month => seg(
+          v?.month,
+          1,
+          12,
+          42,
+          messages.month,
+          _partToken(p, tokens),
+          (n) => _emit(month: n),
+          last: last,
+        ),
+        DatePart.day => seg(
+          v?.day,
+          1,
+          31,
+          42,
+          messages.day,
+          _partToken(p, tokens),
+          (n) => _emit(day: n),
+          last: last,
+        ),
+      };
+    }
 
     var row = <Widget>[];
     if (_hasDate) {
@@ -521,6 +597,7 @@ class const _DateEditor({
                 messages.minute,
                 tokens.minute,
                 (n) => _emit(minute: n),
+                last: true,
               ),
             ],
           ),
@@ -533,10 +610,13 @@ class const _DateEditor({
       children: [
         Row(children: row),
         const SizedBox(height: AdminSpacing.xs),
-        Text(
-          _legend(order, sep, Directionality.of(context), tokens),
-          style: context.type.caption,
-        ),
+        if (_error case final error?)
+          FieldMessage(error: error)
+        else
+          Text(
+            _legend(order, sep, Directionality.of(context), tokens),
+            style: context.type.caption,
+          ),
       ],
     );
   }
@@ -551,9 +631,11 @@ class const _DateEditor({
 }
 
 /// One bounded numeric cell, zero-padded to its width and blank, showing its
-/// [token], while [value] is null. Focusing it selects its digits, so typing
-/// replaces them; typing past its width keeps the latest digits. Pasting a
-/// whole value (≥ [bulkDigits] digits) is forwarded to [onBulk] instead.
+/// [token], while [value] is null. Focusing it, by a click too, selects its
+/// digits, so typing replaces them; typing past its width keeps the latest digits. Once no
+/// digit more fits, or at a separator, the keyboard goes on to the next cell.
+///
+/// Until it is typed in, it shows [value], focused or not.
 class const _Seg({
   required final int? value,
   required final int min,
@@ -563,9 +645,25 @@ class const _Seg({
 
   /// The part's placeholder, e.g. `DD`.
   required final String token,
-  required final int bulkDigits,
+
+  /// Today, in the cell of a year, and null in the others. A year is reported
+  /// once its four digits are in, or as the one near today that ends in two
+  /// when the cell is left.
+  required final DateTime? today,
+
+  /// Whether no cell comes after it.
+  required final bool last,
   required final ValueChanged<int> onChanged,
-  required final ValueChanged<String> onBulk,
+
+  /// Called as a key goes in, before what it makes of the cell is reported.
+  required final VoidCallback onTyped,
+
+  /// Called with a paste that is more than this cell's digits; the cell
+  /// stays as it is.
+  required final ValueChanged<String> onPaste,
+
+  /// Called when the digits left in the cell are no value of its part.
+  required final VoidCallback onRefused,
 }) extends StatefulWidget {
   @override
   State<_Seg> createState() => _SegState();
@@ -576,23 +674,34 @@ class _SegState extends State<_Seg> {
     text: _format(widget.value),
   );
   late final FocusNode _focus = FocusNode()..addListener(_onFocus);
+  late final _formatter = _SegFormatter(
+    width: _maxLen,
+    onTyped: _onTyped,
+    onPaste: (text) {
+      // Whatever was half typed is gone with it.
+      _edited = false;
+      widget.onPaste(text);
+    },
+  );
 
   int get _maxLen => '${widget.max}'.length;
 
+  bool get _isYear => widget.today != null;
+
   String _format(int? n) => n == null ? '' : '$n'.padLeft(_maxLen, '0');
 
-  // Set after a bulk paste so the upcoming blur doesn't re-commit this cell's
-  // now-stale text over the distributed value.
-  bool _skipCommit = false;
+  /// Whether the cell was typed in since it got the keyboard, or since a
+  /// value from outside last filled it.
+  bool _edited = false;
+
+  /// What typing in it last reported.
+  int? _reported;
+
+  /// Whether the last edit put a digit in, rather than took one out.
+  bool _grew = false;
 
   void _onFocus() {
-    if (!_focus.hasFocus) {
-      if (_skipCommit) {
-        _skipCommit = false;
-      } else {
-        _commit();
-      }
-    }
+    if (!_focus.hasFocus) _commit();
     setState(() {});
   }
 
@@ -600,7 +709,14 @@ class _SegState extends State<_Seg> {
   void didUpdateWidget(covariant _Seg old) {
     super.didUpdateWidget(old);
     final text = _format(widget.value);
-    if (!_focus.hasFocus && text != _controller.text) _controller.text = text;
+    if (text == _controller.text || _focus.hasFocus && _edited) return;
+    _controller.value = TextEditingValue(
+      text: text,
+      // As it is when the cell gets the keyboard.
+      selection: _focus.hasFocus
+          ? TextSelection(baseOffset: 0, extentOffset: text.length)
+          : TextSelection.collapsed(offset: text.length),
+    );
   }
 
   @override
@@ -611,21 +727,43 @@ class _SegState extends State<_Seg> {
     super.dispose();
   }
 
+  /// Selects the digits a click has put the caret among: the first key typed
+  /// is a new value, not one more digit of the old.
+  void _onTap() {
+    if (_edited) return;
+    _controller.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: _controller.text.length,
+    );
+  }
+
   void _set(String t) => _controller.value = TextEditingValue(
     text: t,
     selection: TextSelection.collapsed(offset: t.length),
   );
 
+  void _onTyped(String character) {
+    widget.onTyped();
+    _grew = character.isNotEmpty;
+    // A separator after digits typed here is done with them. One right after
+    // the keyboard came by itself is the one that follows the cell before.
+    if (_separator.hasMatch(character) &&
+        _edited &&
+        _controller.text.isNotEmpty) {
+      _next();
+    }
+  }
+
+  static final _separator = RegExp(r'[^\p{L}\p{M}\p{N}]', unicode: true);
+
+  void _next() {
+    if (!widget.last) _focus.nextFocus();
+  }
+
   void _onChanged(String s) {
+    if (!_edited) _reported = null;
+    _edited = true;
     if (s.length > _maxLen) {
-      // A multi-part paste (full date) — hand the whole digit run upward and
-      // bow out; unfocus so the reseed (didUpdateWidget) restores this cell.
-      if (s.length >= widget.bulkDigits) {
-        widget.onBulk(s);
-        _skipCommit = true;
-        _focus.unfocus();
-        return;
-      }
       // Typing on past a full cell — the latest digits, or the last one
       // alone when they read past the part's range.
       var tail = s.substring(s.length - _maxLen);
@@ -639,15 +777,37 @@ class _SegState extends State<_Seg> {
       n = widget.max;
       _set('$n');
     }
+    // A year on its way to four digits, and the 0 of a 06, are none yet.
+    if (n >= widget.min && (!_isYear || s.length == _maxLen)) _report(n);
+    final full = s.length == _maxLen || n > 0 && n * 10 > widget.max;
+    if (full && _grew) _next();
+  }
+
+  void _report(int n) {
+    if (n == _reported) return;
+    _reported = n;
     widget.onChanged(n);
   }
 
   void _commit() {
-    final typed = int.tryParse(_controller.text);
-    final n = (typed ?? widget.value)?.clamp(widget.min, widget.max);
-    final text = _format(n);
-    if (text != _controller.text) _controller.text = text;
-    if (typed != null && n != null) widget.onChanged(n);
+    if (!_edited) return;
+    _edited = false;
+    final text = _controller.text;
+    var typed = int.tryParse(text);
+    if (typed != null && _isYear && text.length < 3) {
+      typed = recentYear(typed, now: widget.today);
+    }
+    final refused = _isYear && (text.length == 3 || typed == 0);
+    if (typed == null || refused) {
+      final shown = _format(widget.value);
+      if (shown != text) _controller.text = shown;
+      if (refused) widget.onRefused();
+      return;
+    }
+    final n = typed.clamp(widget.min, widget.max);
+    final shown = _format(n);
+    if (shown != text) _controller.text = shown;
+    _report(n);
   }
 
   @override
@@ -680,9 +840,8 @@ class _SegState extends State<_Seg> {
           textAlign: TextAlign.center,
           keyboardType: TextInputType.number,
           selectAllOnFocus: true,
-          // No length limit — a full-value paste must reach onChanged to be
-          // detected and distributed.
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          onTap: _onTap,
+          inputFormatters: [_formatter],
           onChanged: _onChanged,
           style: style,
           decoration: InputDecoration(
@@ -706,38 +865,32 @@ class _SegState extends State<_Seg> {
   }
 }
 
-// Part order + separator from the locale's short-date pattern, always returning
-// all three parts (en_US M/d/y, fr dd/MM/y, ja y/MM/dd; fallback ISO).
-(List<_DatePart>, String) _localeDateLayout(String? locale) {
-  String pattern;
-  try {
-    pattern = DateFormat.yMd(locale).pattern ?? 'y/M/d';
-  } catch (_) {
-    pattern = 'y/M/d';
-  }
-  final order = <_DatePart>[];
-  for (final ch in pattern.split('')) {
-    final p = switch (ch) {
-      'y' => _DatePart.year,
-      'M' || 'L' => _DatePart.month,
-      'd' => _DatePart.day,
-      _ => null,
-    };
-    if (p != null && !order.contains(p)) order.add(p);
-  }
-  for (final p in _DatePart.values) {
-    if (!order.contains(p)) order.add(p);
-  }
-  // Bidi marks around the separators (Arabic's 'd‏/M‏/y') are not one.
-  var sep = '/';
-  for (final ch in pattern.split('')) {
-    if (!RegExp('[a-zA-Z\u200E\u200F\u061C]').hasMatch(ch) &&
-        ch.trim().isNotEmpty) {
-      sep = ch;
-      break;
+/// Lets the digits of a key into a cell of [width] digits, and hands on what
+/// else is put in: a separator, or a paste of more than the cell's digits.
+class _SegFormatter({
+  required final int width,
+  required final ValueChanged<String> onTyped,
+  required final ValueChanged<String> onPaste,
+}) extends TextInputFormatter {
+  static final _digits = RegExp(r'^\d+$');
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final (:text, :typed) = insertedBy(oldValue, newValue);
+    final digits = asciiDigits(text).trim();
+    if (!typed && !(digits.length <= width && _digits.hasMatch(digits))) {
+      onPaste(text);
+      return oldValue;
     }
+    onTyped(typed ? text : digits);
+    return FilteringTextInputFormatter.digitsOnly.formatEditUpdate(
+      oldValue,
+      newValue.copyWith(text: asciiDigits(newValue.text)),
+    );
   }
-  return (order, sep);
 }
 
 /// The calendar-icon button used by [DateEditorStyle.inline] — a square of
@@ -886,36 +1039,81 @@ class _PopoverFocusState extends State<_PopoverFocus> {
       widget.builder(context, _wrap, _focusFirst);
 }
 
-int _partWidth(_DatePart p) => p == _DatePart.year ? 4 : 2;
+/// What a field of [granularity] takes of [text]: the day, the time or both.
+/// Null when [text] does not say the day, or the time in a time-only field.
+({DateTime? day, ({int hour, int minute})? time})? _readFor(
+  DateGranularity granularity,
+  String text, {
+  required String? locale,
+  required bool utc,
+  DateTime? now,
+}) {
+  final time = granularity == DateGranularity.time;
+  final reading = DateReader(locale, now: now).read(text, timeOnly: time);
+  if (reading == null) return null;
+  // A day alone is the one written, whatever its time's zone.
+  if (granularity == DateGranularity.date) {
+    return reading.day == null ? null : (day: reading.day, time: null);
+  }
+  final here = reading.inZone(utc: utc);
+  if (time) return here.time == null ? null : (day: null, time: here.time);
+  return here.day == null ? null : (day: here.day, time: here.time);
+}
+
+/// Why a field of [shape] did not take an entry: it takes one like the
+/// example, in its own notation.
+String _entryError(BuildContext context, _DateShape shape) {
+  final messages = context.adminL10n.fields;
+  // Past the twelfth, so that the day and the month tell themselves apart.
+  final written = shape
+      .toMasked(DateTime(2026, 6, 18, 14, 30))
+      .replaceFirst('  ', ' ');
+  // Its date and time keep their order in right-to-left text.
+  final example = Directionality.of(context) == TextDirection.rtl
+      ? '\u2066$written\u2069'
+      : written;
+  return shape.order.isEmpty
+      ? messages.timeLike(example)
+      : messages.dateLike(example);
+}
 
 String _partToken(
-  _DatePart p,
+  DatePart p,
   ({String year, String month, String day, String hour, String minute}) tokens,
 ) => switch (p) {
-  _DatePart.year => tokens.year,
-  _DatePart.month => tokens.month,
-  _DatePart.day => tokens.day,
+  DatePart.year => tokens.year,
+  DatePart.month => tokens.month,
+  DatePart.day => tokens.day,
 };
 
-int _partValue(_DatePart p, DateTime d) => switch (p) {
-  _DatePart.year => d.year,
-  _DatePart.month => d.month,
-  _DatePart.day => d.day,
+int _partValue(DatePart p, DateTime d) => switch (p) {
+  DatePart.year => d.year,
+  DatePart.month => d.month,
+  DatePart.day => d.day,
 };
 
 /// A single masked date/time input — the [DateBody] popover's editor under
 /// [DateEditorStyle.masked], and usable on its own. A locale-ordered mask with a
-/// labelled ghost (`MM/DD/YYYY`), so keyboard entry and paste flow through one
-/// [MaskFormatter] instead of per-part cells.
+/// labelled ghost (`MM/DD/YYYY`), so a date is typed in one field instead of
+/// per-part cells.
 ///
-/// Emits only when the value is complete and valid — a partial edit doesn't
-/// clobber the field; emptying it emits null. Parsing reads the locale order
-/// first (typing is unambiguous), then ISO/DMY/MDY (so an ISO paste into a US
-/// field still lands), then clamps to a real calendar date (Feb 30 → Feb 28).
+/// **Typing.** It emits only when the text is a whole date of the calendar, and
+/// null once it is emptied. Text left unfinished or that is no date, 02/30,
+/// stays as typed: the field turns red, [onInvalid] says what it takes, and
+/// [value] is kept. A year left at two digits is the near one, 2026 for 26.
+///
+/// **Pasting.** A paste is read as [DateBody] says, whatever its notation,
+/// and written in the mask's. One that says no date is refused whole: the
+/// text stays, and the field turns red until it is next edited.
 class const MaskedDateField({
   super.key,
   final DateTime? value,
   final ValueChanged<DateTime?>? onChanged,
+
+  /// Reports a short message when the text left in the field, or pasted into
+  /// it, is no date, and null once it is one again or another [value] comes,
+  /// for a shell to show under the field.
+  final ValueChanged<String?>? onInvalid,
   final DateGranularity granularity = DateGranularity.date,
   final String? locale,
 }) extends StatefulWidget {
@@ -926,36 +1124,64 @@ class const MaskedDateField({
 class _MaskedDateFieldState extends State<MaskedDateField> {
   final _controller = TextEditingController();
   final _focus = FocusNode();
-  late _DateShape _shape;
+  _DateShape? _shape;
   late DateMaskFormatter _formatter;
   bool _suppress = false;
+
+  /// The text the last edit left, to tell an edit from a move of the caret.
+  String _text = '';
+
+  /// Whether the text was edited since it last showed the value.
+  bool _edited = false;
+
+  /// The value the host last gave or was last told, to tell another one from
+  /// what was typed coming back.
+  DateTime? _known;
+
+  /// Why the text is no date, or the last paste was none.
+  String? _invalid;
 
   bool get _disabled => widget.onChanged == null;
 
   @override
   void initState() {
     super.initState();
+    _known = widget.value;
     _controller.addListener(_onText);
     _focus.addListener(_onFocus);
   }
 
-  void _rebuildShape() {
-    _shape = _DateShape.of(
+  /// Shapes the text for the locale and granularity.
+  void _reshape() {
+    final before = _shape;
+    final shape = _shape = _DateShape.of(
       _localeFor(context),
       widget.granularity,
       context.adminL10n.fields.dateTokens,
     );
     _formatter = DateMaskFormatter(
-      _shape.mask,
-      bounds: _shape.bounds,
+      shape.mask,
+      bounds: shape.bounds,
+      onPaste: _onPaste,
       eager: true,
     );
+    // What was being typed is another date in another order.
+    if (before == null) return;
+    if (before.mask != shape.mask || !listEquals(before.order, shape.order)) {
+      _drop();
+    }
+  }
+
+  /// Gives up what is being typed, so that the value shows again.
+  void _drop() {
+    _edited = false;
+    _setInvalid(null);
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _rebuildShape();
+    _reshape();
     _syncText();
   }
 
@@ -963,8 +1189,11 @@ class _MaskedDateFieldState extends State<MaskedDateField> {
   void didUpdateWidget(covariant MaskedDateField old) {
     super.didUpdateWidget(old);
     if (old.granularity != widget.granularity || old.locale != widget.locale) {
-      _rebuildShape();
+      _reshape();
     }
+    // Another value than the one typed: a day picked in the calendar.
+    if (widget.value != old.value && widget.value != _known) _drop();
+    _known = widget.value;
     _syncText();
   }
 
@@ -980,45 +1209,151 @@ class _MaskedDateFieldState extends State<MaskedDateField> {
   String? _localeFor(BuildContext context) =>
       widget.locale ?? Localizations.maybeLocaleOf(context)?.toString();
 
-  // Pull the text back in line with the value — but never mid-typing; the
-  // canonical (clamped) reformat happens on blur and external change.
+  /// Pulls the text back in line with the value, but never over what is typed:
+  /// that is written out once it is a date and the field is left.
   void _syncText() {
-    if (_focus.hasFocus) return;
-    final text = widget.value == null ? '' : _shape.toMasked(widget.value!);
-    if (_controller.text != text) {
-      _suppress = true;
-      _controller.text = text;
-      _suppress = false;
-    }
+    if (_edited) return;
+    final value = widget.value;
+    _show(value == null ? '' : _shape!.toMasked(value));
+  }
+
+  void _show(String text) {
+    if (_controller.text == text) return;
+    _suppress = true;
+    _controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    _suppress = false;
+    _text = text;
   }
 
   void _onFocus() {
-    if (!_focus.hasFocus) _syncText();
+    if (!_focus.hasFocus) _commit();
   }
 
   void _onText() {
-    if (_suppress) return;
-    final digits = MaskFormatter.unmask(_shape.mask, _controller.text);
+    if (_suppress || _controller.text == _text) return;
+    _text = _controller.text;
+    _edited = true;
+    final digits = MaskFormatter.unmask(_shape!.mask, _text);
     if (digits.isEmpty) {
-      widget.onChanged?.call(null);
+      _setInvalid(null);
+      _emit(null);
       return;
     }
-    final dt = _shape.parse(digits, day: widget.value ?? DateTime.now());
-    if (dt != null) widget.onChanged?.call(dt); // partial → keep current value
+    // A partial text keeps the current value; one that is whole and no date
+    // says so at once.
+    final whole = digits.length == _shape!.length;
+    final dt = whole ? _parse(_text) : null;
+    _setInvalid(whole && dt == null ? _entryError(context, _shape!) : null);
+    if (dt != null) _emit(dt);
+  }
+
+  /// The date [text] writes in the mask's own order, on the value's day when
+  /// it is a time alone.
+  DateTime? _parse(String text) => _shape!.parse(
+    MaskFormatter.unmask(_shape!.mask, text),
+    day: widget.value ?? DateTime.now(),
+  );
+
+  void _emit(DateTime? dt) {
+    if (dt == _known) return;
+    _known = dt;
+    widget.onChanged?.call(dt);
+  }
+
+  void _commit() {
+    if (!mounted || !_edited || _disabled) return;
+    final text = _controller.text;
+    final dt = text.isEmpty ? null : _parse(text) ?? _parseShort(text);
+    if (text.isNotEmpty && dt == null) {
+      _setInvalid(_entryError(context, _shape!));
+      return;
+    }
+    // What a refused paste said stays: the text is a date, not the pasted one.
+    _edited = false;
+    if (dt == null) {
+      // Reported as it was emptied; a host that kept a value shows it again.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _syncText();
+      });
+      return;
+    }
+    _show(_shape!.toMasked(dt));
+    _emit(dt);
+  }
+
+  /// The date of a text that lacks digits and no part: '06/18/26' in English,
+  /// '2026/06/1' in Japanese.
+  DateTime? _parseShort(String text) {
+    if (_shape!.hasTime) return null;
+    return _readFor(
+      widget.granularity,
+      text,
+      locale: _localeFor(context),
+      utc: false,
+    )?.day;
+  }
+
+  /// The digits of the date and time [text] says, in the mask's order, or
+  /// null when it says none. A day alone leaves the time the field shows.
+  String? _onPaste(String text) {
+    final reading = _readFor(
+      widget.granularity,
+      text,
+      locale: _localeFor(context),
+      utc: widget.value?.isUtc ?? false,
+    );
+    if (reading == null) {
+      _setInvalid(_entryError(context, _shape!));
+      return null;
+    }
+    _setInvalid(null);
+    final (:day, :time) = reading;
+    final digits = MaskFormatter.unmask(_shape!.mask, _controller.text);
+    final dateLength = _shape!.order.isEmpty ? 0 : 8;
+    return [
+      if (day != null) _shape!.dateDigits(day),
+      if (time != null)
+        _shape!.timeDigits(time.hour, time.minute)
+      else if (_shape!.hasTime && digits.length > dateLength)
+        digits.substring(dateLength),
+    ].join();
+  }
+
+  void _setInvalid(String? message) {
+    if (message == _invalid) return;
+    setState(() => _invalid = message);
+    final onInvalid = widget.onInvalid;
+    if (onInvalid == null) return;
+    // Mid-build (a new value from the host) the host hears it the frame
+    // after, when it may rebuild.
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _invalid == message) onInvalid(message);
+      });
+    } else {
+      onInvalid(message);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return MaskedBody(
-      controller: _controller,
-      focusNode: _focus,
-      mask: _shape.mask,
-      formatter: _formatter,
-      ghostMask: true,
-      ghostTemplate: _shape.label,
-      eager: true,
-      readOnly: _disabled,
-      keyboardType: TextInputType.number,
+    return FieldBodyScope(
+      invalid: _invalid != null,
+      builder: (context) => MaskedBody(
+        controller: _controller,
+        focusNode: _focus,
+        mask: _shape!.mask,
+        formatter: _formatter,
+        ghostMask: true,
+        ghostTemplate: _shape!.label,
+        eager: true,
+        readOnly: _disabled,
+        keyboardType: TextInputType.number,
+      ),
     );
   }
 }
@@ -1033,7 +1368,7 @@ class const _DateShape({
   required final String? label,
 
   /// Empty for time-only.
-  required final List<_DatePart> order,
+  required final List<DatePart> order,
   required final bool hasTime,
 }) {
   /// Per-segment `(min, max)` in mask order — the clamp bounds for
@@ -1042,9 +1377,9 @@ class const _DateShape({
   List<(int, int)> get bounds => [
     for (final p in order)
       switch (p) {
-        _DatePart.year => (1, 9999),
-        _DatePart.month => (1, 12),
-        _DatePart.day => (1, 31),
+        DatePart.year => (1, 9999),
+        DatePart.month => (1, 12),
+        DatePart.day => (1, 31),
       },
     if (hasTime) ...[(0, 23), (0, 59)],
   ];
@@ -1057,11 +1392,11 @@ class const _DateShape({
   ) {
     final hasDate = g != DateGranularity.time;
     final hasTime = g != DateGranularity.date;
-    var order = <_DatePart>[];
+    var order = <DatePart>[];
     var sep = '';
-    if (hasDate) (order, sep) = _localeDateLayout(locale);
+    if (hasDate) (order, sep) = dateLayoutOf(locale);
 
-    final maskParts = [for (final p in order) '#' * _partWidth(p)];
+    final maskParts = [for (final p in order) '#' * p.width];
     final labelParts = [for (final p in order) _partToken(p, tokens)];
     var mask = maskParts.join(sep);
     var label = labelParts.join(sep);
@@ -1081,88 +1416,52 @@ class const _DateShape({
     );
   }
 
-  String toMasked(DateTime d) {
-    final b = StringBuffer();
-    for (final p in order) {
-      b.write(_partValue(p, d).toString().padLeft(_partWidth(p), '0'));
-    }
-    if (hasTime) {
-      b.write(d.hour.toString().padLeft(2, '0'));
-      b.write(d.minute.toString().padLeft(2, '0'));
-    }
-    return MaskFormatter.apply(mask, b.toString());
-  }
+  /// How many digits fill the mask.
+  int get length => (order.isEmpty ? 0 : 8) + (hasTime ? 4 : 0);
 
-  static const _iso = [_DatePart.year, _DatePart.month, _DatePart.day];
-  static const _dmy = [_DatePart.day, _DatePart.month, _DatePart.year];
-  static const _mdy = [_DatePart.month, _DatePart.day, _DatePart.year];
+  String dateDigits(DateTime d) =>
+      [for (final p in order) _partValue(p, d).toString().padLeft(p.width, '0')]
+          .join();
 
-  /// Parse a raw digit run into a clamped calendar date, or null if incomplete.
-  /// A time-only shape puts the time on [day].
+  String timeDigits(int hour, int minute) =>
+      '$hour'.padLeft(2, '0') + '$minute'.padLeft(2, '0');
+
+  String toMasked(DateTime d) => MaskFormatter.apply(
+    mask,
+    dateDigits(d) + (hasTime ? timeDigits(d.hour, d.minute) : ''),
+  );
+
+  /// The date that [digits] fill the mask with, or null while some are
+  /// missing or when the calendar has no such day. A time-only shape puts the
+  /// time on [day].
   DateTime? parse(String digits, {required DateTime day}) {
-    final dateLen = order.isEmpty ? 0 : 8;
-    final need = dateLen + (hasTime ? 4 : 0);
-    if (digits.length < need) return null;
-
-    var hour = 0, minute = 0;
-    if (hasTime) {
-      hour = int.parse(digits.substring(dateLen, dateLen + 2)).clamp(0, 23);
-      minute = int.parse(digits.substring(dateLen + 2, dateLen + 4))
-          .clamp(0, 59);
-    }
-    if (order.isEmpty) {
-      return DateTime(day.year, day.month, day.day, hour, minute);
-    }
-
-    final d8 = digits.substring(0, 8);
-    for (final cand in [order, _iso, _dmy, _mdy]) {
-      final (y, m, d) = _slice(d8, cand);
-      if (m >= 1 &&
-          m <= 12 &&
-          y >= 1 &&
-          d >= 1 &&
-          d <= DateUtils.getDaysInMonth(y, m)) {
-        return DateTime(y, m, d, hour, minute);
-      }
-    }
-    final (y, m, d) = _slice(d8, order);
-    final cy = y.clamp(1, 9999), cm = m.clamp(1, 12);
-    return DateTime(
-      cy,
-      cm,
-      d.clamp(1, DateUtils.getDaysInMonth(cy, cm)),
-      hour,
-      minute,
-    );
-  }
-
-  (int, int, int) _slice(String d8, List<_DatePart> cand) {
-    var i = 0, year = 0, month = 0, day = 0;
-    for (final p in cand) {
-      final n = int.parse(d8.substring(i, i + _partWidth(p)));
-      i += _partWidth(p);
-      switch (p) {
-        case _DatePart.year:
-          year = n;
-        case _DatePart.month:
-          month = n;
-        case _DatePart.day:
-          day = n;
-      }
-    }
-    return (year, month, day);
+    if (digits.length != length) return null;
+    var at = 0;
+    int next(int width) => int.parse(digits.substring(at, at += width));
+    final parts = {for (final p in order) p: next(p.width)};
+    final hour = hasTime ? next(2) : 0;
+    final minute = hasTime ? next(2) : 0;
+    if (hour > 23 || minute > 59) return null;
+    final y = parts[DatePart.year] ?? day.year;
+    final m = parts[DatePart.month] ?? day.month;
+    final d = parts[DatePart.day] ?? day.day;
+    return isRealDate(y, m, d) ? DateTime(y, m, d, hour, minute) : null;
   }
 }
 
 /// A [MaskFormatter] that, while typing, clamps each completed numeric segment
 /// to its `(min, max)` (month `99→12`, day `99→31`) — Tier-1 of the imask-style
-/// "autofix" behaviour. Clamps only on single-character typing: a paste keeps
-/// its raw digits so the cross-format parser can still reinterpret them.
+/// "autofix" behaviour. A paste is [onPaste]'s to read.
 class DateMaskFormatter(
   super.mask, {
 
   /// Per-segment `(min, max)` in mask order.
   required final List<(int, int)> bounds,
+
+  /// The digits a pasted text fills the mask with, or null to refuse it. Not
+  /// asked about digits that fill only part of the mask, a year pasted over
+  /// another: they go in where they are pasted.
+  required final String? Function(String text) onPaste,
   super.eager,
 }) extends MaskFormatter {
   // (charStart, width, min, max) per segment, in the formatted text's columns.
@@ -1195,15 +1494,33 @@ class DateMaskFormatter(
     TextEditingValue oldValue,
     TextEditingValue newValue,
   ) {
-    // A single character (a typed digit or a separator) clamps; a paste (raw
-    // digits must survive for the cross-format parser) and a deletion don't.
-    final single = newValue.text.length == oldValue.text.length + 1;
+    final (:text, :typed) = insertedBy(oldValue, newValue);
+    if (!typed) {
+      final digits = asciiDigits(text).trim();
+      if (digits.length >= length || !_digits.hasMatch(digits)) {
+        final whole = onPaste(text);
+        if (whole == null) return oldValue;
+        return super.formatEditUpdate(
+          TextEditingValue.empty,
+          TextEditingValue(
+            text: whole,
+            selection: TextSelection.collapsed(offset: whole.length),
+          ),
+        );
+      }
+    }
     final result = super.formatEditUpdate(
       oldValue,
-      _padOnSeparator(oldValue, newValue),
+      _padOnSeparator(
+        oldValue,
+        newValue.copyWith(text: asciiDigits(newValue.text)),
+      ),
     );
-    return single ? _clamp(result) : result;
+    // A deletion leaves the rest as it is.
+    return text.isEmpty ? result : _clamp(result);
   }
+
+  static final _digits = RegExp(r'^\d+$');
 
   // Typing a separator while the current segment is half-filled left-pads it, so
   // "1/1/2000" enters Jan 1 instead of running the digits together into "11/20".

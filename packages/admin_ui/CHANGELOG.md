@@ -11,6 +11,30 @@
   Every text field of the kit does this, a table's cell editor and the
   search boxes included; a `TextField` of the app's own does as Flutter has
   it.
+- A date pasted into a date field is the date it says, or is refused. The
+  field kept the digits alone and guessed: over 9 March 2026, in the
+  default editor, `6/18/2026` and `Jun 18, 2026` became 9 June, `2026-6-8`
+  became 9 August and `2026-06-18T14:30:00Z` 14 December 3000. `DateBody`,
+  in each of its three editors, and `MaskedDateField` now read a paste
+  whole: in the locale's order with or without leading zeros, in ISO's, or
+  with the month spelled out in the locale's language or English, a time
+  and its zone included. Text that says no date for certain changes
+  nothing, and the field says "Enter a date like 06/18/2026":
+  `FieldsMessages.dateLike` and `timeLike`, new in every language.
+- A date typed straight through a `DateBody`'s cells lands in them: a full
+  cell hands the keyboard to the next, as a separator does, where every
+  digit went into the first. `31/07/2026` typed over a day in June is
+  31 July and no longer the 30th, and a year typed as `26` is 2026, where it
+  was the year 26. A click in a cell selects its digits, and going through
+  the cells without typing reports nothing.
+- A `MaskedDateField`, and a `DateBody` with `editor: DateEditorStyle.masked`
+  or `inline`, no longer turns 02/30/2026 into 28 February, or drops a date
+  left unfinished: the text stays, the field turns red and the value is kept.
+  `onInvalid`, new on both, hands the app the message to show under an
+  inline field. A click in the field no longer reports its value again.
+- A `MaskedBody` whose `mask` or `formatter` changes formats with the new
+  one. An inline date field kept the old order of day and month after the
+  app's language changed.
 - A pop-up from `ModalAnchorController.show` or `showSheet` asks before it
   drops unsaved edits: with a form in it under an `UnsavedChangesGuard`,
   Escape, a click outside and back ask "Discard changes?", as they do in

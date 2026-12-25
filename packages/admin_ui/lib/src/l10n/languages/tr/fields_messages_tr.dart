@@ -59,6 +59,12 @@ class const FieldsMessagesTr([super.localeName = 'tr']) extends FieldsMessages {
       (year: 'YYYY', month: 'AA', day: 'GG', hour: 'SS', minute: 'DD');
 
   @override
+  String dateLike(String example) => '$example gibi bir tarih girin';
+
+  @override
+  String timeLike(String example) => '$example gibi bir saat girin';
+
+  @override
   String numberLike(String example) => '$example gibi bir sayı girin';
 
   @override

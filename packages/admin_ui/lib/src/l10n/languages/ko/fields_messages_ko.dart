@@ -57,6 +57,12 @@ class const FieldsMessagesKo([super.localeName = 'ko']) extends FieldsMessages {
       (year: 'YYYY', month: 'MM', day: 'DD', hour: 'HH', minute: 'MM');
 
   @override
+  String dateLike(String example) => '$example 형식의 날짜를 입력하세요';
+
+  @override
+  String timeLike(String example) => '$example 형식의 시간을 입력하세요';
+
+  @override
   String numberLike(String example) => '$example 형식의 숫자를 입력하세요';
 
   @override

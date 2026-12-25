@@ -58,6 +58,12 @@ class const FieldsMessagesPt([super.localeName = 'pt']) extends FieldsMessages {
       (year: 'AAAA', month: 'MM', day: 'DD', hour: 'HH', minute: 'MM');
 
   @override
+  String dateLike(String example) => 'Digite uma data como $example';
+
+  @override
+  String timeLike(String example) => 'Digite uma hora como $example';
+
+  @override
   String numberLike(String example) => 'Digite um número como $example';
 
   @override

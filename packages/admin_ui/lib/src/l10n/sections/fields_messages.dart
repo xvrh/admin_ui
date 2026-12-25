@@ -67,6 +67,15 @@ abstract class const FieldsMessages(super.localeName) extends AdminMessages {
   ({String year, String month, String day, String hour, String minute})
   get dateTokens;
 
+  /// A date field was given text that says no date for certain; [example]
+  /// is one in the field's own notation, such as "06/18/2026", or
+  /// "06/18/2026 14:30" in a date-and-time field.
+  String dateLike(String example);
+
+  /// A time field was given text that is not a time; [example] is one, such
+  /// as "14:30".
+  String timeLike(String example);
+
   /// A number field holds text that is not a number in the app's notation;
   /// [example] is one that is, such as "1,234.5".
   String numberLike(String example);
@@ -390,6 +399,12 @@ class const FieldsMessagesEn([super.localeName = 'en']) extends FieldsMessages {
   ({String year, String month, String day, String hour, String minute})
   get dateTokens =>
       (year: 'YYYY', month: 'MM', day: 'DD', hour: 'HH', minute: 'MM');
+
+  @override
+  String dateLike(String example) => 'Enter a date like $example';
+
+  @override
+  String timeLike(String example) => 'Enter a time like $example';
 
   @override
   String numberLike(String example) => 'Enter a number like $example';
