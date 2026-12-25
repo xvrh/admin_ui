@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../common/ui/field_chrome.dart';
 import '../../common/ui/input_decoration.dart';
+import '../../common/ui/kept_selection.dart';
 import '../../common/ui/spell_check.dart';
 import '../../common/ui/spelling_marks.dart';
 import '../../i18n/locale_status.dart';
@@ -181,14 +182,17 @@ class _TranslatableFieldState extends State<TranslatableField> {
           : widget.values[widget.sourceLocale] ?? '',
       child: SpellCheck(
         controller: controller,
-        builder: (context, menu) => TextField(
-          controller: controller,
-          minLines: widget.minLines,
-          maxLines: widget.maxLines ?? 1,
-          readOnly: FieldStateScope.of(context).readOnly,
-          style: fieldTextStyle(context),
-          decoration: fieldInputDecoration(context),
-          contextMenuBuilder: menu,
+        builder: (context, menu) => KeptSelection(
+          builder: (context, selectAllOnFocus) => TextField(
+            controller: controller,
+            minLines: widget.minLines,
+            maxLines: widget.maxLines ?? 1,
+            readOnly: FieldStateScope.of(context).readOnly,
+            style: fieldTextStyle(context),
+            decoration: fieldInputDecoration(context),
+            contextMenuBuilder: menu,
+            selectAllOnFocus: selectAllOnFocus,
+          ),
         ),
       ),
     );

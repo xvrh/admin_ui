@@ -12,6 +12,7 @@ import '../comments/comment_anchors.dart'
 import '../comments/ui/comment_field_button.dart';
 import '../common/ui/field_chrome.dart';
 import '../common/ui/input_decoration.dart';
+import '../common/ui/kept_selection.dart';
 import '../common/ui/select.dart';
 import '../common/ui/spell_check.dart';
 import '../common/ui/spelling_marks.dart';
@@ -677,24 +678,27 @@ class _TextCellBodyState extends State<TextCellBody> {
     return SpellCheck(
       controller: controller,
       enabled: widget.spellCheck && isProse(widget.keyboardType),
-      builder: (context, menu) => TextField(
-        controller: controller,
-        readOnly: FieldStateScope.of(context).readOnly,
-        style: fieldTextStyle(context),
-        minLines: widget.minLines,
-        maxLines: widget.maxLines,
-        maxLength: widget.maxLength,
-        keyboardType: textKeyboardType(widget.keyboardType, widget.maxLines),
-        autofillHints: widget.autofillHints,
-        textDirection: direction,
-        decoration: textInputDecoration(
-          context,
-          hint: widget.hint,
-          prefix: widget.prefix,
-          suffix: widget.suffix,
+      builder: (context, menu) => KeptSelection(
+        builder: (context, selectAllOnFocus) => TextField(
+          controller: controller,
+          readOnly: FieldStateScope.of(context).readOnly,
+          style: fieldTextStyle(context),
+          minLines: widget.minLines,
+          maxLines: widget.maxLines,
+          maxLength: widget.maxLength,
+          keyboardType: textKeyboardType(widget.keyboardType, widget.maxLines),
+          autofillHints: widget.autofillHints,
           textDirection: direction,
+          decoration: textInputDecoration(
+            context,
+            hint: widget.hint,
+            prefix: widget.prefix,
+            suffix: widget.suffix,
+            textDirection: direction,
+          ),
+          contextMenuBuilder: menu,
+          selectAllOnFocus: selectAllOnFocus,
         ),
-        contextMenuBuilder: menu,
       ),
     );
   }

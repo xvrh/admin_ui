@@ -4,6 +4,7 @@ import 'dart:ui' show SemanticsValidationResult;
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/ui/input_decoration.dart';
+import '../../common/ui/kept_selection.dart';
 import '../../common/ui/labeled_field.dart';
 import '../../common/ui/popover.dart';
 import '../../common/ui/popover_menu.dart';
@@ -287,28 +288,31 @@ class _TableTextEditorState extends State<TableTextEditor> {
             validationResult: refused == null
                 ? SemanticsValidationResult.none
                 : SemanticsValidationResult.invalid,
-            child: TextField(
-              controller: _controller,
-              keyboardType: numeric
-                  ? TextInputType.numberWithOptions(
-                      decimal: widget._decimal,
-                      signed: widget._signed,
-                    )
-                  : null,
-              textAlign: numeric ? TextAlign.end : TextAlign.start,
-              style: numeric
-                  ? style.copyWith(
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    )
-                  : style,
-              decoration: fieldInputDecoration(
-                context,
-                hint: widget.hint,
-                invalid: refused != null,
-                size: ControlSize.small,
+            child: KeptSelection(
+              builder: (context, selectAllOnFocus) => TextField(
+                controller: _controller,
+                keyboardType: numeric
+                    ? TextInputType.numberWithOptions(
+                        decimal: widget._decimal,
+                        signed: widget._signed,
+                      )
+                    : null,
+                textAlign: numeric ? TextAlign.end : TextAlign.start,
+                style: numeric
+                    ? style.copyWith(
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      )
+                    : style,
+                decoration: fieldInputDecoration(
+                  context,
+                  hint: widget.hint,
+                  invalid: refused != null,
+                  size: ControlSize.small,
+                ),
+                onChanged: refused != null ? _edited : null,
+                onSubmitted: (_) => widget.session.commit(),
+                selectAllOnFocus: selectAllOnFocus,
               ),
-              onChanged: refused != null ? _edited : null,
-              onSubmitted: (_) => widget.session.commit(),
             ),
           ),
         ),

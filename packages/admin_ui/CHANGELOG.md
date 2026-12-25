@@ -2,6 +2,15 @@
 
 ## 0.2.0
 
+- On the web and the desktop, a one-line field gets the keyboard back from
+  what opened over it with the cursor and the selection it had: from a
+  dialog, a sheet, a `ModalAnchor` pop-up, a popover, a menu or a page. All
+  of its text came back selected, so whoever pressed Escape in a form,
+  answered Cancel to "Discard changes?" and typed on lost what they had
+  written. A field reached with Tab still selects all, as a browser's does.
+  Every text field of the kit does this, a table's cell editor and the
+  search boxes included; a `TextField` of the app's own does as Flutter has
+  it.
 - A date pasted into a date field is the date it says, or is refused. The
   field kept the digits alone and guessed: over 9 March 2026, in the
   default editor, `6/18/2026` and `Jun 18, 2026` became 9 June, `2026-6-8`

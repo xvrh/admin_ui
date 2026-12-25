@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../common/fuzzy.dart';
 import '../common/ui/icon_action.dart';
 import '../common/ui/input_decoration.dart';
+import '../common/ui/kept_selection.dart';
 import '../common/ui/listbox.dart';
 import '../common/ui/tappable.dart';
 import '../l10n/admin_ui_localizations.dart';
@@ -473,17 +474,20 @@ class _InsertPickerState extends State<InsertPicker> {
     canRequestFocus: false,
     skipTraversal: true,
     onKeyEvent: _onSearchKey,
-    child: TextField(
-      controller: _search,
-      focusNode: _searchFocus,
-      autofocus: true,
-      onChanged: _onQueryChanged,
-      onSubmitted: (_) => _commit(),
-      style: fieldTextStyle(context),
-      decoration: fieldInputDecoration(
-        context,
-        hint: widget.hint ?? context.adminL10n.searchPlaceholder,
-        leadingIcon: context.icons.search,
+    child: KeptSelection(
+      builder: (context, selectAllOnFocus) => TextField(
+        controller: _search,
+        focusNode: _searchFocus,
+        autofocus: true,
+        onChanged: _onQueryChanged,
+        onSubmitted: (_) => _commit(),
+        style: fieldTextStyle(context),
+        decoration: fieldInputDecoration(
+          context,
+          hint: widget.hint ?? context.adminL10n.searchPlaceholder,
+          leadingIcon: context.icons.search,
+        ),
+        selectAllOnFocus: selectAllOnFocus,
       ),
     ),
   );

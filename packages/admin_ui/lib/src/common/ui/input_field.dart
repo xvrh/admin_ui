@@ -14,6 +14,7 @@ import '../../theme/tokens.dart';
 import '../text_metrics.dart';
 import 'field_chrome.dart';
 import 'input_decoration.dart';
+import 'kept_selection.dart';
 import 'labeled_field.dart';
 import 'spell_check.dart';
 import 'spelling_marks.dart';
@@ -175,30 +176,33 @@ class _InputFieldState extends State<InputField> {
           !widget.monospace &&
           isProse(widget.keyboardType),
       contextMenuBuilder: widget.contextMenuBuilder,
-      builder: (context, menu) => TextField(
-        controller: _controller,
-        focusNode: widget.focusNode,
-        autofocus: widget.autofocus,
-        enabled: state.enabled,
-        readOnly: state.readOnly,
-        obscureText: widget.obscureText,
-        onChanged: widget.onChanged,
-        onSubmitted: widget.onSubmitted,
-        maxLines: widget.maxLines,
-        minLines: widget.minLines,
-        maxLength: widget.maxLength,
-        keyboardType: widget.keyboardType,
-        textInputAction: widget.textInputAction,
-        autofillHints: widget.autofillHints,
-        inputFormatters: widget.inputFormatters,
-        textDirection: direction,
-        style: _mono(context, fieldTextStyle(context, size: widget.size)),
-        decoration: widget.monospace
-            ? decoration.copyWith(
-                hintStyle: _mono(context, decoration.hintStyle!),
-              )
-            : decoration,
-        contextMenuBuilder: menu,
+      builder: (context, menu) => KeptSelection(
+        builder: (context, selectAllOnFocus) => TextField(
+          controller: _controller,
+          focusNode: widget.focusNode,
+          autofocus: widget.autofocus,
+          enabled: state.enabled,
+          readOnly: state.readOnly,
+          obscureText: widget.obscureText,
+          onChanged: widget.onChanged,
+          onSubmitted: widget.onSubmitted,
+          maxLines: widget.maxLines,
+          minLines: widget.minLines,
+          maxLength: widget.maxLength,
+          keyboardType: widget.keyboardType,
+          textInputAction: widget.textInputAction,
+          autofillHints: widget.autofillHints,
+          inputFormatters: widget.inputFormatters,
+          textDirection: direction,
+          style: _mono(context, fieldTextStyle(context, size: widget.size)),
+          decoration: widget.monospace
+              ? decoration.copyWith(
+                  hintStyle: _mono(context, decoration.hintStyle!),
+                )
+              : decoration,
+          contextMenuBuilder: menu,
+          selectAllOnFocus: selectAllOnFocus,
+        ),
       ),
     );
   }

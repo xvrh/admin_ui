@@ -15,6 +15,7 @@ import '../../common/ui/checkbox.dart';
 import '../../common/ui/field_chrome.dart' show filterTriggerChrome;
 import '../../common/ui/icon_action.dart';
 import '../../common/ui/input_decoration.dart';
+import '../../common/ui/kept_selection.dart';
 import '../../common/ui/labeled_field.dart' show FieldMessage;
 import '../../common/ui/listbox.dart';
 import '../../common/ui/popover.dart';
@@ -721,10 +722,13 @@ class _RangeEditorState extends State<_RangeEditor> {
     TextEditingController c,
     String hint,
     bool invalid,
-  ) => TextField(
-    controller: c,
-    keyboardType: TextInputType.number,
-    decoration: _compactDecoration(context, hint, invalid: invalid),
+  ) => KeptSelection(
+    builder: (context, selectAllOnFocus) => TextField(
+      controller: c,
+      keyboardType: TextInputType.number,
+      decoration: _compactDecoration(context, hint, invalid: invalid),
+      selectAllOnFocus: selectAllOnFocus,
+    ),
   );
 }
 
@@ -984,13 +988,16 @@ class _TextEditorState extends State<_TextEditor> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextField(
-            controller: _controller,
-            autofocus: true,
-            onSubmitted: (_) => _apply(),
-            decoration: _compactDecoration(
-              context,
-              context.adminL10n.collection.containsPlaceholder,
+          KeptSelection(
+            builder: (context, selectAllOnFocus) => TextField(
+              controller: _controller,
+              autofocus: true,
+              onSubmitted: (_) => _apply(),
+              decoration: _compactDecoration(
+                context,
+                context.adminL10n.collection.containsPlaceholder,
+              ),
+              selectAllOnFocus: selectAllOnFocus,
             ),
           ),
           const Gap(AdminSpacing.md),
