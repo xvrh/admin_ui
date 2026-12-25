@@ -2,6 +2,24 @@
 
 ## 0.2.0
 
+- Enter on a button in a `CollectionTable`'s cell never presses another
+  record's. Once "Approve" had made its row leave, or a row had come in
+  above, the keyboard was on the button of whichever record took that place,
+  and the next Enter approved it; the last row's button went on answering
+  after its row had gone. The keyboard now stays with its record, by
+  `rowKey`, as rows come, go and move, and goes back to the table once the
+  record or the column has left: there Enter goes to that row's button, and
+  a second Enter presses it. A `SliverCollectionTable` pressed the right
+  one, but left the keyboard nowhere once the row had gone. A menu open in a
+  `CollectionTable`'s cell closes, and a click that has yet to end is
+  dropped, when another record takes the cell's place, where they went on to
+  act on that record. Without a `rowKey`, a refetch of new objects takes the
+  keyboard from a cell's button back to the cell: give the table one.
+- A click from a text field onto a cell of a `CollectionTable` or a
+  `SliverCollectionTable` leaves the keyboard on the table, as any other
+  click there: F2 or Enter edits the cell and the arrows move from it, where
+  they did nothing. The field, one on the page or another cell's open editor,
+  gave the keyboard up after the table had asked for it.
 - A click on a cell of a `CollectionTable` or a `SliverCollectionTable`
   under an `AdminScope` leaves the keyboard on the table: F2 or Enter edits
   the cell and the arrows move from it, where they did nothing until the
