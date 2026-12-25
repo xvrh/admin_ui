@@ -6,8 +6,8 @@ import 'package:flutter/widgets.dart';
 
 /// Calls [focus] once the focus has settled after this frame, unless a
 /// control outside [context] holds it: no focus, a scope's, or that of a
-/// widget around [context] is no control's. A `SelectionArea` is one of
-/// those: a click anywhere under it gives it the focus, which a page keeps
+/// widget around [context] is no control's. A `TextSelectionArea` is one of
+/// those: a click on text under it gives it the focus, which a page keeps
 /// as the one to go back to.
 @internal
 void focusOnReturn(BuildContext context, VoidCallback focus) {

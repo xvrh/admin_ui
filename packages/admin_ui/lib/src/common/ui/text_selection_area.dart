@@ -23,6 +23,10 @@ import 'touch_target_adjustment.dart';
 /// field reaches a [SelectionArea] too, which selects the text nearest to it
 /// and can close the field's menu.
 ///
+/// A press takes the keyboard to the area, as under a [SelectionArea], but
+/// not from the widget it lands on: a table whose cell is clicked keeps its
+/// arrow keys. What is selected there is copied all the same.
+///
 /// An `AdminScope` puts its page in one, and each modal opened from it in
 /// one of its own. Text outside an `AdminScope` takes one where a
 /// [SelectionArea] would go: it takes the same arguments. The kit's own
@@ -152,13 +156,15 @@ class const _PatientRegion({
 
 /// [SelectableRegion]'s own state, whose mouse drag and right-click wait for
 /// the other gestures to give up instead of taking the press as soon as it
-/// moves, or lasts.
+/// moves, or lasts, and whose presses leave the keyboard to the widget they
+/// land on.
 ///
-/// Flutter offers no setting for that ([TapAndPanGestureRecognizer]'s
-/// `eagerVictoryOnDrag`, which the region leaves on for a mouse), so this
-/// reaches their factories in the [RawGestureDetector] the region builds,
-/// under a [TapRegion] and a [CompositedTransformTarget] from Flutter 3.47 to
-/// 3.52, and wraps them. Where it finds none, the region is Flutter's own:
+/// Flutter offers no setting for either ([TapAndPanGestureRecognizer]'s
+/// `eagerVictoryOnDrag`, which the region leaves on for a mouse, and the
+/// focus each press asks for), so this reaches their factories in the
+/// [RawGestureDetector] the region builds, under a [TapRegion] and a
+/// [CompositedTransformTarget] from Flutter 3.47 to 3.52, and wraps them.
+/// Where it finds none, the region is Flutter's own:
 /// `test/text_selection_area_test.dart` fails on a Flutter that moved it.
 class _PatientRegionState extends SelectableRegionState {
   @override
@@ -167,11 +173,18 @@ class _PatientRegionState extends SelectableRegionState {
     final gestures = _gesturesIn(region);
     final drag = gestures?[TapAndPanGestureRecognizer];
     if (drag != null && drag is! _PatientDrag) {
-      gestures![TapAndPanGestureRecognizer] = _PatientDrag(drag);
+      gestures![TapAndPanGestureRecognizer] = _PatientDrag(drag, _press);
+    }
+    final finger = gestures?[TapAndHorizontalDragGestureRecognizer];
+    if (finger != null && finger is! _FingerTap) {
+      gestures![TapAndHorizontalDragGestureRecognizer] = _FingerTap(
+        finger,
+        _press,
+      );
     }
     final rightClick = gestures?.remove(TapGestureRecognizer);
     if (rightClick != null) {
-      gestures![_PatientTap] = _PatientRightClick(rightClick);
+      gestures![_PatientTap] = _PatientRightClick(rightClick, _press);
     }
     return region;
   }
@@ -183,12 +196,43 @@ class _PatientRegionState extends SelectableRegionState {
         ProxyWidget(:final child) => _gesturesIn(child),
         _ => null,
       };
+
+  /// Runs [flutters], the region's own answer to a press at [position], which
+  /// takes the keyboard to the region, then hands it back at once to the
+  /// widget that had it, or asked for it on that same press, where the press
+  /// is on that widget.
+  void _press(Offset position, VoidCallback flutters) {
+    FocusNode? holder = FocusScope.of(context, createDependency: false);
+    while (holder is FocusScopeNode) {
+      holder = holder.focusedChild;
+    }
+    flutters();
+    if (holder != null &&
+        holder != widget.focusNode &&
+        _isUnder(position, holder)) {
+      holder.requestFocus();
+    }
+  }
+
+  /// Whether [node]'s widget is under [position], in this region.
+  bool _isUnder(Offset position, FocusNode node) {
+    final target = node.context?.findRenderObject();
+    final region = context.findRenderObject()! as RenderBox;
+    final hit = BoxHitTestResult();
+    region.hitTest(hit, position: region.globalToLocal(position));
+    return hit.path.any((entry) => entry.target == target);
+  }
 }
+
+/// Runs what the region does of a press at a global position.
+typedef _Press = void Function(Offset position, VoidCallback flutters);
 
 /// Flutter's factory for the region's mouse drag, which then waits to be the
 /// last gesture left before it takes a drag.
-class const _PatientDrag(final GestureRecognizerFactory flutters)
-    extends GestureRecognizerFactory<TapAndPanGestureRecognizer> {
+class const _PatientDrag(
+  final GestureRecognizerFactory flutters,
+  final _Press press,
+) extends GestureRecognizerFactory<TapAndPanGestureRecognizer> {
   @override
   TapAndPanGestureRecognizer constructor() =>
       flutters.constructor() as TapAndPanGestureRecognizer;
@@ -197,18 +241,50 @@ class const _PatientDrag(final GestureRecognizerFactory flutters)
   void initializer(TapAndPanGestureRecognizer instance) {
     flutters.initializer(instance);
     instance.eagerVictoryOnDrag = false;
+    _pressWith(instance, press);
   }
+}
+
+/// Flutter's factory for a finger's tap on the region.
+class const _FingerTap(
+  final GestureRecognizerFactory flutters,
+  final _Press press,
+) extends GestureRecognizerFactory<TapAndHorizontalDragGestureRecognizer> {
+  @override
+  TapAndHorizontalDragGestureRecognizer constructor() =>
+      flutters.constructor() as TapAndHorizontalDragGestureRecognizer;
+
+  @override
+  void initializer(TapAndHorizontalDragGestureRecognizer instance) {
+    flutters.initializer(instance);
+    _pressWith(instance, press);
+  }
+}
+
+void _pressWith(BaseTapAndDragGestureRecognizer tap, _Press press) {
+  final flutters = tap.onTapDown;
+  if (flutters == null) return;
+  tap.onTapDown = (details) =>
+      press(details.globalPosition, () => flutters(details));
 }
 
 /// Flutter's factory for the region's right-click, which then waits to be the
 /// last gesture left: over plain text, at once.
-class const _PatientRightClick(final GestureRecognizerFactory flutters)
-    extends GestureRecognizerFactory<_PatientTap> {
+class const _PatientRightClick(
+  final GestureRecognizerFactory flutters,
+  final _Press press,
+) extends GestureRecognizerFactory<_PatientTap> {
   @override
   _PatientTap constructor() => _PatientTap();
 
   @override
-  void initializer(_PatientTap instance) => flutters.initializer(instance);
+  void initializer(_PatientTap instance) {
+    flutters.initializer(instance);
+    final down = instance.onSecondaryTapDown;
+    if (down == null) return;
+    instance.onSecondaryTapDown = (details) =>
+        press(details.globalPosition, () => down(details));
+  }
 }
 
 /// A tap that does not tell of its press before it has won it.
@@ -216,6 +292,17 @@ class _PatientTap extends TapGestureRecognizer {
   @override
   void didExceedDeadline() {}
 }
+
+/// Whether text is selected around [context]: Shift with an arrow, Home or
+/// End then grows the selection, so a widget that moves with those keys
+/// leaves them to it.
+@internal
+bool hasSelectedText(BuildContext context) => switch (context
+    .getInheritedWidgetOfExactType<SelectionRegistrarScope>()
+    ?.registrar) {
+  final SelectionHandler texts => texts.value.status == .uncollapsed,
+  _ => false,
+};
 
 /// What an `AdminScope` chose for the text of its page, for the modals opened
 /// below it.

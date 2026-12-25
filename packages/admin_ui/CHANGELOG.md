@@ -2,6 +2,16 @@
 
 ## 0.2.0
 
+- A click on a cell of a `CollectionTable` or a `SliverCollectionTable`
+  under an `AdminScope` leaves the keyboard on the table: F2 or Enter edits
+  the cell and the arrows move from it, where they did nothing until the
+  table was entered with Tab. With `onRowTap` a quick click did leave it
+  there, and one held a tenth of a second did not. The page's text selection
+  took the keyboard on every press; a `TextSelectionArea` now leaves it to
+  the widget the press lands on, when that widget has it or takes it, so a
+  `ZoomView` pressed as long keeps its keys too. Text is selected by a drag
+  and copied as before, in a table too, and Shift with an arrow still grows
+  what is selected there.
 - On the web and the desktop, a one-line field gets the keyboard back from
   what opened over it with the cursor and the selection it had: from a
   dialog, a sheet, a `ModalAnchor` pop-up, a popover, a menu or a page. All
