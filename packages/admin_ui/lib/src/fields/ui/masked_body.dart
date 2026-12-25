@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../common/ui/field_chrome.dart';
 import '../../common/ui/input_decoration.dart';
+import '../../common/ui/kept_selection.dart';
 import '../../theme/tokens.dart';
 import 'field_primitives.dart';
 
@@ -270,10 +271,12 @@ class const MaskedBody({
 }
 
 class _MaskedBodyState extends State<MaskedBody> {
-  late final MaskFormatter _formatter =
-      widget.formatter ?? MaskFormatter(widget.mask, eager: widget.eager);
+  late MaskFormatter _formatter = _formatterOf(widget);
   TextEditingController? _ownController;
   FocusNode? _ownFocusNode;
+
+  static MaskFormatter _formatterOf(MaskedBody body) =>
+      body.formatter ?? MaskFormatter(body.mask, eager: body.eager);
 
   String get _seed => _formatter.format(widget.value ?? '');
 
@@ -310,6 +313,11 @@ class _MaskedBodyState extends State<MaskedBody> {
   @override
   void didUpdateWidget(covariant MaskedBody old) {
     super.didUpdateWidget(old);
+    if (widget.formatter != old.formatter ||
+        widget.mask != old.mask ||
+        widget.eager != old.eager) {
+      _formatter = _formatterOf(widget);
+    }
     if (widget.controller == null &&
         widget.value != null &&
         _seed != _controller.text) {
@@ -332,16 +340,19 @@ class _MaskedBodyState extends State<MaskedBody> {
       fieldTextStyle(context)
           .copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 
-  TextField _field(BuildContext context, InputDecoration decoration) {
-    return TextField(
-      controller: _controller,
-      focusNode: _focusNode,
-      readOnly: FieldStateScope.of(context).readOnly,
-      onChanged: widget.onChanged,
-      keyboardType: widget.keyboardType,
-      inputFormatters: [_formatter],
-      style: _textStyle(context),
-      decoration: decoration,
+  Widget _field(BuildContext context, InputDecoration decoration) {
+    return KeptSelection(
+      builder: (context, selectAllOnFocus) => TextField(
+        controller: _controller,
+        focusNode: _focusNode,
+        readOnly: FieldStateScope.of(context).readOnly,
+        onChanged: widget.onChanged,
+        keyboardType: widget.keyboardType,
+        inputFormatters: [_formatter],
+        style: _textStyle(context),
+        decoration: decoration,
+        selectAllOnFocus: selectAllOnFocus,
+      ),
     );
   }
 

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../common/ui/field_chrome.dart';
 import '../../common/ui/icon_action.dart';
 import '../../common/ui/input_decoration.dart';
+import '../../common/ui/kept_selection.dart';
 import '../../common/ui/labeled_field.dart';
 import '../../l10n/admin_ui_localizations.dart';
 import '../../theme/spacing.dart';
@@ -209,22 +210,25 @@ class const _RowEditor({
       children: [
         Expanded(
           flex: 5,
-          child: TextField(
-            controller: row.key,
-            focusNode: row.keyFocus,
-            readOnly: state.readOnly,
-            onChanged: (_) => onChanged(),
-            // Physical: a key is an identifier, read left to right.
-            textDirection: TextDirection.ltr,
-            style: style.copyWith(
-              fontFeatures: const [FontFeature.tabularFigures()],
+          child: KeptSelection(
+            builder: (context, selectAllOnFocus) => TextField(
+              controller: row.key,
+              focusNode: row.keyFocus,
+              readOnly: state.readOnly,
+              onChanged: (_) => onChanged(),
+              // Physical: a key is an identifier, read left to right.
+              textDirection: TextDirection.ltr,
+              style: style.copyWith(
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+              decoration: fieldInputDecoration(
+                context,
+                hint: keyHint,
+                invalid: duplicate,
+                // Physical: the placeholder sits where the key starts.
+              ).copyWith(hintTextDirection: TextDirection.ltr),
+              selectAllOnFocus: selectAllOnFocus,
             ),
-            decoration: fieldInputDecoration(
-              context,
-              hint: keyHint,
-              invalid: duplicate,
-              // Physical: the placeholder sits where the key starts.
-            ).copyWith(hintTextDirection: TextDirection.ltr),
           ),
         ),
         Padding(
@@ -237,16 +241,19 @@ class const _RowEditor({
         ),
         Expanded(
           flex: 7,
-          child: TextField(
-            controller: row.value,
-            readOnly: state.readOnly,
-            onChanged: (_) => onChanged(),
-            textDirection: valueDirection,
-            style: style,
-            decoration: fieldInputDecoration(
-              context,
-              hint: valueHint,
-            ).copyWith(hintTextDirection: valueDirection),
+          child: KeptSelection(
+            builder: (context, selectAllOnFocus) => TextField(
+              controller: row.value,
+              readOnly: state.readOnly,
+              onChanged: (_) => onChanged(),
+              textDirection: valueDirection,
+              style: style,
+              decoration: fieldInputDecoration(
+                context,
+                hint: valueHint,
+              ).copyWith(hintTextDirection: valueDirection),
+              selectAllOnFocus: selectAllOnFocus,
+            ),
           ),
         ),
         if (onRemove != null) ...[

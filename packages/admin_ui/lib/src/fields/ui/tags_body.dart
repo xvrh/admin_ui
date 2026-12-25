@@ -7,6 +7,7 @@ import '../../common/text_metrics.dart';
 import '../../common/ui/field_chrome.dart';
 import '../../common/ui/icon_action.dart';
 import '../../common/ui/input_decoration.dart';
+import '../../common/ui/kept_selection.dart';
 import '../../l10n/admin_ui_localizations.dart';
 import '../../theme/spacing.dart';
 import '../../theme/tokens.dart';
@@ -177,24 +178,27 @@ class _TagsBodyState extends State<TagsBody> {
             alignment: AlignmentDirectional.centerStart,
             child: Focus(
               onKeyEvent: _onKey,
-              child: TextField(
-                controller: _add,
-                focusNode: _focus,
-                onSubmitted: _submit,
-                style: fieldTextStyle(context),
-                decoration: InputDecoration(
-                  isDense: true,
-                  isCollapsed: true,
-                  filled: false,
-                  hintText: _hint(context),
-                  hintStyle: context.type.fieldText.copyWith(
-                    color: context.colors.placeholder,
+              child: KeptSelection(
+                builder: (context, selectAllOnFocus) => TextField(
+                  controller: _add,
+                  focusNode: _focus,
+                  onSubmitted: _submit,
+                  style: fieldTextStyle(context),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    isCollapsed: true,
+                    filled: false,
+                    hintText: _hint(context),
+                    hintStyle: context.type.fieldText.copyWith(
+                      color: context.colors.placeholder,
+                    ),
+                    border: InputBorder.none,
+                    contentPadding: EdgeInsetsDirectional.only(
+                      start: start,
+                      end: AdminSpacing.xs,
+                    ),
                   ),
-                  border: InputBorder.none,
-                  contentPadding: EdgeInsetsDirectional.only(
-                    start: start,
-                    end: AdminSpacing.xs,
-                  ),
+                  selectAllOnFocus: selectAllOnFocus,
                 ),
               ),
             ),

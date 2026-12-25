@@ -60,6 +60,12 @@ class const FieldsMessagesNl([super.localeName = 'nl']) extends FieldsMessages {
       (year: 'jjjj', month: 'mm', day: 'dd', hour: 'uu', minute: 'mm');
 
   @override
+  String dateLike(String example) => 'Geef een datum op, zoals $example';
+
+  @override
+  String timeLike(String example) => 'Geef een tijd op, zoals $example';
+
+  @override
   String numberLike(String example) => 'Geef een getal op, zoals $example';
 
   @override

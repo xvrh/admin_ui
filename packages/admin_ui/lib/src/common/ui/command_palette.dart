@@ -17,6 +17,7 @@ import '../text_metrics.dart';
 import 'chrome_theme.dart';
 import 'field_registry.dart' show FormFieldCommands;
 import 'highlighted_text.dart';
+import 'kept_selection.dart';
 import 'modal_anchor.dart';
 import 'tappable.dart';
 
@@ -835,32 +836,35 @@ class _CommandPaletteState extends State<CommandPalette> {
           ),
           const Gap(AdminSpacing.md),
           Expanded(
-            child: TextField(
-              controller: _textController,
-              focusNode: _focus,
-              autofocus: true,
-              onChanged: _controller.setQuery,
-              onSubmitted: (_) => _activate(),
-              style: context.type.fieldText,
-              // Bare text in the header row: every border state is spelled
-              // out so no theme-level focused or enabled border reaches it.
-              decoration: InputDecoration(
-                isCollapsed: true,
-                filled: false,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                disabledBorder: InputBorder.none,
-                errorBorder: InputBorder.none,
-                focusedErrorBorder: InputBorder.none,
-                hintText:
-                    widget.hint ?? context.adminL10n.inputs.searchOrJumpTo,
-                hintStyle: context.type.fieldText.copyWith(
-                  color: context.colors.placeholder,
+            child: KeptSelection(
+              builder: (context, selectAllOnFocus) => TextField(
+                controller: _textController,
+                focusNode: _focus,
+                autofocus: true,
+                onChanged: _controller.setQuery,
+                onSubmitted: (_) => _activate(),
+                style: context.type.fieldText,
+                // Bare text in the header row: every border state is spelled
+                // out so no theme-level focused or enabled border reaches it.
+                decoration: InputDecoration(
+                  isCollapsed: true,
+                  filled: false,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  disabledBorder: InputBorder.none,
+                  errorBorder: InputBorder.none,
+                  focusedErrorBorder: InputBorder.none,
+                  hintText:
+                      widget.hint ?? context.adminL10n.inputs.searchOrJumpTo,
+                  hintStyle: context.type.fieldText.copyWith(
+                    color: context.colors.placeholder,
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    vertical: AdminSpacing.lg,
+                  ),
                 ),
-                contentPadding: const EdgeInsets.symmetric(
-                  vertical: AdminSpacing.lg,
-                ),
+                selectAllOnFocus: selectAllOnFocus,
               ),
             ),
           ),

@@ -58,6 +58,12 @@ class const FieldsMessagesJa([super.localeName = 'ja']) extends FieldsMessages {
   get dateTokens => (year: '年', month: '月', day: '日', hour: '時', minute: '分');
 
   @override
+  String dateLike(String example) => '日付を入力してください（例：$example）';
+
+  @override
+  String timeLike(String example) => '時刻を入力してください（例：$example）';
+
+  @override
   String numberLike(String example) => '数値を入力してください（例：$example）';
 
   @override

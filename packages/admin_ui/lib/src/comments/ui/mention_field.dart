@@ -9,6 +9,7 @@ import '../../common/text_metrics.dart';
 import '../../common/ui/avatar.dart';
 import '../../common/ui/field_chrome.dart';
 import '../../common/ui/input_decoration.dart';
+import '../../common/ui/kept_selection.dart';
 import '../../common/ui/labeled_field.dart';
 import '../../common/ui/listbox.dart';
 import '../../common/ui/popover.dart';
@@ -471,31 +472,34 @@ class _MentionFieldState extends State<MentionField> {
         SchedulerBinding.instance.addPostFrameCallback((_) => _close());
       }
     }
-    final Widget field = TextField(
-      controller: _controller,
-      focusNode: _focus,
-      autofocus: widget.autofocus,
-      enabled: state.enabled,
-      readOnly: state.readOnly,
-      minLines: widget.minLines,
-      maxLines: widget.maxLines,
-      keyboardType: _multiline ? TextInputType.multiline : TextInputType.text,
-      textInputAction: _multiline
-          ? TextInputAction.newline
-          : TextInputAction.send,
-      // A one-line field sends on its keyboard's action and keeps focus for
-      // the next one; the list, while open, takes the action for a pick.
-      onSubmitted: _multiline
-          ? null
-          : (_) {
-              if (!_acceptHighlighted()) _submit();
-            },
-      onEditingComplete: _multiline ? null : () {},
-      style: fieldTextStyle(context, size: widget.size),
-      decoration: fieldInputDecoration(
-        context,
-        hint: widget.hint,
-        size: widget.size,
+    final Widget field = KeptSelection(
+      builder: (context, selectAllOnFocus) => TextField(
+        controller: _controller,
+        focusNode: _focus,
+        autofocus: widget.autofocus,
+        enabled: state.enabled,
+        readOnly: state.readOnly,
+        minLines: widget.minLines,
+        maxLines: widget.maxLines,
+        keyboardType: _multiline ? TextInputType.multiline : TextInputType.text,
+        textInputAction: _multiline
+            ? TextInputAction.newline
+            : TextInputAction.send,
+        // A one-line field sends on its keyboard's action and keeps focus for
+        // the next one; the list, while open, takes the action for a pick.
+        onSubmitted: _multiline
+            ? null
+            : (_) {
+                if (!_acceptHighlighted()) _submit();
+              },
+        onEditingComplete: _multiline ? null : () {},
+        style: fieldTextStyle(context, size: widget.size),
+        decoration: fieldInputDecoration(
+          context,
+          hint: widget.hint,
+          size: widget.size,
+        ),
+        selectAllOnFocus: selectAllOnFocus,
       ),
     );
     return Semantics(

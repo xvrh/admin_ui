@@ -124,6 +124,14 @@ void main() {
   late Directory temp;
   setUp(() => temp = Directory.systemTemp.createTempSync('files'));
   tearDown(() => temp.deleteSync(recursive: true));
+  // A test that fails with its panel open would leave it to the next one,
+  // whose own panel waits behind it.
+  tearDown(() {
+    for (final window in nsArrayItems(send(_app, 'windows'))) {
+      final sheet = send(window, 'attachedSheet');
+      if (sheet != nullptr) _close(sheet);
+    }
+  });
 
   testWidgets('a file dragged over the window reaches the region under the '
       'pointer, with its path', (tester) async {
@@ -207,15 +215,18 @@ void main() {
     _close(sheet);
     expect(await files, isEmpty);
 
-    final folder = pickFolder(initialDirectory: temp.path);
-    sheet = await _sheet();
-    expect(sendBool(sheet, 'canChooseDirectories'), isTrue);
-    expect(
-      _real(dartString(send(send(sheet, 'directoryURL'), 'path'))),
-      _real(temp.path),
-    );
-    _close(sheet);
-    expect(await folder, isNull);
+    // Not `temp`, which is in the app's container: a sandboxed app's panel
+    // reads a path in there as the same one in the person's home and, when
+    // that one is missing, falls back to the folder it last showed, a moment
+    // after it opens. Two folders, since the last one may be either.
+    for (final asked in ['/Applications', '/Library']) {
+      final folder = pickFolder(initialDirectory: asked);
+      sheet = await _sheet();
+      expect(sendBool(sheet, 'canChooseDirectories'), isTrue);
+      expect(dartString(send(send(sheet, 'directoryURL'), 'path')), asked);
+      _close(sheet);
+      expect(await folder, isNull);
+    }
 
     final saved = saveFile('list.txt', Uint8List.fromList([104, 105]));
     sheet = await _sheet();

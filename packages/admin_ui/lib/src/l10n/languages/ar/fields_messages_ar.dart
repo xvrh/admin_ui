@@ -57,6 +57,12 @@ class const FieldsMessagesAr([super.localeName = 'ar']) extends FieldsMessages {
       (year: 'سنة', month: 'شهر', day: 'يوم', hour: 'ساعة', minute: 'دقيقة');
 
   @override
+  String dateLike(String example) => 'أدخل تاريخًا مثل $example';
+
+  @override
+  String timeLike(String example) => 'أدخل وقتًا مثل $example';
+
+  @override
   String numberLike(String example) => 'أدخل رقمًا مثل $example';
 
   @override

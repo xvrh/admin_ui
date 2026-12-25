@@ -5,6 +5,7 @@ import '../../common/ui/button.dart';
 import '../../common/ui/field_chrome.dart';
 import '../../common/ui/icon_action.dart';
 import '../../common/ui/input_decoration.dart';
+import '../../common/ui/kept_selection.dart';
 import '../../common/ui/labeled_field.dart';
 import '../../common/ui/popover.dart';
 import '../../common/ui/popover_menu.dart';
@@ -297,8 +298,8 @@ class _PickerState extends State<_Picker> {
               // chrome — is not the box's.
               child: FieldStateScope(
                 child: ChromelessFieldScope.reset(
-                  child: Builder(
-                    builder: (context) => TextField(
+                  child: KeptSelection(
+                    builder: (context, selectAllOnFocus) => TextField(
                       controller: _hexController,
                       autofocus: false,
                       inputFormatters: const [_HexFormatter()],
@@ -317,6 +318,7 @@ class _PickerState extends State<_Picker> {
                         leadingIcon: context.icons.hex,
                         invalid: error != null,
                       ),
+                      selectAllOnFocus: selectAllOnFocus,
                     ),
                   ),
                 ),

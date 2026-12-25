@@ -57,6 +57,12 @@ class const FieldsMessagesZh([super.localeName = 'zh']) extends FieldsMessages {
   get dateTokens => (year: '年', month: '月', day: '日', hour: '时', minute: '分');
 
   @override
+  String dateLike(String example) => '请输入日期，例如 $example';
+
+  @override
+  String timeLike(String example) => '请输入时间，例如 $example';
+
+  @override
   String numberLike(String example) => '请输入数字，例如 $example';
 
   @override

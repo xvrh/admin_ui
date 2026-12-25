@@ -18,6 +18,7 @@ import '../../theme/tokens.dart';
 import '../text_metrics.dart';
 import 'field_chrome.dart';
 import 'input_decoration.dart';
+import 'kept_selection.dart';
 import 'popover.dart';
 import 'popover_menu.dart';
 import 'spinner.dart';
@@ -1080,8 +1081,8 @@ class _ListboxMenuState extends State<ListboxMenu> {
                     canRequestFocus: false,
                     skipTraversal: true,
                     onKeyEvent: _onFilterKey,
-                    child: Builder(
-                      builder: (context) => TextField(
+                    child: KeptSelection(
+                      builder: (context, selectAllOnFocus) => TextField(
                         controller: widget.filterController ?? _ownFilter,
                         focusNode: _filterNode,
                         onChanged: widget.onFilterChanged,
@@ -1095,6 +1096,7 @@ class _ListboxMenuState extends State<ListboxMenu> {
                           leadingIcon: context.icons.search,
                           suffix: widget.filterSuffix,
                         ),
+                        selectAllOnFocus: selectAllOnFocus,
                       ),
                     ),
                   ),
