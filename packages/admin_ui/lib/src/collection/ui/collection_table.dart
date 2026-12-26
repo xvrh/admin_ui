@@ -21,6 +21,7 @@ import '../../common/ui/focus_ring.dart';
 import '../../common/ui/icon_action.dart';
 import '../../common/ui/menu.dart';
 import '../../common/ui/popover.dart';
+import '../../common/ui/press_focus.dart';
 import '../../common/ui/skeleton.dart';
 import '../../common/ui/tappable.dart';
 import '../../common/ui/text_selection_area.dart';
@@ -439,6 +440,12 @@ class CollectionTable<T> extends StatefulWidget {
   /// refetch that returns fresh objects keeps its selection and an open
   /// editor. Selection and inline editing compare rows by it, and are
   /// required to have it.
+  ///
+  /// The keyboard follows a row by it too: on a button in a cell, it stays on
+  /// that record's as rows come, go and move, and goes back to the table once
+  /// the record has left, so Enter never presses another record's. Without
+  /// it, rows are told apart by their objects, and a refetch of fresh ones
+  /// takes the keyboard from the button to its cell.
   final Object Function(T row)? rowKey;
 
   /// How tightly rows pack; the height comes from `context.tableMetrics`
@@ -953,6 +960,18 @@ class const SliverCollectionTable<T>({
 /// A grid position: row 0 is the header, rows 1… the data rows.
 typedef _Cell = ({int row, int col});
 
+/// The control of a body cell or a detail that holds the keyboard: the cell,
+/// its record and its column, by their keys, which of its cell's controls it
+/// is, of how many, and whether the cell is in sight.
+typedef _HeldControl = ({
+  _Cell cell,
+  Object? record,
+  String column,
+  int at,
+  int count,
+  bool inSight,
+});
+
 /// What builds a table's cells and paints its rows: see
 /// [_CollectionTableState._cellKit].
 typedef _CellKit = ({
@@ -1103,6 +1122,9 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
   /// ring then stays hidden, as `:focus-visible` would have it.
   bool _pointerFocus = false;
 
+  /// The cell a pointer last went down on.
+  _Cell? _pressed;
+
   /// Whether the last pointer on the table was a finger or a pen; null
   /// until one lands.
   bool? _touch;
@@ -1121,6 +1143,10 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
 
   /// The body cells on screen, for entering one that holds a control.
   final _bodyCells = <_Cell, _BodyCellState>{};
+
+  /// How many times each cell's content has been built anew for another
+  /// record; see [_renewalOf].
+  final _renewals = <_Cell, int>{};
 
   /// The row menu, which opens at a point over the grid.
   PopoverController? _rowMenu;
@@ -1158,6 +1184,9 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
   /// The heights of the body's rows, as the grid lays them out.
   final _extents = _RowExtents();
 
+  /// The key of each data row as the rows were last taken in, which the
+  /// app's list may have moved on from.
+  List<Object?> _keys = const [];
   Map<Object?, int> _indexByKey = const {};
   Set<Object?> _selectedKeys = const {};
 
@@ -1250,6 +1279,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
   void didUpdateWidget(covariant CollectionTable<T> old) {
     super.didUpdateWidget(old);
     final focused = _focusedKey;
+    _keepControl();
     _syncRows();
     _followRow(focused);
     if (old.openRow != null && widget.openRow == null) _onRowClosed();
@@ -1289,7 +1319,8 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
 
   void _syncRows() {
     final rows = widget.rows;
-    _indexByKey = {for (var i = 0; i < rows.length; i++) _keyOf(rows[i]): i};
+    _keys = [for (final row in rows) _keyOf(row)];
+    _indexByKey = {for (var i = 0; i < rows.length; i++) _keys[i]: i};
     _selectedKeys = {...?widget.selected?.map(_keyOf)};
     final lines = <int?>[];
     final gridRows = <int>[];
@@ -1600,7 +1631,8 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
     _pointerFocus = true;
     if (!_details.containsKey(cell.row)) _detailCol = cell.col;
     _signals.cursor = cell;
-    if (!_grid.hasFocus) _grid.requestFocus();
+    _pressed = cell;
+    focusOnPress(_grid, again: () => _pointerFocus = true);
     _syncRing();
   }
 
@@ -1609,16 +1641,179 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
     if (coarse != _coarse) setState(() => _touch = coarse);
   }
 
-  /// The key of the row the focused cell is in, as the rows stand.
+  /// The key of the row the focused cell is in, as the rows stand; null for
+  /// a row another shares its key with.
   Object? get _focusedKey {
-    final row = _signals.cursor?.row ?? 0;
-    if (row == 0 || row > _lines.length) return null;
-    final index = _lines[row - 1];
+    final index = _indexAt(_signals.cursor?.row ?? 0);
     if (index == null) return null;
-    for (final MapEntry(:key, :value) in _indexByKey.entries) {
-      if (value == index) return key;
+    final key = _keys[index];
+    return _indexByKey[key] == index ? key : null;
+  }
+
+  /// Keeps the keyboard with the record whose control holds it, a button or
+  /// a field in a cell or in a row's detail, as the rows change: called
+  /// while the table still has them as they were. A cell keeps its place in
+  /// the grid when another record comes there, and the next Enter would
+  /// press that one's button.
+  void _keepControl() {
+    if (_session != null || !_grid.hasFocus || _grid.hasPrimaryFocus) return;
+    _HeldControl? held;
+    for (final MapEntry(key: cell, value: state) in _bodyCells.entries) {
+      final index = _indexAt(cell.row);
+      if (!state.hasFocus || index == null) continue;
+      final controls = state.controls;
+      held = (
+        cell: cell,
+        record: _keys[index],
+        column: _cols[cell.col].key,
+        at: controls.indexWhere((node) => node.hasPrimaryFocus),
+        count: controls.length,
+        inSight: _inSight(cell),
+      );
     }
-    return null;
+    for (final MapEntry(key: row, value: state) in _detailCells.entries) {
+      final index = _details[row]?.index;
+      if (!state.hasFocus || index == null) continue;
+      final cell = (row: row, col: _detailColumn);
+      held = (
+        cell: cell,
+        record: _keys[index],
+        column: _cols[cell.col].key,
+        at: -1,
+        count: 0,
+        inSight: _inSight(cell),
+      );
+    }
+    if (held == null) return;
+    final control = held;
+    SchedulerBinding.instance.addPostFrameCallback((_) => _restore(control));
+  }
+
+  /// Puts the keyboard back on the control [held], in the cell its record is
+  /// in now, or on that cell where its controls are not the same; once the
+  /// record has left, on the row that took its place. A row's detail follows
+  /// its record by itself, and leaves the keyboard on the row as it closes.
+  void _restore(_HeldControl held) {
+    if (!mounted || _session != null || _cols.isEmpty) return;
+    // Settled with no ring and no scroll, which are for where it ends up.
+    final pointer = _pointerFocus;
+    _pointerFocus = true;
+    final manager = FocusManager.instance..applyFocusChangesIfNeeded();
+    if (_grid.hasFocus) _pointerFocus = pointer;
+    final focused = manager.primaryFocus;
+    // The root has it while the window or the page is away. A dialog the
+    // control opened, or whatever else took it, keeps it.
+    if (focused == null ||
+        focused == manager.rootScope ||
+        !_grid.hasFocus && !_grid.ancestors.contains(focused)) {
+      return;
+    }
+    for (final MapEntry(key: row, value: state) in _detailCells.entries) {
+      // The grid keeps the last row's a while after it has gone.
+      final index = _details[row]?.index;
+      if (state.hasFocus && index != null && _keys[index] == held.record) {
+        return;
+      }
+    }
+    final was = _indexAt(held.cell.row);
+    final index = was != null && _keys[was] == held.record
+        ? was
+        : _indexByKey[held.record];
+    final row = index == null || index >= _rowCount ? null : _gridRows[index];
+    final col = _cols.indexWhere((c) => c.key == held.column);
+    if (row == null || col < 0) {
+      // Rows of new objects, with no key to tell them by, may be the same
+      // records: a field being typed in keeps the keyboard.
+      if (widget.rowKey == null &&
+          _grid.hasFocus &&
+          focused.context?.findAncestorStateOfType<EditableTextState>() !=
+              null) {
+        return;
+      }
+      // With no row left, the ones that come next find it where it was.
+      _signals.cursor = _lineCount == 0
+          ? held.cell
+          : _within(row ?? held.cell.row, col < 0 ? held.cell.col : col);
+    } else {
+      final cell = (row: row, col: col);
+      final now = _bodyCells[cell];
+      if (now != null && now.hasFocus) return;
+      _signals.cursor = cell;
+      // A row kept while out of sight is built but not laid out, and a
+      // control cannot draw its focus before it is.
+      if (now != null &&
+          (now.context.findRenderObject()! as RenderBox).hasSize &&
+          held.at >= 0 &&
+          now.controls.length == held.count &&
+          now.enter(held.at)) {
+        if (held.inSight) _reveal(cell);
+        return;
+      }
+    }
+    // A control the page had scrolled away from does not scroll it back.
+    _takeKeyboard(quietly: !held.inSight);
+  }
+
+  /// Puts the keyboard on the focused cell, ringed and scrolled into sight
+  /// unless [quietly].
+  void _takeKeyboard({bool quietly = false}) {
+    _pointerFocus = quietly;
+    if (!_grid.hasPrimaryFocus) {
+      _grid.requestFocus();
+      return;
+    }
+    if (!quietly) _reveal(_signals.cursor ?? _home);
+    _syncRing();
+  }
+
+  /// What the content of [cell] is keyed by, showing [row]: it is built anew
+  /// where it would otherwise hand what it holds to another record, its open
+  /// menu or a press on its button that has yet to end.
+  ///
+  /// The grid's cells keep their places as the rows change, and are cheaper
+  /// to update than to build: only one with a control in it, or the one
+  /// pressed last, is built anew. A sliver table's rows follow their
+  /// records, and their cells their columns.
+  Object _renewalOf(_Cell cell, T row) {
+    final column = _cols[cell.col].key;
+    if (widget._sliver) return column;
+    final there = _bodyCells[cell];
+    if (there != null &&
+        widget.rowKey != null &&
+        there.widget.content != (_keyOf(row), column) &&
+        (cell == _pressed || there.controls.isNotEmpty)) {
+      _renewals[cell] = (_renewals[cell] ?? 0) + 1;
+    }
+    return _renewals[cell] ?? 0;
+  }
+
+  /// Whether some of [cell], of the body, is in sight as the table was last
+  /// laid out.
+  bool _inSight(_Cell cell) {
+    if (widget._sliver) {
+      final rows = _sliverRows.render;
+      if (rows == null || !rows.laidOut) return false;
+      final laid = rows.laidOutRow(cell.row - 1);
+      if (laid == null) return false;
+      final top = laid.top - rows.hidden;
+      return top > -laid.extent && top < rows.window;
+    }
+    if (!_vertical.hasClients) return false;
+    final position = _vertical.position;
+    final extent = _extentOf(cell.row);
+    final top = _topOf(cell.row) - position.pixels;
+    if (top <= -extent || top >= position.viewportDimension - _headerHeight) {
+      return false;
+    }
+    // A table as tall as its rows scrolls with its page.
+    final page = widget.shrinkWrap ? Scrollable.maybeOf(context) : null;
+    if (page == null || page.position.axis != Axis.vertical) return true;
+    final table = context.findRenderObject()! as RenderBox;
+    final inPage = table.localToGlobal(
+      Offset(0, _headerHeight + top),
+      ancestor: page.context.findRenderObject(),
+    );
+    return inPage.dy > -extent && inPage.dy < page.position.viewportDimension;
   }
 
   /// The detail beside the list closed: whether the focus it gives back is
@@ -2589,6 +2784,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
         signals: _signals,
         registry: _bodyCells,
         cell: cell,
+        content: (key, col.key),
         selected: selected || _isOpen(row),
         open: _isOpen(row),
         accent: accent,
@@ -2656,12 +2852,20 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
           ),
         );
       }
+      final cell = (row: v.row, col: v.column);
+      final index = skeleton ? null : _indexAt(v.row);
+      final content = cellContent(context, v);
       return TableViewCell(
         child: _GridCell(
           signals: _signals,
-          cell: (row: v.row, col: v.column),
+          cell: cell,
           onFocus: _focusCell,
-          child: cellContent(context, v),
+          child: index == null
+              ? content
+              : KeyedSubtree(
+                  key: ValueKey(_renewalOf(cell, rows[index])),
+                  child: content,
+                ),
         ),
       );
     }
@@ -3040,6 +3244,9 @@ class const _BodyCell({
   required final _Signals signals,
   required final Map<_Cell, _BodyCellState> registry,
   required final _Cell cell,
+
+  /// The record and the column it shows, by their keys.
+  required final (Object? record, String column) content,
   required final bool selected,
 
   /// Whether the row is the table's [CollectionTable.openRow], announced on
@@ -3130,15 +3337,22 @@ class _BodyCellState extends State<_BodyCell> with _CursorWatch<_BodyCell> {
     });
   }
 
-  /// Moves focus to the first control in the cell; false when it has none.
-  bool enter() {
-    for (final node in _scope.descendants) {
-      if (node.canRequestFocus && node.context != null) {
-        node.requestFocus();
-        return true;
-      }
-    }
-    return false;
+  /// Whether focus is on one of the cell's controls.
+  bool get hasFocus => _scope.hasFocus;
+
+  /// The cell's controls.
+  List<FocusNode> get controls => [
+    for (final node in _scope.descendants)
+      if (node.canRequestFocus && node.context != null) node,
+  ];
+
+  /// Moves focus to the cell's first control, or the one [at] among them;
+  /// false when it has none.
+  bool enter([int at = 0]) {
+    final controls = this.controls;
+    if (at >= controls.length) return false;
+    controls[at].requestFocus();
+    return true;
   }
 
   @override
