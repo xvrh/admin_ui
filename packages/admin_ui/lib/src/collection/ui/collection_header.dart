@@ -1,6 +1,3 @@
-import 'dart:math' as math;
-
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 import '../collection_controller.dart';
@@ -12,10 +9,11 @@ import 'collection_toolbar.dart';
 /// `selection.isEmpty ? toolbar : bulkBar` glue every list otherwise re-rolls.
 ///
 /// The toolbar stays laid out under the bar (hidden, out of the focus order
-/// and the semantics tree), so it keeps its state. A one-line toolbar is the
-/// bar's height ([CollectionToolbar.heightOf]), so the swap moves nothing; a
-/// toolbar wrapped onto more lines, on a narrow screen, gives way to the
-/// bar's one line rather than leaving an empty band under it.
+/// and the semantics tree), so it keeps its state and its height, which the
+/// bar fills: the rows below stay where they are, and a second click on a
+/// row's box unticks that row. A one-line toolbar is as tall as the bar is by
+/// itself ([CollectionToolbar.heightOf]); where the toolbar wraps onto more
+/// lines the bar is as tall as they are, its controls on the middle.
 ///
 /// Deliberately thin: it owns no state and assumes nothing about the toolbar's
 /// contents or the [bulkActions] — those stay the Screen's to define, and every
@@ -46,9 +44,10 @@ class const CollectionHeader<T>({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final line = CollectionToolbar.heightOf(context);
     return ConstrainedBox(
-      constraints: BoxConstraints(minHeight: line),
+      constraints: BoxConstraints(
+        minHeight: CollectionToolbar.heightOf(context),
+      ),
       child: ListenableBuilder(
         listenable: controller,
         builder: (context, _) {
@@ -58,21 +57,15 @@ class const CollectionHeader<T>({
           final selectAll = onSelectAllMatching;
           return Stack(
             children: [
-              _HeightCap(
-                extent: selected.isEmpty ? null : line,
-                child: Visibility(
-                  visible: selected.isEmpty,
-                  maintainState: true,
-                  maintainAnimation: true,
-                  maintainSize: true,
-                  child: toolbar,
-                ),
+              Visibility(
+                visible: selected.isEmpty,
+                maintainState: true,
+                maintainAnimation: true,
+                maintainSize: true,
+                child: toolbar,
               ),
               if (selected.isNotEmpty)
-                PositionedDirectional(
-                  top: 0,
-                  start: 0,
-                  end: 0,
+                Positioned.fill(
                   child: BulkActionBar(
                     count: selected.length,
                     onClear: controller.clearSelection,
@@ -93,76 +86,6 @@ class const CollectionHeader<T>({
           );
         },
       ),
-    );
-  }
-}
-
-/// Lays [child] out at its own height, but takes no more than [extent] of
-/// it when one is set: the hidden toolbar under the bar keeps its layout
-/// without holding the page open.
-class const _HeightCap({required final double? extent, required super.child})
-    extends SingleChildRenderObjectWidget {
-  @override
-  _RenderHeightCap createRenderObject(BuildContext context) =>
-      _RenderHeightCap(extent);
-
-  @override
-  void updateRenderObject(BuildContext context, _RenderHeightCap renderObject) {
-    renderObject.extent = extent;
-  }
-}
-
-class _RenderHeightCap(var double? _extent) extends RenderProxyBox {
-  set extent(double? value) {
-    if (value == _extent) return;
-    _extent = value;
-    markNeedsLayout();
-  }
-
-  @override
-  void performLayout() {
-    final child = this.child;
-    if (child == null) {
-      size = constraints.smallest;
-      return;
-    }
-    final extent = _extent;
-    if (extent == null) {
-      child.layout(constraints, parentUsesSize: true);
-      size = child.size;
-      return;
-    }
-    child.layout(
-      constraints.copyWith(minHeight: 0, maxHeight: double.infinity),
-      parentUsesSize: true,
-    );
-    size = constraints.constrain(
-      Size(child.size.width, math.min(child.size.height, extent)),
-    );
-  }
-
-  double _capped(double height) =>
-      _extent == null ? height : math.min(height, _extent!);
-
-  @override
-  double computeMinIntrinsicHeight(double width) =>
-      _capped(super.computeMinIntrinsicHeight(width));
-
-  @override
-  double computeMaxIntrinsicHeight(double width) =>
-      _capped(super.computeMaxIntrinsicHeight(width));
-
-  @override
-  Size computeDryLayout(covariant BoxConstraints constraints) {
-    final child = this.child;
-    if (child == null) return constraints.smallest;
-    final extent = _extent;
-    if (extent == null) return child.getDryLayout(constraints);
-    final natural = child.getDryLayout(
-      constraints.copyWith(minHeight: 0, maxHeight: double.infinity),
-    );
-    return constraints.constrain(
-      Size(natural.width, math.min(natural.height, extent)),
     );
   }
 }

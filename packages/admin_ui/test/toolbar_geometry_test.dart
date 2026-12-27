@@ -1,4 +1,5 @@
 import 'package:admin_ui/admin_ui.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -127,7 +128,7 @@ void main() {
     }
   });
 
-  testWidgets('the header swap moves nothing while the toolbar is one line', (
+  testWidgets('the header swap moves nothing, on one line or on more', (
     tester,
   ) async {
     final controller = CollectionController<int>(
@@ -135,7 +136,7 @@ void main() {
           CollectionPage(items: List.generate(5, (i) => i), total: 5),
     );
     addTearDown(controller.dispose);
-    for (final width in [1200.0, 420.0]) {
+    for (final (width, lines) in [(1200.0, 1), (600.0, 2), (420.0, 3)]) {
       await _pump(
         tester,
         Column(
@@ -151,38 +152,77 @@ void main() {
         ),
         width: width,
       );
-      controller.clearSelection();
-      await tester.pump();
-      final before = _rect(tester, find.text('below'));
+      final reason = '$width';
+      final below = _rect(tester, find.text('below'));
       final header = _rect(tester, find.byType(CollectionHeader<int>));
-      final line = CollectionToolbar.heightOf(
-        tester.element(find.byType(CollectionHeader<int>)),
+      expect(
+        header.height,
+        lines * _iris.sizes.medium +
+            (lines - 1) * AdminSpacing.sm +
+            2 * AdminSpacing.xs,
+        reason: reason,
       );
-      final wrapped = header.height > line;
-      expect(wrapped, width < 1000, reason: '$width');
 
       controller.setSelected({1, 2});
       await tester.pump();
-      expect(find.byType(BulkActionBar), findsOneWidget);
-      final bar = _rect(tester, find.byType(BulkActionBar));
-      expect(bar.top, header.top);
-      // One line: nothing moves. Wrapped: the header closes up under the
-      // bar, with no empty band below it.
+      expect(_rect(tester, find.text('below')), below, reason: reason);
+      // The bar is all of it, its controls on the middle line.
+      expect(_rect(tester, find.byType(BulkActionBar)), header, reason: reason);
+      for (final control in [
+        find.widgetWithText(Button, 'Clear'),
+        find.text('2 selected'),
+        find.widgetWithText(Button, 'Delete'),
+      ]) {
+        final rect = _rect(tester, control);
+        expect(rect.center.dy, closeTo(header.center.dy, 0.5), reason: reason);
+      }
       expect(
-        _rect(tester, find.byType(CollectionHeader<int>)).height,
-        line,
-        reason: '$width',
-      );
-      expect(
-        _rect(tester, find.text('below')).top,
-        wrapped ? bar.bottom : before.top,
-        reason: '$width',
+        _rect(tester, find.widgetWithText(Button, 'Delete')).height,
+        _iris.sizes.medium,
+        reason: reason,
       );
 
       controller.clearSelection();
       await tester.pump();
-      expect(_rect(tester, find.text('below')), before);
+      expect(_rect(tester, find.text('below')), below, reason: reason);
     }
+  });
+
+  testWidgets('under filters on more lines, a second click on a row\'s box '
+      'unticks it', (tester) async {
+    final controller = CollectionController<int>(
+      rowKey: (i) => i,
+      fetcher: (q) async =>
+          CollectionPage(items: List.generate(9, (i) => i), total: 9),
+    );
+    addTearDown(controller.dispose);
+    await _pump(
+      tester,
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CollectionHeader<int>(controller: controller, toolbar: _toolbar()),
+          Expanded(
+            child: Collection<int>(
+              controller: controller,
+              columns: [
+                TableColumn(label: 'Name', cell: (i) => Text('Row $i')),
+              ],
+              selectable: true,
+            ),
+          ),
+        ],
+      ),
+      width: 420,
+    );
+    final row = _rect(tester, find.text('Row 4'));
+    final box = Offset(24, row.center.dy);
+    await tester.tapAt(box, kind: PointerDeviceKind.mouse);
+    await tester.pumpAndSettle();
+    expect(controller.selected, {4});
+    await tester.tapAt(box, kind: PointerDeviceKind.mouse);
+    await tester.pumpAndSettle();
+    expect(controller.selected, isEmpty);
   });
 
   testWidgets('narrow, wrapped filters use the width under the trailing', (

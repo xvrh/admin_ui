@@ -31,7 +31,8 @@ class const BulkAction(
 ///
 /// It is [CollectionToolbar.heightOf] tall — a one-line toolbar's height — so
 /// swapping one for the other moves nothing, and holds the same medium
-/// controls. When the row is too narrow for everything, the actions and the
+/// controls. A toolbar wrapped onto more lines is taller: a `CollectionHeader`
+/// keeps its height, which the bar then fills. When the row is too narrow for everything, the actions and the
 /// select-all link fold into a "More actions" menu, Clear shrinks to its ×,
 /// and the count ellipsizes.
 ///
