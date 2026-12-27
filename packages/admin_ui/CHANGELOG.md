@@ -2,6 +2,13 @@
 
 ## 0.2.0
 
+- Ticking a row no longer moves the list where a `CollectionHeader`'s toolbar
+  is on two lines or more, as filters are in a narrow window. The bar that
+  takes the toolbar's place was one line, so the rows jumped up under the
+  pointer, and a second click on the same spot ticked another row in place of
+  unticking the first. The header now keeps the toolbar's height, and the
+  bar fills it. A list that swaps a `CollectionToolbar` for a
+  `BulkActionBar` by hand still jumps: use a `CollectionHeader`.
 - In a browser, Tab no longer stops where there is nothing to see. The first
   Tab of a page under an `AdminScope`, or of any `TextSelectionArea`, went to
   a hidden element that Flutter lays under selectable text for the browser's
@@ -2117,6 +2124,9 @@
 
 ### Looks
 
+- The bar a `CollectionHeader` shows while rows are selected is as tall as
+  the toolbar it replaces, its controls on the middle line. Over a toolbar
+  on several lines it was one line tall; over one line it is as before.
 - An `AssetLibrary` with nothing to show says so in its title alone, as a
   collection does: "No assets yet", or "No matching assets" after a search
   or a filter. A sentence under it said what to do. `AssetsMessages` lose

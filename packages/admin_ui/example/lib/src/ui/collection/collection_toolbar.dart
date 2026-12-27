@@ -225,10 +225,30 @@ const _fields = [
 /// text filter ellipsizes), the bulk bar offering select-all and after it,
 /// and both again in narrow columns, where the filters wrap under the search
 /// with "New" level with the first line, and the bar folds its actions into
-/// "More actions".
-class CollectionToolbarStatesDemo extends StatelessWidget {
+/// "More actions". Beside the narrow toolbar, a [CollectionHeader] of that
+/// same toolbar with rows selected: its bar is as tall, so the rows below it
+/// would not move.
+class CollectionToolbarStatesDemo extends StatefulWidget {
   @Preview(name: 'Toolbar states', wrapper: adminUiPreview)
   const CollectionToolbarStatesDemo({super.key});
+
+  @override
+  State<CollectionToolbarStatesDemo> createState() =>
+      _CollectionToolbarStatesDemoState();
+}
+
+class _CollectionToolbarStatesDemoState
+    extends State<CollectionToolbarStatesDemo> {
+  final _selection = CollectionController<int>(
+    fetcher: (_) async =>
+        CollectionPage(items: List.generate(10, (i) => i), total: 137),
+  )..setSelected({for (var i = 0; i < 10; i++) i});
+
+  @override
+  void dispose() {
+    _selection.dispose();
+    super.dispose();
+  }
 
   static const _active = <FilterCondition>[
     OptionsFilter('status', {
@@ -292,9 +312,26 @@ class CollectionToolbarStatesDemo extends StatelessWidget {
                   child: _Exhibit('Toolbar at 420', child: toolbar()),
                 ),
                 const Gap(AdminSpacing.xxl),
-                SizedBox(
-                  width: 320,
-                  child: _Exhibit('Bulk bar at 320', child: bar()),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: 400,
+                      child: _Exhibit(
+                        'Header at 400, rows selected',
+                        child: CollectionHeader<int>(
+                          controller: _selection,
+                          toolbar: toolbar(),
+                          bulkActions: _actions,
+                          selectedLabel: (n) => '$n products selected',
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 320,
+                      child: _Exhibit('Bulk bar at 320', child: bar()),
+                    ),
+                  ],
                 ),
               ],
             ),
