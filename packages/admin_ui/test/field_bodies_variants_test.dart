@@ -66,6 +66,23 @@ void main() {
     scope.dispose();
   });
 
+  testWidgets('OptionalDateField clears its date only when clearable', (
+    tester,
+  ) async {
+    final scope = LocalScope();
+    addTearDown(scope.dispose);
+    final cell = scope.dateOrNull('publishedAt')
+      ..set(DateTime.utc(2026, 6, 20));
+    await tester.pumpWidget(
+      _host(OptionalDateField(cell, label: 'Published', clearable: false)),
+    );
+    expect(find.byType(ClearButton), findsNothing);
+
+    await tester.pumpWidget(_host(OptionalDateField(cell, label: 'Published')));
+    await tester.tap(find.byType(ClearButton));
+    expect(cell.value, isNull);
+  });
+
   testWidgets('ColorField binds a hex string cell', (tester) async {
     final scope = LocalScope();
     final cell = scope.text('brand');

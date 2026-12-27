@@ -16,6 +16,8 @@
   `FormSaveBar` said "No changes": a new record whose Save had been pressed
   empty, under `requireChanges: false`, could not be saved for want of a
   name, not of changes.
+- `OptionalDateField` takes `clearable`, as the `DateBody` in it does: false
+  leaves the × out, for a date that may start unset and then only changes.
 - Text copied from a page under an `AdminScope`, or from any
   `TextSelectionArea`, keeps the lines and the columns it has on the screen.
   An address came out as `Ada Lovelace12 High StreetLondon`, and the rows of a
