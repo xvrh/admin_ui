@@ -2,6 +2,22 @@
 
 ## 0.2.0
 
+- In a browser, Tab no longer stops where there is nothing to see. The first
+  Tab of a page under an `AdminScope`, or of any `TextSelectionArea`, went to
+  a hidden element that Flutter lays under selectable text for the browser's
+  own menu; a dialog, a side sheet, a modal on its anchor, a popover, the
+  asset picker and a sidebar's flyout each had one or two more, among their
+  controls. Tab, Shift+Tab and a screen reader now go from control to
+  control. The browser's menu, its Copy and an HTML element of the app's own
+  are as before.
+- A click from a text field onto a `ZoomView` leaves the keyboard on the view,
+  so its keys zoom and pan, where they did nothing. In a browser with
+  accessibility on (`SemanticsBinding.instance.ensureSemantics()`, or a
+  screen reader), the same click onto a table's cell does too: the hidden
+  element above took the keyboard from the table.
+- Tab goes through a `Popover`'s content without leaving it halfway. With
+  controls of the page beside the popover, it went from one to the other,
+  row by row.
 - Enter on a button in a `CollectionTable`'s cell never presses another
   record's. Once "Approve" had made its row leave, or a row had come in
   above, the keyboard was on the button of whichever record took that place,

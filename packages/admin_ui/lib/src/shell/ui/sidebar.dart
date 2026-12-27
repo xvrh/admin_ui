@@ -7,12 +7,12 @@ import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 import '../../common/text_metrics.dart';
 import '../../common/ui/avatar.dart';
 import '../../common/ui/chrome_theme.dart';
 import '../../common/ui/focus_ring.dart';
+import '../../common/ui/hidden_html.dart';
 import '../../common/ui/leave_guard.dart';
 import '../../common/ui/menu.dart';
 import '../../common/ui/popover.dart';
@@ -765,7 +765,7 @@ class _SidebarState extends State<Sidebar> {
               },
               // A platform view under the page (an embedded frame) would
               // otherwise take the clicks meant for the rail's items.
-              child: PointerInterceptor(
+              child: PressShield(
                 child: _keyedColumn(
                   collapsed: _rail == _Rail.closing,
                   raised: true,

@@ -12,6 +12,8 @@ needs per-language menus") and invent neutral example data.
 - `fvm dart run tool/format.dart [--check] [<paths>]` is the formatter CI
   checks with: `dart format`, sorted imports, relative imports in `lib/`.
 - `fvm dart analyze --fatal-infos` must be clean.
+- `fvm flutter test --platform chrome test/browser` (from
+  `packages/admin_ui`): what only a browser has. `flutter test` skips it.
 - `fvm dart run tool/check_constraints.dart`: every dependency constraint
   admits the latest release, or `heldBack` says why not.
 - `fvm dart run tool/check_tree_shaking.dart` (from `packages/admin_ui`):

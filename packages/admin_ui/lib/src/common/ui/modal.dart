@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 import '../../l10n/admin_ui_localizations.dart';
 import '../../theme/spacing.dart';
@@ -13,6 +12,7 @@ import 'alert.dart';
 import 'button.dart';
 import 'chrome_theme.dart';
 import 'error_text.dart';
+import 'hidden_html.dart';
 import 'icon_action.dart';
 import 'severity.dart';
 import 'text_selection_area.dart';
@@ -197,14 +197,12 @@ class _ModalFrameState extends State<_ModalFrame> {
           removeBottom: true,
           // The dialog can float over a web platform view (an embedded
           // iframe, say). Without an interceptor the view swallows pointer
-          // events meant for the card; [PointerInterceptor] drops a DOM shim
+          // events meant for the card; a [PressShield] drops a DOM shim
           // above it so the card stays clickable. Wraps only the card (not
           // the full-screen padding) so a tap on the surrounding scrim still
           // reaches the barrier to dismiss.
           child: Center(
-            child: _ModalArrival(
-              child: PointerInterceptor(child: widget.child),
-            ),
+            child: _ModalArrival(child: PressShield(child: widget.child)),
           ),
         ),
       ),

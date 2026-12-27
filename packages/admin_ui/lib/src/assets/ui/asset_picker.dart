@@ -1,11 +1,11 @@
 import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mime/mime.dart';
-import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 import '../../common/ui/chrome_theme.dart';
 import '../../common/ui/dashed_border.dart';
 import '../../common/ui/error_text.dart';
+import '../../common/ui/hidden_html.dart';
 import '../../common/ui/icon_action.dart';
 import '../../common/ui/modal_anchor.dart';
 import '../../common/ui/severity.dart';
@@ -331,7 +331,7 @@ class _AssetPickerDialogState extends State<_AssetPickerDialog> {
       // The dialog node is the surface's own, below, which names it.
       semanticsRole: SemanticsRole.none,
       // Stay clickable over a web platform view (an embedded iframe, say).
-      child: PointerInterceptor(
+      child: PressShield(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 860, maxHeight: 620),
           child: Semantics(

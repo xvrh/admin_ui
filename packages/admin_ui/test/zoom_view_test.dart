@@ -461,6 +461,36 @@ void main() {
     expect(controller.scale, closeTo(2 / 3, 1e-9));
   });
 
+  for (final area in <String, Widget Function(Widget)?>{
+    'on a page': null,
+    'under a text selection': (view) => TextSelectionArea(child: view),
+  }.entries) {
+    testWidgets('keys zoom after a click from a text field, ${area.key}', (
+      tester,
+    ) async {
+      final controller = ZoomController();
+      await tester.pumpWidget(
+        _host(
+          controller: controller,
+          area: (view) => Column(
+            children: [
+              Expanded(child: area.value?.call(view) ?? view),
+              const TextField(),
+            ],
+          ),
+        ),
+      );
+      await tester.tap(find.byType(TextField));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(200, 150), kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.equal);
+      await tester.pumpAndSettle();
+      expect(controller.scale, closeTo(2 / 3, 1e-9));
+    }, variant: TargetPlatformVariant.desktop());
+  }
+
   testWidgets('a trackpad pinch zooms about the pointer and a two-finger '
       'scroll pans, and a page around the view does not scroll', (
     tester,

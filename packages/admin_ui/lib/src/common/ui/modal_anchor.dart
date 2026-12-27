@@ -4,11 +4,11 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 import '../../l10n/admin_ui_localizations.dart';
 import '../../theme/tokens.dart';
 import '../motion.dart';
+import 'hidden_html.dart';
 import 'leave_guard.dart';
 import 'pop_up_focus_scope.dart';
 import 'side_sheet.dart' show SideSheetSide;
@@ -396,7 +396,7 @@ class _ModalAnchorState extends State<ModalAnchor>
       child: FocusTraversalGroup(
         // Same shim as showModal: keeps the surface clickable when it
         // floats over a web platform view (an embedded iframe, say).
-        child: PointerInterceptor(
+        child: PressShield(
           child: carryTextSelection(context)(Builder(builder: _builder!)),
         ),
       ),

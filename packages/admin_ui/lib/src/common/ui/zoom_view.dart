@@ -13,6 +13,7 @@ import '../../theme/spacing.dart';
 import '../../theme/tokens.dart';
 import 'focus_ring.dart';
 import 'icon_action.dart';
+import 'press_focus.dart';
 import 'tappable.dart';
 
 /// Zooms a [ZoomView] from outside it, and says what it shows. Give one to
@@ -583,9 +584,7 @@ class _ZoomViewState extends State<ZoomView>
 
   // ── input ──
 
-  void _onPointerDown(PointerDownEvent event) {
-    if (!_focus.hasFocus) _focus.requestFocus();
-  }
+  void _onPointerDown(PointerDownEvent event) => focusOnPress(_focus);
 
   void _onPointerSignal(PointerSignalEvent event) {
     if (_viewport.isEmpty) return;
