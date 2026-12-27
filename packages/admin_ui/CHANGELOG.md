@@ -2,6 +2,11 @@
 
 ## 0.2.0
 
+- The items of a collapsed `Sidebar` stay where they are as the rail opens
+  under the pointer. A `NavSection`'s label is taller than the rule that
+  stands for it in the rail, so each one moved the items under it 17px down:
+  from the second section on, a click on the icon the pointer rested on
+  opened the item above it.
 - Text copied from a page under an `AdminScope`, or from any
   `TextSelectionArea`, keeps the lines and the columns it has on the screen.
   An address came out as `Ada Lovelace12 High StreetLondon`, and the rows of a
@@ -2155,6 +2160,9 @@
 
 ### Looks
 
+- In a collapsed `Sidebar`, a `NavSection`'s rule takes the height of the
+  section's label, 34px where it took 17px under the kit's own theme, so
+  that the items keep their place as the rail opens.
 - The bar a `CollectionHeader` shows while rows are selected is as tall as
   the toolbar it replaces, its controls on the middle line. Over a toolbar
   on several lines it was one line tall; over one line it is as before.

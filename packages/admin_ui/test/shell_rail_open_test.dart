@@ -132,6 +132,59 @@ void main() {
       expect(find.byKey(dashboardKey), findsOneWidget, reason: 'one column');
     });
 
+    for (final scale in [1.0, 1.5]) {
+      testWidgets('as it opens, the item under the pointer stays there, at a '
+          'text scale of $scale', (tester) async {
+        final tapped = <String>[];
+        NavItem item(String name, IconData icon) =>
+            NavItem(name, icon: icon, onTap: () => tapped.add(name));
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildAppTheme(irisTheme.tokens),
+            builder: (context, child) => MediaQuery.withClampedTextScaling(
+              minScaleFactor: scale,
+              maxScaleFactor: scale,
+              child: child!,
+            ),
+            home: Row(
+              children: [
+                Sidebar(
+                  collapsed: true,
+                  entries: [
+                    const NavSection('Sales'),
+                    item('Orders', Icons.receipt_outlined),
+                    const NavSection('Catalogue'),
+                    item('Products', Icons.sell_outlined),
+                    const NavSection('A section whose name takes two lines'),
+                    item('Settings', Icons.settings_outlined),
+                    item('Staff', Icons.group_outlined),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('CATALOGUE'), findsNothing);
+        final settings = tester.getCenter(find.byIcon(Icons.settings_outlined));
+
+        final gesture = await mouse(tester);
+        await gesture.moveTo(settings);
+        await tester.pump(Sidebar.railOpenDelay);
+        await tester.pumpAndSettle();
+        expect(find.text('CATALOGUE'), findsOneWidget);
+        expect(
+          tester.getCenter(find.byIcon(Icons.settings_outlined)).dy,
+          settings.dy,
+        );
+
+        await gesture.down(settings);
+        await gesture.up();
+        await tester.pumpAndSettle();
+        expect(tapped, ['Settings']);
+      });
+    }
+
     testWidgets('crossing the rail leaves it shut', (tester) async {
       await pumpShell(tester);
       final pointer = await mouse(tester);

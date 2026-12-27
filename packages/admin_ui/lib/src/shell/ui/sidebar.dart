@@ -973,16 +973,21 @@ class const _NavSectionLabel(
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    if (collapsed) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: AdminSpacing.sm),
-        child: Divider(height: 1),
-      );
-    }
     final colors = context.colors;
     final padX = context.shellStyle.itemPaddingX;
     final width = _NavTile._contentWidth(context);
-    return Padding(
+    final name = upperCaseIn(
+      section.label,
+      Localizations.maybeLocaleOf(context),
+    );
+    final style = context.type.micro.copyWith(
+      // The micro caption is small text: it needs 4.5:1 on the rail.
+      color: colors.readableOn(
+        colors.foregroundMuted,
+        surfaces: [colors.background],
+      ),
+    );
+    final label = Padding(
       padding: EdgeInsets.fromLTRB(
         padX,
         AdminSpacing.lg,
@@ -997,18 +1002,35 @@ class const _NavSectionLabel(
           fit: OverflowBoxFit.deferToChild,
           minWidth: width,
           maxWidth: width,
-          child: Text(
-            upperCaseIn(section.label, Localizations.maybeLocaleOf(context)),
-            style: context.type.micro.copyWith(
-              // The micro caption is small text: it needs 4.5:1 on the rail.
-              color: colors.readableOn(
-                colors.foregroundMuted,
-                surfaces: [colors.background],
-              ),
-            ),
-          ),
+          // Not a Text in the rail, where it only takes its room: a test
+          // would find it there and a selection copy it.
+          child: collapsed
+              ? RichText(
+                  text: TextSpan(
+                    text: name,
+                    style: DefaultTextStyle.of(context).style.merge(style),
+                  ),
+                  textScaler: MediaQuery.textScalerOf(context),
+                )
+              : Text(name, style: style),
         ),
       ),
+    );
+    if (!collapsed) return label;
+    // The rule is as tall as the label, so that as the rail opens the items
+    // stay where they are: under a pointer about to click one.
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        Visibility(
+          visible: false,
+          maintainState: true,
+          maintainAnimation: true,
+          maintainSize: true,
+          child: label,
+        ),
+        const Divider(height: 1),
+      ],
     );
   }
 }
