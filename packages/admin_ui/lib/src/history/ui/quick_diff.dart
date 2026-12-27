@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../common/ui/icon_action.dart';
 import '../../common/ui/popover_menu.dart';
 import '../../common/ui/tappable.dart';
+import '../../common/ui/text_selection_area.dart';
 import '../../common/ui/tip.dart';
 import '../../l10n/admin_ui_localizations.dart';
 import '../../theme/spacing.dart';
@@ -218,7 +219,8 @@ class const BlockQuickDiff(
 /// The popover surface both quick diffs render on: the kit's
 /// [PopoverMenuSurface] — its menu radius, shadow and hairline edge — capped
 /// in width and height, scrolling past a screenful and, in a [Popover], past
-/// the room beside its anchor.
+/// the room beside its anchor. Under an `AdminScope` its text can be selected
+/// and copied, as the page's can.
 class const QuickDiffSurface({
   super.key,
   final String? title,
@@ -230,31 +232,33 @@ class const QuickDiffSurface({
       maxWidth: 380,
       maxHeight: 420,
       fitAvailableHeight: true,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(AdminSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (title case final title?) ...[
-              // The field's label, cased as the field shell sets it.
-              Semantics(
-                header: true,
-                child: Text(
-                  context.type.fieldLabelText(
-                    title,
-                    locale: Localizations.maybeLocaleOf(context),
-                  ),
-                  semanticsLabel: title,
-                  style: context.type.fieldLabel.copyWith(
-                    color: context.colors.foregroundMuted,
+      child: carryTextSelection(context)(
+        SingleChildScrollView(
+          padding: const EdgeInsets.all(AdminSpacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (title case final title?) ...[
+                // The field's label, cased as the field shell sets it.
+                Semantics(
+                  header: true,
+                  child: Text(
+                    context.type.fieldLabelText(
+                      title,
+                      locale: Localizations.maybeLocaleOf(context),
+                    ),
+                    semanticsLabel: title,
+                    style: context.type.fieldLabel.copyWith(
+                      color: context.colors.foregroundMuted,
+                    ),
                   ),
                 ),
-              ),
-              const Gap(AdminSpacing.sm),
+                const Gap(AdminSpacing.sm),
+              ],
+              child,
             ],
-            child,
-          ],
+          ),
         ),
       ),
     );

@@ -13,6 +13,10 @@ import 'popover.dart';
 /// replace it. Reached with Tab, or from another field, it still does, as a
 /// browser's fields do.
 ///
+/// Nothing the field shows is text of the page around it: a drag across a
+/// form selects neither its hint, which stays in the tree once the field is
+/// filled, nor its prefix.
+///
 /// Every [EditableText] of the kit that can hold one line is in one, except
 /// a field that is always to be typed over.
 @internal
@@ -95,6 +99,8 @@ class _KeptSelectionState extends State<KeptSelection> {
     includeSemantics: false,
     onKeyEvent: _onKeyEvent,
     onFocusChange: _onFocusChange,
-    child: widget.builder(context, _covered ? false : null),
+    child: SelectionContainer.disabled(
+      child: widget.builder(context, _covered ? false : null),
+    ),
   );
 }

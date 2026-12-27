@@ -96,6 +96,19 @@ void main() {
       tester.getTopLeft(find.byKey(page)).dx;
 
   group('the pointer', () {
+    testWidgets('finds no text to select in the open rail, over the page and '
+        'no part of it', (tester) async {
+      await pumpShell(tester);
+      final pointer = await mouse(tester);
+      await pointer.moveTo(icon(tester));
+      await tester.pump(Sidebar.railOpenDelay);
+      await tester.pumpAndSettle();
+      expect(isOpen(tester), isTrue);
+      final label = tester.element(find.text('CONTENT'));
+      expect(SelectionContainer.maybeOf(label), isNull);
+      expect(SelectionContainer.maybeOf(page.currentContext!), isNotNull);
+    });
+
     testWidgets('resting on the rail opens it over the page, which stays put', (
       tester,
     ) async {

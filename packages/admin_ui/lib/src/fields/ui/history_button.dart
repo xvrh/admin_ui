@@ -6,6 +6,7 @@ import '../../common/ui/icon_action.dart';
 import '../../common/ui/popover.dart';
 import '../../common/ui/popover_menu.dart';
 import '../../common/ui/tappable.dart';
+import '../../common/ui/text_selection_area.dart';
 import '../../common/ui/tip.dart';
 import '../../history/ui/quick_diff.dart' show DiffRestoreButton;
 import '../../l10n/admin_ui_localizations.dart';
@@ -156,25 +157,27 @@ class const _Panel({
     return PopoverMenuSurface(
       width: 320,
       maxHeight: double.infinity,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _header(context),
-          if (modified) _compare(context),
-          Padding(
-            padding: const EdgeInsets.all(AdminSpacing.lg),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final (i, v) in versions.indexed) ...[
-                  if (i > 0) const Gap(AdminSpacing.lg),
-                  _version(context, v),
+      child: carryTextSelection(context)(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _header(context),
+            if (modified) _compare(context),
+            Padding(
+              padding: const EdgeInsets.all(AdminSpacing.lg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final (i, v) in versions.indexed) ...[
+                    if (i > 0) const Gap(AdminSpacing.lg),
+                    _version(context, v),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

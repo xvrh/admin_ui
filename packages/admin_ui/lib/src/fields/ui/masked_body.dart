@@ -381,31 +381,34 @@ class _MaskedBodyState extends State<MaskedBody> {
     // state unless its side is none, and a theme may set a border per state:
     // every state gets an outline with no side, laid out as the field's.
     const outline = OutlineInputBorder(borderSide: BorderSide.none);
-    return Stack(
-      children: [
-        _field(context, base),
-        Positioned.fill(
-          child: IgnorePointer(
-            child: ExcludeSemantics(
-              child: InputDecorator(
-                isFocused: _focused,
-                decoration: base.copyWith(
-                  filled: false,
-                  fillColor: Colors.transparent,
-                  hintText: null,
-                  border: outline,
-                  enabledBorder: outline,
-                  focusedBorder: outline,
-                  disabledBorder: outline,
-                  errorBorder: outline,
-                  focusedErrorBorder: outline,
+    // The ghost is no text of the page around the field, for a drag to select.
+    return SelectionContainer.disabled(
+      child: Stack(
+        children: [
+          _field(context, base),
+          Positioned.fill(
+            child: IgnorePointer(
+              child: ExcludeSemantics(
+                child: InputDecorator(
+                  isFocused: _focused,
+                  decoration: base.copyWith(
+                    filled: false,
+                    fillColor: Colors.transparent,
+                    hintText: null,
+                    border: outline,
+                    enabledBorder: outline,
+                    focusedBorder: outline,
+                    disabledBorder: outline,
+                    errorBorder: outline,
+                    focusedErrorBorder: outline,
+                  ),
+                  child: _ghost(context),
                 ),
-                child: _ghost(context),
               ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 

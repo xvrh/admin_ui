@@ -766,9 +766,12 @@ class _SidebarState extends State<Sidebar> {
               // A platform view under the page (an embedded frame) would
               // otherwise take the clicks meant for the rail's items.
               child: PressShield(
-                child: _keyedColumn(
-                  collapsed: _rail == _Rail.closing,
-                  raised: true,
+                // Over the page, and no text of it for a drag to select.
+                child: SelectionContainer.disabled(
+                  child: _keyedColumn(
+                    collapsed: _rail == _Rail.closing,
+                    raised: true,
+                  ),
                 ),
               ),
             ),

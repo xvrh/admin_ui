@@ -357,20 +357,23 @@ class const _Refusal({
       link: link,
       showWhenUnlinked: false,
       child: IgnorePointer(
-        child: CustomSingleChildLayout(
-          delegate: _BesideCell(
-            cell: cell,
-            numeric: numeric,
-            textDirection: Directionality.of(context),
-          ),
-          child: PopoverMenuSurface(
-            maxWidth: _maxWidth,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AdminSpacing.lg,
-                vertical: AdminSpacing.md,
+        // Over the page and no text of it, for a drag there to select.
+        child: SelectionContainer.disabled(
+          child: CustomSingleChildLayout(
+            delegate: _BesideCell(
+              cell: cell,
+              numeric: numeric,
+              textDirection: Directionality.of(context),
+            ),
+            child: PopoverMenuSurface(
+              maxWidth: _maxWidth,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AdminSpacing.lg,
+                  vertical: AdminSpacing.md,
+                ),
+                child: FieldMessage(error: message),
               ),
-              child: FieldMessage(error: message),
             ),
           ),
         ),

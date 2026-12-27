@@ -121,13 +121,16 @@ class const Avatar({
             errorBuilder: (_, _, _) => fallback,
           );
 
-    final avatar = SizedBox.square(
-      dimension: size,
-      child: ClipRRect(
-        borderRadius: shape == AvatarShape.circle
-            ? BorderRadius.circular(size)
-            : BorderRadius.circular(context.radii.radiusSmall),
-        child: content,
+    // Its initials stand for a picture: they are not text to copy.
+    final avatar = SelectionContainer.disabled(
+      child: SizedBox.square(
+        dimension: size,
+        child: ClipRRect(
+          borderRadius: shape == AvatarShape.circle
+              ? BorderRadius.circular(size)
+              : BorderRadius.circular(context.radii.radiusSmall),
+          child: content,
+        ),
       ),
     );
     final announced = semanticLabel ?? name;

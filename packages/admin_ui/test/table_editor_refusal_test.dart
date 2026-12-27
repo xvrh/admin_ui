@@ -7,6 +7,7 @@ import 'package:admin_ui/src/collection/ui/collection_table.dart';
 import 'package:admin_ui/src/collection/ui/table_edit_session.dart';
 import 'package:admin_ui/src/common/ui/labeled_field.dart';
 import 'package:admin_ui/src/common/ui/popover_menu.dart';
+import 'package:admin_ui/src/common/ui/text_selection_area.dart';
 import 'package:admin_ui/src/theme/tokens.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
@@ -152,6 +153,25 @@ void main() {
       expect(_field, findsOneWidget);
       expect(_said, 'Enter a number like 1,234.5');
       expect(saved, isEmpty);
+    });
+
+    testWidgets('that is none is told on a card that a copy of the page '
+        'leaves out', (tester) async {
+      await _pump(
+        tester,
+        TextSelectionArea(
+          child: _Sheet(
+            (s) =>
+                TableTextEditor.number(session: s, value: 20, onCommit: (_) {}),
+          ),
+        ),
+      );
+      await _edit(tester);
+      await _commit(tester, 'twenty');
+      final card = tester.element(find.byType(FieldMessage));
+      expect(SelectionContainer.maybeOf(card), isNull);
+      final cell = tester.element(find.text('#1'));
+      expect(SelectionContainer.maybeOf(cell), isNotNull);
     });
 
     testWidgets('that passes is saved, with no message', (tester) async {
