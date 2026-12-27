@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'hidden_html.dart';
 import 'touch_target_adjustment.dart';
 
 /// Lets a mouse drag select the text under it, as a [SelectionArea] does, and
@@ -25,7 +26,10 @@ import 'touch_target_adjustment.dart';
 ///
 /// A press takes the keyboard to the area, as under a [SelectionArea], but
 /// not from the widget it lands on: a table whose cell is clicked keeps its
-/// arrow keys. What is selected there is copied all the same.
+/// arrow keys. What is selected there is copied all the same. In a browser,
+/// Tab does not stop on the hidden element that a [SelectionArea] lays under
+/// its text for the browser's own menu, nor does a click give it the
+/// keyboard.
 ///
 /// An `AdminScope` puts its page in one, and each modal opened from it in
 /// one of its own. Text outside an `AdminScope` takes one where a
@@ -166,10 +170,20 @@ class const _PatientRegion({
 /// [CompositedTransformTarget] from Flutter 3.47 to 3.52, and wraps them.
 /// Where it finds none, the region is Flutter's own:
 /// `test/text_selection_area_test.dart` fails on a Flutter that moved it.
+///
+/// On the web the region also lays a hidden element under its text, which
+/// takes a right-click for the browser's own menu: [quietHiddenHtml] keeps
+/// the keyboard off it.
 class _PatientRegionState extends SelectableRegionState {
   @override
   Widget build(BuildContext context) {
     final region = super.build(context);
+    if (kIsWeb) {
+      quietHiddenHtml(
+        context,
+        isContent: (widget) => widget is SelectableRegionSelectionStatusScope,
+      );
+    }
     final gestures = _gesturesIn(region);
     final drag = gestures?[TapAndPanGestureRecognizer];
     if (drag != null && drag is! _PatientDrag) {

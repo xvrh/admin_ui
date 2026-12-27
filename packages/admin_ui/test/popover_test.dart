@@ -182,6 +182,47 @@ void main() {
     expect(find.text('more'), findsNothing);
   });
 
+  testWidgets('Tab goes through the content without the page beside it', (
+    tester,
+  ) async {
+    Widget button(String text) => SizedBox(
+      height: 40,
+      child: ElevatedButton(onPressed: () {}, child: Text(text)),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Row(
+            crossAxisAlignment: .start,
+            children: [
+              SizedBox(
+                width: 300,
+                child: Popover(
+                  anchor: (context, c) => ElevatedButton(
+                    onPressed: c.open,
+                    child: const Text('open'),
+                  ),
+                  content: (context, c) => Column(
+                    mainAxisSize: .min,
+                    children: [button('One'), button('Two'), button('Three')],
+                  ),
+                ),
+              ),
+              Column(children: [for (var i = 1; i < 6; i++) button('Page $i')]),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    for (final text in ['One', 'Two', 'Three']) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(Focus.of(tester.element(find.text(text))).hasPrimaryFocus, isTrue);
+    }
+  });
+
   testWidgets('closeOnFocusOut closes when focus moves on, not when it '
       'returns to the anchor', (tester) async {
     await tester.pumpWidget(

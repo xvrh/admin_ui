@@ -71,6 +71,12 @@ jobs:
       - name: flutter test
         working-directory: ${{ matrix.package }}
         run: flutter test
+      # What only a browser has, such as the HTML elements Flutter lays under
+      # a page: `flutter test` skips these.
+      - name: flutter test --platform chrome
+        if: ${{ !cancelled() && matrix.package == 'packages/admin_ui' }}
+        working-directory: ${{ matrix.package }}
+        run: flutter test --platform chrome test/browser
 
   # In a macOS app files are dropped, picked and saved, and the clipboard
   # copied to and pasted from, through AppKit called from Dart

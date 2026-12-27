@@ -9,12 +9,12 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 import '../../theme/overlay_style.dart';
 import '../../theme/tokens.dart';
 import '../motion.dart';
 import 'chrome_theme.dart';
+import 'hidden_html.dart';
 import 'touch_target_adjustment.dart';
 
 /// Which side of the anchor the popover opens on.
@@ -634,40 +634,44 @@ class _PopoverState extends State<Popover> implements PopoverController {
                 bindings: {
                   const SingleActivator(LogicalKeyboardKey.escape): _dismiss,
                 },
-                child: Focus(
-                  focusNode: _contentNode,
-                  autofocus: widget.autofocus,
-                  // A bare RawMenuAnchor's own handler only closes child
-                  // submenus, so we close on taps outside the group
-                  // ourselves.
-                  child: TapRegion(
-                    groupId: info.tapRegionGroupId,
-                    onTapOutside: (_) => _closeFromOutside(),
-                    child: Offstage(
-                      offstage: !placeable,
-                      // Same shim as the modals: a popover can open over a
-                      // web platform view (an embedded iframe, say), which
-                      // would otherwise take the clicks meant for its items.
-                      child: PointerInterceptor(
-                        // The content is built in the palette of what
-                        // stands on a popover, whose `surface` is the
-                        // popover's fill: whatever it reads above its own
-                        // surface is read there too.
-                        child: Builder(
-                          builder: (context) {
-                            final page = context.colors;
-                            return ChromeTheme(
-                              palette: page.withSurface(page.popoverSurface),
-                              // A finger's near miss reaches the content's
-                              // small controls, as on the page under it.
-                              child: TouchTargetAdjustment(
-                                child: Builder(
-                                  builder: (context) =>
-                                      widget.content(context, this),
+                // Tab goes through the content in one go: reading order
+                // would mix it, row by row, with the page beside it.
+                child: FocusTraversalGroup(
+                  child: Focus(
+                    focusNode: _contentNode,
+                    autofocus: widget.autofocus,
+                    // A bare RawMenuAnchor's own handler only closes child
+                    // submenus, so we close on taps outside the group
+                    // ourselves.
+                    child: TapRegion(
+                      groupId: info.tapRegionGroupId,
+                      onTapOutside: (_) => _closeFromOutside(),
+                      child: Offstage(
+                        offstage: !placeable,
+                        // Same shim as the modals: a popover can open over a
+                        // web platform view (an embedded iframe, say), which
+                        // would otherwise take the clicks meant for its items.
+                        child: PressShield(
+                          // The content is built in the palette of what
+                          // stands on a popover, whose `surface` is the
+                          // popover's fill: whatever it reads above its own
+                          // surface is read there too.
+                          child: Builder(
+                            builder: (context) {
+                              final page = context.colors;
+                              return ChromeTheme(
+                                palette: page.withSurface(page.popoverSurface),
+                                // A finger's near miss reaches the content's
+                                // small controls, as on the page under it.
+                                child: TouchTargetAdjustment(
+                                  child: Builder(
+                                    builder: (context) =>
+                                        widget.content(context, this),
+                                  ),
                                 ),
-                              ),
-                            );
-                          },
+                              );
+                            },
+                          ),
                         ),
                       ),
                     ),
