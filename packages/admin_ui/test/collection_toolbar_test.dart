@@ -36,4 +36,34 @@ void main() {
     await tester.pumpWidget(_host(const CollectionToolbar(leading: Text('x'))));
     expect(find.byType(SearchField), findsNothing);
   });
+
+  testWidgets('the search field is named by its hint alone, and takes a key', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final search = TextEditingController();
+    addTearDown(search.dispose);
+    const key = ValueKey('search');
+    for (final toolbar in [
+      CollectionToolbar(searchController: search, searchKey: key),
+      CollectionToolbar(onSearch: (_) {}, searchKey: key),
+    ]) {
+      await tester.pumpWidget(
+        _host(
+          Column(
+            children: [
+              const Text('Every order, newest first'),
+              toolbar,
+              const Text('1–4 of 4'),
+            ],
+          ),
+        ),
+      );
+      final field = tester.getSemantics(
+        find.descendant(of: find.byKey(key), matching: find.byType(TextField)),
+      );
+      expect(field, isSemantics(isTextField: true, label: 'Search'));
+    }
+    handle.dispose();
+  });
 }

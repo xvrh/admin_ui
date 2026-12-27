@@ -54,6 +54,9 @@ class const CollectionToolbar({
   /// The widest the search box grows.
   final double searchMaxWidth = 320,
 
+  /// The key of the search box, to find it by in a test.
+  final Key? searchKey,
+
   /// Slot for a [FilterBar] (itself a wrap of filter pills).
   final Widget? filterBar,
 
@@ -91,13 +94,23 @@ class _CollectionToolbarState extends State<CollectionToolbar> {
     final left = <Widget>[
       ?widget.leading,
       if (hasSearch)
-        widget.searchController != null
-            ? SearchField(controller: widget.searchController, hint: searchHint)
-            : SearchField(
-                value: widget.searchValue ?? '',
-                hint: searchHint,
-                onChanged: widget.onSearch,
-              ),
+        // A node of its own: a text field's merges into the nearest one above
+        // it, which named the search box with every text of the page.
+        Semantics(
+          container: true,
+          child: widget.searchController != null
+              ? SearchField(
+                  key: widget.searchKey,
+                  controller: widget.searchController,
+                  hint: searchHint,
+                )
+              : SearchField(
+                  key: widget.searchKey,
+                  value: widget.searchValue ?? '',
+                  hint: searchHint,
+                  onChanged: widget.onSearch,
+                ),
+        ),
       ?widget.filterBar,
     ];
     final fixed = widget.searchWidth;

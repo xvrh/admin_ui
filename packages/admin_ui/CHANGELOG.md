@@ -7,6 +7,10 @@
   stands for it in the rail, so each one moved the items under it 17px down:
   from the second section on, a click on the icon the pointer rested on
   opened the item above it.
+- A `CollectionToolbar`'s search box is named by its `searchHint` alone. A
+  screen reader read every text of the page as its name, its title and the
+  pager's count included, on a page with no semantics node of its own around
+  the toolbar. `searchKey`, new, is the box's key, to find it by in a test.
 - Text copied from a page under an `AdminScope`, or from any
   `TextSelectionArea`, keeps the lines and the columns it has on the screen.
   An address came out as `Ada Lovelace12 High StreetLondon`, and the rows of a
