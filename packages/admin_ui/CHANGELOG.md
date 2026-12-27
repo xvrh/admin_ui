@@ -11,6 +11,11 @@
   screen reader read every text of the page as its name, its title and the
   pager's count included, on a page with no semantics node of its own around
   the toolbar. `searchKey`, new, is the box's key, to find it by in a test.
+- With a field in error, the tooltip of a disabled Save says so in a form
+  with no change yet, "1 field needs attention", where `FormActions` and
+  `FormSaveBar` said "No changes": a new record whose Save had been pressed
+  empty, under `requireChanges: false`, could not be saved for want of a
+  name, not of changes.
 - Text copied from a page under an `AdminScope`, or from any
   `TextSelectionArea`, keeps the lines and the columns it has on the screen.
   An address came out as `Ada Lovelace12 High StreetLondon`, and the rows of a

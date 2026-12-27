@@ -31,7 +31,8 @@ import 'save_bar.dart';
 ///   reads [invalidLabel] in the danger text, as a button calling
 ///   [onShowInvalid] (e.g. to focus the first invalid field), and a disabled
 ///   Save or commit gives the same reason as its tooltip. A split commit's
-///   alternatives wait with it, so it reads as one disabled control.
+///   alternatives wait with it, so it reads as one disabled control. With no
+///   edits yet, a new record's empty form say, only the tooltip says it.
 ///
 /// The status is a live region, so a screen reader hears it change.
 /// [compact] (a narrow bar) folds Discard into the overflow menu and keeps
@@ -147,9 +148,10 @@ class const SaveCluster({
   Widget build(BuildContext context) {
     final l10n = context.adminL10n;
     final discardLabel = this.discardLabel ?? l10n.shell.discard;
-    final invalidText = !_invalid
+    final invalidHint = _busy || invalidCount == 0
         ? null
         : (invalidLabel ?? l10n.shell.fieldsNeedAttention)(invalidCount);
+    final invalidText = _invalid ? invalidHint : null;
     final foldDiscard = compact && onDiscard != null;
     final foldCommitMenu =
         foldActions && onCommit != null && commitMenu.isNotEmpty;
@@ -207,10 +209,10 @@ class const SaveCluster({
           enabled: !_busy,
         ),
     ];
-    final save = onSave == null ? null : _save(context, invalidText);
+    final save = onSave == null ? null : _save(context, invalidHint);
     final commit = onCommit == null
         ? null
-        : _commit(context, invalidText, split: !foldCommitMenu);
+        : _commit(context, invalidHint, split: !foldCommitMenu);
     final primary = [
       if (onDiscard != null && !foldDiscard)
         Button.ghost(discardLabel, key: discardKey, onPressed: discard),
@@ -264,32 +266,32 @@ class const SaveCluster({
   /// edits are invalid.
   bool get _commitMenuLive => !_busy && !_invalid;
 
-  Widget _save(BuildContext context, String? invalidText) {
+  Widget _save(BuildContext context, String? invalidHint) {
     // Spinning, Save keeps its callback so it keeps its tone; the spinner
     // blocks the tap.
-    final live = _saving || (!_busy && _dirty && invalidText == null);
+    final live = _saving || (!_busy && _dirty && !_invalid);
     return Button(
       saveLabel ?? context.adminL10n.save,
       key: saveKey,
       onPressed: live ? onSave : null,
       loading: _saving,
-      disabledHint: invalidText,
+      disabledHint: invalidHint,
     );
   }
 
   /// The commit, split when [split] and it has a [commitMenu].
   Widget _commit(
     BuildContext context,
-    String? invalidText, {
+    String? invalidHint, {
     required bool split,
   }) {
     final shell = context.adminL10n.shell;
     final commitLabel = this.commitLabel ?? shell.publish;
-    final live = committing || (!_busy && commitEnabled && invalidText == null);
+    final live = committing || (!_busy && commitEnabled && !_invalid);
     final onPressed = live ? onCommit : null;
     final hint = live
         ? null
-        : (invalidText ?? (commitEnabled ? null : commitDisabledHint));
+        : (invalidHint ?? (commitEnabled ? null : commitDisabledHint));
     if (split && commitMenu.isNotEmpty) {
       return SplitButton(
         key: commitKey,
