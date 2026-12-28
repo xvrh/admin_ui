@@ -420,10 +420,17 @@ class _ButtonState extends State<Button> {
   /// no callback at all.
   bool get _interactable => widget.onPressed != null && !widget.loading;
 
-  /// Whether the button was disabled while it had the keyboard, or while the
-  /// menu it opened had it, which hands it back as it closes. The button is
-  /// a Tab stop until the keyboard moves on.
+  /// Whether the button was disabled while the keyboard was its own. It is a
+  /// Tab stop until the keyboard moves on.
   bool _held = false;
+
+  /// Whether the button has the keyboard, or gets it back from what is over
+  /// its page: a dialog, another window.
+  bool get _hasKeyboard => _focus.enclosingScope?.focusedChild == _focus;
+
+  /// Whether it had the keyboard as the menu it opens did, which hands it back
+  /// as it closes.
+  bool _lent = false;
 
   /// Whether the button can have the keyboard: wider than [_interactable], as
   /// Flutter takes the focus off a control that no longer can and gives it to
@@ -431,7 +438,7 @@ class _ButtonState extends State<Button> {
   bool get _focusable => widget.onPressed != null || widget.loading || _held;
 
   void _onFocusChange(bool focused) {
-    if (!focused && _held) setState(() => _held = false);
+    if (!focused && _held && !_hasKeyboard) setState(() => _held = false);
   }
 
   @override
@@ -459,13 +466,13 @@ class _ButtonState extends State<Button> {
       _ink.dispose();
       _ink = _InkStates(_states);
     }
+    final wasOpen = oldWidget.expanded == true;
+    if (widget.expanded == true && !wasOpen) _lent = _hasKeyboard;
     _held =
         widget.onPressed == null &&
         !widget.loading &&
-        (_held ||
-            (oldWidget.onPressed != null || oldWidget.loading) &&
-                (oldWidget.expanded == true ||
-                    _states.value.contains(WidgetState.focused)));
+        (_held || oldWidget.onPressed != null || oldWidget.loading) &&
+        (_hasKeyboard || wasOpen && _lent);
     _syncDisabled();
   }
 
@@ -540,6 +547,9 @@ class _ButtonState extends State<Button> {
           // The fill carries every state, so the InkWell paints no ink of its
           // own.
           final ink = InkWell(
+            // Another one as the button starts and stops taking presses, so
+            // that one under way as it does counts for nothing.
+            key: ValueKey(_interactable),
             // An InkWell with nothing to call takes no focus.
             onTap: _interactable
                 ? widget.onPressed

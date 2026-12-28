@@ -330,6 +330,11 @@ class _TappableState extends State<Tappable> {
   /// would press.
   bool _held = false;
 
+  /// Whether the target has the keyboard, or gets it back from what is over
+  /// its page: a dialog, another window.
+  bool get _hasKeyboard =>
+      _focusNode.enclosingScope?.focusedChild == _focusNode;
+
   bool get _canFocus => widget.focusable && (_enabled || _readOnly || _held);
 
   // Only watch the pointer when something consumes the flag, and only
@@ -349,6 +354,7 @@ class _TappableState extends State<Tappable> {
   bool get _announces =>
       _enabled ||
       _readOnly ||
+      _held ||
       widget.semanticLabel != null ||
       widget.selected != null ||
       widget.expanded != null ||
@@ -419,7 +425,7 @@ class _TappableState extends State<Tappable> {
         !_enabled &&
         !_readOnly &&
         (oldWidget.onTap != null || _held) &&
-        _focusNode.hasPrimaryFocus;
+        _hasKeyboard;
     _syncStates();
     _syncFocusHighlight();
   }
@@ -473,7 +479,7 @@ class _TappableState extends State<Tappable> {
   void _setPressed(bool value) => _states.update(WidgetState.pressed, value);
 
   void _onFocusNode() {
-    if (_held && !_focusNode.hasPrimaryFocus) setState(() => _held = false);
+    if (_held && !_hasKeyboard) setState(() => _held = false);
     _syncFocusHighlight();
     // The node's own semantics carry the focused flag.
     if (_announces && mounted) setState(() {});

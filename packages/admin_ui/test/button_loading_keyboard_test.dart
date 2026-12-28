@@ -109,6 +109,19 @@ String? _holder() {
   return holder;
 }
 
+/// Another window takes the keyboard, [meanwhile] happens, and it comes back.
+Future<void> _switchWindow(
+  WidgetTester tester, [
+  VoidCallback? meanwhile,
+]) async {
+  tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+  await tester.pump();
+  meanwhile?.call();
+  await tester.pump();
+  tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  await tester.pump();
+}
+
 Finder _material(String label) =>
     find.ancestor(of: find.text(label), matching: find.byType(Material)).first;
 
@@ -361,6 +374,197 @@ void main() {
     }, variant: _desktop);
   }
 
+  for (final away in [false, true]) {
+    testWidgets('a button disabled ${away ? 'while' : 'before'} another window '
+        'has the keyboard gets it back', (tester) async {
+      var saved = false;
+      var heard = 0;
+      late StateSetter update;
+      await _pump(
+        tester,
+        CallbackShortcuts(
+          bindings: {
+            const SingleActivator(LogicalKeyboardKey.keyK): () => heard++,
+          },
+          child: StatefulBuilder(
+            builder: (context, setState) {
+              update = setState;
+              return Column(
+                children: [
+                  Button('Top', onPressed: () {}),
+                  Button('Save', onPressed: saved ? null : () {}),
+                  Button('After', onPressed: () {}),
+                ],
+              );
+            },
+          ),
+        ),
+      );
+      await _press(tester, LogicalKeyboardKey.tab);
+      await _press(tester, LogicalKeyboardKey.tab);
+      void save() => update(() => saved = true);
+      if (!away) save();
+      await tester.pump();
+      await _switchWindow(tester, away ? save : null);
+      expect(_holder(), 'Save');
+      await _press(tester, LogicalKeyboardKey.keyK);
+      expect(heard, 1, reason: 'the page hears its shortcuts');
+      await _press(tester, LogicalKeyboardKey.tab);
+      expect(_holder(), 'After');
+      await _press(tester, LogicalKeyboardKey.tab);
+      await _press(tester, LogicalKeyboardKey.tab);
+      expect(_holder(), 'After', reason: 'left, Save is no Tab stop');
+    }, variant: _desktop);
+  }
+
+  testWidgets('a button disabled under the dialog it opened has the keyboard '
+      'once it closes', (tester) async {
+    final log = <String>[];
+    var archived = false;
+    await _pump(
+      tester,
+      StatefulBuilder(
+        builder: (context, setState) => Column(
+          children: [
+            Button('Refund', onPressed: () => log.add('Refund')),
+            Button(
+              'Archive',
+              onPressed: archived
+                  ? null
+                  : () => showConfirmDialog(
+                      context,
+                      title: 'Archive it?',
+                      message: 'It leaves the list.',
+                      confirmLabel: 'Yes',
+                      onConfirm: () async {
+                        setState(() => archived = true);
+                        await Future<void>.delayed(const Duration(seconds: 1));
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+    await _press(tester, LogicalKeyboardKey.tab);
+    await _press(tester, LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    await _press(tester, LogicalKeyboardKey.tab);
+    expect(_holder(), 'Yes');
+    await _press(tester, LogicalKeyboardKey.enter);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.text('Yes'), findsNothing);
+    expect(_holder(), 'Archive');
+    await _press(tester, LogicalKeyboardKey.enter);
+    expect(log, isEmpty);
+  }, variant: _desktop);
+
+  for (final (name, loading) in [('loads', true), ('is disabled', false)]) {
+    testWidgets('a press that begins while the button $name does nothing, '
+        'even if it ends after', (tester) async {
+      var presses = 0;
+      var busy = false;
+      late StateSetter update;
+      await _pump(
+        tester,
+        // In a scroll view, a tap waits to be told from a drag.
+        SingleChildScrollView(
+          child: StatefulBuilder(
+            builder: (context, setState) {
+              update = setState;
+              return Button(
+                'Send',
+                loading: loading && busy,
+                onPressed: !loading && busy ? null : () => presses++,
+              );
+            },
+          ),
+        ),
+      );
+      final at = tester.getCenter(find.text('Send'));
+      for (final held in [
+        const Duration(milliseconds: 20),
+        const Duration(milliseconds: 150),
+      ]) {
+        presses = 0;
+        update(() => busy = true);
+        await tester.pump();
+        final press = await tester.startGesture(
+          at,
+          kind: PointerDeviceKind.mouse,
+        );
+        await tester.pump(held);
+        update(() => busy = false);
+        await tester.pump();
+        await press.up();
+        await tester.pump(const Duration(milliseconds: 150));
+        expect(presses, 0, reason: 'held for $held');
+        await tester.tapAt(at, kind: PointerDeviceKind.mouse);
+        await tester.pump(const Duration(milliseconds: 150));
+        expect(presses, 1, reason: 'the next press');
+      }
+    }, variant: _desktop);
+  }
+
+  for (final keys in [false, true]) {
+    testWidgets('a button that a pick in its menu disables '
+        '${keys ? 'keeps the keyboard it opened it with' : 'is no Tab stop, '
+                  'opened with the mouse from a field'}', (tester) async {
+      var published = false;
+      await _pump(
+        tester,
+        StatefulBuilder(
+          builder: (context, setState) => Column(
+            children: [
+              const InputField(label: 'Name', value: 'abc'),
+              Menu(
+                entries: [
+                  MenuItem(
+                    'Now',
+                    onSelect: () => setState(() => published = true),
+                  ),
+                ],
+                builder: (context, menu) => Button(
+                  'Publish',
+                  expanded: menu.isOpen,
+                  onPressed: published ? null : menu.toggle,
+                ),
+              ),
+              Button('After', onPressed: () {}),
+            ],
+          ),
+        ),
+      );
+      await _press(tester, LogicalKeyboardKey.tab);
+      expect(_holder(), 'abc');
+      if (keys) {
+        await _press(tester, LogicalKeyboardKey.tab);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      } else {
+        await tester.tap(find.text('Publish'), kind: PointerDeviceKind.mouse);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Now'), kind: PointerDeviceKind.mouse);
+      }
+      await tester.pumpAndSettle();
+      expect(published, isTrue);
+      if (keys) {
+        expect(_holder(), 'Publish');
+      } else {
+        await tester.tap(
+          find.byType(EditableText),
+          kind: PointerDeviceKind.mouse,
+        );
+        await tester.pump();
+      }
+      await _press(tester, LogicalKeyboardKey.tab);
+      expect(_holder(), 'After');
+    }, variant: _desktop);
+  }
+
   testWidgets('a confirm dialog keeps the keyboard on its button as the '
       'action runs, and gives it to Cancel once it failed', (tester) async {
     var runs = 0;
@@ -439,6 +643,8 @@ void main() {
     await _press(tester, LogicalKeyboardKey.enter);
     await _press(tester, LogicalKeyboardKey.space);
     expect(asked, [3], reason: 'the last page has no next one');
+    await _switchWindow(tester);
+    expect(nextHasIt(), isTrue, reason: 'back from another window');
     await _press(tester, LogicalKeyboardKey.tab);
     expect(_holder(), 'After');
   }, variant: _desktop);
