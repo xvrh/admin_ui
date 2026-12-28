@@ -210,7 +210,7 @@ demo of the catalog, or both. *Known gaps* is what is missing.
 | `SplitView` |  | `display_rtl`, `layout_motion`, `split_view` | `split_view` | none | demos |  |
 | `Tree` |  | `controls_focus`, `display_rtl`, `layout_motion` and 2 more | `tree_keyboard` | `controls_focus` | demos | Flutter has no tree or tree item role: a row's caret is a button named Expand or Collapse that says whether it is open. Its drag handle has no `dragHandle` role: the framework refuses it; a row moves from its menu and with Alt and the arrows. |
 | `TreeEditor` |  | `canvas_tree_focus`, `display_rtl`, `history_a11y` and 1 more | `canvas_tree_focus`, `editor_tokens`, `history_a11y` and 1 more | `history_a11y`, `history_tree_editor` | demos |  |
-| `KanbanBoard` |  | `kanban_drag`, `links`, `sweep_collection_assets` and 1 more | `links`, `sweep_collection_assets`, `toolbar_kanban` | `toolbar_a11y` | demos |  |
+| `KanbanBoard` |  | `kanban_drag`, `kanban_keyboard`, `links` and 2 more | `links`, `sweep_collection_assets`, `toolbar_kanban` | `toolbar_a11y` | demos |  |
 | `CollectionTable` | `cell`, `columnHeader`, `row`, `table` | `browser/links_browser`, `collection_builders`, `collection_followups` and 25 more | `collection_followups`, `collection_rtl`, `collection_table_edit_trigger` and 10 more | `collection_followups`, `collection_shell_contrast`, `table_a11y` and 3 more | demos |  |
 | `SliverCollectionTable` | `cell`, `columnHeader`, `row`, `table` | `links`, `range_selection`, `table_a11y` and 5 more | `links`, `range_selection`, `table_a11y` and 1 more | `table_a11y` | demos |  |
 | `ColumnChooser` |  | `toolbar_column_chooser` | `toolbar_column_chooser` | `toolbar_a11y`, `toolbar_column_chooser` | demos |  |

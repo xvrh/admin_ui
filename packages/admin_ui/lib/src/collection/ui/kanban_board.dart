@@ -61,12 +61,16 @@ class const KanbanColumn<T>({
 /// back, with nothing moved. A drag is never the only way:
 ///
 /// - every card is a Tab stop, whether or not it opens, and Alt+← / Alt+→
-///   move the focused card a column over, the way the arrow points;
+///   move the focused card a column over, the way the arrow points. The
+///   focus goes with the card, scrolled into view, and the next press moves
+///   it on, whenever the parent has made the move and wherever it put the
+///   card;
 /// - a ⋯ in the card's top end corner opens a menu with a "Move to …" item
 ///   per other column. It shows while the pointer is over the card or focus
 ///   is on or in it, and for good where the pointer is a finger, which has
 ///   no hover; it is the Tab stop after its card either way, and a screen
-///   reader is read it while it shows. It lies over
+///   reader is read it while it shows. Opened by a pointer, it moves the
+///   card and leaves the board where it is, as a drop does. It lies over
 ///   the card, on a chip of its own, 28px square and [AdminSpacing.sm] in
 ///   from the corner: a card keeps what must stay readable out of there;
 /// - assistive technology is offered the same "Move to …" actions on the
@@ -210,6 +214,33 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>>
   /// The cards built now, of a board that moves them.
   final _cards = <_Place, _MovableCardState>{};
 
+  /// Keeps the keyboard for the card that has it. A card goes from the tree
+  /// with its focus as it changes column or scrolls away, and the focus then
+  /// falls on what had it before, another card as often as not, which the
+  /// next key would move. This node is next in line instead, and gives the
+  /// keyboard back to the card once it is built again.
+  late final _stand = FocusNode(debugLabel: 'kanban board', skipTraversal: true)
+    ..addListener(_returnKeyboard);
+
+  /// The card that had the keyboard last.
+  _Place? _held;
+
+  /// The move last asked for with a card's keys: the card, and the column it
+  /// is to go to. While the keyboard is on that card the board follows it
+  /// from place to place, back to where it was included, for a save that
+  /// fails. It follows no card that a pointer moves, or another person.
+  _Place? _asked;
+
+  /// Where the board last followed that card to, or where the card lay as it
+  /// was asked to go. It scrolls to a card once for each place: from there
+  /// on the card is the user's to scroll away.
+  _Place? _shown;
+
+  /// The column that builds all its cards, for as long as it takes to reach
+  /// the one that has the keyboard: a list knows no place for a card that it
+  /// never laid out.
+  String? _reaching;
+
   @override
   void initState() {
     super.initState();
@@ -217,7 +248,15 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>>
   }
 
   @override
+  void didUpdateWidget(KanbanBoard<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // The card that had the keyboard may be back.
+    if (_stand.hasPrimaryFocus) _returnKeyboardAfterFrame();
+  }
+
+  @override
   void dispose() {
+    _stand.dispose();
     // A card whose board goes from the page goes with it.
     final drag = _drag;
     _drag = null;
@@ -308,11 +347,103 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>>
     if (_drag != null) setState(() => _drag = null);
   }
 
-  void _cardBuilt(_MovableCardState card) => _cards[card.widget.place] = card;
+  void _cardBuilt(_MovableCardState card) {
+    _cards[card.widget.place] = card;
+    if (_stand.hasPrimaryFocus) _returnKeyboardAfterFrame();
+  }
 
   void _cardGone(_MovableCardState card) {
     final place = card.widget.place;
     if (_cards[place] == card) _cards.remove(place);
+  }
+
+  /// The keyboard came to the card at [place], or to something in it.
+  void _cardFocused(_Place place) {
+    _held = place;
+    if (_asked?.card != place.card) _asked = null;
+    final focused = FocusManager.instance.primaryFocus;
+    // What is open over the card, its menu, hands the keyboard back itself.
+    if (focused == null || focused.enclosingScope != _stand.enclosingScope) {
+      return;
+    }
+    // Puts [_stand] in line behind it. Nothing hears of it: the focus is
+    // where it was by the time it is looked at.
+    _stand.requestFocus();
+    focused.requestFocus();
+  }
+
+  void _returnKeyboardAfterFrame() =>
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _returnKeyboard();
+      });
+
+  /// Gives the keyboard that [_stand] keeps back to its card, wherever that
+  /// card is now. It stays with [_stand] while the card is nowhere on the
+  /// board, as between two steps of a save, or is out of sight and was not
+  /// moved with the keys.
+  void _returnKeyboard() {
+    final held = _held;
+    String? reaching;
+    if (held != null && _stand.hasPrimaryFocus && widget.onMove != null) {
+      final place = _placeNow(held);
+      // Gone, it may come back to the very column it left.
+      if (place == null) _shown = null;
+      final follow =
+          place != null && place != _shown && place.card == _asked?.card;
+      if (_cards[place] case final card?) {
+        card.takeKeyboard();
+        if (follow) {
+          card.reveal();
+          _shown = place;
+        }
+      } else if (follow) {
+        reaching = place.column;
+      }
+    }
+    if (reaching != _reaching) setState(() => _reaching = reaching);
+  }
+
+  /// Where the card that lay at [last] is now; null when it is nowhere on
+  /// the board. One that lies in several columns is looked for where it was,
+  /// then where it was asked to go.
+  _Place? _placeNow(_Place last) {
+    for (final id in [
+      last.column,
+      if (_asked case (:final column, :final card) when card == last.card)
+        column,
+      for (final column in widget.columns) column.id,
+    ]) {
+      final place = (column: id, card: last.card);
+      if (_itemAt(place) != null) return place;
+    }
+    return null;
+  }
+
+  /// The column at [place] and the card there, if it is there.
+  (int, T)? _itemAt(_Place place) {
+    for (final (index, column) in widget.columns.indexed) {
+      if (column.id != place.column) continue;
+      for (final item in column.items) {
+        if (widget.itemKey(item) == place.card) return (index, item);
+      }
+    }
+    return null;
+  }
+
+  /// Alt and an arrow while [_stand] has the keyboard: they move the card it
+  /// keeps it for, and no other.
+  KeyEventResult _onStandKey(FocusNode node, KeyEvent event) {
+    if (!node.hasPrimaryFocus) return KeyEventResult.ignored;
+    final left = _MovableCard.leftKey.accepts(event, HardwareKeyboard.instance);
+    if (!left &&
+        !_MovableCard.rightKey.accepts(event, HardwareKeyboard.instance)) {
+      return KeyEventResult.ignored;
+    }
+    if (_held case final held?) {
+      if (_placeNow(held) case final place?) _step(place, left: left);
+    }
+    // Handled with no card to move, too, or it would take a browser back.
+    return KeyEventResult.handled;
   }
 
   /// The [Draggable.dragAnchorStrategy] of a card, which reads its [_grip].
@@ -366,28 +497,36 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>>
   Widget _board(BuildContext context, double columnWidth) {
     final columns = widget.columns;
     final subtitles = columns.any((c) => c.subtitle != null);
-    return Listener(
-      onPointerDown: widget.onMove == null ? null : _onPointerDown,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: widget.padding,
-        child: Row(
-          key: _row,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (var i = 0; i < columns.length; i++) ...[
-              if (i > 0) Gap(widget.columnSpacing),
-              SizedBox(
-                width: columnWidth,
-                child: MetaData(
-                  metaData: _ColumnMark(this, columns[i].id),
-                  // As its drop target is: anywhere in the column.
-                  behavior: HitTestBehavior.translucent,
-                  child: _column(context, i, subtitles: subtitles),
+    return Focus(
+      focusNode: _stand,
+      includeSemantics: false,
+      onKeyEvent: _onStandKey,
+      child: Listener(
+        onPointerDown: widget.onMove == null ? null : _onPointerDown,
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: widget.padding,
+          child: Row(
+            key: _row,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < columns.length; i++) ...[
+                if (i > 0) Gap(widget.columnSpacing),
+                SizedBox(
+                  // A column keeps its scroll, and the keyboard its card, as
+                  // others come and go beside it.
+                  key: ValueKey(columns[i].id),
+                  width: columnWidth,
+                  child: MetaData(
+                    metaData: _ColumnMark(this, columns[i].id),
+                    // As its drop target is: anywhere in the column.
+                    behavior: HitTestBehavior.translucent,
+                    child: _column(context, i, subtitles: subtitles),
+                  ),
                 ),
-              ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -545,6 +684,7 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>>
 
   Widget _body(BuildContext context, int index, Color fill) {
     final column = widget.columns[index];
+    Map<Key, int>? places;
     if (column.items.isEmpty) {
       return widget.emptyBuilder?.call(context, column) ??
           _emptyColumn(context, fill);
@@ -554,29 +694,51 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>>
       itemCount: column.items.length,
       separatorBuilder: (_, _) => const Gap(AdminSpacing.md),
       itemBuilder: (context, i) => _card(context, index, column.items[i]),
+      // A card keeps its focus and its open menu as others come and go above
+      // it.
+      findItemIndexCallback: (key) => (places ??= {
+        for (final (i, item) in column.items.indexed) _keyOf(item): i,
+      })[key],
+      scrollCacheExtent: column.id == _reaching ? _everyCard : null,
     );
   }
 
-  /// Moves [item] from column [index] to the one [step] places along, if any.
-  void _step(int index, T item, int step) {
-    final to = index + step;
-    if (to < 0 || to >= widget.columns.length) return;
-    widget.onMove?.call(item, widget.columns[index].id, widget.columns[to].id);
+  /// More than any column is long.
+  static const _everyCard = ScrollCacheExtent.pixels(1e7);
+
+  Key _keyOf(T item) => ValueKey(widget.itemKey(item));
+
+  /// Moves the card at [place] a column to the [left], or to the right, if
+  /// there is one: the way the arrow points, whichever way the columns run.
+  void _step(_Place place, {required bool left}) {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    if (_itemAt(place) case (final index, final item)?) {
+      final to = left == rtl ? index + 1 : index - 1;
+      if (to < 0 || to >= widget.columns.length) return;
+      _move(item, place, widget.columns[to].id);
+    }
+  }
+
+  /// Moves [item] from [place] to the column [to], and has the board
+  /// [follow] it there.
+  void _move(T item, _Place place, String to, {bool follow = true}) {
+    _asked = follow ? (column: to, card: place.card) : null;
+    _shown = place;
+    widget.onMove?.call(item, place.column, to);
   }
 
   Widget _card(BuildContext context, int index, T item) {
     final column = widget.columns[index];
     final card = widget.cardBuilder(context, item);
-    final onMove = widget.onMove;
     final onCardTap = (widget.canOpen?.call(item) ?? true)
         ? widget.onCardTap
         : null;
     final place = (column: column.id, card: widget.itemKey(item));
-    final key = ValueKey(place.card);
+    final key = _keyOf(item);
     final open = onCardTap == null ? null : () => onCardTap(item);
     final uri = open == null ? null : widget.cardUri?.call(item);
 
-    if (onMove == null) {
+    if (widget.onMove == null) {
       // A read-only board: a card that opens is a control, a Tab stop that
       // shows the hand; any other is content.
       if (open == null) return KeyedSubtree(key: key, child: card);
@@ -589,7 +751,6 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>>
       );
     }
 
-    final rtl = Directionality.of(context) == TextDirection.rtl;
     return _MovableCard(
       key: key,
       board: this,
@@ -601,12 +762,10 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>>
           if (i != index)
             (
               context.adminL10n.collection.moveTo(other.title),
-              () => onMove(item, column.id, other.id),
+              ({required follow}) =>
+                  _move(item, place, other.id, follow: follow),
             ),
       ],
-      // The way the arrow points, whichever way the columns run.
-      onStepLeft: () => _step(index, item, rtl ? 1 : -1),
-      onStepRight: () => _step(index, item, rtl ? -1 : 1),
       menuRevealed: _coarse,
       child: _HeldDraggable<_KanbanDrag<T>>(
         data: _KanbanDrag(item, column.id),
@@ -764,7 +923,7 @@ class _CardDrag(
 class const _MovableCard({
   super.key,
 
-  /// The board, which knows the cards it has built.
+  /// The board, which keeps the keyboard on the card.
   required final _KanbanBoardState<Object?> board,
   required final _Place place,
 
@@ -774,14 +933,9 @@ class const _MovableCard({
   /// The page [onOpen] opens.
   required final Uri? uri,
 
-  /// The moves to the other columns, each with its name: "Move to Done".
-  required final List<(String, VoidCallback)> moves,
-
-  /// Physical: the arrow key's own way.
-  required final VoidCallback onStepLeft,
-
-  /// Physical: the arrow key's own way.
-  required final VoidCallback onStepRight,
+  /// The moves to the other columns, each with its name: "Move to Done". The
+  /// board scrolls after the card where it is to follow.
+  required final List<(String, void Function({required bool follow}))> moves,
 
   /// Keeps the menu up without hover or focus, as for a finger.
   required final bool menuRevealed,
@@ -789,19 +943,38 @@ class const _MovableCard({
   /// The card, draggable.
   required final Widget child,
 }) extends StatefulWidget {
+  /// Physical: the arrow key's own way.
+  static const leftKey = SingleActivator(
+    LogicalKeyboardKey.arrowLeft,
+    alt: true,
+  );
+
+  /// Physical: the arrow key's own way.
+  static const rightKey = SingleActivator(
+    LogicalKeyboardKey.arrowRight,
+    alt: true,
+  );
+
   @override
   State<_MovableCard> createState() => _MovableCardState();
 }
 
 class _MovableCardState extends State<_MovableCard> {
-  /// The Tab stop of a card that does not open; one that opens is a
-  /// [Tappable] with its own.
+  /// The card's Tab stop, whether or not it opens.
   final _focus = FocusNode(debugLabel: 'kanban card');
 
   bool _hover = false;
 
   /// Focus is on the card or on its menu.
   bool _focusWithin = false;
+
+  /// Whether a pointer pressed the ⋯, until its menu opens or closes.
+  bool _pressed = false;
+
+  /// Whether a pointer opened the menu. The page then stays where it is as
+  /// the card moves, as it does after a drop: the next thing to press is
+  /// there.
+  bool _openedByPointer = false;
 
   @override
   void initState() {
@@ -820,12 +993,31 @@ class _MovableCardState extends State<_MovableCard> {
 
   void _onFocus() => setState(() {});
 
+  void _onFocusWithin(bool focused) {
+    setState(() => _focusWithin = focused);
+    if (focused) widget.board._cardFocused(widget.place);
+  }
+
+  void _step({required bool left}) =>
+      widget.board._step(widget.place, left: left);
+
+  void takeKeyboard() => _focus.requestFocus();
+
+  /// Scrolls the card into view, and what is around it as far as the edge of
+  /// its column.
+  void reveal() {
+    final card = context.findRenderObject()! as RenderBox;
+    card.showOnScreen(
+      rect: (Offset.zero & card.size).inflate(_KanbanBoardState._inset + 1),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final radius = context.radii.radiusLarge;
     final actions = {
       for (final (label, move) in widget.moves)
-        CustomSemanticsAction(label: label): move,
+        CustomSemanticsAction(label: label): () => move(follow: true),
     };
 
     final Widget tile;
@@ -835,6 +1027,7 @@ class _MovableCardState extends State<_MovableCard> {
       tile = Tappable(
         onTap: open,
         uri: widget.uri,
+        focusNode: _focus,
         focusRadius: radius,
         child: Semantics(customSemanticsActions: actions, child: widget.child),
       );
@@ -867,10 +1060,8 @@ class _MovableCardState extends State<_MovableCard> {
 
     return CallbackShortcuts(
       bindings: {
-        const SingleActivator(LogicalKeyboardKey.arrowLeft, alt: true):
-            widget.onStepLeft,
-        const SingleActivator(LogicalKeyboardKey.arrowRight, alt: true):
-            widget.onStepRight,
+        _MovableCard.leftKey: () => _step(left: true),
+        _MovableCard.rightKey: () => _step(left: false),
       },
       child: MouseRegion(
         onEnter: (_) => setState(() => _hover = true),
@@ -879,7 +1070,7 @@ class _MovableCardState extends State<_MovableCard> {
           canRequestFocus: false,
           skipTraversal: true,
           includeSemantics: false,
-          onFocusChange: (focused) => setState(() => _focusWithin = focused),
+          onFocusChange: _onFocusWithin,
           child: Stack(
             children: [
               tile,
@@ -905,9 +1096,13 @@ class _MovableCardState extends State<_MovableCard> {
     final colors = context.colors;
     return Menu(
       align: PopoverAlign.end,
+      onOpenChanged: (open) {
+        if (open) _openedByPointer = _pressed;
+        _pressed = false;
+      },
       entries: [
         for (final (label, move) in widget.moves)
-          MenuItem(label, onSelect: move),
+          MenuItem(label, onSelect: () => move(follow: !_openedByPointer)),
       ],
       builder: (context, menu) {
         final shown =
@@ -922,20 +1117,23 @@ class _MovableCardState extends State<_MovableCard> {
               curve: context.motion.standard,
               // Read for as long as it takes the pointer, its fade in too.
               alwaysIncludeSemantics: true,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  borderRadius: BorderRadius.circular(
-                    context.radii.button(ControlSize.small),
+              child: Listener(
+                onPointerDown: (_) => _pressed = true,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    borderRadius: BorderRadius.circular(
+                      context.radii.button(ControlSize.small),
+                    ),
+                    border: Border.all(color: colors.border),
                   ),
-                  border: Border.all(color: colors.border),
-                ),
-                child: IconAction(
-                  context.icons.more,
-                  label: context.adminL10n.collection.moveCard,
-                  size: IconActionSize.small,
-                  expanded: menu.isOpen,
-                  onPressed: menu.toggle,
+                  child: IconAction(
+                    context.icons.more,
+                    label: context.adminL10n.collection.moveCard,
+                    size: IconActionSize.small,
+                    expanded: menu.isOpen,
+                    onPressed: menu.toggle,
+                  ),
                 ),
               ),
             ),
