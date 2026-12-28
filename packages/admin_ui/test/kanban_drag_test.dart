@@ -4,8 +4,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-// A card dragged with a mouse: where it hangs from the pointer, and that the
-// board is as it was once the drag is over, however it ends.
+// A card dragged with a mouse: where it hangs from the pointer, what scrolls
+// as it is held at an edge, and that the board is as it was once the drag is
+// over, however it ends.
 
 const _desktops = TargetPlatformVariant({
   TargetPlatform.macOS,
@@ -115,6 +116,17 @@ Finder _column(String id) => find
     )
     .first;
 
+/// The scroll along [axis] of the board, or of what is in [of].
+ScrollPosition _scroll(WidgetTester tester, Axis axis, {Finder? of}) => tester
+    .stateList<ScrollableState>(
+      find.descendant(
+        of: of ?? find.byType(KanbanBoard<int>),
+        matching: find.byType(Scrollable),
+      ),
+    )
+    .firstWhere((s) => axisDirectionToAxis(s.axisDirection) == axis)
+    .position;
+
 /// How much the highlight of the column [id] shows: 0 or 1.
 double _highlight(WidgetTester tester, String id) {
   final box = tester.widget<AnimatedContainer>(_column(id));
@@ -206,6 +218,226 @@ void main() {
       await tester.pumpAndSettle();
       expect(page.moves, ['1 a→b']);
       expect(page.opened, isEmpty);
+    }, variant: _desktops);
+  });
+
+  group('held at an edge', () {
+    /// Eight columns of 300, twice as many as the board has room for, and
+    /// more cards in each than it is high.
+    final columns = {
+      for (var c = 0; c < 8; c++)
+        'c$c': [for (var i = 0; i < 20; i++) c * 100 + i],
+    };
+
+    /// Lets the pointer stay where it is for [frames] frames.
+    Future<void> hold(WidgetTester tester, int frames) async {
+      for (var i = 0; i < frames; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+    }
+
+    for (final direction in TextDirection.values) {
+      final rtl = direction == TextDirection.rtl;
+
+      testWidgets('a card brings in the columns out of sight, and drops on '
+          'the one now under it, ${direction.name}', (tester) async {
+        final page = await _pump(tester, _Page(columns), direction: direction);
+        final board = _scroll(tester, Axis.horizontal);
+        final mouse = await _pickUp(tester, 0);
+        await tester.pumpAndSettle();
+        expect(board.pixels, 0);
+
+        final end = Offset(rtl ? 12 : 988, 300);
+        await mouse.moveTo(end);
+        await tester.pumpAndSettle();
+        expect(board.pixels, board.maxScrollExtent);
+        expect(board.maxScrollExtent, greaterThan(1000));
+        // The pointer has not moved since.
+        expect(tester.getRect(_column('c7')).contains(end), isTrue);
+        expect(_highlight(tester, 'c7'), 1);
+
+        // And back, to the first columns.
+        final start = Offset(rtl ? 988 : 12, 300);
+        await mouse.moveTo(start);
+        await tester.pumpAndSettle();
+        expect(board.pixels, 0);
+        expect(_highlight(tester, 'c7'), 0);
+
+        await mouse.moveTo(end);
+        await tester.pumpAndSettle();
+        await mouse.up();
+        await tester.pumpAndSettle();
+        expect(page.moves, ['0 c0→c7']);
+      }, variant: _desktops);
+    }
+
+    testWidgets('the board starts gently, goes faster nearer the edge and '
+        'stops as the pointer leaves it', (tester) async {
+      await _pump(tester, _Page(columns));
+      final board = _scroll(tester, Axis.horizontal);
+      final mouse = await _pickUp(tester, 0);
+      Future<double> moved(int frames) async {
+        final before = board.pixels;
+        await hold(tester, frames);
+        return board.pixels - before;
+      }
+
+      await mouse.moveTo(const Offset(998, 300));
+      final first = await moved(6);
+      await hold(tester, 30);
+      final later = await moved(6);
+      expect(first, greaterThan(0));
+      expect(first, lessThan(later / 4));
+
+      await mouse.moveTo(const Offset(965, 300));
+      final further = await moved(6);
+      expect(further, greaterThan(0));
+      expect(further, lessThan(later / 2));
+
+      // Just beside the board, too.
+      await mouse.moveTo(const Offset(1020, 300));
+      await tester.pump();
+      expect(await moved(6), greaterThan(0));
+
+      // Away from the edge, and off the board.
+      for (final away in const [Offset(900, 300), Offset(1200, 300)]) {
+        await mouse.moveTo(const Offset(998, 300));
+        expect(await moved(6), greaterThan(0));
+        await mouse.moveTo(away);
+        await tester.pump();
+        expect(await moved(20), 0, reason: 'at $away');
+      }
+      await mouse.up();
+      await tester.pumpAndSettle();
+    }, variant: _desktops);
+
+    testWidgets('the board stops as the drag ends', (tester) async {
+      await _pump(tester, _Page(columns));
+      final board = _scroll(tester, Axis.horizontal);
+      for (final escape in [true, false]) {
+        final mouse = await _pickUp(tester, 0);
+        await mouse.moveTo(const Offset(998, 300));
+        await hold(tester, 10);
+        if (escape) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        } else {
+          await mouse.up();
+        }
+        await tester.pump();
+        final at = board.pixels;
+        expect(at, inExclusiveRange(0, board.maxScrollExtent));
+        await hold(tester, 20);
+        expect(board.pixels, at);
+        if (escape) await mouse.up();
+        board.jumpTo(0);
+        await tester.pumpAndSettle();
+      }
+    }, variant: _desktops);
+
+    testWidgets('a card scrolls the column under it, up and down, and no '
+        'other', (tester) async {
+      await _pump(tester, _Page(columns));
+      ScrollPosition cards(String id) =>
+          _scroll(tester, Axis.vertical, of: _column(id));
+      final mouse = await _pickUp(tester, 2);
+      await mouse.moveTo(const Offset(450, 590));
+      await tester.pumpAndSettle();
+      expect(cards('c1').pixels, cards('c1').maxScrollExtent);
+      expect(cards('c1').maxScrollExtent, greaterThan(0));
+
+      // Over the header it stays: the cards end below it.
+      await mouse.moveTo(tester.getCenter(find.text('Column c1')));
+      await tester.pumpAndSettle();
+      expect(cards('c1').pixels, cards('c1').maxScrollExtent);
+
+      final top = tester.getRect(
+        find.descendant(of: _column('c1'), matching: find.byType(Scrollable)),
+      );
+      await mouse.moveTo(top.topCenter + const Offset(0, 6));
+      await tester.pumpAndSettle();
+      expect(cards('c1').pixels, 0);
+      for (final other in ['c0', 'c2']) {
+        expect(cards(other).pixels, 0, reason: other);
+      }
+      await mouse.up();
+      await tester.pumpAndSettle();
+    }, variant: _desktops);
+
+    testWidgets('a card picked up there scrolls nothing until it is moved '
+        'toward it', (tester) async {
+      await _pump(tester, _Page(columns));
+      final column = _scroll(tester, Axis.vertical, of: _column('c0'));
+      column.jumpTo(300);
+      await tester.pump();
+      final top = tester.getRect(
+        find.descendant(of: _column('c0'), matching: find.byType(Scrollable)),
+      );
+      final mouse = await tester.startGesture(
+        top.topCenter + const Offset(0, 30),
+        kind: PointerDeviceKind.mouse,
+      );
+      await mouse.moveBy(const Offset(6, 3));
+      await tester.pumpAndSettle();
+      expect(find.text('Column c0'), findsOneWidget);
+      expect(column.pixels, 300);
+      await mouse.moveBy(const Offset(0, -12));
+      await tester.pumpAndSettle();
+      expect(column.pixels, 0);
+      await mouse.up();
+      await tester.pumpAndSettle();
+    }, variant: _desktops);
+  });
+
+  group('with the pointer still, a card drops on the column now under it', () {
+    const still = Offset(750, 300);
+
+    testWidgets('after the wheel scrolled the board', (tester) async {
+      final page = await _pump(
+        tester,
+        _Page({
+          for (var c = 0; c < 8; c++) 'c$c': [c * 100],
+        }),
+      );
+      final mouse = await _pickUp(tester, 0);
+      await mouse.moveTo(still);
+      await tester.pump();
+      expect(_highlight(tester, 'c2'), 1);
+      await tester.sendEventToBinding(
+        const PointerScrollEvent(position: still, scrollDelta: Offset(936, 0)),
+      );
+      await tester.pumpAndSettle();
+      expect(_highlight(tester, 'c2'), 0);
+      expect(_highlight(tester, 'c5'), 1);
+      await mouse.up();
+      await tester.pumpAndSettle();
+      expect(page.moves, ['0 c0→c5']);
+    }, variant: _desktops);
+
+    testWidgets('after a column came in front of it', (tester) async {
+      final page = await _pump(
+        tester,
+        const _Page({
+          'a': [1],
+          'b': [2],
+          'c': [3],
+        }),
+      );
+      final mouse = await _pickUp(tester, 1);
+      await mouse.moveTo(still);
+      await tester.pump();
+      expect(_highlight(tester, 'c'), 1);
+      page.change(() {
+        final before = {...page.columns};
+        page.columns
+          ..clear()
+          ..['new'] = [4]
+          ..addAll(before);
+      });
+      await tester.pumpAndSettle();
+      expect(_highlight(tester, 'b'), 1);
+      await mouse.up();
+      await tester.pumpAndSettle();
+      expect(page.moves, ['1 a→b']);
     }, variant: _desktops);
   });
 

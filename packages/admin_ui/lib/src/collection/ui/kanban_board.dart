@@ -2,11 +2,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/semantics.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/drag_escape.dart';
+import '../../common/edge_scroll.dart';
 import '../../common/pointer.dart';
 import '../../common/text_metrics.dart';
 import '../../common/ui/focus_ring.dart';
@@ -55,8 +56,9 @@ class const KanbanColumn<T>({
 /// a 1px border.
 ///
 /// **Moving a card.** Without [onMove] the cards don't drag. With it a card
-/// is dragged to another column, and Escape puts a dragged one back, with
-/// nothing moved. A drag is never the only way:
+/// is dragged to another column. Held near a side of the board, or near the
+/// top or the bottom of a column's cards, it scrolls them. Escape puts it
+/// back, with nothing moved. A drag is never the only way:
 ///
 /// - every card is a Tab stop, whether or not it opens, and Alt+← / Alt+→
 ///   move the focused card a column over, the way the arrow points;
@@ -170,7 +172,8 @@ class KanbanBoard<T> extends StatefulWidget {
   State<KanbanBoard<T>> createState() => _KanbanBoardState<T>();
 }
 
-class _KanbanBoardState<T> extends State<KanbanBoard<T>> {
+class _KanbanBoardState<T> extends State<KanbanBoard<T>>
+    with SingleTickerProviderStateMixin {
   /// Horizontal inset of the cards from the column edge.
   static const _inset = AdminSpacing.md;
 
@@ -183,6 +186,12 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>> {
   _CardDrag? _drag;
 
   late final _escape = DragEscape(() => _drag?.cancel());
+
+  /// Brings in the columns, and the cards of one, that a drag reaches for.
+  late final EdgeScroller _edges;
+
+  /// On the columns, inside the board's own scroll.
+  final _row = GlobalKey();
 
   /// Where the pointer took hold of the card it drags, from the card's top
   /// left corner, and how wide the card lay in its column: the copy under
@@ -198,6 +207,15 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>> {
   /// up, as there is no hover to reveal them.
   bool get _coarse => _touch ?? coarsePointerByDefault;
 
+  /// The cards built now, of a board that moves them.
+  final _cards = <_Place, _MovableCardState>{};
+
+  @override
+  void initState() {
+    super.initState();
+    _edges = EdgeScroller(vsync: this, scrollablesAt: _scrollablesAt);
+  }
+
   @override
   void dispose() {
     // A card whose board goes from the page goes with it.
@@ -205,6 +223,7 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>> {
     _drag = null;
     drag?.cancel();
     _escape.dispose();
+    _edges.dispose();
     super.dispose();
   }
 
@@ -217,12 +236,83 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>> {
     _escape.start();
     final held = _CardDrag(drag, place, at, onEnd: _onDragEnd);
     setState(() => _drag = held);
+    _edges.follow(at);
+    _watchAfterFrame(held);
     return held;
+  }
+
+  /// Looks again at what is under the pointer after each frame of [drag]. A
+  /// scroll of the board, of one of its columns or of the page, or a
+  /// refresh, moves it with the pointer still, and the drag itself hears of
+  /// it only as the pointer next moves: the card would drop on the column
+  /// that was there before.
+  void _watchAfterFrame(_CardDrag drag) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_drag != drag) return;
+      if (_columnAt(drag.at) != drag.over) drag.look();
+      _edges.follow(drag.at);
+      _watchAfterFrame(drag);
+    });
+  }
+
+  /// The id of the column that a drag at [at], a place on the screen, is
+  /// over.
+  String? _columnAt(Offset at) {
+    final result = HitTestResult();
+    WidgetsBinding.instance.hitTestInView(result, at, View.of(context).viewId);
+    for (final HitTestEntry(:target) in result.path) {
+      if (target
+          case RenderMetaData(metaData: _ColumnMark(:final board, :final id))
+          when board == this) {
+        return id;
+      }
+    }
+    return null;
+  }
+
+  /// What a card held at [pointer] scrolls: the board at its sides, and at
+  /// its ends the column under the pointer.
+  Iterable<ScrollableState> _scrollablesAt(Offset pointer) sync* {
+    final row = _row.currentContext;
+    if (row == null) return;
+    // From just beside the board, too: it often ends short of the window's
+    // edge, which is as far as a card is pushed.
+    final board = Scrollable.maybeOf(row, axis: Axis.horizontal);
+    if (board != null && _holds(board, pointer, beside: EdgeScroller.band)) {
+      yield board;
+    }
+    for (final MapEntry(key: place, value: card) in _cards.entries) {
+      if (place.column != _drag?.over) continue;
+      final cards = Scrollable.maybeOf(card.context, axis: Axis.vertical);
+      if (cards != null && _holds(cards, pointer)) yield cards;
+      return;
+    }
+  }
+
+  /// Whether [pointer] is over [scrollable], or as near as [beside] to its
+  /// left or its right.
+  static bool _holds(
+    ScrollableState scrollable,
+    Offset pointer, {
+    double beside = 0,
+  }) {
+    final box = scrollable.context.findRenderObject()! as RenderBox;
+    return EdgeInsets.symmetric(horizontal: beside)
+        .inflateRect(Offset.zero & box.size)
+        .contains(box.globalToLocal(pointer));
   }
 
   void _onDragEnd() {
     _escape.end();
+    _edges.stop();
     if (_drag != null) setState(() => _drag = null);
+  }
+
+  void _cardBuilt(_MovableCardState card) => _cards[card.widget.place] = card;
+
+  void _cardGone(_MovableCardState card) {
+    final place = card.widget.place;
+    if (_cards[place] == card) _cards.remove(place);
   }
 
   /// The [Draggable.dragAnchorStrategy] of a card, which reads its [_grip].
@@ -282,13 +372,19 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>> {
         scrollDirection: Axis.horizontal,
         padding: widget.padding,
         child: Row(
+          key: _row,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (var i = 0; i < columns.length; i++) ...[
               if (i > 0) Gap(widget.columnSpacing),
               SizedBox(
                 width: columnWidth,
-                child: _column(context, i, subtitles: subtitles),
+                child: MetaData(
+                  metaData: _ColumnMark(this, columns[i].id),
+                  // As its drop target is: anywhere in the column.
+                  behavior: HitTestBehavior.translucent,
+                  child: _column(context, i, subtitles: subtitles),
+                ),
               ),
             ],
           ],
@@ -306,6 +402,7 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>> {
       onWillAcceptWithDetails: (d) => d.data.from != column.id,
       onAcceptWithDetails: (d) =>
           widget.onMove?.call(d.data.item, d.data.from, column.id),
+      onMove: (_) => _drag?.over = column.id,
       builder: (context, candidate, rejected) {
         final active = candidate.isNotEmpty;
         final fill = active
@@ -495,6 +592,8 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>> {
     final rtl = Directionality.of(context) == TextDirection.rtl;
     return _MovableCard(
       key: key,
+      board: this,
+      place: place,
       onOpen: open,
       uri: uri,
       moves: [
@@ -587,6 +686,10 @@ class const _KanbanDrag<T>(final T item, final String from);
 /// [KanbanBoard.itemKey].
 typedef _Place = ({String column, Object card});
 
+/// Marks what is painted for the column [id] of [board], for a hit test to
+/// find.
+class const _ColumnMark(final Object board, final String id);
+
 /// A card's [Draggable], whose drag goes through the board: [onPickUp] is
 /// called as it starts, with what starts it, and returns the drag that the
 /// pointer then moves.
@@ -618,6 +721,10 @@ class _CardDrag(
   var Offset at, {
   required final VoidCallback onEnd,
 }) extends Drag {
+  /// The id of the column the card would drop on, its own included, which
+  /// takes no drop. That column says so each time the drag looks.
+  String? over;
+
   bool _ended = false;
 
   @override
@@ -625,8 +732,13 @@ class _CardDrag(
     if (_ended) return;
     // Not its position, which is still the press's in a drag's first step.
     at += details.delta;
+    over = null;
     _drag.update(details);
   }
+
+  /// Finds the column under the pointer again, the pointer having stayed.
+  void look() =>
+      update(DragUpdateDetails(globalPosition: at, delta: Offset.zero));
 
   @override
   void end(DragEndDetails details) => _finish(() => _drag.end(details));
@@ -651,6 +763,10 @@ class _CardDrag(
 /// carries a ⋯ menu of [moves] in its top end corner.
 class const _MovableCard({
   super.key,
+
+  /// The board, which knows the cards it has built.
+  required final _KanbanBoardState<Object?> board,
+  required final _Place place,
 
   /// Opens the card; null for one that does not open.
   required final VoidCallback? onOpen,
@@ -692,10 +808,12 @@ class _MovableCardState extends State<_MovableCard> {
     super.initState();
     // The card's own semantics and its ring carry the focus.
     _focus.addListener(_onFocus);
+    widget.board._cardBuilt(this);
   }
 
   @override
   void dispose() {
+    widget.board._cardGone(this);
     _focus.dispose();
     super.dispose();
   }
