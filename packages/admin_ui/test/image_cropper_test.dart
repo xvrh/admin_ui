@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:admin_ui/src/assets/ui/image_cropper.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -31,6 +32,61 @@ Widget _host(Widget child) => MaterialApp(
     body: Center(child: SizedBox(width: 400, height: 320, child: child)),
   ),
 );
+
+const _desktops = TargetPlatformVariant({
+  TargetPlatform.macOS,
+  TargetPlatform.windows,
+});
+
+/// A cropper over an image of 400 by 200 that fills the stage's width, whose
+/// app hands each value back with its next build.
+class const _Cropper({
+  required final CropValue initial,
+  final CropMode mode = CropMode.region,
+  final double? lockedAspect,
+}) extends StatefulWidget {
+  @override
+  State<_Cropper> createState() => _CropperState();
+}
+
+class _CropperState extends State<_Cropper> {
+  late CropValue value = widget.initial;
+
+  @override
+  Widget build(BuildContext context) => ImageCropper(
+    image: const _PendingImage(),
+    imageAspect: 2,
+    mode: widget.mode,
+    lockedAspect: widget.lockedAspect,
+    value: value,
+    onChanged: (v) => setState(() => value = v),
+  );
+}
+
+/// The crop as it is, in pixels of the 400 by 200 image.
+Rect _cropped(WidgetTester tester) => cropToPixels(
+  tester.state<_CropperState>(find.byType(_Cropper)).value.rect,
+  const Rect.fromLTWH(0, 0, 400, 200),
+);
+
+Matcher _rect(double left, double top, double right, double bottom) =>
+    within(distance: 0.01, from: Rect.fromLTRB(left, top, right, bottom));
+
+/// Presses a mouse on the image's pixel ([x], [y]).
+Future<TestGesture> _press(
+  WidgetTester tester,
+  double x,
+  double y, {
+  PointerDeviceKind kind = PointerDeviceKind.mouse,
+}) async {
+  final stage = tester.getCenter(find.byType(CustomPaint).last);
+  final gesture = await tester.startGesture(
+    stage + Offset(x - 200, y - 100),
+    kind: kind,
+  );
+  if (kind == PointerDeviceKind.mouse) addTearDown(gesture.removePointer);
+  return gesture;
+}
 
 void main() {
   group('cropResize — freeform', () {
@@ -150,6 +206,28 @@ void main() {
       expect(r.top, closeTo(0.2, 1e-9));
       expect(r.width, closeTo(r.height, 1e-9));
       expect(r.width, greaterThan(rect.width));
+    });
+
+    test('a corner taken past the opposite one stays at the minimum', () {
+      for (final handle in [
+        CropHandle.topLeft,
+        CropHandle.topRight,
+        CropHandle.bottomLeft,
+        CropHandle.bottomRight,
+      ]) {
+        final inward =
+            handle == CropHandle.topLeft || handle == CropHandle.bottomLeft
+            ? 1.0
+            : -1.0;
+        final r = cropResize(
+          rect: rect,
+          handle: handle,
+          deltaNorm: Offset(inward, 0),
+          lockRatio: 1,
+          minNorm: 0.1,
+        );
+        expect(r.width, closeTo(0.1, 1e-9), reason: '$handle');
+      }
     });
 
     test('growth is capped by the nearer bound, ratio intact', () {
@@ -534,6 +612,163 @@ void main() {
       await tester.pump();
       expect(out, isNotNull);
       expect(out!.rect.width, closeTo(initial.rect.width, 1e-9));
+    });
+  });
+
+  group('a drag stays under the pointer', () {
+    const middle = CropValue(rect: Rect.fromLTRB(0.25, 0.25, 0.75, 0.75));
+
+    testWidgets('when several moves come in one frame', (tester) async {
+      await tester.pumpWidget(_host(const _Cropper(initial: middle)));
+      Future<void> drag(double x, double y, Offset by) async {
+        final mouse = await _press(tester, x, y);
+        for (var i = 0; i < 4; i++) {
+          await mouse.moveBy(by / 4);
+        }
+        await mouse.up();
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+
+      expect(_cropped(tester), _rect(100, 50, 300, 150));
+      // An edge, a corner, then the whole of it.
+      await drag(300, 100, const Offset(40, 0));
+      expect(_cropped(tester), _rect(100, 50, 340, 150));
+      await drag(100, 50, const Offset(20, 40));
+      expect(_cropped(tester), _rect(120, 90, 340, 150));
+      await drag(230, 120, const Offset(-60, -40));
+      expect(_cropped(tester), _rect(60, 50, 280, 110));
+    }, variant: _desktops);
+
+    testWidgets('back from past a limit, where it waits for it', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(const _Cropper(initial: middle)));
+      Future<void> move(TestGesture mouse, double dx, double dy) async {
+        await mouse.moveBy(Offset(dx, dy));
+        await tester.pump();
+      }
+
+      // The right edge, past the image's by 60.
+      final edge = await _press(tester, 300, 100);
+      await move(edge, 160, 0);
+      expect(_cropped(tester).right, closeTo(400, 0.01));
+      await move(edge, -50, 0);
+      expect(_cropped(tester).right, closeTo(400, 0.01));
+      await move(edge, -110, 0);
+      expect(_cropped(tester), _rect(100, 50, 300, 150));
+      await edge.up();
+
+      // The whole crop, into the top left corner and back.
+      final crop = await _press(tester, 200, 100);
+      await move(crop, -170, -80);
+      expect(_cropped(tester), _rect(0, 0, 200, 100));
+      await move(crop, 60, 20);
+      expect(_cropped(tester), _rect(0, 0, 200, 100));
+      await move(crop, 110, 60);
+      expect(_cropped(tester), _rect(100, 50, 300, 150));
+      await crop.up();
+    }, variant: _desktops);
+
+    testWidgets('a corner that keeps its ratio, taken past the opposite one', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(const _Cropper(initial: middle, lockedAspect: 2)),
+      );
+      final mouse = await _press(tester, 300, 150);
+      for (var x = 300.0; x > 20; x -= 20) {
+        await mouse.moveBy(const Offset(-20, 0));
+        await tester.pump();
+      }
+      // At its smallest, 6% of the image.
+      expect(_cropped(tester), _rect(100, 50, 124, 62));
+      await mouse.moveBy(const Offset(280, 0));
+      await tester.pump();
+      expect(_cropped(tester), _rect(100, 50, 300, 150));
+      await mouse.up();
+    }, variant: _desktops);
+
+    testWidgets('with the image under a fixed frame', (tester) async {
+      // Zoomed in twice: a pixel of the frame is half one of the image.
+      await tester.pumpWidget(
+        _host(
+          const _Cropper(
+            initial: middle,
+            mode: CropMode.frame,
+            lockedAspect: 2,
+          ),
+        ),
+      );
+      final mouse = await _press(tester, 200, 100);
+      for (var i = 0; i < 4; i++) {
+        await mouse.moveBy(const Offset(20, 10));
+      }
+      await tester.pump();
+      expect(_cropped(tester), _rect(60, 30, 260, 130));
+
+      // To the image's own corner, past it by 60 of the frame's pixels.
+      await mouse.moveBy(const Offset(180, 110));
+      await tester.pump();
+      expect(_cropped(tester), _rect(0, 0, 200, 100));
+      await mouse.moveBy(const Offset(-260, -150));
+      await tester.pump();
+      expect(_cropped(tester), _rect(100, 50, 300, 150));
+
+      // A zoom by the wheel meanwhile is where the drag goes on from.
+      await tester.sendEventToBinding(
+        PointerScrollEvent(
+          position: tester.getCenter(find.byType(CustomPaint).last),
+          scrollDelta: const Offset(0, -20),
+        ),
+      );
+      await tester.pump();
+      final zoomed = _cropped(tester);
+      expect(zoomed.width, closeTo(200 / 1.1, 0.01));
+      await mouse.moveBy(const Offset(-44, 0));
+      await tester.pump();
+      expect(_cropped(tester).left, closeTo(zoomed.left + 20, 0.01));
+      expect(_cropped(tester).width, closeTo(zoomed.width, 0.01));
+      await mouse.up();
+    }, variant: _desktops);
+
+    testWidgets('with a finger in a page that scrolls, by what it landed on', (
+      tester,
+    ) async {
+      // What the finger lands on goes with it from there, not from where it
+      // had gone far enough to be told from a tap.
+      Future<Rect> drag(CropMode mode) async {
+        await tester.pumpWidget(
+          _host(
+            ListView(
+              key: ValueKey(mode),
+              children: [
+                SizedBox(
+                  height: 320,
+                  child: _Cropper(initial: middle, mode: mode, lockedAspect: 2),
+                ),
+                const SizedBox(height: 600),
+              ],
+            ),
+          ),
+        );
+        final finger = await _press(
+          tester,
+          100,
+          50,
+          kind: PointerDeviceKind.touch,
+        );
+        for (var i = 0; i < 10; i++) {
+          await finger.moveBy(const Offset(8, 2));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        await finger.up();
+        return _cropped(tester);
+      }
+
+      // The crop's top left corner, then the image under the frame, where a
+      // pixel is half one of the image.
+      expect(await drag(CropMode.region), _rect(180, 90, 300, 150));
+      expect(await drag(CropMode.frame), _rect(60, 40, 260, 140));
     });
   });
 }

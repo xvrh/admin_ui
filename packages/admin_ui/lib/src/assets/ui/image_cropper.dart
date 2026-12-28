@@ -292,7 +292,8 @@ Rect _resizeLocked(
       return rect;
   }
 
-  var width = (cornerX + delta.dx - anchorX).abs();
+  // Under zero past the anchor, where the crop stays at its smallest.
+  var width = (cornerX + delta.dx - anchorX) * dirX;
   final maxByX = dirX > 0 ? 1 - anchorX : anchorX;
   final maxByY = dirY > 0 ? 1 - anchorY : anchorY;
   final minWidth = math.max(minW, minH * ratio);
@@ -613,8 +614,19 @@ class ImageCropper extends StatefulWidget {
   State<ImageCropper> createState() => _ImageCropperState();
 }
 
+/// A drag under way: the crop it started from, and how far it has taken it
+/// since, in fractions of the image.
+///
+/// Each move applies the whole distance to that crop, not its own to the last
+/// one built: several can come before the host hands back the first one's
+/// value, and what a move went past a limit by is made up on the way back.
+class _CropDrag(final CropValue from) {
+  Offset moved = Offset.zero;
+}
+
 class _ImageCropperState extends State<ImageCropper> {
   CropHandle? _active;
+  _CropDrag? _drag;
   CropHandle? _hover;
   bool _focused = false;
   final FocusNode _focusNode = FocusNode(debugLabel: 'ImageCropper');
@@ -645,7 +657,7 @@ class _ImageCropperState extends State<ImageCropper> {
         return KeyEventResult.ignored;
     }
     final focal = widget.showFocalPoint && keyboard.isAltPressed;
-    widget.onChanged!(cropNudge(widget.value, delta, focal: focal));
+    _emit(cropNudge(widget.value, delta, focal: focal));
     return KeyEventResult.handled;
   }
 
@@ -707,17 +719,19 @@ class _ImageCropperState extends State<ImageCropper> {
       focalPx: _focalPx(display),
       locked: _lockRatio != null,
     );
+    _drag = _CropDrag(widget.value);
     setState(() => _active = hit);
   }
 
   void _onPanUpdate(DragUpdateDetails d, Rect display) {
-    final handle = _active;
-    if (handle == null) return;
-    final deltaNorm = Offset(
+    final handle = _active, drag = _drag;
+    if (handle == null || drag == null) return;
+    drag.moved += Offset(
       d.delta.dx / display.width,
       d.delta.dy / display.height,
     );
     final v = widget.value;
+    final from = drag.from;
     CropValue next;
     switch (handle) {
       case CropHandle.focal:
@@ -725,14 +739,17 @@ class _ImageCropperState extends State<ImageCropper> {
           focal: cropClampFocal(cropToNorm(d.localPosition, display), v.rect),
         );
       case CropHandle.move:
-        next = v.copyWith(rect: cropMove(v.rect, deltaNorm)).withClampedFocal();
+        next = v
+            .copyWith(rect: cropMove(from.rect, drag.moved), focal: from.focal)
+            .withClampedFocal();
       default:
         next = v
             .copyWith(
+              focal: from.focal,
               rect: cropResize(
-                rect: v.rect,
+                rect: from.rect,
                 handle: handle,
-                deltaNorm: deltaNorm,
+                deltaNorm: drag.moved,
                 lockRatio: _lockRatio,
                 minNormW: _minNormW,
                 minNormH: _minNormH,
@@ -788,7 +805,12 @@ class _ImageCropperState extends State<ImageCropper> {
       widget.mode == CropMode.region &&
       (widget.allowRotate || widget.allowFlip || widget.allowReset);
 
-  void _emit(CropValue v) => widget.onChanged!(v);
+  /// A change that is not a drag's: a key, the wheel, a button or a slider.
+  /// A drag under way goes on from it.
+  void _emit(CropValue v) {
+    if (_drag != null) _drag = _CropDrag(v);
+    widget.onChanged!(v);
+  }
 
   void _pickAspect(AspectPreset preset) {
     widget.onAspectChanged!(preset);
@@ -895,12 +917,18 @@ class _ImageCropperState extends State<ImageCropper> {
           onHover: (e) => _updateHover(e.localPosition, display),
           onExit: (_) => _updateHover(null, display),
           child: GestureDetector(
+            // What is grabbed is what was pressed, and goes the whole way with
+            // the pointer: a finger goes past a handle before it is a drag.
+            dragStartBehavior: DragStartBehavior.down,
             onPanStart: (d) {
               _focusNode.requestFocus();
               _onPanStart(d, display);
             },
             onPanUpdate: (d) => _onPanUpdate(d, display),
-            onPanEnd: (_) => setState(() => _active = null),
+            onPanEnd: (_) {
+              _drag = null;
+              setState(() => _active = null);
+            },
             child: Stack(
               fit: StackFit.expand,
               children: [
@@ -977,7 +1005,7 @@ class _ImageCropperState extends State<ImageCropper> {
   void _setZoom(double zoom) {
     final lockRatio = _lockRatio!;
     final targetW = maxFramedRect(lockRatio).width / zoom;
-    widget.onChanged!(
+    _emit(
       cropZoom(
         widget.value,
         widget.value.rect.width / targetW,
@@ -987,13 +1015,20 @@ class _ImageCropperState extends State<ImageCropper> {
     );
   }
 
+  void _onFramePanStart() {
+    _focusNode.requestFocus();
+    _drag = _CropDrag(widget.value);
+  }
+
   void _onFramePan(DragUpdateDetails d, Rect frame) {
-    final r = widget.value.rect;
-    final delta = Offset(
-      -d.delta.dx * r.width / frame.width,
-      -d.delta.dy * r.height / frame.height,
+    final drag = _drag;
+    if (drag == null) return;
+    final r = drag.from.rect;
+    drag.moved -= Offset(
+      d.delta.dx * r.width / frame.width,
+      d.delta.dy * r.height / frame.height,
     );
-    widget.onChanged!(widget.value.copyWith(rect: cropMove(r, delta)));
+    widget.onChanged!(widget.value.copyWith(rect: cropMove(r, drag.moved)));
   }
 
   void _onFrameScroll(PointerSignalEvent e, Rect imageRect) {
@@ -1003,7 +1038,7 @@ class _ImageCropperState extends State<ImageCropper> {
       ((e.localPosition.dx - imageRect.left) / imageRect.width).clamp(0.0, 1.0),
       ((e.localPosition.dy - imageRect.top) / imageRect.height).clamp(0.0, 1.0),
     );
-    widget.onChanged!(
+    _emit(
       cropZoom(
         widget.value,
         factor,
@@ -1032,8 +1067,10 @@ class _ImageCropperState extends State<ImageCropper> {
                 ? null
                 : (e) => _onFrameScroll(e, imageRect),
             child: GestureDetector(
-              onPanStart: _readOnly ? null : (_) => _focusNode.requestFocus(),
+              dragStartBehavior: DragStartBehavior.down,
+              onPanStart: _readOnly ? null : (_) => _onFramePanStart(),
               onPanUpdate: _readOnly ? null : (d) => _onFramePan(d, frame),
+              onPanEnd: _readOnly ? null : (_) => _drag = null,
               child: ColoredBox(
                 color: context.colors.surfaceMuted,
                 child: Stack(
