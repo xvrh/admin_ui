@@ -1594,8 +1594,13 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
     return widths;
   }
 
+  /// The width of column [index] as it stands: what the last move or key set,
+  /// where the next frame has yet to lay it out.
+  double _widthOf(int index) =>
+      _overrideWidth(_cols[index])?.roundToDouble() ?? _widths[index];
+
   void _dragStart(int index) {
-    _dragWidth = _widths[index];
+    _dragWidth = _widthOf(index);
     _signals.resizing.value = index;
   }
 
@@ -1604,7 +1609,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
     _dragWidth += delta;
     final col = _cols[index];
     final next = math.max(col.minWidth, _dragWidth).roundToDouble();
-    if (next == _widths[index]) return;
+    if (next == _widthOf(index)) return;
     setState(() => _resized[col.key] = next);
     widget.onColumnResize!(col.key, next);
   }
@@ -1620,7 +1625,9 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
 
   void _resizeBy(int index, double delta) {
     final col = _cols[index];
-    final next = math.max(col.minWidth, _widths[index] + delta).roundToDouble();
+    final next = math
+        .max(col.minWidth, _widthOf(index) + delta)
+        .roundToDouble();
     setState(() => _resized[col.key] = next);
     widget.onColumnResize!(col.key, next);
     widget.onColumnResizeEnd?.call(col.key, next);
