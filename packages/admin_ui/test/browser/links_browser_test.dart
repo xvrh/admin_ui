@@ -402,8 +402,6 @@ void main() {
     expect(_done, isEmpty);
   });
 
-  // With the browser's accessibility tree on, a node with a `linkUrl` is an
-  // `<a>` over the page, and one it holds is an element inside it.
   _test('a right-click on a row that is a link opens the browser\'s menu, '
       'unless the row has one', (tester) async {
     final view = web.document.querySelector('flutter-view')!;
@@ -439,6 +437,8 @@ void main() {
     expect(opens(at), isFalse);
   });
 
+  // With the browser's accessibility tree on, a node with a `linkUrl` is an
+  // `<a>` over the page, and one it holds is an element inside it.
   _test('the link of a semantics node leaves a plain click to Flutter', (
     tester,
   ) async {
