@@ -4,6 +4,7 @@ library;
 import 'package:flutter/foundation.dart' show internal;
 import 'package:material_ui/material_ui.dart';
 
+import '../../common/ui/enter_keeps_focus.dart';
 import '../../common/ui/field_chrome.dart';
 import '../../common/ui/input_decoration.dart';
 import '../../common/ui/kept_selection.dart';
@@ -116,6 +117,7 @@ class _TextBodyState extends State<TextBody> {
             focusNode: _focusNode,
             readOnly: FieldStateScope.of(context).readOnly,
             onChanged: widget.onChanged,
+            onEditingComplete: enterKeepsFocus(_controller),
             style: fieldTextStyle(context),
             minLines: widget.minLines,
             maxLines: widget.maxLines,

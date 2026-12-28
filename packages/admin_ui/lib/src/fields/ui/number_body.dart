@@ -6,6 +6,7 @@ import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/text_metrics.dart';
+import '../../common/ui/enter_keeps_focus.dart';
 import '../../common/ui/field_chrome.dart';
 import '../../common/ui/input_decoration.dart';
 import '../../common/ui/kept_selection.dart';
@@ -380,18 +381,27 @@ class _NumberBodyState extends State<NumberBody> {
         if (mounted &&
             widget.controller == null &&
             value != null &&
-            !_focusNode.hasFocus &&
+            !_edited &&
             _controller.text.trim().isEmpty) {
-          _controller.text = _format(value);
+          _show(_format(value));
         }
       });
       return;
     }
     final parsed = _parse(text);
     final next = parsed == null ? widget.value : _round(_clamp(parsed));
-    final shown = next == null ? '' : _format(next);
-    if (_controller.text != shown) _controller.text = shown;
+    _show(next == null ? '' : _format(next));
     if (parsed != null) _emit(next);
+  }
+
+  /// Writes [text] out, the caret after it: the field still has the keyboard
+  /// when Enter commits.
+  void _show(String text) {
+    if (_controller.text == text) return;
+    _controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
   }
 
   /// Nudges the value [steps] steps from what the field shows, clamped.
@@ -399,11 +409,7 @@ class _NumberBodyState extends State<NumberBody> {
     if (!_editable) return;
     final base = _parse(_controller.text) ?? widget.value ?? widget.min ?? 0;
     final next = _round(_clamp(base + widget.step * steps));
-    final text = _format(next);
-    _controller.value = TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: text.length),
-    );
+    _show(_format(next));
     _edited = false;
     _setInvalid(null);
     _emit(next);
@@ -524,6 +530,7 @@ class _NumberBodyState extends State<NumberBody> {
           focusNode: _focusNode,
           readOnly: state.readOnly,
           onChanged: editable ? _onText : null,
+          onEditingComplete: enterKeepsFocus(_controller),
           onSubmitted: editable ? (_) => _commit() : null,
           keyboardType: TextInputType.numberWithOptions(
             decimal: _decimals > 0,

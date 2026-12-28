@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/ui/button.dart';
+import '../../common/ui/enter_keeps_focus.dart';
 import '../../common/ui/field_chrome.dart';
 import '../../common/ui/icon_action.dart';
 import '../../common/ui/input_decoration.dart';
@@ -306,6 +307,7 @@ class _PickerState extends State<_Picker> {
                       onChanged: (_) {
                         if (_hexError != null) setState(() => _hexError = null);
                       },
+                      onEditingComplete: enterKeepsFocus(_hexController),
                       onSubmitted: (_) => _submitHex(controller),
                       style: fieldTextStyle(context).copyWith(
                         fontFeatures: const [FontFeature.tabularFigures()],

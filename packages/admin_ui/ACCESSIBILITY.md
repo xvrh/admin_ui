@@ -175,7 +175,7 @@ demo of the catalog, or both. *Known gaps* is what is missing.
 <!-- status:begin -->
 | Component | Roles it sets | Keyboard | Name, role and state | Contrast | Targets | Known gaps |
 |---|---|---|---|---|---|---|
-| `Button` |  | `auth`, `browser/hidden_html_browser`, `button_loading_keyboard` and 31 more | `alert`, `auth`, `browser/hidden_html_browser` and 28 more | `alert`, `buttons_anatomy`, `controls_anatomy` and 7 more | exhibits, demos |  |
+| `Button` |  | `auth`, `browser/hidden_html_browser`, `button_loading_keyboard` and 32 more | `alert`, `auth`, `browser/hidden_html_browser` and 28 more | `alert`, `buttons_anatomy`, `controls_anatomy` and 7 more | exhibits, demos |  |
 | `IconAction` |  | `core_icon_action`, `tappable`, `toolbar_kanban` | `core_icon_action`, `tappable`, `toolbar_kanban` | `buttons_anatomy`, `shell_anatomy`, `sweep_a11y_guidelines` | exhibits, demos |  |
 | `TextLink` |  | `browser/links_browser`, `controls_text_link`, `links` | `controls_text_link`, `links` | none | demos | As tall as its line of text, 16 to 18px: under 24px where it is not in a sentence. |
 | `Toggle` |  | `controls_anatomy`, `controls_followups`, `controls_keyboard` and 2 more | `controls_anatomy`, `controls_followups`, `controls_semantics` and 1 more | `controls_anatomy`, `controls_followups`, `controls_on_colors` and 3 more | exhibits, demos | With no label, its target is its track, 18 to 22px tall in every theme but Material and Carbon. |
@@ -193,7 +193,7 @@ demo of the catalog, or both. *Known gaps* is what is missing.
 | `Menu` | `menu`, `menuItem`, `menuItemCheckbox`, `menuItemRadio` | `inputs_rtl`, `menus_checkbox`, `menus_header` and 8 more | `inputs_rtl`, `menus_checkbox`, `menus_header` and 5 more | `menus_swatch`, `surfaces_overlay`, `sweep_a11y_guidelines` | exhibits, demos |  |
 | `MenuButton` |  | `inputs_rtl`, `menu_button`, `menus_keyboard` | `inputs_rtl`, `menus_keyboard` | none | demos |  |
 | `Select` |  | `controls_followups`, `fields_l10n`, `listboxes_select_search` and 8 more | `controls_followups`, `fields_instant_setting`, `fields_l10n` and 5 more | `controls_followups`, `sweep_a11y_guidelines` | exhibits, demos | A button that says whether it is open, with no `comboBox` role: the framework refuses it. Its options are buttons that say whether they are selected and where they stand, "2 of 5": the list box and option roles are newer than the oldest Flutter. A group's heading is a heading, with no role to hold its options as a group: the framework has none, and an option the arrow keys reach is announced without its group. |
-| `SearchField` |  | `kept_selection`, `search_field`, `text_inputs_auth_inputs` | `text_inputs_auth_inputs` | `sweep_a11y_guidelines`, `text_inputs_auth_inputs` | exhibits, demos |  |
+| `SearchField` |  | `enter_keeps_keyboard`, `kept_selection`, `search_field` and 1 more | `text_inputs_auth_inputs` | `sweep_a11y_guidelines`, `text_inputs_auth_inputs` | exhibits, demos |  |
 | `Calendar` |  | `controls_followups`, `dates_calendar`, `fields_l10n` and 1 more | `controls_followups`, `dates_calendar`, `fields_l10n` and 1 more | `controls_followups` | demos |  |
 | `DateRangePicker` |  | `date_range_picker`, `dates_calendar` | `date_range_picker`, `dates_calendar` | `sweep_a11y_guidelines` | exhibits, demos |  |
 | `CommandPalette` |  | `command_palette`, `command_source_empty_query`, `menus_palette` | `menus_palette` | `command_palette`, `menus_palette`, `surfaces_overlay` and 1 more | exhibits, demos | Its results are buttons that say whether they are selected and where they stand, in no list: see the roles left out. |
@@ -225,6 +225,6 @@ demo of the catalog, or both. *Known gaps* is what is missing.
 | `JsonView` |  | `display_json_view_rows`, `display_rtl`, `layout_keyboard` | `display_json_view_rows`, `display_l10n`, `layout_keyboard` | none | demos |  |
 | `ZoomView` |  | `zoom_view` | `zoom_view` | none | demos |  |
 | `FormWizard` |  | `form_wizard_steps` | `form_wizard_steps`, `form_wizard_summary` | none | demos |  |
-| `CommentsButton` |  | `comments_button`, `fields_content_contrast`, `fields_l10n` and 3 more | `field_shell_translation_shell`, `fields_l10n`, `sweep_field_triggers` and 1 more | `fields_content_contrast`, `history_followups`, `sweep_a11y_guidelines` | exhibits, demos |  |
+| `CommentsButton` |  | `comments_button`, `enter_keeps_keyboard`, `fields_content_contrast` and 4 more | `field_shell_translation_shell`, `fields_l10n`, `sweep_field_triggers` and 1 more | `fields_content_contrast`, `history_followups`, `sweep_a11y_guidelines` | exhibits, demos |  |
 | `HistoryButton` |  | `fields_l10n`, `history_button`, `popover_text_selection` and 2 more | `field_shell_translation_shell`, `fields_l10n`, `sweep_field_triggers` and 1 more | `history_followups`, `sweep_a11y_guidelines` | exhibits, demos |  |
 <!-- status:end -->
