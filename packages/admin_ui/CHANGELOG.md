@@ -2,6 +2,12 @@
 
 ## 0.2.0
 
+- `SpellCheck.spellingsOf` gives the likely spellings of a word, for a text
+  that is no `TextField` and opens a menu of its own, such as a rich text
+  editor's. Its `SpellingMarks` already said which words to underline.
+- A text whose first change comes in one go, set by the app or pasted, is
+  checked again: a `SpellCheck` missed that change, and left it unchecked until
+  the next one.
 - A long pop-up stays on the screen and scrolls in it. A field's history, from
   about 15 versions, ran past the bottom of the window, its oldest ones out of
   reach; a help text, a thread's quote over its messages and a `LanguagePill`

@@ -408,6 +408,59 @@ void main() {
     expect(_marked(tester), ['emty']);
   });
 
+  testWidgets('a text replaced in one change, the first, is checked', (
+    tester,
+  ) async {
+    final controller = SpellingTextController(text: 'your cart');
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _app(
+        _lane(
+          SpellCheck(
+            controller: controller,
+            builder: (context, menu) =>
+                TextField(controller: controller, contextMenuBuilder: menu),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    controller.text = 'your emty cart';
+    await tester.pump(_moment);
+    await tester.pump();
+    expect(_marked(tester), ['emty']);
+  });
+
+  testWidgets('a text that is no field is checked, and gives the spellings '
+      'of a word', (tester) async {
+    final controller = SpellingTextController(text: 'your emty cart');
+    addTearDown(controller.dispose);
+    late BuildContext inside;
+    await tester.pumpWidget(
+      _app(
+        _lane(
+          SpellCheck(
+            controller: controller,
+            builder: (context, _) => Builder(
+              builder: (context) {
+                inside = context;
+                return const Text('your emty cart');
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(controller.misspelt, const [TextRange(start: 5, end: 9)]);
+    expect(SpellCheck.spellingsOf(inside, 'emty'), ['empty', 'entry']);
+    expect(
+      SpellCheck.spellingsOf(tester.element(find.byType(Scaffold)), 'emty'),
+      isEmpty,
+    );
+  });
+
   testWidgets('a press on a field is inside what is around it', (tester) async {
     final controller = TextEditingController(text: 'Your cart');
     addTearDown(controller.dispose);
