@@ -528,7 +528,8 @@ void main() {
   });
 
   test('every one-line text field of the kit keeps its selection', () {
-    // The value of `selectAllOnFocus` is KeptSelection's to give.
+    // The value of `selectAllOnFocus` is KeptSelection's to give, or false in
+    // a search box that opens on what was typed outside it.
     const others = {
       // Many lines, which never select all.
       'lib/src/fields/ui/code_body.dart',
@@ -539,10 +540,10 @@ void main() {
     };
     final field = RegExp(r'(?<!\w)(TextField|TextFormField|EditableText)\(');
     final kept = RegExp(
-      r'KeptSelection\(\s*(typing: true,\s*)?'
-      r'builder: \(context, selectAllOnFocus\) => '
+      r'KeptSelection\(\s*builder: \(context, (selectAllOnFocus|_)\) => '
       r'TextField\(',
     );
+    final given = RegExp('selectAllOnFocus: (selectAllOnFocus|false),');
     for (final file in Directory(
       'lib',
     ).listSync(recursive: true).whereType<File>()) {
@@ -550,10 +551,7 @@ void main() {
       final code = file.readAsStringSync().replaceAll(RegExp('//.*'), '');
       final fields = field.allMatches(code).length;
       expect(
-        (
-          kept.allMatches(code).length,
-          'selectAllOnFocus,'.allMatches(code).length,
-        ),
+        (kept.allMatches(code).length, given.allMatches(code).length),
         (fields, fields),
         reason: '${file.path}: build it in a KeptSelection',
       );

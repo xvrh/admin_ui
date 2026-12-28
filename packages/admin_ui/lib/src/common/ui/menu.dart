@@ -1315,10 +1315,7 @@ class _MenuPanelState extends State<_MenuPanel> {
         skipTraversal: true,
         onKeyEvent: _onSearchKey,
         child: KeptSelection(
-          // A letter typed on a row comes to the box, and the keyboard after
-          // it.
-          typing: true,
-          builder: (context, selectAllOnFocus) => TextField(
+          builder: (context, _) => TextField(
             controller: _searchText,
             focusNode: _searchNode,
             style: fieldTextStyle(context),
@@ -1330,7 +1327,9 @@ class _MenuPanelState extends State<_MenuPanel> {
               hint: widget.search?.hint ?? context.adminL10n.searchPlaceholder,
               leadingIcon: context.icons.search,
             ),
-            selectAllOnFocus: selectAllOnFocus,
+            // A letter typed on a row comes to the box, and the keyboard
+            // after it: the next letter follows it.
+            selectAllOnFocus: false,
           ),
         ),
       ),
