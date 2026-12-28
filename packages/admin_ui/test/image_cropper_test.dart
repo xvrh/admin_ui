@@ -51,6 +51,10 @@ class const _Cropper({
 
 class _CropperState extends State<_Cropper> {
   late CropValue value = widget.initial;
+  bool readOnly = false;
+
+  /// What the app itself does to the cropper, whatever the pointer does.
+  void change(VoidCallback change) => setState(change);
 
   @override
   Widget build(BuildContext context) => ImageCropper(
@@ -59,7 +63,7 @@ class _CropperState extends State<_Cropper> {
     mode: widget.mode,
     lockedAspect: widget.lockedAspect,
     value: value,
-    onChanged: (v) => setState(() => value = v),
+    onChanged: readOnly ? null : (v) => setState(() => value = v),
   );
 }
 
@@ -729,6 +733,61 @@ void main() {
       expect(_cropped(tester).left, closeTo(zoomed.left + 20, 0.01));
       expect(_cropped(tester).width, closeTo(zoomed.width, 0.01));
       await mouse.up();
+    }, variant: _desktops);
+
+    testWidgets('once it can change again, after the app made it read-only', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(const _Cropper(initial: middle)));
+      final app = tester.state<_CropperState>(find.byType(_Cropper));
+      final mouse = await _press(tester, 200, 100);
+      await mouse.moveBy(const Offset(20, 0));
+      await tester.pump();
+      expect(_cropped(tester), _rect(120, 50, 320, 150));
+
+      app.change(() => app.readOnly = true);
+      await tester.pump();
+      await mouse.moveBy(const Offset(20, 0));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(_cropped(tester), _rect(120, 50, 320, 150));
+
+      app.change(() => app.readOnly = false);
+      await tester.pump();
+      await mouse.moveBy(const Offset(10, 0));
+      await tester.pump();
+      expect(_cropped(tester), _rect(150, 50, 350, 150));
+      await mouse.up();
+    }, variant: _desktops);
+
+    testWidgets('from the new crop, once the app turned or flipped the image', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_host(const _Cropper(initial: middle)));
+      final app = tester.state<_CropperState>(find.byType(_Cropper));
+      const corner = Rect.fromLTRB(0, 0, 0.5, 0.5);
+      for (final (value, across) in const [
+        (CropValue(rect: corner, flipH: true), 0.1),
+        (CropValue(rect: corner, flipV: true), 0.1),
+        // Upright, the image is 160 wide on the stage, where it was 400.
+        (CropValue(rect: corner, quarterTurns: 1), 0.25),
+      ]) {
+        app.change(() => app.value = middle);
+        await tester.pump();
+        final mouse = await _press(tester, 200, 100);
+        await mouse.moveBy(const Offset(20, 0));
+        await tester.pump();
+        app.change(() => app.value = value);
+        await tester.pump();
+        await mouse.moveBy(const Offset(40, 0));
+        await tester.pump();
+        expect(
+          app.value.rect,
+          within(distance: 1e-9, from: corner.translate(across, 0)),
+        );
+        expect(app.value.copyWith(rect: corner), value);
+        await mouse.up();
+      }
     }, variant: _desktops);
 
     testWidgets('with a finger in a page that scrolls, by what it landed on', (

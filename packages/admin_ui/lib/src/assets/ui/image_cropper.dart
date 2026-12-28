@@ -632,6 +632,20 @@ class _ImageCropperState extends State<ImageCropper> {
   final FocusNode _focusNode = FocusNode(debugLabel: 'ImageCropper');
 
   @override
+  void didUpdateWidget(ImageCropper old) {
+    super.didUpdateWidget(old);
+    // Turned or flipped by the app during a drag: the crop the drag started
+    // from is another part of this image, so it goes on from the new one.
+    final from = _drag?.from, value = widget.value;
+    if (from != null &&
+        (from.quarterTurns != value.quarterTurns ||
+            from.flipH != value.flipH ||
+            from.flipV != value.flipV)) {
+      _drag = _CropDrag(value);
+    }
+  }
+
+  @override
   void dispose() {
     _focusNode.dispose();
     super.dispose();
@@ -730,6 +744,8 @@ class _ImageCropperState extends State<ImageCropper> {
       d.delta.dx / display.width,
       d.delta.dy / display.height,
     );
+    // The app can turn it read-only during the drag, as while it saves.
+    if (_readOnly) return;
     final v = widget.value;
     final from = drag.from;
     CropValue next;
