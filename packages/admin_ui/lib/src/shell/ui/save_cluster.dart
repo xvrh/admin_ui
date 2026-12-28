@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/ui/button.dart';
@@ -39,8 +42,8 @@ import 'save_bar.dart';
 /// the status's glyph alone, its message moving to a tooltip; [foldActions]
 /// (a phone's) folds the icon actions and the commit's alternatives there
 /// too. Given less width than it needs even so, the status's message
-/// ellipsises rather than the row overflowing, or in a compact row, Save's
-/// label (else the commit's).
+/// ellipsises first, down to its glyph, then Save's label (else the
+/// commit's), rather than the row overflowing.
 class const SaveCluster({
   super.key,
   final SaveState state = SaveState.clean,
@@ -228,31 +231,36 @@ class const SaveCluster({
       flow: flow,
       compact: compact,
     );
-    // The last resort of a row still too wide for its bar: the status's
-    // message or, where the status is a glyph alone, Save's label (else the
-    // commit's).
-    final yielding = compact ? (save ?? commit) : status;
-    Widget fit(Widget child) =>
-        identical(child, yielding) ? Flexible(child: child) : child;
+    // The last resort of a row still too wide with no message left.
+    final yielding = save ?? commit;
 
-    return Row(
-      mainAxisSize: MainAxisSize.min,
+    return _StatusRow(
+      statusFloor: status.floor(context),
+      textDirection: Directionality.of(context),
       children: [
         // Kept in the row while clean (at no size), so the live region is
         // there to announce the first change.
-        fit(status),
-        if (state != SaveState.clean &&
-            (secondary.isNotEmpty || primary.isNotEmpty))
-          Gap(secondary.isEmpty ? AdminSpacing.lg : AdminSpacing.md),
-        for (var i = 0; i < secondary.length; i++) ...[
-          if (i > 0) const Gap(AdminSpacing.md),
-          secondary[i],
-        ],
-        if (secondary.isNotEmpty && primary.isNotEmpty) const _Divider(),
-        for (var i = 0; i < primary.length; i++) ...[
-          if (i > 0) const Gap(AdminSpacing.sm),
-          fit(primary[i]),
-        ],
+        status,
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (state != SaveState.clean &&
+                (secondary.isNotEmpty || primary.isNotEmpty))
+              Gap(secondary.isEmpty ? AdminSpacing.lg : AdminSpacing.md),
+            for (var i = 0; i < secondary.length; i++) ...[
+              if (i > 0) const Gap(AdminSpacing.md),
+              secondary[i],
+            ],
+            if (secondary.isNotEmpty && primary.isNotEmpty) const _Divider(),
+            for (var i = 0; i < primary.length; i++) ...[
+              if (i > 0) const Gap(AdminSpacing.sm),
+              if (identical(primary[i], yielding))
+                Flexible(child: primary[i])
+              else
+                primary[i],
+            ],
+          ],
+        ),
       ],
     );
   }
@@ -322,6 +330,152 @@ class const SaveCluster({
   }
 }
 
+/// The status, then the controls, on one line. The controls take their width
+/// first and the status what they leave, but never less than [statusFloor].
+/// Two flexible children of a [Row] would share what is missing instead, and
+/// cut the button's label while the status still has some to give.
+class const _StatusRow({
+  required final double statusFloor,
+  required final TextDirection textDirection,
+  required super.children,
+}) extends MultiChildRenderObjectWidget {
+  @override
+  _RenderStatusRow createRenderObject(BuildContext context) =>
+      _RenderStatusRow(statusFloor: statusFloor, textDirection: textDirection);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderStatusRow renderObject) {
+    renderObject
+      ..statusFloor = statusFloor
+      ..textDirection = textDirection;
+  }
+}
+
+class _StatusRowParentData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderStatusRow({
+  required var double _statusFloor,
+  required var TextDirection _textDirection,
+}) extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _StatusRowParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _StatusRowParentData> {
+  set statusFloor(double value) {
+    if (value == _statusFloor) return;
+    _statusFloor = value;
+    markNeedsLayout();
+  }
+
+  set textDirection(TextDirection value) {
+    if (value == _textDirection) return;
+    _textDirection = value;
+    markNeedsLayout();
+  }
+
+  RenderBox get _status => firstChild!;
+  RenderBox get _controls => lastChild!;
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _StatusRowParentData) {
+      child.parentData = _StatusRowParentData();
+    }
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) =>
+      _status.getMinIntrinsicWidth(height) +
+      _controls.getMinIntrinsicWidth(height);
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      _status.getMaxIntrinsicWidth(height) +
+      _controls.getMaxIntrinsicWidth(height);
+
+  @override
+  double computeMinIntrinsicHeight(double width) => _plan(
+    BoxConstraints(maxWidth: width),
+    ChildLayoutHelper.dryLayoutChild,
+  ).size.height;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      computeMinIntrinsicHeight(width);
+
+  @override
+  double? computeDistanceToActualBaseline(TextBaseline baseline) =>
+      defaultComputeDistanceToHighestActualBaseline(baseline);
+
+  @override
+  double? computeDryBaseline(
+    covariant BoxConstraints constraints,
+    TextBaseline baseline,
+  ) {
+    final plan = _plan(constraints, ChildLayoutHelper.dryLayoutChild);
+    var highest = BaselineOffset.noBaseline;
+    for (final (child, childConstraints, offset) in plan.children) {
+      highest = highest.minOf(
+        BaselineOffset(child.getDryBaseline(childConstraints, baseline)) +
+            offset.dy,
+      );
+    }
+    return highest.offset;
+  }
+
+  @override
+  Size computeDryLayout(covariant BoxConstraints constraints) =>
+      _plan(constraints, ChildLayoutHelper.dryLayoutChild).size;
+
+  @override
+  void performLayout() {
+    final plan = _plan(constraints, ChildLayoutHelper.layoutChild);
+    size = plan.size;
+    for (final (child, _, offset) in plan.children) {
+      (child.parentData! as BoxParentData).offset = offset;
+    }
+  }
+
+  ({Size size, List<(RenderBox, BoxConstraints, Offset)> children}) _plan(
+    BoxConstraints constraints,
+    ChildLayouter layoutChild,
+  ) {
+    BoxConstraints upTo(double width) => BoxConstraints(
+      maxWidth: math.max(0, width),
+      maxHeight: constraints.maxHeight,
+    );
+    final forControls = upTo(constraints.maxWidth - _statusFloor);
+    final controls = layoutChild(_controls, forControls);
+    final forStatus = upTo(constraints.maxWidth - controls.width);
+    final status = layoutChild(_status, forStatus);
+    final size = constraints.constrain(
+      Size(
+        status.width + controls.width,
+        math.max(status.height, controls.height),
+      ),
+    );
+    final rtl = _textDirection == TextDirection.rtl;
+    Offset at(double start, Size child) => Offset(
+      rtl ? size.width - start - child.width : start,
+      (size.height - child.height) / 2,
+    );
+    return (
+      size: size,
+      children: [
+        (_status, forStatus, at(0, status)),
+        (_controls, forControls, at(status.width, controls)),
+      ],
+    );
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
+}
+
 /// A ⋯ menu collapsing the cluster's overflow actions; a null entry draws a
 /// divider.
 class const _OverflowMenu({
@@ -375,6 +529,15 @@ class const _SaveStatus({
 
   /// The glyph's box, in a compact status.
   static final _glyphBox = IconActionSize.inline.box;
+
+  /// The width left once the message has given all of its own: the glyph's.
+  double floor(BuildContext context) => switch (state) {
+    SaveState.clean => 0,
+    _ when compact => _glyphBox,
+    SaveState.saving => 0,
+    SaveState.saved => context.iconSizes.sm + AdminSpacing.xs,
+    SaveState.unsaved || SaveState.error => _Dot.size + AdminSpacing.xs,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -504,11 +667,13 @@ class const _Divider() extends StatelessWidget {
 }
 
 class const _Dot(final Color color) extends StatelessWidget {
+  static const size = 8.0;
+
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 8,
-      height: 8,
+      width: size,
+      height: size,
       decoration: BoxDecoration(color: color, shape: BoxShape.circle),
     );
   }

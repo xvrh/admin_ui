@@ -2,6 +2,10 @@
 
 ## 0.2.0
 
+- A `SaveCluster` too wide for its row cuts Save's label (else the commit's)
+  once its status has no message left to give. Only a compact one did: beside
+  a Cancel button, a long label at a large text size ran past the edge of its
+  dialog.
 - Shift ticks a run of rows, in `CollectionTable`, `SliverCollectionTable` and
   `CollectionCards`: Shift and a click on a box, or Shift+Space, takes every
   row from the last one ticked to that one, where it ticked that one alone.
