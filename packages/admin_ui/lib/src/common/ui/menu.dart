@@ -20,6 +20,7 @@ import '../fuzzy.dart';
 import 'input_decoration.dart';
 import 'kept_selection.dart';
 import 'listbox.dart';
+import 'menu_press.dart';
 import 'popover.dart';
 import 'popover_menu.dart';
 import 'tappable.dart';
@@ -1454,6 +1455,10 @@ class _MenuRowState extends State<_MenuRow> {
       );
     } else {
       child = _row(context, onTap: _select);
+    }
+    // A link's row keeps the browser's menu, with its Copy link.
+    if (entry is! MenuItem || entry.uri == null) {
+      child = MenuPlace(child: child);
     }
 
     if (widget.onPointerMove != null) {

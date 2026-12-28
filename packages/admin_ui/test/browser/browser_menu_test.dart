@@ -376,6 +376,76 @@ void main() {
     expect(_switched, isEmpty);
   }, variant: _desktop);
 
+  testWidgets('the browser\'s menu opens in a region with no entries, and over '
+      'an HTML element in one', (tester) async {
+    await _pump(
+      tester,
+      AdminScope(
+        child: Scaffold(
+          body: Column(
+            children: [
+              ContextMenuRegion(
+                entries: (_) => const [],
+                child: const Text('Nothing to do'),
+              ),
+              ContextMenuRegion(
+                entries: (_) => [MenuItem('Archive', onSelect: () {})],
+                child: Row(
+                  children: [
+                    const Text('Map of Ivy'),
+                    SizedBox.square(
+                      dimension: 100,
+                      child: HtmlElementView.fromTagName(tagName: 'div'),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final empty = tester.getCenter(find.text('Nothing to do'));
+    expect(await _rightClick(tester, empty), isTrue);
+    expect(_menu, findsNothing);
+
+    final region = find.byType(ContextMenuRegion).last;
+    final element = tester.getCenter(
+      find.descendant(of: region, matching: find.byType(HtmlElementView)),
+    );
+    expect(await _rightClick(tester, element), isTrue);
+    expect(_menu, findsNothing);
+    final beside = tester.getCenter(find.text('Map of Ivy'));
+    expect(await _rightClick(tester, beside), isFalse);
+    expect(_menu, findsOneWidget);
+  }, variant: _desktop);
+
+  testWidgets('a right-click on an open menu opens the browser\'s over a link '
+      'alone', (tester) async {
+    await _pump(
+      tester,
+      AdminScope(
+        child: Scaffold(
+          body: Center(
+            child: ContextMenuRegion(
+              entries: (_) => [
+                MenuItem('Archive', onSelect: () {}),
+                MenuItem('Site', uri: Uri.parse('https://example.com')),
+              ],
+              child: const Text('Ivy'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await _rightClick(tester, tester.getCenter(find.text('Ivy')));
+    for (final (item, opens) in [('Archive', false), ('Site', true)]) {
+      final at = tester.getCenter(find.text(item));
+      expect(await _rightClick(tester, at), opens, reason: item);
+      expect(_menu, findsOneWidget);
+    }
+  }, variant: _desktop);
+
   testWidgets('a text field in a row has a menu of its own', (tester) async {
     await _pump(
       tester,

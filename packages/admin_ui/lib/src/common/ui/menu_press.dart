@@ -48,12 +48,6 @@ class _MenuPressState extends State<MenuPress> {
   final _fieldMenu = BrowserMenuHold();
 
   @override
-  void initState() {
-    super.initState();
-    replaceBrowserMenu(_opensAt);
-  }
-
-  @override
   void didUpdateWidget(MenuPress old) {
     super.didUpdateWidget(old);
     if (widget.onOpen == null) _fieldMenu.over = false;
@@ -99,7 +93,7 @@ class _MenuPressState extends State<MenuPress> {
   Widget build(BuildContext context) {
     final onOpen = widget.onOpen;
     final opens = onOpen == null ? _never : widget.opens ?? _always;
-    final child = _MenuProbe(
+    final child = MenuPlace(
       opens: opens,
       child: RawGestureDetector(
         behavior: HitTestBehavior.translucent,
@@ -169,14 +163,19 @@ class _RightClick extends TapGestureRecognizer {
 }
 
 /// Whether a right-click at [position] of the view [viewId] opens a menu of
-/// the kit's: that of a [MenuPress] there, but for a text field inside it,
-/// whose menu is its own.
+/// the kit's, or is on an open one: whether there is a [MenuPlace] there, and
+/// inside it no text field, whose menu is its own, nor an HTML element of the
+/// app's, which takes the press.
 bool _opensAt(Offset position, int viewId) {
   final hit = HitTestResult();
   WidgetsBinding.instance.hitTestInView(hit, position, viewId);
   for (final entry in hit.path) {
-    if (_fieldAt(entry) != null) return false;
-    if (entry.target case _RenderMenuProbe(:final opens) when opens()) {
+    final target = entry.target;
+    if (target is PlatformViewRenderBox || _fieldAt(entry) != null) {
+      return false;
+    }
+    if (target case RenderMetaData(metaData: MenuPlace(:final opens))
+        when opens()) {
       return true;
     }
   }
@@ -201,21 +200,22 @@ RenderEditable? _fieldIn(RenderObject parent) {
   return field;
 }
 
-/// Marks a [MenuPress]'s area in hit testing without taking part in it.
-class const _MenuProbe({required final ValueGetter<bool> opens, super.child})
-    extends SingleChildRenderObjectWidget {
+/// Marks [child] as a place where the browser's own menu stays closed: a
+/// right-click opens one of the kit's there, if [opens] says so, or is on a
+/// row of an open one.
+@internal
+class const MenuPlace({
+  super.key,
+  final ValueGetter<bool> opens = _always,
+  required final Widget child,
+}) extends StatelessWidget {
   @override
-  RenderObject createRenderObject(BuildContext context) =>
-      _RenderMenuProbe(opens);
-
-  @override
-  void updateRenderObject(BuildContext context, _RenderMenuProbe renderObject) {
-    renderObject.opens = opens;
+  Widget build(BuildContext context) {
+    replaceBrowserMenu(_opensAt);
+    return MetaData(
+      metaData: this,
+      behavior: HitTestBehavior.translucent,
+      child: child,
+    );
   }
-}
-
-class _RenderMenuProbe extends RenderProxyBoxWithHitTestBehavior {
-  _RenderMenuProbe(this.opens) : super(behavior: HitTestBehavior.translucent);
-
-  ValueGetter<bool> opens;
 }

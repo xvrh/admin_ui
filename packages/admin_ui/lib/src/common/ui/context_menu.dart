@@ -12,7 +12,7 @@ import 'popover.dart';
 /// `contextMenu` trigger. The menu opens below the point and lined up with
 /// it, flipping above it or shifting in from the window's edges where it
 /// does not fit. On a Mac, Control and a click is a right-click too, and no
-/// click for [child].
+/// click for [child], but for one in a text field.
 ///
 /// **Keyboard.** Shift+F10 or the context-menu key opens it while focus is
 /// inside [child], below the focused control's start corner, on its first
@@ -22,13 +22,18 @@ import 'popover.dart';
 /// moving between its rows.
 ///
 /// On the web it opens in place of the browser's own context menu, which
-/// still opens everywhere else. A text field in [child] keeps its own menu.
+/// still opens everywhere else. A text field in [child] keeps its own menu,
+/// and an HTML element the browser's.
 class const ContextMenuRegion({
   super.key,
 
   /// Builds the menu's entries each time it opens, below the region: a
   /// region per row of a long list costs nothing until its menu opens, and
   /// the entries can reflect the state at that moment.
+  ///
+  /// Called at a right-click and at the menu key too, outside any build, to
+  /// know whether there are any: with none, no menu opens, and a right-click
+  /// is left to [child] and the browser.
   required final List<MenuEntry> Function(BuildContext context) entries,
   required final Widget child,
 
@@ -66,19 +71,19 @@ class _ContextMenuRegionState extends State<ContextMenuRegion> {
     }
   }
 
+  /// Whether there is a menu to open now.
+  bool _hasMenu() =>
+      widget.enabled && _menu != null && widget.entries(context).isNotEmpty;
+
   void _openAt(Offset position) {
-    final menu = _menu;
-    if (!widget.enabled || menu == null) return;
+    if (!_hasMenu()) return;
     _returnTo = FocusManager.instance.primaryFocus;
-    menu.openAt(position & Size.zero);
+    _menu!.openAt(position & Size.zero);
     browserMenuReplaced();
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
-    final menu = _menu;
-    if (!widget.enabled || menu == null || event is! KeyDownEvent) {
-      return KeyEventResult.ignored;
-    }
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
     final keyboard = HardwareKeyboard.instance;
     final key = event.logicalKey;
     final opens =
@@ -88,8 +93,9 @@ class _ContextMenuRegionState extends State<ContextMenuRegion> {
             !keyboard.isControlPressed &&
             !keyboard.isAltPressed &&
             !keyboard.isMetaPressed);
-    if (!opens) return KeyEventResult.ignored;
+    if (!opens || !_hasMenu()) return KeyEventResult.ignored;
 
+    final menu = _menu!;
     final focused = FocusManager.instance.primaryFocus;
     _returnTo = focused;
     final box = focused?.context?.findRenderObject();
@@ -109,14 +115,14 @@ class _ContextMenuRegionState extends State<ContextMenuRegion> {
 
   @override
   Widget build(BuildContext context) {
-    final enabled = widget.enabled;
     return Focus(
       canRequestFocus: false,
       skipTraversal: true,
       includeSemantics: false,
       onKeyEvent: _onKey,
       child: MenuPress(
-        onOpen: enabled ? _openAt : null,
+        onOpen: widget.enabled ? _openAt : null,
+        opens: _hasMenu,
         child: Stack(
           fit: StackFit.passthrough,
           clipBehavior: Clip.none,
