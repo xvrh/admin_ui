@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../browser_copy.dart';
+import 'browser_menu_hold.dart';
 import 'hidden_html.dart';
 import 'selected_text.dart';
 import 'touch_target_adjustment.dart';
@@ -254,10 +255,30 @@ class const _PatientRegion({
 ///
 /// On the web the region also lays a hidden element under its text, which
 /// takes a right-click for the browser's own menu: [quietHiddenHtml] keeps
-/// the keyboard off it.
+/// the keyboard off it. A region built while a text field held that menu off
+/// has none, and is built again once the menu is back.
 class _PatientRegionState extends SelectableRegionState {
+  bool _withoutBrowserMenu = false;
+
+  @override
+  void initState() {
+    super.initState();
+    browserMenuBackOn.addListener(_onBrowserMenuBack);
+  }
+
+  @override
+  void dispose() {
+    browserMenuBackOn.removeListener(_onBrowserMenuBack);
+    super.dispose();
+  }
+
+  void _onBrowserMenuBack() {
+    if (_withoutBrowserMenu) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
+    _withoutBrowserMenu = kIsWeb && !BrowserContextMenu.enabled;
     final region = super.build(context);
     if (kIsWeb) {
       quietHiddenHtml(

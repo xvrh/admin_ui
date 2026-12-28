@@ -1,0 +1,204 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../browser_menu.dart';
+import 'browser_menu_hold.dart';
+
+/// Opens a menu where [child] is right-clicked, or where a finger
+/// long-presses it, in place of the browser's own on the web.
+///
+/// The browser's stays closed only as it is about to open there: it opens
+/// everywhere else. Where [opens] says that there is no menu to show, a
+/// right-click goes to what it would have without this: to the text under
+/// it, for its Copy. A text field in [child] keeps it for its own menu.
+///
+/// What opens a menu from here, or from a key, calls [browserMenuReplaced]
+/// as it does.
+@internal
+class const MenuPress({
+  super.key,
+
+  /// Opens the menu at a global position. Null, with no menu, leaves the
+  /// presses to [child] and to what holds it, and the browser its own menu.
+  required final ValueChanged<Offset>? onOpen,
+
+  /// Whether [onOpen] has a menu to open now, asked at each right-click.
+  /// Null when it always has.
+  final ValueGetter<bool>? opens,
+
+  /// What opens the menu with a long press: a finger or a pen by default,
+  /// as a mouse's long press is a slow click and its menu the right
+  /// button's. Null for every pointer.
+  final Set<PointerDeviceKind>? longPress = const {
+    PointerDeviceKind.touch,
+    PointerDeviceKind.stylus,
+    PointerDeviceKind.invertedStylus,
+  },
+  required final Widget child,
+}) extends StatefulWidget {
+  @override
+  State<MenuPress> createState() => _MenuPressState();
+}
+
+class _MenuPressState extends State<MenuPress> {
+  final _fieldMenu = BrowserMenuHold();
+
+  /// The text field in [MenuPress.child] that the pointer is over.
+  RenderEditable? _field;
+
+  @override
+  void initState() {
+    super.initState();
+    replaceBrowserMenu(_opensAt);
+  }
+
+  @override
+  void didUpdateWidget(MenuPress old) {
+    super.didUpdateWidget(old);
+    if (widget.onOpen == null) _leaveField();
+  }
+
+  @override
+  void dispose() {
+    _leaveField();
+    super.dispose();
+  }
+
+  /// Turns the browser's menu off over a text field that is not being typed
+  /// in, so that Flutter opens its own: a browser that is asked before the
+  /// right-click has given the field the keyboard knows of no field yet, and
+  /// its menu has no Paste. In one that has the keyboard it has them all.
+  void _onHover(PointerEvent event) {
+    RenderEditable? field;
+    if (widget.onOpen != null) {
+      final box = context.findRenderObject()! as RenderBox;
+      final hit = BoxHitTestResult();
+      box.hitTest(hit, position: box.globalToLocal(event.position));
+      for (final entry in hit.path) {
+        field ??= _fieldAt(entry);
+      }
+    }
+    if (field == _field) return;
+    _field = field;
+    _fieldMenu.over = field != null && !field.hasFocus;
+  }
+
+  void _leaveField() {
+    _field = null;
+    _fieldMenu.over = false;
+  }
+
+  /// Opens the menu, in place of one that a text left open elsewhere: a
+  /// right-click here is not one that the text hears of.
+  void _open(Offset position) {
+    ContextMenuController.removeAny();
+    widget.onOpen?.call(position);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final onOpen = widget.onOpen;
+    final opens = onOpen == null ? _never : widget.opens ?? _always;
+    final child = _MenuProbe(
+      opens: opens,
+      child: RawGestureDetector(
+        behavior: HitTestBehavior.translucent,
+        excludeFromSemantics: true,
+        gestures: {
+          _RightClick: GestureRecognizerFactoryWithHandlers<_RightClick>(
+            _RightClick.new,
+            (click) => click
+              ..opens = opens
+              ..onSecondaryTapUp = (details) => _open(details.globalPosition),
+          ),
+        },
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          excludeFromSemantics: true,
+          supportedDevices: widget.longPress,
+          onLongPressStart: onOpen == null
+              ? null
+              : (details) => _open(details.globalPosition),
+          child: widget.child,
+        ),
+      ),
+    );
+    if (!kIsWeb) return child;
+    // Lets the presses through as the rest of it does. Not with `opaque`
+    // false, which has it answer no hit test: what holds it, such as a
+    // table's cell, would see no pointer land.
+    return MouseRegion(
+      hitTestBehavior: HitTestBehavior.translucent,
+      onEnter: _onHover,
+      onHover: _onHover,
+      onExit: (_) => _leaveField(),
+      child: child,
+    );
+  }
+}
+
+bool _always() => true;
+bool _never() => false;
+
+/// A right-click that opens a menu, and none where there is no menu to open.
+class _RightClick extends TapGestureRecognizer {
+  ValueGetter<bool> opens = _never;
+
+  @override
+  bool isPointerAllowed(PointerDownEvent event) =>
+      super.isPointerAllowed(event) && opens();
+}
+
+/// Whether a right-click at [position] of the view [viewId] opens a menu of
+/// the kit's: that of a [MenuPress] there, but for a text field inside it,
+/// whose menu is its own.
+bool _opensAt(Offset position, int viewId) {
+  final hit = HitTestResult();
+  WidgetsBinding.instance.hitTestInView(hit, position, viewId);
+  for (final entry in hit.path) {
+    if (_fieldAt(entry) != null) return false;
+    if (entry.target case _RenderMenuProbe(:final opens) when opens()) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/// The text field that [entry] is a part of: its text, or the region that a
+/// [TextField] puts around it with its padding and its icons.
+RenderEditable? _fieldAt(HitTestEntry entry) => switch (entry.target) {
+  final RenderEditable field => field,
+  final RenderTapRegion region when region.groupId == EditableText => _fieldIn(
+    region,
+  ),
+  _ => null,
+};
+
+RenderEditable? _fieldIn(RenderObject parent) {
+  RenderEditable? field;
+  parent.visitChildren((child) {
+    field ??= child is RenderEditable ? child : _fieldIn(child);
+  });
+  return field;
+}
+
+/// Marks a [MenuPress]'s area in hit testing without taking part in it.
+class const _MenuProbe({required final ValueGetter<bool> opens, super.child})
+    extends SingleChildRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderMenuProbe(opens);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderMenuProbe renderObject) {
+    renderObject.opens = opens;
+  }
+}
+
+class _RenderMenuProbe extends RenderProxyBoxWithHitTestBehavior {
+  _RenderMenuProbe(this.opens) : super(behavior: HitTestBehavior.translucent);
+
+  ValueGetter<bool> opens;
+}

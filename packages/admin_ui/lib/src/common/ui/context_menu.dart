@@ -1,10 +1,10 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'browser_menu_hold.dart';
+import '../browser_menu.dart';
 import 'menu.dart';
+import 'menu_press.dart';
 import 'popover.dart';
 
 /// Opens a [Menu] of [entries] where [child] is right-clicked, or where a
@@ -20,9 +20,8 @@ import 'popover.dart';
 /// arrows included, is left to [child] and what holds it, such as a list
 /// moving between its rows.
 ///
-/// On the web the browser's own context menu is turned off while the
-/// pointer is over an [enabled] region, and back on as it leaves, so it
-/// still opens everywhere else.
+/// On the web it opens in place of the browser's own context menu, which
+/// still opens everywhere else. A text field in [child] keeps its own menu.
 class const ContextMenuRegion({
   super.key,
 
@@ -53,7 +52,6 @@ class _ContextMenuRegionState extends State<ContextMenuRegion> {
   /// Radix's context menu stands 2px off it.
   static const _gap = 2.0;
 
-  final _browserMenu = BrowserMenuHold();
   PopoverController? _menu;
   FocusNode? _returnTo;
 
@@ -61,17 +59,10 @@ class _ContextMenuRegionState extends State<ContextMenuRegion> {
   void didUpdateWidget(ContextMenuRegion oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!widget.enabled && oldWidget.enabled) {
-      _browserMenu.over = false;
       SchedulerBinding.instance.addPostFrameCallback((_) {
         if (mounted && !widget.enabled) _menu?.close();
       });
     }
-  }
-
-  @override
-  void dispose() {
-    _browserMenu.over = false;
-    super.dispose();
   }
 
   void _openAt(Offset position) {
@@ -79,6 +70,7 @@ class _ContextMenuRegionState extends State<ContextMenuRegion> {
     if (!widget.enabled || menu == null) return;
     _returnTo = FocusManager.instance.primaryFocus;
     menu.openAt(position & Size.zero);
+    browserMenuReplaced();
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
@@ -110,6 +102,7 @@ class _ContextMenuRegionState extends State<ContextMenuRegion> {
     } else {
       menu.open();
     }
+    browserMenuReplaced();
     return KeyEventResult.handled;
   }
 
@@ -121,55 +114,32 @@ class _ContextMenuRegionState extends State<ContextMenuRegion> {
       skipTraversal: true,
       includeSemantics: false,
       onKeyEvent: _onKey,
-      child: MouseRegion(
-        opaque: false,
-        onEnter: (_) => _browserMenu.over = widget.enabled,
-        onExit: (_) => _browserMenu.over = false,
-        child: GestureDetector(
-          behavior: HitTestBehavior.translucent,
-          excludeFromSemantics: true,
-          onSecondaryTapUp: enabled
-              ? (details) => _openAt(details.globalPosition)
-              : null,
-          child: GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            excludeFromSemantics: true,
-            // A mouse's long press is a slow click; its menu is the right
-            // button's.
-            supportedDevices: const {
-              PointerDeviceKind.touch,
-              PointerDeviceKind.stylus,
-              PointerDeviceKind.invertedStylus,
-            },
-            onLongPressStart: enabled
-                ? (details) => _openAt(details.globalPosition)
-                : null,
-            child: Stack(
-              fit: StackFit.passthrough,
-              clipBehavior: Clip.none,
-              children: [
-                widget.child,
-                // The menu's anchor lies over the child rather than around
-                // it: the child's keys reach what holds the region without
-                // passing the anchor's own, and a tap on the child is
-                // outside the open menu, which closes it.
-                Positioned.fill(
-                  child: Menu.region(
-                    entries: widget.entries,
-                    returnFocus: () => _returnTo,
-                    gap: _gap,
-                    minWidth: widget.minWidth,
-                    maxWidth: widget.maxWidth,
-                    onOpenChanged: widget.onOpenChanged,
-                    builder: (context, c) {
-                      _menu = c;
-                      return const SizedBox.expand();
-                    },
-                  ),
-                ),
-              ],
+      child: MenuPress(
+        onOpen: enabled ? _openAt : null,
+        child: Stack(
+          fit: StackFit.passthrough,
+          clipBehavior: Clip.none,
+          children: [
+            widget.child,
+            // The menu's anchor lies over the child rather than around
+            // it: the child's keys reach what holds the region without
+            // passing the anchor's own, and a tap on the child is
+            // outside the open menu, which closes it.
+            Positioned.fill(
+              child: Menu.region(
+                entries: widget.entries,
+                returnFocus: () => _returnTo,
+                gap: _gap,
+                minWidth: widget.minWidth,
+                maxWidth: widget.maxWidth,
+                onOpenChanged: widget.onOpenChanged,
+                builder: (context, c) {
+                  _menu = c;
+                  return const SizedBox.expand();
+                },
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );

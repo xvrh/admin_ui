@@ -3,23 +3,47 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-/// Regions the pointer is over, on the web, that open a menu of their own on
-/// a right-click: the browser's context menu is off while there is one.
+/// The text fields the pointer is over, on the web, that open a menu of
+/// their own on a right-click: the browser's context menu is off while there
+/// is one.
 var _held = 0;
 
-/// Turning the browser's menu off, while a region holds it.
+/// Whether the browser's menu is off by a hold. One the app turned off
+/// itself stays off.
+var _turnedOff = false;
+
+/// Turning the browser's menu off, while a field holds it.
 Future<void>? _turningOff;
 
+/// How many times it was turned back on.
+var _turnsOn = 0;
+
+final _backOn = _BackOn();
+
+/// Tells that the browser's menu is on again after a [BrowserMenuHold], for
+/// what was built without it meanwhile.
+@internal
+Listenable get browserMenuBackOn => _backOn;
+
+class _BackOn extends ChangeNotifier {
+  void tell() => notifyListeners();
+}
+
 /// The browser's own context menu turned off while the pointer is over a
-/// region that opens a menu of its own, and back on once it is over none of
+/// text field whose menu is Flutter's, and back on once it is over none of
 /// them, so it still opens everywhere else. Off the web it does nothing.
 ///
-/// One per region: setting [over] twice the same way counts once.
+/// Only for a text field, where Flutter opens no menu of its own while the
+/// browser's is on. The switch is the whole page's, and what is built while
+/// it is off knows nothing of the browser's menu: elsewhere a right-click
+/// goes through a `MenuPress`, which leaves the switch alone.
+///
+/// One per field: setting [over] twice the same way counts once.
 @internal
 final class BrowserMenuHold {
   bool _over = false;
 
-  /// Whether the pointer is over the region. Set it false when the region
+  /// Whether the pointer is over the field. Set it false when the field
   /// goes, or stops opening a menu.
   bool get over => _over;
 
@@ -27,10 +51,20 @@ final class BrowserMenuHold {
     if (!kIsWeb || over == _over) return;
     _over = over;
     if (over) {
-      if (_held++ == 0) _turningOff = BrowserContextMenu.disableContextMenu();
-    } else if (--_held == 0) {
+      if (_held++ > 0 || !_turnedOff && !BrowserContextMenu.enabled) return;
+      _turnedOff = true;
+      _turningOff = BrowserContextMenu.disableContextMenu();
+    } else if (--_held == 0 && _turnedOff) {
       _turningOff = null;
-      unawaited(BrowserContextMenu.enableContextMenu());
+      final turn = ++_turnsOn;
+      unawaited(
+        BrowserContextMenu.enableContextMenu().then((_) {
+          // Held again meanwhile, it is off, and still not by the app.
+          if (_held > 0 || turn != _turnsOn) return;
+          _turnedOff = false;
+          _backOn.tell();
+        }),
+      );
     }
   }
 
