@@ -421,6 +421,85 @@ void main() {
     expect(_menu, findsOneWidget);
   }, variant: _desktop);
 
+  for (final (name, menu) in <(String, Widget Function(Widget child))>[
+    (
+      'a region',
+      (child) => ContextMenuRegion(
+        entries: (_) => [MenuItem('Archive', onSelect: () {})],
+        child: child,
+      ),
+    ),
+    (
+      'a row',
+      (child) => CollectionTable<String>(
+        rows: const ['Ivy'],
+        rowKey: (name) => name,
+        rowHeight: 300,
+        rowMenu: (_) => [MenuItem('Archive', onSelect: () {})],
+        columns: [TableColumn(label: 'Parcel', cell: (_) => child)],
+      ),
+    ),
+  ]) {
+    testWidgets('text with a selection area of its own in $name has the '
+        'browser\'s menu', (tester) async {
+      await _pump(
+        tester,
+        AdminScope(
+          child: Scaffold(
+            body: menu(
+              const Column(
+                children: [
+                  Text('Loose words'),
+                  SelectionArea(child: Text('Parcel of Ivy')),
+                  JsonView(data: {'moss': 2}, showToolbar: false),
+                  SizedBox(
+                    height: 80,
+                    child: LogView(lines: [LogLine('Sown')]),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      for (final words in ['Parcel of Ivy', 'moss', 'Sown']) {
+        final text = find.textContaining(words, findRichText: true).first;
+        final at = tester.getTopLeft(text) + const Offset(6, 8);
+        final mac = defaultTargetPlatform == TargetPlatform.macOS;
+        for (final control in [false, if (mac) true]) {
+          expect(
+            await _rightClick(tester, at, control: control),
+            isTrue,
+            reason: '$words, Control $control',
+          );
+          expect(_menu, findsNothing);
+          expect(_fieldMenu, findsNothing);
+        }
+      }
+      final beside = tester.getCenter(find.text('Loose words'));
+      expect(await _rightClick(tester, beside), isFalse);
+      expect(_menu, findsOneWidget);
+    }, variant: _desktop);
+  }
+
+  testWidgets('a tab with an empty menu has the browser\'s', (tester) async {
+    await _pump(
+      tester,
+      AdminScope(
+        child: Scaffold(
+          body: Tabs(
+            tabs: const [TabItem('Ivy', menu: [])],
+            selected: 0,
+            onChanged: (_) {},
+          ),
+        ),
+      ),
+    );
+    final at = tester.getCenter(find.text('Ivy'));
+    expect(await _rightClick(tester, at), isTrue);
+    expect(_menu, findsNothing);
+  }, variant: _desktop);
+
   testWidgets('a right-click on an open menu opens the browser\'s over a link '
       'alone', (tester) async {
     await _pump(
@@ -462,6 +541,26 @@ void main() {
     addTearDown(() => host.remove());
     expect(_browserOpens(at), isFalse);
     expect(_browserOpens(at, view: other), isTrue);
+  }, variant: _desktop);
+
+  testWidgets('a row\'s menu opens alone in an app that a page holds in a '
+      'shadow root', (tester) async {
+    await _pump(tester, AdminScope(child: Scaffold(body: _table())));
+    final at = tester.getCenter(find.text('Ivy'));
+    final header = tester.getCenter(find.text('Note'));
+    final view = _view;
+    // The page's body is what holds the view here.
+    final body = web.document.body!;
+    final page = web.document.documentElement!;
+    final host = web.document.createElement('div');
+    page.append(host);
+    host.attachShadow(web.ShadowRootInit(mode: 'open')).append(body);
+    addTearDown(() {
+      page.append(body);
+      host.remove();
+    });
+    expect(_browserOpens(at, view: view), isFalse);
+    expect(_browserOpens(header, view: view), isTrue);
   }, variant: _desktop);
 
   testWidgets('a text field in a row has a menu of its own', (tester) async {
@@ -533,6 +632,101 @@ void main() {
     expect(_fieldMenu, findsNothing);
     expect(_menu, findsNothing);
     await mouse.removePointer();
+  }, variant: _desktop);
+
+  testWidgets('a right-click in a text field that has Flutter\'s menu open '
+      'closes it for the browser\'s', (tester) async {
+    await _pump(
+      tester,
+      AdminScope(
+        child: Scaffold(
+          body: _table(second: (name) => InputField(value: 'note on $name')),
+        ),
+      ),
+    );
+    final at = tester.getCenter(find.text('note on Ivy'));
+    final hover = await _mouseAt(tester, at);
+    expect(await _rightPress(tester, at), isFalse);
+    expect(_fieldMenu, findsOneWidget);
+
+    // The browser's menu keeps the release to itself.
+    final mouse = await tester.createGesture(
+      kind: PointerDeviceKind.mouse,
+      buttons: kSecondaryMouseButton,
+    );
+    web.window.dispatchEvent(web.PointerEvent('pointerdown'));
+    await mouse.down(at);
+    expect(_browserOpens(at), isTrue);
+    await tester.pumpAndSettle();
+    expect(_fieldMenu, findsNothing);
+    await mouse.cancel();
+    await hover.removePointer();
+  }, variant: const TargetPlatformVariant({.macOS}));
+
+  testWidgets('a button that shares the tap region of a text field has the '
+      'region\'s menu', (tester) async {
+    await _pump(
+      tester,
+      AdminScope(
+        child: Scaffold(
+          body: ContextMenuRegion(
+            entries: (_) => [MenuItem('Archive', onSelect: () {})],
+            child: TextFieldTapRegion(
+              child: Row(
+                children: [
+                  const Expanded(child: InputField(value: 'Ivy')),
+                  Button('Send', onPressed: () {}),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final at = tester.getCenter(find.text('Send'));
+    // Before the field has the keyboard, and once it has.
+    for (var i = 0; i < 2; i++) {
+      expect(await _rightClick(tester, at), isFalse);
+      expect(_menu, findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ivy'));
+      await tester.pumpAndSettle();
+    }
+  }, variant: _desktop);
+
+  testWidgets('an EditableText of an app\'s own has the region\'s menu, and '
+      'the browser\'s once it has the keyboard', (tester) async {
+    final text = TextEditingController(text: 'Ivy');
+    final focus = FocusNode();
+    addTearDown(text.dispose);
+    addTearDown(focus.dispose);
+    await _pump(
+      tester,
+      AdminScope(
+        child: Scaffold(
+          body: ContextMenuRegion(
+            entries: (_) => [MenuItem('Archive', onSelect: () {})],
+            child: EditableText(
+              controller: text,
+              focusNode: focus,
+              style: const TextStyle(),
+              cursorColor: Colors.black,
+              backgroundCursorColor: Colors.black,
+            ),
+          ),
+        ),
+      ),
+    );
+    final at = tester.getCenter(find.byType(EditableText));
+    expect(await _rightClick(tester, at), isFalse);
+    expect(_menu, findsOneWidget);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    focus.requestFocus();
+    await tester.pumpAndSettle();
+    expect(await _rightClick(tester, at), isTrue);
+    expect(_menu, findsNothing);
   }, variant: _desktop);
 
   testWidgets('Control and a click on a text field in a row opens the '
@@ -613,4 +807,28 @@ void main() {
     expect(_switched, isEmpty);
     await BrowserContextMenu.enableContextMenu();
   }, variant: _desktop);
+
+  testWidgets('a tap closes the menu that a long press opened in a text field '
+      'of a region, with the browser\'s off', (tester) async {
+    await _pump(
+      tester,
+      AdminScope(
+        child: Scaffold(
+          body: ContextMenuRegion(
+            entries: (_) => [MenuItem('Archive', onSelect: () {})],
+            child: const InputField(value: 'Ivy'),
+          ),
+        ),
+      ),
+    );
+    await BrowserContextMenu.disableContextMenu();
+    final at = tester.getCenter(find.text('Ivy'));
+    await tester.longPressAt(at);
+    await tester.pumpAndSettle();
+    expect(_fieldMenu, findsOneWidget);
+    await tester.tapAt(at);
+    await tester.pumpAndSettle();
+    expect(_fieldMenu, findsNothing);
+    await BrowserContextMenu.enableContextMenu();
+  }, variant: const TargetPlatformVariant({.iOS}));
 }

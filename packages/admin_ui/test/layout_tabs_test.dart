@@ -423,6 +423,36 @@ void main() {
     expect(_focused(tester, 'Tab 0'), isTrue);
   });
 
+  testWidgets('a tab with an empty menu is one with none', (tester) async {
+    Future<void> pump(List<MenuEntry> menu) => tester.pumpWidget(
+      _host(
+        Tabs(
+          tabs: [TabItem('Tab', menu: menu)],
+          selected: 0,
+          onChanged: (_) {},
+        ),
+      ),
+    );
+    final menu = find.byType(PopoverMenuSurface);
+    final caret = find.byType(IconAction);
+    await pump([MenuItem('Rename', onSelect: () {})]);
+    expect(caret, findsOneWidget);
+
+    await pump(const []);
+    expect(caret, findsNothing);
+    await tester.tap(find.text('Tab'), buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    expect(menu, findsNothing);
+    await _key(tester, LogicalKeyboardKey.tab);
+    expect(_focused(tester, 'Tab'), isTrue);
+    await _key(tester, LogicalKeyboardKey.contextMenu);
+    expect(menu, findsNothing);
+
+    await pump([MenuItem('Rename', onSelect: () {})]);
+    await _key(tester, LogicalKeyboardKey.contextMenu);
+    expect(menu, findsOneWidget);
+  });
+
   group('the focused tab draws the theme FocusRing inside itself', () {
     // Each theme's own ring: offset outside, flush, and inset. Under a brand
     // shadcn's ring is the primary, so FocusRing moves its flush ring out by

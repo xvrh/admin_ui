@@ -14,7 +14,8 @@ import 'browser_menu_hold.dart';
 /// The browser's stays closed only as it is about to open there: it opens
 /// everywhere else. Where [opens] says that there is no menu to show, a
 /// right-click goes to what it would have without this: to the text under
-/// it, for its Copy. A text field in [child] keeps it for its own menu.
+/// it, for its Copy. A text field in [child] keeps it for its own menu, and
+/// text with a selection area of its own for its Copy.
 ///
 /// What opens a menu from here, or from a key, calls [browserMenuReplaced]
 /// as it does.
@@ -62,12 +63,18 @@ class _MenuPressState extends State<MenuPress> {
   /// Turns the browser's menu off over a text field that is not being typed
   /// in, so that Flutter opens its own: a browser that is asked before the
   /// right-click has given the field the keyboard knows of no field yet, and
-  /// its menu has no Paste. In one that has the keyboard it has them all.
+  /// its menu has no Paste. In one that has the keyboard it has them all, but
+  /// only over the line of text, where the browser has a field of its own: in
+  /// the room around it the menu is the page's, as in any other field.
   ///
   /// Decided at each move, and once more at the press, as the keyboard comes
   /// and goes under a pointer that rests. Not for a press of the main button:
   /// a Mac's Control and a click opens the browser's menu alone, as Flutter
   /// takes it for a click.
+  ///
+  /// A press for the browser's menu closes the one that Flutter left open in
+  /// the field: a Mac's browser keeps the release to itself, and the field
+  /// does not hear of the click.
   void _onPointer(PointerEvent event) {
     RenderEditable? field;
     if (widget.onOpen != null) {
@@ -80,6 +87,9 @@ class _MenuPressState extends State<MenuPress> {
     }
     _fieldMenu.over =
         field != null && !field.hasFocus && event.buttons != kPrimaryButton;
+    if (field != null && event is PointerDownEvent && browserMenuOn) {
+      ContextMenuController.removeAny();
+    }
   }
 
   /// Opens the menu, in place of one that a text left open elsewhere: a
@@ -139,13 +149,18 @@ bool _never() => false;
 ///
 /// Flutter reports a Mac's Control and a click as it is, a click of the main
 /// button. This takes it at once, before what is clicked can.
+///
+/// While the browser's menu is on, it goes by [_opensAt], as the browser's
+/// does: no place opens both.
 class _RightClick extends TapGestureRecognizer {
   ValueGetter<bool> opens = _never;
 
   @override
   bool isPointerAllowed(PointerDownEvent event) =>
       super.isPointerAllowed(event) &&
-      (event.buttons != kPrimaryButton || _isControlClick(event)) &&
+      (event.buttons == kPrimaryButton
+          ? _isControlClick(event)
+          : !browserMenuOn || _opensAt(event.position, event.viewId)) &&
       opens();
 
   @override
@@ -154,7 +169,8 @@ class _RightClick extends TapGestureRecognizer {
     if (event.buttons == kPrimaryButton) resolve(GestureDisposition.accepted);
   }
 
-  /// Not in a text field, which has the click as it has the right-click.
+  /// Not in a text field, nor in text with a selection area of its own, which
+  /// have the click as they have the right-click.
   static bool _isControlClick(PointerDownEvent event) =>
       defaultTargetPlatform == TargetPlatform.macOS &&
       event.kind == PointerDeviceKind.mouse &&
@@ -164,14 +180,16 @@ class _RightClick extends TapGestureRecognizer {
 
 /// Whether a right-click at [position] of the view [viewId] opens a menu of
 /// the kit's, or is on an open one: whether there is a [MenuPlace] there, and
-/// inside it no text field, whose menu is its own, nor an HTML element of the
-/// app's, which takes the press.
+/// inside it no text field nor selection area, whose menu is its own, nor an
+/// HTML element of the app's, which takes the press.
 bool _opensAt(Offset position, int viewId) {
   final hit = HitTestResult();
   WidgetsBinding.instance.hitTestInView(hit, position, viewId);
   for (final entry in hit.path) {
     final target = entry.target;
-    if (target is PlatformViewRenderBox || _fieldAt(entry) != null) {
+    if (target is PlatformViewRenderBox ||
+        target is RenderTapRegion && target.groupId == SelectableRegion ||
+        _fieldAt(entry) != null) {
       return false;
     }
     if (target case RenderMetaData(metaData: MenuPlace(:final opens))
@@ -183,19 +201,31 @@ bool _opensAt(Offset position, int viewId) {
 }
 
 /// The text field that [entry] is a part of: its text, or the region that a
-/// [TextField] puts around it with its padding and its icons.
+/// [TextField] puts around it with its padding and its icons. Not the wider
+/// one that an app puts around a field and its button, to keep the keyboard
+/// in the field while the button is pressed.
 RenderEditable? _fieldAt(HitTestEntry entry) => switch (entry.target) {
   final RenderEditable field => field,
   final RenderTapRegion region when region.groupId == EditableText => _fieldIn(
     region,
+    within: 1,
   ),
   _ => null,
 };
 
-RenderEditable? _fieldIn(RenderObject parent) {
+/// The text field in [parent], no more than [within] such regions further in:
+/// a field's text has one of its own, inside that of its [TextField].
+RenderEditable? _fieldIn(RenderObject parent, {required int within}) {
   RenderEditable? field;
   parent.visitChildren((child) {
-    field ??= child is RenderEditable ? child : _fieldIn(child);
+    if (field != null) return;
+    if (child is RenderEditable) {
+      field = child;
+      return;
+    }
+    final region = child is RenderTapRegion && child.groupId == EditableText;
+    final left = region ? within - 1 : within;
+    if (left >= 0) field = _fieldIn(child, within: left);
   });
   return field;
 }

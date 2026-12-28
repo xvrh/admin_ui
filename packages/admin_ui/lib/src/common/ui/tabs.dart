@@ -42,7 +42,7 @@ class const TabItem(
   /// and otherwise kept in place invisible, so nothing reflows as it appears —
   /// from a secondary click or a long press on the tab, and from Shift+F10 or
   /// the context-menu key on the focused tab. The selected tab's caret is also
-  /// a Tab stop after the strip.
+  /// a Tab stop after the strip. An empty list is no menu, and has no caret.
   final List<MenuEntry>? menu,
 
   /// The caret's accessible name and tooltip, e.g. "Published options"; the
@@ -747,6 +747,12 @@ class _TabState extends State<_Tab> {
   /// The tab's [TabItem.menu], once built.
   PopoverController? _menu;
 
+  /// The entries of that menu; null when there is none to open.
+  List<MenuEntry>? get _entries {
+    final menu = widget.item.menu;
+    return widget.item.enabled && menu != null && menu.isNotEmpty ? menu : null;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -804,7 +810,7 @@ class _TabState extends State<_Tab> {
   @override
   Widget build(BuildContext context) {
     final enabled = widget.item.enabled;
-    if (widget.item.menu == null) _menu = null;
+    if (_entries == null) _menu = null;
     Widget tab = Tappable.states(
       key: widget.item.key,
       onTap: enabled ? _activate : null,
@@ -820,7 +826,7 @@ class _TabState extends State<_Tab> {
         child: _content(context, states),
       ),
     );
-    if (widget.item.menu != null && enabled) {
+    if (_entries != null) {
       tab = Focus(
         canRequestFocus: false,
         skipTraversal: true,
@@ -898,7 +904,7 @@ class _TabState extends State<_Tab> {
       );
     }
 
-    final menu = enabled ? widget.item.menu : null;
+    final menu = _entries;
     final padding = context.tabsStyle.paddingXOf(widget.size);
     // The caret's box pads its glyph; the tab's end padding gives that back,
     // so the glyph sits as far from the edge as the icon does from the start.

@@ -12,7 +12,7 @@ import 'popover.dart';
 /// `contextMenu` trigger. The menu opens below the point and lined up with
 /// it, flipping above it or shifting in from the window's edges where it
 /// does not fit. On a Mac, Control and a click is a right-click too, and no
-/// click for [child], but for one in a text field.
+/// click for [child].
 ///
 /// **Keyboard.** Shift+F10 or the context-menu key opens it while focus is
 /// inside [child], below the focused control's start corner, on its first
@@ -21,9 +21,10 @@ import 'popover.dart';
 /// arrows included, is left to [child] and what holds it, such as a list
 /// moving between its rows.
 ///
-/// On the web it opens in place of the browser's own context menu, which
-/// still opens everywhere else. A text field in [child] keeps its own menu,
-/// and an HTML element the browser's.
+/// A text field in [child] keeps its own menu, and so does text with a
+/// selection area of its own, such as a `LogView`'s: the browser's, on the
+/// web. There the region's opens in place of the browser's own context menu,
+/// which still opens everywhere else, and over an HTML element in [child].
 class const ContextMenuRegion({
   super.key,
 

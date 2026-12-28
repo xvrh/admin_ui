@@ -20,6 +20,12 @@ var _turnsOn = 0;
 
 final _backOn = _BackOn();
 
+/// Whether the browser's menu is on, or on its way back: no field holds it,
+/// and the app has not turned it off itself. Never off the web.
+@internal
+bool get browserMenuOn =>
+    kIsWeb && _held == 0 && (_turnedOff || BrowserContextMenu.enabled);
+
 /// Tells that the browser's menu is on again after a [BrowserMenuHold], for
 /// what was built without it meanwhile.
 @internal
@@ -51,7 +57,9 @@ final class BrowserMenuHold {
     if (!kIsWeb || over == _over) return;
     _over = over;
     if (over) {
-      if (_held++ > 0 || !_turnedOff && !BrowserContextMenu.enabled) return;
+      final on = browserMenuOn;
+      _held++;
+      if (!on) return;
       _turnedOff = true;
       _turningOff = BrowserContextMenu.disableContextMenu();
     } else if (--_held == 0 && _turnedOff) {

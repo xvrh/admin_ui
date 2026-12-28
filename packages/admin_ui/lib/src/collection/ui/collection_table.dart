@@ -374,12 +374,16 @@ class const TableSort(final FieldId key, {final bool ascending = true});
 /// **Row menu.** With [rowMenu], a right-click anywhere on a row opens its
 /// menu at the pointer, as a long press does under a finger, and Shift+F10
 /// or the context-menu key opens it under the focused cell, on its first
-/// item. On a Mac, Control and a click is a right-click too, but for one in
-/// a text field. The row is tinted as a selected one while its menu is open,
-/// and Escape or a choice hands focus back to the table. On the web it opens
-/// in place of the browser's own menu, which still opens everywhere else: on
-/// the header, on a row with no menu and in a text field that is being typed
-/// in. A field that is not has Flutter's Cut, Copy and Paste.
+/// item. On a Mac, Control and a click is a right-click too. The row is tinted
+/// as a selected one while its menu is open, and Escape or a choice hands
+/// focus back to the table. On the web it opens in place of the browser's own
+/// menu, which still opens on the header and on a row with no menu.
+///
+/// A text field in a cell keeps its own menu, and so does text with a selection
+/// area of its own, such as a `LogView`'s: the browser's, on the web. In a
+/// field that is being typed in, that one has Paste over the line of text, and
+/// is the page's in the room around it, as in any other field. A field that is
+/// not being typed in has Flutter's Cut, Copy and Paste.
 ///
 /// **Links.** With [rowUri], a row that opens is a link to its page, and a
 /// browser does with it what it does with any: ⌘ or Ctrl and a click, a

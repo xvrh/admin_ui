@@ -43,7 +43,9 @@ bool _isAt(
       (event as web.PointerEvent).pointerType.isEmpty) {
     return false;
   }
-  final target = event.target;
+  // The innermost element there. In an app that a page holds in a shadow root,
+  // the event's own target is the element around that root.
+  final target = event.composedPath().toDart.firstOrNull;
   if (target == null || !target.isA<web.Element>()) return false;
   final view = (target as web.Element).closest('flutter-view');
   if (view == null) return false;
