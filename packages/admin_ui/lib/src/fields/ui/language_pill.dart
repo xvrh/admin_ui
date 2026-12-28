@@ -185,11 +185,20 @@ class _PickerState extends State<_Picker> {
     return PopoverMenuSurface(
       width: 300,
       maxHeight: double.infinity,
+      fitAvailableHeight: true,
+      leastHeight: 5 * context.sizes.medium,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (var l in _ordered) _row(l),
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [for (var l in _ordered) _row(l)],
+              ),
+            ),
+          ),
           Divider(height: 1, color: context.colors.borderSubtle),
           Padding(
             padding: const EdgeInsets.symmetric(

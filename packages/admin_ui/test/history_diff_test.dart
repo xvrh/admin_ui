@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:admin_ui/src/history/diff_model.dart';
 import 'package:admin_ui/src/history/ui/block_diff.dart';
 import 'package:admin_ui/src/history/ui/text_diff.dart';
@@ -121,6 +123,114 @@ void main() {
       expect(removed.length, 1);
       expect(removed.single.text, ' extra tail');
     });
+  });
+
+  group('InlineDiff.words on a text of a book chapter', () {
+    /// Both texts are in the result, each in full and in order.
+    void expectWhole(List<DiffSegment> segs, String before, String after) {
+      String side(DiffOp other) =>
+          segs.where((s) => s.op != other).map((s) => s.text).join();
+      expect(side(DiffOp.added) == before, isTrue, reason: 'before');
+      expect(side(DiffOp.removed) == after, isTrue, reason: 'after');
+    }
+
+    /// [count] words, the common ones coming back often, as in prose.
+    List<String> prose(int count, int seed) {
+      final random = math.Random(seed);
+      return [
+        for (var i = 0; i < count; i++)
+          'word${(math.pow(random.nextDouble(), 3) * 9000).floor()}',
+      ];
+    }
+
+    List<(DiffOp, String)> changes(List<DiffSegment> segs) => [
+      for (final s in segs)
+        if (s.op != DiffOp.unchanged) (s.op, s.text),
+    ];
+
+    test('finds the few words that changed, far apart', () {
+      final words = prose(12000, 1);
+      final edited = [...words]
+        ..[40] = 'first'
+        ..[6000] = 'second'
+        ..[11990] = 'third';
+      final before = words.join(' '), after = edited.join(' ');
+      expect(before.length, greaterThan(80000));
+      final segs = InlineDiff.words(before, after);
+      expectWhole(segs, before, after);
+      expect(changes(segs), [
+        (DiffOp.removed, words[40]),
+        (DiffOp.added, 'first'),
+        (DiffOp.removed, words[6000]),
+        (DiffOp.added, 'second'),
+        (DiffOp.removed, words[11990]),
+        (DiffOp.added, 'third'),
+      ]);
+    });
+
+    test('keeps what is around a paragraph that moved', () {
+      final words = prose(12000, 1);
+      final moved = [
+        ...words.sublist(4000, 6000),
+        ...words.sublist(0, 4000),
+        ...words.sublist(6000),
+      ];
+      final before = words.join(' '), after = moved.join(' ');
+      final segs = InlineDiff.words(before, after);
+      expectWhole(segs, before, after);
+      expect(changes(segs), hasLength(2));
+      expect(
+        _joined(segs, DiffOp.added).trim(),
+        words.sublist(4000, 6000).join(' '),
+      );
+    });
+
+    test('finds the changes in a text that repeats itself, where no word '
+        'stands once', () {
+      final words = [for (var i = 0; i < 12000; i++) 'line${i % 12}'];
+      final edited = [...words]
+        ..[40] = 'first'
+        ..[11990] = 'last';
+      final before = words.join(' '), after = edited.join(' ');
+      final segs = InlineDiff.words(before, after);
+      expectWhole(segs, before, after);
+      expect(changes(segs), [
+        (DiffOp.removed, words[40]),
+        (DiffOp.added, 'first'),
+        (DiffOp.removed, words[11990]),
+        (DiffOp.added, 'last'),
+      ]);
+    });
+
+    test('reads a text written anew as one replacing the other', () {
+      final before = prose(12000, 1).join(' ');
+      final after = prose(12000, 2).join(' ');
+      final segs = InlineDiff.words(before, after);
+      expectWhole(segs, before, after);
+      final kept = _joined(segs, DiffOp.unchanged).length;
+      expect(kept, lessThan(before.length ~/ 100));
+
+      final repeated = [for (var i = 0; i < 12000; i++) 'a${i % 7}'].join(' ');
+      final other = [for (var i = 0; i < 12000; i++) 'b${i % 5}'].join('\n');
+      expect(
+        [for (final s in InlineDiff.words(repeated, other)) s.op],
+        [DiffOp.removed, DiffOp.added],
+      );
+    });
+  });
+
+  testWidgets('TextDiff compares again when a text changes', (tester) async {
+    Future<String> shown(String before, String after) async {
+      await tester.pumpWidget(_host(TextDiff(before: before, after: after)));
+      return tester
+          .widget<RichText>(find.byType(RichText))
+          .text
+          .toPlainText(includeSemanticsLabels: false);
+    }
+
+    expect(await shown('old word', 'new word'), 'old\u2009new word');
+    expect(await shown('old word', 'last word'), 'old\u2009last word');
+    expect(await shown('first word', 'last word'), 'first\u2009last word');
   });
 
   testWidgets('TextDiff split hides additions on the before side', (

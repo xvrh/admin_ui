@@ -169,25 +169,34 @@ class _ThreadState extends State<_Thread> {
   Widget build(BuildContext context) {
     return PopoverMenuSurface(
       width: 320,
-      maxHeight: double.infinity,
+      fitAvailableHeight: true,
+      leastHeight: 5 * context.sizes.medium,
       child: carryTextSelection(context)(
         Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _header(context),
-            if (widget.anchor != null) _anchorQuote(context, widget.anchor!),
             Flexible(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 240),
-                child: ListView.separated(
-                  shrinkWrap: true,
-                  padding: const EdgeInsets.all(AdminSpacing.lg),
-                  itemCount: widget.messages.length,
-                  itemBuilder: (context, i) =>
-                      _message(context, widget.messages[i]),
-                  separatorBuilder: (_, _) =>
-                      const SizedBox(height: AdminSpacing.lg),
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (widget.anchor case final anchor?)
+                      _anchorQuote(context, anchor),
+                    Padding(
+                      padding: const EdgeInsets.all(AdminSpacing.lg),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final (i, m) in widget.messages.indexed) ...[
+                            if (i > 0) const Gap(AdminSpacing.lg),
+                            _message(context, m),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),

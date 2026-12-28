@@ -929,8 +929,10 @@ class _ReferencePickerState<T, K extends Object>
       width: 360,
       maxHeight: 400,
       // The results scroll in the room there is beside the row or the
-      // button that opened the picker, which it never covers.
+      // button that opened the picker, which it covers only in a window too
+      // short to show a few of them beside it.
       fitAvailableHeight: true,
+      leastHeight: 5 * context.sizes.medium,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

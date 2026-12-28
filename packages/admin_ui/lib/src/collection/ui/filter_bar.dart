@@ -451,6 +451,7 @@ class const _MoreButton({
           Popover.availableSizeOf(context)?.width ?? double.infinity,
         ),
         fitAvailableHeight: true,
+        leastHeight: 5 * context.sizes.medium,
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(AdminSpacing.lg),
           child: Column(

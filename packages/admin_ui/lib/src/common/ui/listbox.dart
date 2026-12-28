@@ -1066,6 +1066,7 @@ class _ListboxMenuState extends State<ListboxMenu> {
       width: _width(context),
       maxHeight: widget.maxHeight,
       fitAvailableHeight: true,
+      leastHeight: (_filtered ? 5 : 3) * context.sizes.medium,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,

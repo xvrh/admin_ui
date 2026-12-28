@@ -1286,6 +1286,7 @@ class _MenuPanelState extends State<_MenuPanel> {
       minWidth: widget.tree.minWidth,
       maxWidth: widget.tree.maxWidth,
       fitAvailableHeight: true,
+      leastHeight: (_searchText == null ? 3 : 5) * context.sizes.medium,
       child: KeyedSubtree(
         key: _content,
         child: Focus(focusNode: _panelNode, onKeyEvent: _onKey, child: body),

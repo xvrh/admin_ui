@@ -110,8 +110,10 @@ class const _Card({required final String text}) extends StatelessWidget {
     return PopoverMenuSurface(
       width: 250,
       maxHeight: double.infinity,
+      fitAvailableHeight: true,
+      leastHeight: 5 * context.sizes.medium,
       child: carryTextSelection(context)(
-        Padding(
+        SingleChildScrollView(
           padding: const EdgeInsets.all(AdminSpacing.lg),
           child: Text(
             text,

@@ -358,6 +358,60 @@ void main() {
       expect(_highlighted(tester), 'Published', reason: 'the highlight stays');
     });
 
+    for (final (name, top, inWindow) in [
+      ('fills the screen', 0.0, 0.0),
+      ('starts a little down the screen', 60.0, 60.0),
+      ('has been scrolled past its first values', 60.0, -400.0),
+    ]) {
+      testWidgets('a field whose values $name still opens a list to tick', (
+        tester,
+      ) async {
+        tester.view.physicalSize = const Size(360, 720);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final options = [
+          for (var i = 0; i < 200; i++)
+            SelectOption(value: '$i', label: 'Option $i'),
+        ];
+        var value = {for (var i = 0; i < 150; i++) '$i'};
+        final scroll = ScrollController(initialScrollOffset: top - inWindow);
+        addTearDown(scroll.dispose);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                controller: scroll,
+                padding: EdgeInsets.only(top: top, bottom: 900),
+                child: StatefulBuilder(
+                  builder: (context, setState) => MultiSelectBody(
+                    options: options,
+                    value: value,
+                    onChanged: (v) => setState(() => value = v),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        final field = tester.getRect(find.byType(FieldTrigger));
+        expect(field.top, inWindow);
+        expect(field.bottom, greaterThan(720));
+        await tester.tapAt(const Offset(352, 360));
+        await tester.pumpAndSettle();
+
+        final menu = tester.getRect(find.byType(PopoverMenuSurface));
+        expect(menu.height, 5 * defaultTokens.sizes.medium);
+        expect(menu.top, greaterThanOrEqualTo(8));
+        expect(menu.bottom, lessThanOrEqualTo(720 - 8));
+        await tester.enterText(find.byType(TextField), 'Option 17');
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Option 171').hitTestable());
+        await tester.pumpAndSettle();
+        expect(value, hasLength(151));
+        expect(value, contains('171'));
+      });
+    }
+
     testWidgets('tokens keep the control height as they come and go', (
       tester,
     ) async {

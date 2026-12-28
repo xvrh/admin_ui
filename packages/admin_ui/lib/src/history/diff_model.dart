@@ -1,4 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
+
+import 'word_alignment.dart';
 
 /// Lifecycle state of a point in an entity's version timeline.
 enum VersionStatus { draft, current, published, restored, archived }
@@ -362,122 +366,111 @@ abstract final class InlineDiff {
   /// rewritten reads as what went, then what came, rather than word by word.
   /// One longer than the changes on either side of it stays shared.
   static List<DiffSegment> words(String before, String after) {
-    final a = _tokenize(before);
-    final b = _tokenize(after);
+    final numbers = <String, int>{};
+    final a = _Words(before, numbers), b = _Words(after, numbers);
+    final pair = alignWords(a.numbers, b.numbers);
 
-    // LCS table over tokens.
-    final n = a.length, m = b.length;
-    final lcs = List.generate(n + 1, (_) => List<int>.filled(m + 1, 0));
-    for (var i = n - 1; i >= 0; i--) {
-      for (var j = m - 1; j >= 0; j--) {
-        lcs[i][j] = a[i] == b[j]
-            ? lcs[i + 1][j + 1] + 1
-            : (lcs[i + 1][j] >= lcs[i][j + 1] ? lcs[i + 1][j] : lcs[i][j + 1]);
-      }
-    }
-
-    final out = <DiffSegment>[];
-    void emit(String text, DiffOp op) {
-      if (text.isEmpty) return;
-      if (out.isNotEmpty && out.last.op == op) {
-        out[out.length - 1] = DiffSegment(out.last.text + text, op);
-      } else {
-        out.add(DiffSegment(text, op));
-      }
-    }
-
-    var i = 0, j = 0;
-    while (i < n && j < m) {
-      if (a[i] == b[j]) {
-        emit(a[i], DiffOp.unchanged);
-        i++;
-        j++;
-      } else if (lcs[i + 1][j] >= lcs[i][j + 1]) {
-        emit(a[i], DiffOp.removed);
-        i++;
-      } else {
-        emit(b[j], DiffOp.added);
-        j++;
-      }
-    }
-    while (i < n) {
-      emit(a[i++], DiffOp.removed);
-    }
-    while (j < m) {
-      emit(b[j++], DiffOp.added);
-    }
-    return _readable(out);
-  }
-
-  static List<DiffSegment> _readable(List<DiffSegment> segments) {
+    // What both share and what changes, in turn, a shared stretch folded
+    // into the changes around it once the second is known.
     final parts = <_Part>[];
-    for (final s in segments) {
-      final last = parts.lastOrNull;
-      switch (s.op) {
-        case DiffOp.removed || DiffOp.added:
-          final change = last != null && !last.shared ? last : _Part.change();
-          if (!identical(change, last)) parts.add(change);
-          if (s.op == DiffOp.removed) {
-            change.removed += s.text;
-          } else {
-            change.added += s.text;
-          }
-        case _:
-          parts.add(_Part.shared(s.text));
+    for (var i = 0, j = 0; i < a.length || j < b.length;) {
+      final (from, to) = (i, j);
+      final shared = i < a.length && pair[i] == j;
+      if (shared) {
+        while (i < a.length && pair[i] == j) {
+          i++;
+          j++;
+        }
+      } else {
+        while (i < a.length && pair[i] < 0) {
+          i++;
+        }
+        j = i < a.length ? pair[i] : b.length;
       }
-    }
-    for (var i = 1; i < parts.length - 1;) {
-      final (before, shared, after) = (parts[i - 1], parts[i], parts[i + 1]);
-      final length = shared.text.trim().length;
-      if (!shared.shared ||
-          before.shared ||
-          after.shared ||
-          length > before.size ||
-          length > after.size) {
-        i++;
-        continue;
+      final part = _Part(a.stretch(from, i), b.stretch(to, j), shared: shared);
+      if (!shared && parts.length > 1) {
+        final (first, between) = (parts[parts.length - 2], parts.last);
+        if (between.size <= first.size && between.size <= part.size) {
+          parts.length -= 2;
+          parts.add(_Part(first.a.to(part.a), first.b.to(part.b)));
+          continue;
+        }
       }
-      parts.replaceRange(i - 1, i + 2, [
-        _Part.change()
-          ..removed = before.removed + shared.text + after.removed
-          ..added = before.added + shared.text + after.added,
-      ]);
-      i = i > 1 ? i - 1 : 1;
+      parts.add(part);
     }
     return [
       for (final p in parts)
         if (p.shared)
-          DiffSegment(p.text, DiffOp.unchanged)
+          DiffSegment(p.a.text, DiffOp.unchanged)
         else ...[
-          if (p.removed.isNotEmpty) DiffSegment(p.removed, DiffOp.removed),
-          if (p.added.isNotEmpty) DiffSegment(p.added, DiffOp.added),
+          if (p.a.isNotEmpty) DiffSegment(p.a.text, DiffOp.removed),
+          if (p.b.isNotEmpty) DiffSegment(p.b.text, DiffOp.added),
         ],
     ];
   }
+}
+
+/// A text cut into its words, each under its number: the same one wherever
+/// the same word stands, in either text.
+class _Words {
+  final String text;
+  final List<int> numbers = [];
+
+  /// Where each word starts, then where the text ends.
+  final List<int> _starts = [];
+
+  _Words(this.text, Map<String, int> known) {
+    for (final m in _word.allMatches(text)) {
+      _starts.add(m.start);
+      numbers.add(known.putIfAbsent(m[0]!, () => known.length));
+    }
+    _starts.add(text.length);
+  }
+
+  int get length => numbers.length;
+
+  /// The words [from] to [to], end excluded.
+  _Stretch stretch(int from, int to) =>
+      _Stretch(text, _starts[from], _starts[to]);
 
   /// A word, the spaces around it, or the punctuation that ends it: a comma
   /// added after a word leaves the word shared.
-  static final _token = RegExp(
+  static final _word = RegExp(
     r'\s+|[,.;:!?]+(?=\s|$)|\S+?(?=[,.;:!?]*(?:\s|$))',
   );
-
-  static List<String> _tokenize(String s) => [
-    for (final m in _token.allMatches(s)) m[0]!,
-  ];
 }
 
-/// A stretch both texts share, or a change: what went and what came.
-class _Part {
-  final bool shared;
-  final String text;
-  String removed = '';
-  String added = '';
+/// Part of [source], from [start] to [end]: copied out only once wanted,
+/// since folding a long text makes thousands.
+class const _Stretch(final String source, final int start, final int end) {
+  bool get isNotEmpty => end > start;
+  String get text => source.substring(start, end);
 
-  _Part.shared(this.text) : shared = true;
-  _Part.change() : shared = false, text = '';
+  /// This one and all there is up to the end of [other].
+  _Stretch to(_Stretch other) => _Stretch(source, start, other.end);
 
-  /// How much changed, in letters.
-  int get size => removed.trim().length > added.trim().length
-      ? removed.trim().length
-      : added.trim().length;
+  /// Its length without the spaces at its ends.
+  int get letters {
+    var (from, until) = (start, end);
+    while (from < until && _isSpace(from)) {
+      from++;
+    }
+    while (until > from && _isSpace(until - 1)) {
+      until--;
+    }
+    return until - from;
+  }
+
+  bool _isSpace(int at) => source[at].trim().isEmpty;
+}
+
+/// A stretch both texts share, or a change: what went, from the first, and
+/// what came, from the second.
+class const _Part(
+  final _Stretch a,
+  final _Stretch b, {
+  final bool shared = false,
+}) {
+  /// How much is shared or changed, in letters.
+  int get size => math.max(a.letters, b.letters);
 }

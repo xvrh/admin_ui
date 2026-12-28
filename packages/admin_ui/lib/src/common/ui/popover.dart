@@ -112,10 +112,11 @@ class const PopoverPlacement({
 /// than leave it floating over other content (Radix's "partial" sticky).
 /// Content that can scroll caps its size at [availableSizeOf] (a
 /// [PopoverMenuSurface] with `fitAvailableHeight`), so a long list scrolls
-/// on the side it fits instead of covering its trigger; content that cannot
-/// shrink, like a calendar, keeps its size and is clamped. [placementOf]
-/// tells the content where it ended up, and [showArrow] points it at the
-/// anchor. [PopoverController.openAt] opens it around a rect of the
+/// on the side it fits instead of covering its trigger, unless the trigger
+/// leaves less than the surface's `leastHeight` on either side; content that
+/// cannot shrink, like a calendar, keeps its size and is clamped.
+/// [placementOf] tells the content where it ended up, and [showArrow] points
+/// it at the anchor. [PopoverController.openAt] opens it around a rect of the
 /// caller's instead, such as a text caret, with the same placement.
 ///
 /// Once open, the popover keeps the side it opened on while only its
@@ -124,6 +125,11 @@ class const PopoverPlacement({
 /// scrolls, and content that shrinks stays, rather than jump across the
 /// anchor at each change. It decides the side again when the anchor or the
 /// viewport moves, and when it opens again.
+///
+/// **Scrolling.** While it is open, Page Up and Page Down, pressed in the
+/// popover or on its trigger, scroll its content where there is more of it
+/// to show, not the page: the rest of content that only reads is within a
+/// keyboard's reach.
 ///
 /// **Dismissal.** Escape closes the top-most open popover wherever focus is —
 /// in it, on its trigger, or elsewhere on the page after a pointer open — and
@@ -274,6 +280,12 @@ class const Popover({
   if (popover == null) return null;
   return (side: popover.side, showArrow: popover.showArrow);
 }
+
+/// The height an open popover around [context] can take by covering its
+/// anchor: the viewport's, less its margins. Null outside a popover.
+@internal
+double? popoverScreenHeightOf(BuildContext context) =>
+    context.dependOnInheritedWidgetOfExactType<_PopoverScope>()?.screenHeight;
 
 /// Whether [context] is in the content of an open popover that [under] is
 /// not in: one over what [under] is in.
@@ -579,8 +591,17 @@ class _PopoverState extends State<Popover> implements PopoverController {
     close();
   }
 
+  late final _scrollContent = _ScrollContentAction(this);
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Actions(
+    // Around the anchor and the content, which is in the overlay but under
+    // this one. Closed, a scroll key is the page's as if it were not here.
+    actions: {if (_isOpen) ScrollIntent: _scrollContent},
+    child: _anchored(context),
+  );
+
+  Widget _anchored(BuildContext context) {
     return RawMenuAnchor(
       controller: _menu,
       onOpen: _onOpen,
@@ -626,6 +647,10 @@ class _PopoverState extends State<Popover> implements PopoverController {
           builder: (context, child) => _PopoverScope(
             state: this,
             availableSize: layout.availableSize(info.overlaySize),
+            screenHeight: math.max(
+              0,
+              info.overlaySize.height - 2 * _popoverMargin,
+            ),
             child: child!,
           ),
           child: CustomSingleChildLayout(
@@ -694,6 +719,50 @@ class _PopoverState extends State<Popover> implements PopoverController {
         );
       },
     );
+  }
+}
+
+/// A key that scrolls, such as Page Down, pressed in an open popover or on
+/// its anchor: it scrolls the popover's content where that has more to show.
+/// Left to the framework it scrolled the page under it, which closes the
+/// popover, so what did not fit was out of a keyboard's reach.
+class _ScrollContentAction(final _PopoverState popover) extends ScrollAction {
+  @override
+  bool isEnabled(ScrollIntent intent, [BuildContext? context]) =>
+      _target(intent, context) != null || super.isEnabled(intent, context);
+
+  @override
+  void invoke(ScrollIntent intent, [BuildContext? context]) =>
+      super.invoke(intent, _target(intent, context) ?? context);
+
+  /// A context in the scroll view the key is for: the one around the focus,
+  /// if it is the popover's, else the first in the content with more to
+  /// show. Null leaves the key to the framework.
+  BuildContext? _target(ScrollIntent intent, BuildContext? context) {
+    final axis = axisDirectionToAxis(intent.direction);
+    if (context != null) {
+      final around = Scrollable.maybeOf(context, axis: axis);
+      final owner = around?.context.findAncestorStateOfType<_PopoverState>();
+      if (owner == popover) return around!.notificationContext;
+    }
+    ScrollableState? found;
+    void visit(Element element) {
+      if (found != null) return;
+      if (element is StatefulElement) {
+        final state = element.state;
+        if (state is ScrollableState &&
+            axisDirectionToAxis(state.axisDirection) == axis &&
+            state.position.hasContentDimensions &&
+            state.position.maxScrollExtent > state.position.minScrollExtent) {
+          found = state;
+          return;
+        }
+      }
+      element.visitChildren(visit);
+    }
+
+    popover._contentNode.context?.visitChildElements(visit);
+    return found?.notificationContext;
   }
 }
 
@@ -1103,11 +1172,14 @@ final _modifiers = {
 class const _PopoverScope({
   required final _PopoverState state,
   required final Size availableSize,
+  required final double screenHeight,
   required super.child,
 }) extends InheritedWidget {
   @override
   bool updateShouldNotify(_PopoverScope old) =>
-      old.state != state || old.availableSize != availableSize;
+      old.state != state ||
+      old.availableSize != availableSize ||
+      old.screenHeight != screenHeight;
 }
 
 /// Lays the content out with [placePopover], on the side [kept] holds for

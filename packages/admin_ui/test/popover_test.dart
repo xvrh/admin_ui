@@ -328,4 +328,113 @@ void main() {
       isNotNull,
     );
   });
+
+  group('a key that scrolls', () {
+    /// A popover over a page that scrolls, its content [rows] tall.
+    Future<ScrollController> open(
+      WidgetTester tester, {
+      required double rows,
+      bool autofocus = true,
+      Widget? field,
+    }) async {
+      final page = ScrollController();
+      addTearDown(page.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              controller: page,
+              child: SizedBox(
+                height: 3000,
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  child: Popover(
+                    autofocus: autofocus,
+                    anchor: (context, c) => ElevatedButton(
+                      onPressed: c.toggle,
+                      child: const Text('open'),
+                    ),
+                    content: (context, c) => Material(
+                      child: SizedBox(
+                        width: 200,
+                        height: 300,
+                        child: Column(
+                          children: [
+                            ?field,
+                            Expanded(
+                              child: SingleChildScrollView(
+                                child: SizedBox(
+                                  height: rows,
+                                  child: const Align(
+                                    alignment: Alignment.topCenter,
+                                    child: Text('first row'),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(find.text('first row').hitTestable(), findsOneWidget);
+      return page;
+    }
+
+    Future<void> pageDown(WidgetTester tester) async {
+      await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
+      await tester.pumpAndSettle();
+    }
+
+    for (final autofocus in [true, false]) {
+      testWidgets('scrolls the content, not the page, with the focus '
+          '${autofocus ? 'in it' : 'left on the trigger'}', (tester) async {
+        final page = await open(tester, rows: 900, autofocus: autofocus);
+        await pageDown(tester);
+        expect(find.text('first row'), findsOneWidget, reason: 'still open');
+        expect(find.text('first row').hitTestable(), findsNothing);
+        expect(page.offset, 0);
+      });
+    }
+
+    testWidgets('scrolls what is beside the button that has the focus', (
+      tester,
+    ) async {
+      final page = await open(
+        tester,
+        rows: 900,
+        field: TextButton(
+          autofocus: true,
+          onPressed: () {},
+          child: const Text('restore'),
+        ),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      await pageDown(tester);
+      expect(find.text('restore'), findsOneWidget, reason: 'still open');
+      expect(find.text('first row').hitTestable(), findsNothing);
+      expect(page.offset, 0);
+    });
+
+    testWidgets('is the page\'s where the content shows in full, and once the '
+        'popover is closed', (tester) async {
+      final page = await open(tester, rows: 100);
+      await pageDown(tester);
+      expect(find.text('first row'), findsNothing);
+      final offset = page.offset;
+      expect(offset, greaterThan(0));
+      await pageDown(tester);
+      expect(page.offset, greaterThan(offset));
+    });
+  });
 }

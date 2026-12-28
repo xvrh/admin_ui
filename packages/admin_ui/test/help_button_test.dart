@@ -1,6 +1,8 @@
+import 'package:admin_ui/src/common/ui/popover_menu.dart';
 import 'package:admin_ui/src/fields/ui/field_shell.dart';
 import 'package:admin_ui/src/fields/ui/help_button.dart';
 import 'package:admin_ui/src/fields/ui/text_body.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -39,5 +41,41 @@ void main() {
     await tester.tap(find.text('?'));
     await tester.pumpAndSettle();
     expect(find.text('Help body text.'), findsNothing);
+  });
+
+  testWidgets('a help text taller than the screen scrolls in it, with the '
+      'keyboard too', (tester) async {
+    tester.view.physicalSize = const Size(800, 400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final text = List.filled(200, 'What to write here.').join(' ');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: SizedBox(
+              height: 2000,
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: HelpButton(text: text),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    final surface = tester.getRect(find.byType(PopoverMenuSurface));
+    expect(surface.bottom, lessThanOrEqualTo(400 - 8));
+    expect(tester.getRect(find.text(text)).height, greaterThan(1000));
+
+    // The trigger keeps the focus, and the key still scrolls the text.
+    final top = tester.getTopLeft(find.text(text)).dy;
+    await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.text(text)).dy, lessThan(top - 200));
+    expect(tester.getRect(find.byType(PopoverMenuSurface)), surface);
   });
 }
