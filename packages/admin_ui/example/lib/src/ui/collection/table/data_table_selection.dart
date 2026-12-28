@@ -11,7 +11,8 @@ import '../sample.dart';
 /// product id: it opens with two rows picked from a separate fetch — fresh
 /// objects, as a refetch returns — one striped and one plain, so the
 /// selected fill reads against the stripe. A tap anywhere in a checkbox's
-/// cell toggles it, not only on the box.
+/// cell toggles it, not only on the box; with Shift, it takes every row from
+/// the last one ticked. Ctrl+A or ⌘A ticks them all, and Escape clears them.
 class DataTableSelectionDemo extends StatefulWidget {
   @Preview(name: 'Selection + bulk', wrapper: adminUiPreview)
   const DataTableSelectionDemo({super.key});

@@ -68,7 +68,9 @@ class Collection<T> extends StatelessWidget {
   final TableEditTrigger editTrigger;
 
   /// Routes selection through the controller — a leading checkbox column in
-  /// [CollectionViewMode.table], a corner checkbox on cards.
+  /// [CollectionViewMode.table], a corner checkbox on cards. Shift ticks a
+  /// run of rows and Ctrl+A or ⌘A the page's; Escape clears the selection, on
+  /// every page. See [CollectionTable].
   final bool selectable;
 
   /// The row whose record is open beside the collection, by its row key, or

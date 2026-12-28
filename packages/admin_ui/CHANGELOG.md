@@ -2,6 +2,23 @@
 
 ## 0.2.0
 
+- Shift ticks a run of rows, in `CollectionTable`, `SliverCollectionTable` and
+  `CollectionCards`: Shift and a click on a box, or Shift+Space, takes every
+  row from the last one ticked to that one, where it ticked that one alone.
+  After a box was cleared it clears them. Shift again on another row moves the
+  end of the run. In a table, Shift+↑/↓ ticks row by row; it only moved the
+  focused cell. `onSelectionChanged` is called once for the whole run.
+- Ctrl+A or ⌘A ticks every row of the page while the keyboard is in a list
+  that ticks rows, and Escape clears them, on every page. Ctrl+A selected the
+  page's text, and Escape did nothing. In a dialog, the first Escape clears
+  the ticks and the next one closes it.
+- A mouse click on a card of a `CollectionCards` that ticks its cards puts the
+  keyboard on that card, as one on a table's row does, with no ring until a
+  key is pressed.
+- In such a card, a field takes a space again and Space presses a button.
+  Space ticked the card instead.
+- Shift and a click on a button or a checkbox no longer selects the text
+  before it. It did when the button was held for a tenth of a second.
 - `SpellCheck.spellingsOf` gives the likely spellings of a word, for a text
   that is no `TextField` and opens a menu of its own, such as a rich text
   editor's. Its `SpellingMarks` already said which words to underline.

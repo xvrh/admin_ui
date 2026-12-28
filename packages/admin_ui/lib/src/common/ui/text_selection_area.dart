@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../browser_copy.dart';
@@ -21,6 +22,10 @@ import 'touch_target_adjustment.dart';
 /// ([kTouchSlop]), and a drag over text selects as it does under a
 /// [SelectionArea]. A drag that starts on a control becomes a selection once
 /// it has gone that far.
+///
+/// Shift and a click selects the text up to it, and on a control only presses
+/// that control. Under a [SelectionArea], one held a tenth of a second on a
+/// button or a row's checkbox selects all the text before it.
 ///
 /// A right-click waits the same way. One held a tenth of a second on a text
 /// field reaches a [SelectionArea] too, which selects the text nearest to it
@@ -261,9 +266,9 @@ class _PatientRegionState extends SelectableRegionState {
       );
     }
     final gestures = _gesturesIn(region);
-    final drag = gestures?[TapAndPanGestureRecognizer];
-    if (drag != null && drag is! _PatientDrag) {
-      gestures![TapAndPanGestureRecognizer] = _PatientDrag(drag, _press);
+    final drag = gestures?.remove(TapAndPanGestureRecognizer);
+    if (drag != null) {
+      gestures![_PatientPan] = _PatientDrag(drag, _press);
     }
     final finger = gestures?[TapAndHorizontalDragGestureRecognizer];
     if (finger != null && finger is! _FingerTap) {
@@ -332,16 +337,54 @@ typedef _Press = void Function(Offset position, VoidCallback flutters);
 class const _PatientDrag(
   final GestureRecognizerFactory flutters,
   final _Press press,
-) extends GestureRecognizerFactory<TapAndPanGestureRecognizer> {
+) extends GestureRecognizerFactory<_PatientPan> {
   @override
-  TapAndPanGestureRecognizer constructor() =>
-      flutters.constructor() as TapAndPanGestureRecognizer;
+  _PatientPan constructor() => _PatientPan(supportedDevices: const {.mouse});
 
   @override
-  void initializer(TapAndPanGestureRecognizer instance) {
+  void initializer(_PatientPan instance) {
     flutters.initializer(instance);
     instance.eagerVictoryOnDrag = false;
     _pressWith(instance, press);
+    instance.holdShifted();
+  }
+}
+
+/// The region's mouse drag, whose press with Shift waits to win before the
+/// selection grows to it: Flutter tells of a press held a tenth of a second
+/// while a button under it still wants it, and Shift and a click on a row's
+/// checkbox would select the text of every row before it.
+class _PatientPan({super.supportedDevices}) extends TapAndPanGestureRecognizer {
+  var _shifted = false;
+  var _won = false;
+  VoidCallback? _held;
+
+  void holdShifted() {
+    final down = onTapDown;
+    if (down == null) return;
+    onTapDown = (details) {
+      if (_shifted && !_won) {
+        _held = () => down(details);
+      } else {
+        down(details);
+      }
+    };
+  }
+
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    _shifted = HardwareKeyboard.instance.isShiftPressed;
+    _won = false;
+    _held = null;
+    super.addAllowedPointer(event);
+  }
+
+  @override
+  void acceptGesture(int pointer) {
+    _won = true;
+    _held?.call();
+    _held = null;
+    super.acceptGesture(pointer);
   }
 }
 

@@ -13,6 +13,7 @@ import '../../common/ui/checkbox.dart';
 import '../../common/ui/delayed_loading.dart';
 import '../../common/ui/empty_state.dart';
 import '../../common/ui/focus_ring.dart';
+import '../../common/ui/press_focus.dart';
 import '../../common/ui/skeleton.dart';
 import '../../common/ui/tappable.dart';
 import '../../l10n/admin_ui_localizations.dart';
@@ -20,6 +21,7 @@ import '../../theme/spacing.dart';
 import '../../theme/tokens.dart';
 import '../collection_position.dart';
 import 'return_focus.dart';
+import 'row_ticks.dart';
 import 'start_scroll_controller.dart';
 import 'view_support.dart';
 
@@ -39,6 +41,12 @@ import 'view_support.dart';
 /// under the pointer and while the card holds focus, on every card once
 /// anything is selected, and always under touch. A long press toggles a
 /// card; from the keyboard Space toggles the focused card and Enter opens it.
+/// With Shift, a click on a checkbox or Space takes every card from the last
+/// one ticked, as in a `CollectionTable`; Ctrl+A or ⌘A ticks the cards of the
+/// page and Escape clears the selection. A mouse click on a card puts the
+/// keyboard on it, with no ring until a key is pressed. A field or a button in a card
+/// keeps its own keys.
+///
 /// The checkbox stands over the card's top-start corner, on a chip that
 /// keeps it legible over a cover image. A card whose first line would run
 /// under it reads [checkRoomOf] and starts that line past it.
@@ -171,6 +179,7 @@ class _CollectionCardsState<T> extends State<CollectionCards<T>> {
   @override
   void didUpdateWidget(CollectionCards<T> old) {
     super.didUpdateWidget(old);
+    _ticks.sync();
     if (widget.scrollToTopOn != old.scrollToTopOn) {
       _start = null;
       _scroll.toTopAfterFrame();
@@ -215,14 +224,34 @@ class _CollectionCardsState<T> extends State<CollectionCards<T>> {
 
   Object? _key(T row) => widget.rowKey == null ? row : widget.rowKey!(row);
 
-  void _toggle(T row, Set<Object?> keys) {
-    final key = _key(row);
-    final next = <T>{
-      for (final r in widget.selected!)
-        if (_key(r) != key) r,
-      if (!keys.contains(key)) row,
-    };
-    widget.onSelectionChanged!(next);
+  late final _ticks = RowTicks<T>(
+    rows: () => widget.rows,
+    ticked: () => widget.selected ?? const {},
+    keyOf: _key,
+    onChanged: (rows) => widget.onSelectionChanged!(rows),
+  );
+
+  /// A key on a card or its checkbox.
+  KeyEventResult _onCardKey(T row, KeyEvent event) {
+    if (event is KeyUpEvent || !_selectable) return KeyEventResult.ignored;
+    // Held, a key acts once: the next Space would open the card.
+    final repeat = event is KeyRepeatEvent;
+    final keyboard = HardwareKeyboard.instance;
+    final alt = keyboard.isAltPressed;
+    final ctrl = keyboard.isControlPressed || keyboard.isMetaPressed;
+    switch (event.logicalKey) {
+      case LogicalKeyboardKey.space when !alt && !ctrl:
+        if (!repeat) _ticks.press(row);
+      case LogicalKeyboardKey.keyA
+          when ctrl && !alt && !keyboard.isShiftPressed:
+        if (!repeat) _ticks.setAll(true);
+      case LogicalKeyboardKey.escape
+          when !repeat && widget.selected!.isNotEmpty:
+        _ticks.clear();
+      default:
+        return KeyEventResult.ignored;
+    }
+    return KeyEventResult.handled;
   }
 
   void _onPointerDown(PointerDownEvent event) {
@@ -330,7 +359,8 @@ class _CollectionCardsState<T> extends State<CollectionCards<T>> {
                 open(row);
               }
             : null,
-        onToggle: selectable ? () => _toggle(row, keys) : null,
+        onToggle: selectable ? () => _ticks.press(row) : null,
+        onKey: (event) => _onCardKey(row, event),
         child: Builder(builder: (context) => widget.cardBuilder(context, row)),
       );
     }
@@ -443,8 +473,6 @@ class _CollectionCardsState<T> extends State<CollectionCards<T>> {
   }
 }
 
-class const _ToggleIntent() extends Intent;
-
 /// How far a card's selection check stands from the card's top and start
 /// edges, and the space content keeps after it.
 const _checkInset = AdminSpacing.md;
@@ -484,6 +512,9 @@ class const _CardTile({
   required final Map<Object?, FocusNode> focusRegistry,
   required final VoidCallback? onOpen,
   required final VoidCallback? onToggle,
+
+  /// Answers a key on the card or its checkbox, not on a control in it.
+  required final KeyEventResult Function(KeyEvent event) onKey,
   required final Widget child,
 }) extends StatefulWidget {
   @override
@@ -503,6 +534,38 @@ class _CardTileState extends State<_CardTile> {
   final _focus = FocusNode(debugLabel: 'card');
 
   bool _focusWithin = false;
+
+  /// Whether it is a press that gave the card the keyboard, which shows
+  /// nothing of it then: neither the ring nor the checkbox.
+  bool _pressed = false;
+
+  /// A mouse press on a card that can be ticked takes the keyboard there, for
+  /// the keys that tick others with it. A finger, which scrolls the cards too,
+  /// leaves it to the field that has it, and the screen's keyboard up.
+  void _onPointerDown(PointerDownEvent event) {
+    if (isCoarsePointer(event.kind)) return;
+    setState(() => _pressed = true);
+    focusOnPress(_focus, again: () => _pressed = true);
+  }
+
+  void _onFocusWithin(bool focused) => setState(() {
+    _focusWithin = focused;
+    if (!focused) _pressed = false;
+  });
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    // A control in the card's content keeps its keys.
+    if (_focus.hasFocus && !_focus.hasPrimaryFocus) {
+      return KeyEventResult.ignored;
+    }
+    final result = widget.onKey(event);
+    if (_pressed &&
+        (result == KeyEventResult.handled ||
+            event.logicalKey == LogicalKeyboardKey.tab)) {
+      setState(() => _pressed = false);
+    }
+    return result;
+  }
 
   @override
   void initState() {
@@ -564,7 +627,7 @@ class _CardTileState extends State<_CardTile> {
             states.contains(WidgetState.hovered) &&
             (widget.onOpen != null || toggle != null);
         return FocusRing(
-          focused: states.contains(WidgetState.focused),
+          focused: states.contains(WidgetState.focused) && !_pressed,
           radius: radius,
           child: AnimatedContainer(
             duration: context.motion.fast,
@@ -602,7 +665,10 @@ class _CardTileState extends State<_CardTile> {
                     top: _checkInset,
                     start: _checkInset,
                     child: _reveal(
-                      widget.showCheck || hovered || selected || _focusWithin,
+                      widget.showCheck ||
+                          hovered ||
+                          selected ||
+                          (_focusWithin && !_pressed),
                       Focus(
                         parentNode: _within,
                         canRequestFocus: false,
@@ -625,21 +691,12 @@ class _CardTileState extends State<_CardTile> {
     );
 
     if (toggle != null) {
-      tile = Shortcuts(
-        shortcuts: const {
-          SingleActivator(LogicalKeyboardKey.space): _ToggleIntent(),
-        },
-        child: Actions(
-          actions: {
-            _ToggleIntent: CallbackAction<_ToggleIntent>(
-              onInvoke: (_) => toggle(),
-            ),
-          },
-          child: GestureDetector(
-            excludeFromSemantics: true,
-            onLongPress: toggle,
-            child: tile,
-          ),
+      tile = Listener(
+        onPointerDown: _onPointerDown,
+        child: GestureDetector(
+          excludeFromSemantics: true,
+          onLongPress: toggle,
+          child: tile,
         ),
       );
     }
@@ -648,7 +705,8 @@ class _CardTileState extends State<_CardTile> {
       focusNode: _within,
       canRequestFocus: false,
       skipTraversal: true,
-      onFocusChange: (f) => setState(() => _focusWithin = f),
+      onFocusChange: _onFocusWithin,
+      onKeyEvent: _onKey,
       child: tile,
     );
   }
