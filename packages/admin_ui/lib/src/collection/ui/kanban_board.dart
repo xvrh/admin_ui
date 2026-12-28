@@ -64,9 +64,10 @@ class const KanbanColumn<T>({
 ///
 /// - every card is a Tab stop, whether or not it opens, and Alt+← / Alt+→
 ///   move the focused card a column over, the way the arrow points. The
-///   focus goes with the card, scrolled into view, and the next press moves
-///   it on, whenever the parent has made the move and wherever it put the
-///   card;
+///   focus goes with the card, and the next press moves it on, whenever the
+///   parent has made the move and wherever it put the card. The board scrolls
+///   to the card as it lands, and as a move that failed puts it back, but not
+///   as the parent then moves it within its column;
 /// - a ⋯ in the card's top end corner opens a menu with a "Move to …" item
 ///   per other column. It shows while the pointer is over the card or focus
 ///   is on or in it, and for good where the pointer is a finger, which has
@@ -227,14 +228,18 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>>
   /// The card that had the keyboard last.
   _Place? _held;
 
-  /// Where the board scrolls after a card moved with its keys: the place it
-  /// was asked to go to, and the one it left, for a save that fails. It
-  /// scrolls after no card that a pointer moves, or that another person takes
+  /// Where the board scrolls after a card moved with its keys: the places it
+  /// was asked to go to, and those it left, for saves that fail. It scrolls
+  /// after no card that a pointer moves, or that another person takes
   /// elsewhere, nor once the keyboard is on another card.
   Set<_Place> _asked = const {};
 
-  /// Which of them it scrolled to last, or where the card lay as it was asked
-  /// to go. It scrolls to each once: from there on the card is the user's to
+  /// The card that is still to move as its keys last asked. The board scrolls
+  /// to the first place it then goes to, whichever the page chose.
+  Object? _moving;
+
+  /// The place it scrolled to last, or where the card lay as it was asked to
+  /// go. It scrolls to a place once: from there on the card is the user's to
   /// scroll away.
   _Place? _shown;
 
@@ -371,7 +376,10 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>>
   /// The keyboard came to the card at [place], or to something in it.
   void _cardFocused(_Place place) {
     _held = place;
-    if (_asked.any((asked) => asked.card != place.card)) _asked = const {};
+    if (_asked.any((asked) => asked.card != place.card)) {
+      _asked = const {};
+      _moving = null;
+    }
     final focused = FocusManager.instance.primaryFocus;
     // What is open over the card, its menu, hands the keyboard back itself.
     if (focused == null || focused.enclosingScope != _stand.enclosingScope) {
@@ -399,12 +407,16 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>>
       final place = _placeNow(held);
       // Gone, it may come back to the very column it left.
       if (place == null) _shown = null;
-      final follow = place != null && place != _shown && _asked.contains(place);
+      final follow =
+          place != null &&
+          place != _shown &&
+          (place.card == _moving || _asked.contains(place));
       if (_cards[place] case final card?) {
         card.takeKeyboard();
         if (follow) {
           card.reveal();
           _shown = place;
+          _moving = null;
         }
       } else if (follow) {
         reaching = place.column;
@@ -734,7 +746,15 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>>
   /// Asks for the move of [item] from [from] to the column [to], and has the
   /// board [follow] it there.
   void _move(T item, _Place from, String to, {bool follow = true}) {
-    _asked = follow ? {(column: to, card: from.card), from} : const {};
+    _asked = follow
+        ? {
+            (column: to, card: from.card),
+            from,
+            // The saves of several moves may fail together.
+            ..._asked.where((asked) => asked.card == from.card),
+          }
+        : const {};
+    _moving = follow ? from.card : null;
     _shown = from;
     widget.onMove?.call(item, from.column, to);
   }

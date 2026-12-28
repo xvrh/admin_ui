@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:admin_ui/admin_ui.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -32,6 +33,12 @@ enum _Saves {
 
   /// Takes it from its column, and puts it back there a second later, last.
   andPutsBack,
+
+  /// Moves it to the last column, whichever was asked for.
+  elsewhere,
+
+  /// Takes it from its column, and puts it in the last a second later.
+  elsewhereInTwoSteps,
 }
 
 class const _Page(
@@ -81,6 +88,11 @@ class _PageState extends State<_Page> {
       case _Saves.andPutsBack:
         change(() => columns[from]!.remove(card));
         later(() => put(card, from));
+      case _Saves.elsewhere:
+        put(card, columns.keys.last);
+      case _Saves.elsewhereInTwoSteps:
+        change(() => columns[from]!.remove(card));
+        later(() => put(card, columns.keys.last));
     }
   }
 
@@ -392,6 +404,60 @@ void main() {
       expect(page.moves, ['2 a→b', '2 a→b']);
     }, variant: _desktops);
 
+    testWidgets('though the page took back several moves', (tester) async {
+      for (final full in [false, true]) {
+        // Where it was at first, and on the way.
+        for (final to in ['a', 'c']) {
+          await tester.pumpWidget(const SizedBox());
+          final more = [
+            if (full)
+              for (var i = 100; i < 160; i++) i,
+          ];
+          final page = await _pump(
+            tester,
+            _Page({
+              'a': [1, 2, 3, ...more],
+              'b': const [],
+              'c': [4, for (final i in more) i + 100],
+              'd': const [],
+              'e': const [],
+            }),
+          );
+          await _tabTo(tester, 2);
+          for (var i = 0; i < 4; i++) {
+            await _altRight(tester);
+            await tester.pumpAndSettle();
+          }
+          _expectOn(tester, 2);
+          expect(page.moves.last, '2 d→e');
+          expect(_scroll(tester, Axis.horizontal).pixels, greaterThan(300));
+
+          page.put(2, to);
+          await tester.pumpAndSettle();
+          _expectOn(tester, 2);
+        }
+      }
+    }, variant: _desktops);
+
+    testWidgets('though the page put it in another column', (tester) async {
+      for (final saves in [_Saves.elsewhere, _Saves.elsewhereInTwoSteps]) {
+        await tester.pumpWidget(const SizedBox());
+        final page = await _pump(
+          tester,
+          _Page({...long, 'd': const [], 'e': long['b']!}, saves: saves),
+        );
+        await _tabTo(tester, 2);
+        await _altRight(tester);
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pumpAndSettle();
+        expect(page.columns['e'], contains(2));
+        _expectOn(tester, 2);
+        await _alt(tester, LogicalKeyboardKey.arrowLeft);
+        await tester.pump(const Duration(seconds: 1));
+        expect(page.moves, ['2 a→b', '2 e→d']);
+      }
+    }, variant: _desktops);
+
     testWidgets('moved from its menu too', (tester) async {
       final page = await _pump(tester, _Page(long));
       await _tabTo(tester, 2);
@@ -564,6 +630,24 @@ void main() {
         expect(_scroll(tester, Axis.horizontal).pixels, 0);
       }
     }, variant: _desktops);
+
+    testWidgets('as another person moves it on, the keyboard having been '
+        'elsewhere as it moved', (tester) async {
+      final page = await _pump(
+        tester,
+        const _Page({...few, 'd': [], 'e': []}, saves: _Saves.later),
+      );
+      await _tabTo(tester, 2);
+      await _altRight(tester);
+      await _tabTo(tester, 4);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(page.columns['b'], contains(2));
+      await _tabTo(tester, 2);
+      page.put(2, 'e');
+      await tester.pumpAndSettle();
+      expect(_scroll(tester, Axis.horizontal).pixels, 0);
+    }, variant: _desktops);
   });
 
   testWidgets('a card that moves leaves the keyboard where it went since', (
@@ -721,6 +805,32 @@ void main() {
       await tester.pumpAndSettle();
       expect(page.moves, ['2 a→b']);
       _expectOn(tester, 2);
+    }, variant: _desktops);
+
+    testWidgets('stays there as a screen reader moves another', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final page = await _pump(
+        tester,
+        _Page({
+          'a': [for (var i = 1; i < 60; i++) i],
+          'b': const [],
+        }),
+      );
+      await _tabTo(tester, 2);
+      final column = _scroll(tester, Axis.vertical, of: 'a')..jumpTo(2000);
+      await tester.pumpAndSettle();
+      final other = tester
+          .widgetList<Text>(find.textContaining('card '))
+          .map((text) => text.data!)
+          .elementAt(3);
+      tester.semantics.customAction(
+        find.semantics.byLabel(other),
+        const CustomSemanticsAction(label: 'Move to Column b'),
+      );
+      await tester.pumpAndSettle();
+      expect(page.moves, ['${other.split(' ').last} a→b']);
+      expect(column.pixels, 2000);
+      semantics.dispose();
     }, variant: _desktops);
 
     testWidgets('stays there, though the keys moved it', (tester) async {
