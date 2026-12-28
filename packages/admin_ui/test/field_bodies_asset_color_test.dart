@@ -1,4 +1,5 @@
 import 'package:admin_ui/admin_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -324,6 +325,24 @@ void main() {
         await tester.pump();
       }
 
+      Future<void> type(WidgetTester tester, String characters) async {
+        for (final character in characters.split('')) {
+          final TextEditingValue(:text, :selection) = box(tester)
+              .textEditingValue;
+          tester.testTextInput.updateEditingValue(
+            TextEditingValue(
+              text: text.replaceRange(
+                selection.start,
+                selection.end,
+                character,
+              ),
+              selection: TextSelection.collapsed(offset: selection.start + 1),
+            ),
+          );
+          await tester.pump();
+        }
+      }
+
       Future<void> enter(WidgetTester tester) async {
         await tester.testTextInput.receiveAction(TextInputAction.done);
         await tester.pumpAndSettle();
@@ -372,6 +391,9 @@ void main() {
         '#5b5bd6f',
         'a#5b5bd6',
         '#5b5bd6 #ffffff',
+        // Two lines: a one-line field takes the break out.
+        '#5b5bd6\n#ffffff',
+        '#5b5#fff',
         '1234567',
       ]) {
         testWidgets('says it reads no color in "$text", and changes nothing', (
@@ -418,33 +440,76 @@ void main() {
         expect(find.text('Enter 3 or 6 hex digits'), findsOneWidget);
       }, variant: desktops);
 
-      testWidgets('leaves typing as it was: digits go in, and another key '
-          'changes nothing', (tester) async {
-        await click(tester);
-        Future<void> type(String character) async {
-          final TextEditingValue(:text, :selection) = box(tester)
-              .textEditingValue;
-          tester.testTextInput.updateEditingValue(
-            TextEditingValue(
-              text: text.replaceRange(
-                selection.start,
-                selection.end,
-                character,
-              ),
-              selection: TextSelection.collapsed(offset: selection.start + 1),
-            ),
-          );
+      testWidgets('of as many digits as are selected goes in place of them', (
+        tester,
+      ) async {
+        for (final (start, text, shown) in [
+          (3, '123', 'D24123'),
+          (2, '5bd6', 'D25BD6'),
+          // A year is no colour, and its last digit no transparency.
+          (0, '2024', '2024'),
+        ]) {
+          await tester.pumpWidget(const SizedBox());
+          await click(tester);
+          select(tester, start, 6);
+          await paste(tester, text);
+          expect(box(tester).textEditingValue.text, shown);
+          await enter(tester);
+        }
+        expect(picked, ['#D24123', '#D25BD6']);
+        expect(find.text('Enter 3 or 6 hex digits'), findsOneWidget);
+      }, variant: desktops);
+
+      testWidgets('is undone and done again, and so are typed digits', (
+        tester,
+      ) async {
+        // The history takes a new entry every half second.
+        Future<TextEditingValue> settled() async {
+          await tester.pump(const Duration(seconds: 1));
+          return box(tester).textEditingValue;
+        }
+
+        Future<void> undo({bool again = false}) async {
+          final command = defaultTargetPlatform == TargetPlatform.macOS
+              ? LogicalKeyboardKey.metaLeft
+              : LogicalKeyboardKey.controlLeft;
+          await tester.sendKeyDownEvent(command);
+          if (again) await tester.sendKeyDownEvent(LogicalKeyboardKey.shift);
+          await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+          if (again) await tester.sendKeyUpEvent(LogicalKeyboardKey.shift);
+          await tester.sendKeyUpEvent(command);
           await tester.pump();
         }
 
+        await click(tester);
+        await settled();
+        select(tester, 0, 6);
+        await type(tester, '12ab');
+        final typed = await settled();
+        expect(typed.text, '12AB');
+        await paste(tester, 'rgb(91, 91, 214)');
+        final pasted = await settled();
+        expect(pasted.text, '5B5BD6');
+
+        await undo();
+        expect(await settled(), typed);
+        await undo();
+        expect((await settled()).text, 'D24B3E');
+        await undo(again: true);
+        expect(await settled(), typed);
+        await undo(again: true);
+        expect(await settled(), pasted);
+        expect(find.byType(FieldMessage), findsNothing);
+      }, variant: desktops);
+
+      testWidgets('leaves typing as it was: digits go in, and another key '
+          'changes nothing', (tester) async {
+        await click(tester);
         select(tester, 0, 6);
         final before = box(tester).textEditingValue;
-        await type('z');
-        await type('#');
+        await type(tester, 'z#');
         expect(box(tester).textEditingValue, before);
-        for (final digit in 'fa0'.split('')) {
-          await type(digit);
-        }
+        await type(tester, 'fa0');
         expect(box(tester).textEditingValue.text, 'FA0');
         await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
         await tester.pump();

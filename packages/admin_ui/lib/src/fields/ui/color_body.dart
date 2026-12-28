@@ -38,13 +38,14 @@ const _swatch = 32.0;
 /// so it sits inside a [FieldShell] or one lane of a translatable field. The
 /// value is an uppercase `#RRGGBB` string.
 ///
-/// **Pasting.** A colour pasted into the hex input replaces what it holds,
-/// wherever the cursor is. It is read out of the text around it, a line of
-/// CSS say, as a hex code of 3 or 6 digits after a `#`, or as
-/// `rgb(91, 91, 214)`, with commas or spaces; digits alone need no `#`. The
-/// field's colours are opaque: the transparency at the end of `#5B5BD680` or
-/// of `rgba(91, 91, 214, 0.5)` is left out. Text that says no colour this way,
-/// or several, changes nothing, and a message says what the input takes.
+/// **Pasting.** Hex digits alone go in where they are pasted when there is
+/// room for them, up to 6 in all. Any other colour pasted into the hex input
+/// replaces what it holds, wherever the cursor is. It is read out of the text
+/// around it, a line of CSS say, as a hex code of 3 or 6 digits after a `#`,
+/// or as `rgb(91, 91, 214)`, with commas or spaces; digits alone need no `#`.
+/// The field's colours are opaque: the transparency at the end of `#5B5BD680`
+/// or of `rgba(91, 91, 214, 0.5)` is left out. Text that says no colour this
+/// way, or several, changes nothing, and a message says what the input takes.
 ///
 /// A null [onChanged] renders the control read-only: the value at full
 /// contrast, focusable, no chevron, nothing opens (see [FieldState]).
@@ -375,17 +376,18 @@ class _HexFormatter({
     var text = newValue.text.replaceAll(_others, '').toUpperCase();
     final (text: put, :typed) = insertedBy(oldValue, newValue);
     if (!typed) {
-      final color = _colorIn(put);
-      // Digits that are only part of a colour go in where they are pasted.
-      final part = text.length <= 6 && _digits.hasMatch(put.trim());
-      onPaste(read: color != null || part);
+      // Digits there is room for go in where they are pasted. The text an
+      // undo puts back is such, and must be left as it is.
+      final fits = text.length <= 6 && _digits.hasMatch(put.trim());
+      final color = fits ? null : _colorIn(put);
+      onPaste(read: fits || color != null);
       if (color != null) {
         return TextEditingValue(
           text: color,
           selection: TextSelection.collapsed(offset: color.length),
         );
       }
-      if (!part) return oldValue;
+      if (!fits) return oldValue;
     } else if (put.isNotEmpty && !_digits.hasMatch(put)) {
       return oldValue;
     }
@@ -399,8 +401,10 @@ class _HexFormatter({
     );
   }
 
+  /// A code after a '#', which may follow another code directly: the line
+  /// break between two is gone from what a one-line field is given.
   static final _codes = RegExp(
-    r'(?:^|[^\w&#])#([0-9a-f]+)(?![\w-])',
+    r'(?<=^|[^\w&#]|#[0-9a-f]+)#([0-9a-f]+)(?![\w-])',
     caseSensitive: false,
   );
 
