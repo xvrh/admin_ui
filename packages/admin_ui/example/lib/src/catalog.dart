@@ -210,6 +210,7 @@ Map<String, dynamic> genericCatalog() => {
     'Select / filter and search': const SelectSearchDemo(),
     'Select / a search’s answers': const SelectSearchStatesDemo(),
     'Select / grouped': const SelectGroupedDemo(),
+    'Select / disabled options': const SelectDisabledOptionsDemo(),
     'Select / flips near the bottom': const SelectFlipDemo(),
     'Select / creates from typed text': const SelectCreateDemo(),
     'Password field': const PasswordFieldDemo(),

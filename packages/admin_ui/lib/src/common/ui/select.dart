@@ -49,6 +49,12 @@ class const SelectOption<T>({
   /// The heading this option is listed under in the dropdown, or null for
   /// none; see [Select] for the order the groups are listed in.
   final String? group,
+
+  /// False greys the option out and refuses it, where leaving it out would
+  /// hide that it exists; [description] is the place to say why. The keys
+  /// pass over it. As a value already set it stays, checked: a [Select] still
+  /// changes to another, a multi-choice can't untick it.
+  final bool enabled = true,
 });
 
 /// Picks one value of [options]: by default a button that opens a list, or
@@ -96,7 +102,8 @@ class const SelectOption<T>({
 /// **State.** A null [onChanged], or [readOnly], shows the value read-only:
 /// focusable at full contrast, with no chevron or clear, never opening.
 /// [enabled] false, or a disabled [FieldStateScope], disables it, and an
-/// invalid one draws the error outline.
+/// invalid one draws the error outline. [SelectOption.enabled] false
+/// disables one option.
 class const Select<T>({
   super.key,
 
@@ -315,7 +322,8 @@ class _DropdownState<T> extends State<_Dropdown<T>> {
           x.description != y.description ||
           x.icon != y.icon ||
           x.swatch != y.swatch ||
-          x.group != y.group) {
+          x.group != y.group ||
+          x.enabled != y.enabled) {
         return false;
       }
     }
@@ -469,7 +477,9 @@ class _DropdownState<T> extends State<_Dropdown<T>> {
         );
 
   /// While a value is made, no row takes a pick.
-  bool _enabledOf(int index) => _creating == null;
+  bool _enabledOf(int index) =>
+      _creating == null &&
+      (index >= _results.length || _results[index].enabled);
 
   /// The filter's text, trimmed, when [Select.onCreate] can make a value of
   /// it: no option listed or given is labelled so, letter case aside.
@@ -543,7 +553,10 @@ class _DropdownState<T> extends State<_Dropdown<T>> {
     _show(results);
     if (_pendingEnter) {
       _pendingEnter = false;
-      if (_open && _itemCount > 0) _activate(0);
+      if (!_open) return;
+      for (var i = 0; i < _itemCount; i++) {
+        if (_enabledOf(i)) return _activate(i);
+      }
     }
   }
 
@@ -847,10 +860,15 @@ class _DropdownState<T> extends State<_Dropdown<T>> {
           label: o.label,
           description: o.description,
           leading: _hasGlyph(o)
-              ? Glyph(option: o, color: context.colors.foregroundSecondary)
+              ? Glyph(
+                  option: o,
+                  color: o.enabled
+                      ? context.colors.foregroundSecondary
+                      : context.colors.foregroundSubtle,
+                )
               : null,
           selected: value != null && o.value == value,
-          enabled: _creating == null,
+          enabled: _enabledOf(i),
           onTap: () => _pick(o),
         );
       },
@@ -962,7 +980,8 @@ class const _Segmented<T>({super.key, required final Select<T> select})
     );
   }
 
-  Widget _pill(BuildContext context, SelectOption<T> o, FieldState state) {
+  Widget _pill(BuildContext context, SelectOption<T> o, FieldState field) {
+    final state = field.merge(enabled: o.enabled || field.readOnly);
     final colors = context.colors;
     final editable = state.enabled && !state.readOnly;
     final value = select.value;
@@ -1029,9 +1048,9 @@ class const _Segmented<T>({super.key, required final Select<T> select})
   }
 }
 
-/// One Tab stop for the group, on the checked option (the first when none
-/// is): the arrow keys move focus and the check between options, like a
-/// native radio group.
+/// One Tab stop for the group, on the checked option (the first enabled when
+/// none is): the arrow keys move focus and the check between enabled options,
+/// like a native radio group.
 class const _RadioList<T>({super.key, required final Select<T> select})
     extends StatefulWidget {
   @override
@@ -1049,8 +1068,8 @@ class _RadioListState<T> extends State<_RadioList<T>> {
   }
 
   int get _tabStop {
-    final i = _options.indexWhere(_isChecked);
-    return i < 0 ? 0 : i;
+    final checked = _options.indexWhere((o) => o.enabled && _isChecked(o));
+    return checked < 0 ? _options.indexWhere((o) => o.enabled) : checked;
   }
 
   @override
@@ -1078,7 +1097,11 @@ class _RadioListState<T> extends State<_RadioList<T>> {
     if (!editable || _options.isEmpty) return;
     final current = _nodes.indexWhere((n) => n.hasFocus);
     if (current < 0) return;
-    final next = (current + delta) % _options.length;
+    var next = current;
+    do {
+      next = (next + delta) % _options.length;
+    } while (next != current && !_options[next].enabled);
+    if (next == current) return;
     _nodes[next].requestFocus();
     widget.select.onChanged!(_options[next].value);
   }
@@ -1117,8 +1140,9 @@ class _RadioListState<T> extends State<_RadioList<T>> {
     BuildContext context,
     SelectOption<T> o,
     FocusNode node,
-    FieldState state,
+    FieldState field,
   ) {
+    final state = field.merge(enabled: o.enabled || field.readOnly);
     final colors = context.colors;
     final sizes = context.sizes;
     final editable = state.enabled && !state.readOnly;

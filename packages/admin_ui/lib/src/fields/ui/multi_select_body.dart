@@ -59,7 +59,7 @@ class MultiSelectBody extends StatelessWidget {
   final bool? searchable;
 
   /// Cap on selections. At the cap, unselected options go inert; selected ones
-  /// can still be cleared.
+  /// can still be cleared, unless [SelectOption.enabled] is false.
   final int? maxItems;
 
   /// Accept values typed into the [MultiSelectAppearance.tokens] filter that
@@ -294,7 +294,7 @@ class _TokensState extends State<_Tokens> {
   }
 
   bool _inert(SelectOption<String> o) =>
-      _atCap && !widget.value.contains(o.value);
+      !o.enabled || (_atCap && !widget.value.contains(o.value));
 
   void _onOpenChanged(bool open) {
     _open = open;
@@ -497,7 +497,7 @@ class _TokensState extends State<_Tokens> {
               color: state.enabled ? colors.primary : colors.foregroundSubtle,
             )
           : null,
-      onRemove: editable ? () => _toggle(o.value) : null,
+      onRemove: editable && o.enabled ? () => _toggle(o.value) : null,
     );
   }
 
@@ -624,7 +624,8 @@ class const _Checklist({
     );
   }
 
-  Widget _row(BuildContext context, SelectOption<String> o, FieldState state) {
+  Widget _row(BuildContext context, SelectOption<String> o, FieldState field) {
+    final state = field.merge(enabled: o.enabled || field.readOnly);
     final colors = context.colors;
     final sizes = context.sizes;
     final line = context.type.fieldText;
@@ -736,7 +737,8 @@ class const _Segmented({
     );
   }
 
-  Widget _pill(BuildContext context, SelectOption<String> o, FieldState state) {
+  Widget _pill(BuildContext context, SelectOption<String> o, FieldState field) {
+    final state = field.merge(enabled: o.enabled || field.readOnly);
     final colors = context.colors;
     final selected = value.contains(o.value);
     final editable = state.enabled && !state.readOnly;

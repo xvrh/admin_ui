@@ -2,6 +2,12 @@
 
 ## 0.2.0
 
+- `SelectOption` takes `enabled`. False greys the option out and refuses it, in
+  a `Select` and in a `MultiSelectBody`, whichever way they are drawn: a choice
+  that exists but can't be made now, with its `description` to say why. The
+  keys pass over it, and a screen reader hears it as disabled. A `Select` whose
+  value is disabled shows it and changes to another; a multi-choice neither
+  adds nor removes one.
 - A `SaveCluster` too wide for its row cuts Save's label (else the commit's)
   once its status has no message left to give. Only a compact one did: beside
   a Cancel button, a long label at a large text size ran past the edge of its
