@@ -1,6 +1,8 @@
 import 'package:admin_ui/admin_ui.dart';
 import 'package:admin_ui/src/common/ui/tree.dart'
     show excludeSubtree, flattenTree, projectTreeDrop;
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -172,6 +174,60 @@ void main() {
       await gesture.up();
       await tester.pumpAndSettle();
     });
+
+    testWidgets(
+      'Escape puts a dragged row back, and closes no dialog around it',
+      (tester) async {
+        final moved = <String>[];
+        await tester.pumpWidget(host(const SizedBox()));
+        showDialog<void>(
+          context: tester.element(find.byType(Scaffold)),
+          builder: (_) => Dialog(
+            child: Tree(
+              roots: _tree,
+              rowHeight: 44,
+              onMove: (id, _, _) => moved.add(id),
+              itemBuilder: (_, id, _) => Text(id),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final tops = [
+          for (final id in ['m1', 'm2', 'm3']) tester.getTopLeft(find.text(id)),
+        ];
+
+        final handle = find.byIcon(Icons.drag_indicator_rounded).first;
+        final mouse = await tester.startGesture(
+          tester.getCenter(handle),
+          kind: PointerDeviceKind.mouse,
+        );
+        await mouse.moveBy(const Offset(0, 10));
+        await tester.pump();
+        await mouse.moveBy(const Offset(0, 120));
+        await tester.pumpAndSettle();
+        expect(tester.getTopLeft(find.text('m1')), isNot(tops.first));
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        // The button is still down: moving on and letting go do nothing.
+        await mouse.moveBy(const Offset(0, -30));
+        await tester.pumpAndSettle();
+        expect([
+          for (final id in ['m1', 'm2', 'm3']) tester.getTopLeft(find.text(id)),
+        ], tops);
+        await mouse.up();
+        await tester.pumpAndSettle();
+        expect(moved, isEmpty);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(find.byType(Tree), findsNothing);
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.macOS,
+        TargetPlatform.windows,
+      }),
+    );
 
     testWidgets('the lifted row casts a palette shadow, not an ink glow', (
       tester,

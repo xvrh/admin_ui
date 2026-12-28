@@ -1,10 +1,12 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../common/drag_escape.dart';
 import '../../common/pointer.dart';
 import '../../common/text_metrics.dart';
 import '../../common/ui/focus_ring.dart';
@@ -52,8 +54,9 @@ class const KanbanColumn<T>({
 /// where a card's content does, given a card padded by [cardPadding] inside
 /// a 1px border.
 ///
-/// **Moving a card.** Without [onMove] the cards don't drag. With it a drag
-/// is never the only way:
+/// **Moving a card.** Without [onMove] the cards don't drag. With it a card
+/// is dragged to another column, and Escape puts a dragged one back, with
+/// nothing moved. A drag is never the only way:
 ///
 /// - every card is a Tab stop, whether or not it opens, and Alt+← / Alt+→
 ///   move the focused card a column over, the way the arrow points;
@@ -176,7 +179,10 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>> {
   static final _headerStart = _inset + 1 + KanbanBoard.cardPadding.left;
   static final _headerEnd = _inset + 1 + KanbanBoard.cardPadding.right;
 
-  bool _dragging = false;
+  /// The card being dragged, one at a time.
+  _CardDrag? _drag;
+
+  late final _escape = DragEscape(() => _drag?.cancel());
 
   /// Where the pointer took hold of the card it drags, from the card's top
   /// left corner, and how wide the card lay in its column: the copy under
@@ -192,8 +198,31 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>> {
   /// up, as there is no hover to reveal them.
   bool get _coarse => _touch ?? coarsePointerByDefault;
 
-  void _setDragging(bool dragging) {
-    if (dragging != _dragging) setState(() => _dragging = dragging);
+  @override
+  void dispose() {
+    // A card whose board goes from the page goes with it.
+    final drag = _drag;
+    _drag = null;
+    drag?.cancel();
+    _escape.dispose();
+    super.dispose();
+  }
+
+  /// Picks up the card at [place], which the pointer took at [at]: [start]
+  /// is what its [Draggable] does then.
+  Drag? _pickUp(ValueGetter<Drag?> start, _Place place, Offset at) {
+    if (_drag != null) return null;
+    final drag = start();
+    if (drag == null) return null;
+    _escape.start();
+    final held = _CardDrag(drag, place, at, onEnd: _onDragEnd);
+    setState(() => _drag = held);
+    return held;
+  }
+
+  void _onDragEnd() {
+    _escape.end();
+    if (_drag != null) setState(() => _drag = null);
   }
 
   /// The [Draggable.dragAnchorStrategy] of a card, which reads its [_grip].
@@ -445,7 +474,8 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>> {
     final onCardTap = (widget.canOpen?.call(item) ?? true)
         ? widget.onCardTap
         : null;
-    final key = ValueKey(widget.itemKey(item));
+    final place = (column: column.id, card: widget.itemKey(item));
+    final key = ValueKey(place.card);
     final open = onCardTap == null ? null : () => onCardTap(item);
     final uri = open == null ? null : widget.cardUri?.call(item);
 
@@ -479,14 +509,14 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>> {
       onStepLeft: () => _step(index, item, rtl ? 1 : -1),
       onStepRight: () => _step(index, item, rtl ? -1 : 1),
       menuRevealed: _coarse,
-      child: Draggable<_KanbanDrag<T>>(
+      child: _HeldDraggable<_KanbanDrag<T>>(
         data: _KanbanDrag(item, column.id),
         dragAnchorStrategy: _takeHold,
+        onPickUp: (start, at) => _pickUp(start, place, at),
         feedback: _feedback(context, card),
-        childWhenDragging: Opacity(opacity: 0.35, child: card),
-        onDragStarted: () => _setDragging(true),
-        onDragEnd: (_) => _setDragging(false),
-        child: card,
+        child: _drag?.place == place
+            ? Opacity(opacity: 0.35, child: card)
+            : card,
       ),
     );
   }
@@ -534,7 +564,7 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>> {
       child: Padding(
         padding: const EdgeInsets.all(AdminSpacing.xl),
         child: Text(
-          _dragging
+          _drag != null
               ? context.adminL10n.collection.dropHere
               : context.adminL10n.collection.noItems,
           style: context.type.caption.copyWith(
@@ -552,6 +582,69 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>> {
 /// The drag payload — the card plus the column it left, so the target can ignore
 /// same-column drops and report the transition.
 class const _KanbanDrag<T>(final T item, final String from);
+
+/// Where a card is: the [KanbanColumn.id] it lies in, and its
+/// [KanbanBoard.itemKey].
+typedef _Place = ({String column, Object card});
+
+/// A card's [Draggable], whose drag goes through the board: [onPickUp] is
+/// called as it starts, with what starts it, and returns the drag that the
+/// pointer then moves.
+class const _HeldDraggable<D extends Object>({
+  required super.data,
+  required super.dragAnchorStrategy,
+  required super.feedback,
+  required super.child,
+  required final Drag? Function(ValueGetter<Drag?> start, Offset at) onPickUp,
+}) extends Draggable<D> {
+  @override
+  MultiDragGestureRecognizer createRecognizer(
+    GestureMultiDragStartCallback onStart,
+  ) => super.createRecognizer((at) => onPickUp(() => onStart(at), at));
+}
+
+/// The drag of the card that lay at [place], held by the board: it ends
+/// once, when the pointer lets go or before, and says so by [onEnd] however
+/// it ends.
+///
+/// A [Draggable] does not always say so: it tells a card that is still
+/// there, and a refresh or a scroll can take the card out of its column
+/// while it is dragged.
+class _CardDrag(
+  final Drag _drag,
+  final _Place place,
+
+  /// Where the pointer is, on the screen.
+  var Offset at, {
+  required final VoidCallback onEnd,
+}) extends Drag {
+  bool _ended = false;
+
+  @override
+  void update(DragUpdateDetails details) {
+    if (_ended) return;
+    // Not its position, which is still the press's in a drag's first step.
+    at += details.delta;
+    _drag.update(details);
+  }
+
+  @override
+  void end(DragEndDetails details) => _finish(() => _drag.end(details));
+
+  /// Lets the card go where it lay, with nothing moved.
+  @override
+  void cancel() => _finish(_drag.cancel);
+
+  void _finish(VoidCallback finish) {
+    if (_ended) return;
+    _ended = true;
+    try {
+      finish();
+    } finally {
+      onEnd();
+    }
+  }
+}
 
 /// A card of a board that moves its cards: a Tab stop that Enter opens
 /// where [onOpen] is set, that Alt+← / Alt+→ move a column over, and that

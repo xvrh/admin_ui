@@ -15,6 +15,7 @@ import '../../l10n/formats.dart';
 import '../../l10n/shortcut_label.dart';
 import '../../theme/spacing.dart';
 import '../../theme/tokens.dart';
+import '../drag_escape.dart';
 import 'focus_ring.dart';
 import 'icon_action.dart';
 import 'menu.dart';
@@ -189,7 +190,7 @@ typedef TreeRowBuilder = Widget Function(
 /// fixed [rowHeight]; their content is drawn by [itemBuilder], keyed by node id.
 /// The tree owns no data — it emits [onMove] (`id → newParentId @ index`);
 /// collapse state is internal. A null [onMove] makes it read-only (no drag
-/// handles).
+/// handles). Escape puts a dragged row back, with nothing moved.
 ///
 /// Right to left the tree mirrors: rows indent from the right, the guide
 /// rails run down the right-hand gutter, and a drag toward the left nests.
@@ -290,6 +291,7 @@ class _TreeState extends State<Tree> {
   String? _expandCandidate;
   Timer? _expandTimer;
   Timer? _scrollTimer;
+  late final _escape = DragEscape(_cancelDrag);
   // The scrollable auto-scroll drives during a drag: the internal viewport when
   // height-capped, otherwise the nearest enclosing vertical scrollable.
   ScrollableState? _outerScrollable;
@@ -347,6 +349,7 @@ class _TreeState extends State<Tree> {
   void dispose() {
     _expandTimer?.cancel();
     _scrollTimer?.cancel();
+    _escape.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -573,6 +576,7 @@ class _TreeState extends State<Tree> {
       _pointerY = local.dy;
       _pointerGlobal = d.globalPosition;
     });
+    _escape.start();
     _outerScrollable = widget.maxHeight == null
         ? Scrollable.maybeOf(context, axis: Axis.vertical)
         : null;
@@ -585,6 +589,8 @@ class _TreeState extends State<Tree> {
   }
 
   void _onDragUpdate(DragUpdateDetails d) {
+    // Escape called the drag off, with the pointer still down.
+    if (_dragId == null) return;
     final local = _toLocal(d.globalPosition);
     setState(() {
       _pointerX = local.dx;
@@ -672,6 +678,7 @@ class _TreeState extends State<Tree> {
   }
 
   void _endDrag() {
+    _escape.end();
     _stopAutoExpand();
     _scrollTimer?.cancel();
     _scrollTimer = null;
