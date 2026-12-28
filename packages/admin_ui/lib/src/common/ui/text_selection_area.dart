@@ -45,9 +45,6 @@ import 'touch_target_adjustment.dart';
 /// on the hidden element that a [SelectionArea] lays under its text for the
 /// browser's own menu, nor does a click give it the keyboard.
 ///
-/// In a text field inside it ↑ and ↓ move the caret, and select with Shift.
-/// Under a [SelectionArea] each throws there, and the caret stays.
-///
 /// An `AdminScope` puts its page in one, and each modal opened from it in
 /// one of its own. Text outside an `AdminScope` takes one where a
 /// [SelectionArea] would go: it takes the same arguments. The kit's own
