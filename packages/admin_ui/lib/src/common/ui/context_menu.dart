@@ -11,7 +11,8 @@ import 'popover.dart';
 /// finger long-presses it: a context menu, as Radix's `ContextMenu` and Ant's
 /// `contextMenu` trigger. The menu opens below the point and lined up with
 /// it, flipping above it or shifting in from the window's edges where it
-/// does not fit.
+/// does not fit. On a Mac, Control and a click is a right-click too, and no
+/// click for [child].
 ///
 /// **Keyboard.** Shift+F10 or the context-menu key opens it while focus is
 /// inside [child], below the focused control's start corner, on its first

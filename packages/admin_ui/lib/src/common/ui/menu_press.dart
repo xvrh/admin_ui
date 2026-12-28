@@ -1,13 +1,15 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../browser_menu.dart';
 import 'browser_menu_hold.dart';
 
 /// Opens a menu where [child] is right-clicked, or where a finger
-/// long-presses it, in place of the browser's own on the web.
+/// long-presses it, in place of the browser's own on the web. On a Mac,
+/// Control and a click is a right-click too, and no click for [child].
 ///
 /// The browser's stays closed only as it is about to open there: it opens
 /// everywhere else. Where [opens] says that there is no menu to show, a
@@ -111,6 +113,7 @@ class _MenuPressState extends State<MenuPress> {
             _RightClick.new,
             (click) => click
               ..opens = opens
+              ..onTapUp = ((details) => _open(details.globalPosition))
               ..onSecondaryTapUp = (details) => _open(details.globalPosition),
           ),
         },
@@ -143,12 +146,30 @@ bool _always() => true;
 bool _never() => false;
 
 /// A right-click that opens a menu, and none where there is no menu to open.
+///
+/// Flutter reports a Mac's Control and a click as it is, a click of the main
+/// button. This takes it at once, before what is clicked can.
 class _RightClick extends TapGestureRecognizer {
   ValueGetter<bool> opens = _never;
 
   @override
   bool isPointerAllowed(PointerDownEvent event) =>
-      super.isPointerAllowed(event) && opens();
+      super.isPointerAllowed(event) &&
+      (event.buttons != kPrimaryButton || _isControlClick(event)) &&
+      opens();
+
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    super.addAllowedPointer(event);
+    if (event.buttons == kPrimaryButton) resolve(GestureDisposition.accepted);
+  }
+
+  /// Not in a text field, which has the click as it has the right-click.
+  static bool _isControlClick(PointerDownEvent event) =>
+      defaultTargetPlatform == TargetPlatform.macOS &&
+      event.kind == PointerDeviceKind.mouse &&
+      HardwareKeyboard.instance.isControlPressed &&
+      _opensAt(event.position, event.viewId);
 }
 
 /// Whether a right-click at [position] of the view [viewId] opens a menu of

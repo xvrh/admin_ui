@@ -374,10 +374,11 @@ class const TableSort(final FieldId key, {final bool ascending = true});
 /// **Row menu.** With [rowMenu], a right-click anywhere on a row opens its
 /// menu at the pointer, as a long press does under a finger, and Shift+F10
 /// or the context-menu key opens it under the focused cell, on its first
-/// item. The row is tinted as a selected one while its menu is open, and
-/// Escape or a choice hands focus back to the table. On the web it opens in
-/// place of the browser's own menu, which still opens everywhere else: on the
-/// header, on a row with no menu and in a text field that is being typed in.
+/// item. On a Mac, Control and a click is a right-click too. The row is
+/// tinted as a selected one while its menu is open, and Escape or a choice
+/// hands focus back to the table. On the web it opens in place of the
+/// browser's own menu, which still opens everywhere else: on the header, on a
+/// row with no menu and in a text field that is being typed in.
 ///
 /// **Links.** With [rowUri], a row that opens is a link to its page, and a
 /// browser does with it what it does with any: ⌘ or Ctrl and a click, a

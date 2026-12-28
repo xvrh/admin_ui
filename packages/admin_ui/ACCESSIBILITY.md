@@ -175,7 +175,7 @@ demo of the catalog, or both. *Known gaps* is what is missing.
 <!-- status:begin -->
 | Component | Roles it sets | Keyboard | Name, role and state | Contrast | Targets | Known gaps |
 |---|---|---|---|---|---|---|
-| `Button` |  | `auth`, `browser/browser_menu`, `browser/hidden_html_browser` and 31 more | `alert`, `auth`, `browser/hidden_html_browser` and 27 more | `alert`, `buttons_anatomy`, `controls_anatomy` and 7 more | exhibits, demos |  |
+| `Button` |  | `auth`, `browser/browser_menu`, `browser/hidden_html_browser` and 32 more | `alert`, `auth`, `browser/hidden_html_browser` and 27 more | `alert`, `buttons_anatomy`, `controls_anatomy` and 7 more | exhibits, demos |  |
 | `IconAction` |  | `core_icon_action`, `tappable`, `toolbar_kanban` | `core_icon_action`, `tappable`, `toolbar_kanban` | `buttons_anatomy`, `shell_anatomy`, `sweep_a11y_guidelines` | exhibits, demos |  |
 | `TextLink` |  | `browser/links_browser`, `controls_text_link`, `links` | `controls_text_link`, `links` | none | demos | As tall as its line of text, 16 to 18px: under 24px where it is not in a sentence. |
 | `Toggle` |  | `controls_anatomy`, `controls_followups`, `controls_keyboard` and 2 more | `controls_anatomy`, `controls_followups`, `controls_semantics` and 1 more | `controls_anatomy`, `controls_followups`, `controls_on_colors` and 3 more | exhibits, demos | With no label, its target is its track, 18 to 22px tall in every theme but Material and Carbon. |
@@ -185,7 +185,7 @@ demo of the catalog, or both. *Known gaps* is what is missing.
 | `SwatchRow` | `radioGroup` | `swatch_row` | `swatch_row` | `sweep_a11y_guidelines` | exhibits |  |
 | `ValueSlider` |  | `controls_followups`, `inputs_rtl` | `controls_followups`, `inputs_rtl`, `slider` | `controls_followups` | demos | Takes no label. Announced by Material's `Slider`; the `slider` role is newer than the oldest Flutter the kit builds on. |
 | `Tag` |  | `controls_semantics`, `inputs_rtl`, `layout_tabs` and 2 more | `controls_semantics`, `inputs_rtl`, `layout_tabs` and 7 more | `controls_on_colors`, `controls`, `layout_tabs` and 3 more | exhibits, demos |  |
-| `Tabs` | `tab`, `tabBar` | `browser/browser_menu`, `controls_api_tabs_keyed`, `controls_focus` and 4 more | `controls_api_tabs_keyed`, `layout_tabs`, `semantics_roles` and 2 more | `controls_focus`, `layout_tabs`, `sweep_a11y_guidelines` | exhibits, demos |  |
+| `Tabs` | `tab`, `tabBar` | `browser/browser_menu`, `controls_api_tabs_keyed`, `controls_focus` and 5 more | `controls_api_tabs_keyed`, `layout_tabs`, `semantics_roles` and 2 more | `controls_focus`, `layout_tabs`, `sweep_a11y_guidelines` | exhibits, demos |  |
 | `TabPanel` | `tabPanel` | none | `semantics_roles` | none | none | On the web only: the other platforms read no such role. |
 | `Pagination` |  | `layout_keyboard` | `connected_pager`, `layout_keyboard` | `sweep_a11y_guidelines` | exhibits, demos |  |
 | `Breadcrumbs` | `navigation` | `controls_focus`, `display_rtl`, `frame_breadcrumbs` and 2 more | `display_l10n`, `frame_breadcrumbs`, `links` and 1 more | `controls_focus`, `sweep_a11y_guidelines` | exhibits, demos |  |
@@ -211,8 +211,8 @@ demo of the catalog, or both. *Known gaps* is what is missing.
 | `Tree` |  | `controls_focus`, `display_rtl`, `layout_motion` and 1 more | `tree_keyboard` | `controls_focus` | demos | Flutter has no tree or tree item role: a row's caret is a button named Expand or Collapse that says whether it is open. Its drag handle has no `dragHandle` role: the framework refuses it; a row moves from its menu and with Alt and the arrows. |
 | `TreeEditor` |  | `canvas_tree_focus`, `display_rtl`, `history_a11y` and 1 more | `canvas_tree_focus`, `editor_tokens`, `history_a11y` and 1 more | `history_a11y`, `history_tree_editor` | demos |  |
 | `KanbanBoard` |  | `links`, `sweep_collection_assets`, `toolbar_kanban` | `links`, `sweep_collection_assets`, `toolbar_kanban` | `toolbar_a11y` | demos |  |
-| `CollectionTable` | `cell`, `columnHeader`, `row`, `table` | `browser/browser_menu`, `browser/links_browser`, `collection_builders` and 26 more | `collection_followups`, `collection_rtl`, `collection_table_edit_trigger` and 10 more | `collection_followups`, `collection_shell_contrast`, `table_a11y` and 3 more | demos |  |
-| `SliverCollectionTable` | `cell`, `columnHeader`, `row`, `table` | `browser/browser_menu`, `links`, `range_selection` and 6 more | `links`, `range_selection`, `table_a11y` and 1 more | `table_a11y` | demos |  |
+| `CollectionTable` | `cell`, `columnHeader`, `row`, `table` | `browser/browser_menu`, `browser/links_browser`, `collection_builders` and 27 more | `collection_followups`, `collection_rtl`, `collection_table_edit_trigger` and 10 more | `collection_followups`, `collection_shell_contrast`, `table_a11y` and 3 more | demos |  |
+| `SliverCollectionTable` | `cell`, `columnHeader`, `row`, `table` | `browser/browser_menu`, `links`, `menus_control_click` and 7 more | `links`, `range_selection`, `table_a11y` and 1 more | `table_a11y` | demos |  |
 | `ColumnChooser` |  | `toolbar_column_chooser` | `toolbar_column_chooser` | `toolbar_a11y`, `toolbar_column_chooser` | demos |  |
 | `NotificationCenter` |  | `inbox_actions`, `inbox_states`, `inputs_rtl` and 1 more | `inbox_actions`, `inbox_page`, `inbox_row_look` and 4 more | `inbox_actions`, `inbox_row_look`, `notification_center` and 1 more | exhibits, demos |  |
 | `UploadZone` |  | `controls_focus`, `layout_keyboard` | `display_l10n`, `layout_keyboard`, `semantics_roles` | `controls_focus`, `dataviz_on_colors`, `sweep_a11y_guidelines` | exhibits, demos |  |
