@@ -37,6 +37,7 @@ import '../../theme/tokens.dart';
 import '../collection_position.dart';
 import '../filter.dart';
 import 'return_focus.dart';
+import 'row_ticks.dart';
 import 'start_scroll_controller.dart';
 import 'table_edit_session.dart';
 import 'view_support.dart';
@@ -330,6 +331,12 @@ class const TableSort(final FieldId key, {final bool ascending = true});
 /// leading checkbox column with select-all-on-page. Rows are told apart by
 /// [rowKey], so a refetch that returns fresh objects keeps its checks.
 ///
+/// Shift and a click on a box ticks every row from the last one ticked to
+/// that one, those out of sight included, or clears them when a box was
+/// cleared last. Shift and a click on another box ends the run there instead,
+/// and the rows it leaves go back to what they were. [onSelectionChanged] is
+/// called once for all of them.
+///
 /// **States.** [error] takes precedence, then [loading], then [empty]. Loading
 /// shows after 150ms: skeleton rows on a first load, and otherwise a top bar
 /// over the current rows, dimmed and inert — taps, Enter, Space and F2 leave
@@ -345,8 +352,14 @@ class const TableSort(final FieldId key, {final bool ascending = true});
 /// or F2 leaves it — Space toggles its selection and F2 edits. On a header,
 /// Enter or Space sorts, Alt+↓ or Shift+F10 opens the column menu and
 /// Alt+←/→ resizes by 16px (8 with Shift). A click puts the keyboard on its
-/// cell, and so does a drag that selects a cell's text: while some is
-/// selected, Shift with an arrow, Home or End grows the selection instead.
+/// cell, and so does a drag that selects a cell's text.
+///
+/// Where rows are ticked, Shift+Space ticks them up to the focused one as
+/// Shift and a click does, Shift+↑/↓ ticks the next row with this one, and
+/// Ctrl+A or ⌘A every row of the page. Escape clears the selection, those of
+/// other pages too, and with nothing ticked it is left to the dialog or the
+/// panel around the table. While some text of the page is selected, Shift with
+/// an arrow, Home or End selects more of it instead.
 ///
 /// **Right to left**, under an RTL [Directionality], the table mirrors: the
 /// first column and the pinned ones sit on the right, a column resizes from
@@ -1284,6 +1297,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
     final focused = _focusedRecord;
     _keepControl();
     _syncRows();
+    _ticks.sync();
     _followRow(focused);
     if (old.openRow != null && widget.openRow == null) _onRowClosed();
     if (!identical(widget.columnWidths, old.columnWidths)) _resized.clear();
@@ -1435,23 +1449,20 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
       widget.rows.isNotEmpty && widget.rows.every(_isSelected);
   bool get _someSelected => widget.rows.any(_isSelected) && !_allSelected;
 
-  void _toggleRow(T row) {
-    final key = _keyOf(row);
-    final next = {...widget.selected!};
-    if (_selectedKeys.contains(key)) {
-      next.removeWhere((s) => _keyOf(s) == key);
-    } else {
-      next.add(row);
-    }
-    widget.onSelectionChanged!(next);
-  }
+  late final _ticks = RowTicks<T>(
+    rows: () => widget.rows,
+    ticked: () => widget.selected ?? const {},
+    keyOf: _keyOf,
+    onChanged: (rows) => widget.onSelectionChanged!(rows),
+  );
 
-  void _toggleAll(bool select) {
-    final next = {...widget.selected!};
-    final page = {for (final row in widget.rows) _keyOf(row)};
-    next.removeWhere((s) => page.contains(_keyOf(s)));
-    if (select) next.addAll(widget.rows);
-    widget.onSelectionChanged!(next);
+  /// Shift with ↑ or ↓ on data row [index]: the keyboard goes to the next one
+  /// that way, past any detail or group's row, and ticks it with this one.
+  void _stepTicks(int index, int col, {required bool up}) {
+    final next = index + (up ? -1 : 1);
+    if (next < 0 || next >= _rowCount) return;
+    _ticks.step(widget.rows[index], widget.rows[next]);
+    _moveTo(_gridRows[next], col);
   }
 
   // ── columns and widths ──
@@ -2090,6 +2101,14 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
     final inert = _stale && !header;
     var handled = true;
     switch (key) {
+      case LogicalKeyboardKey.arrowUp || LogicalKeyboardKey.arrowDown
+          when shift && !alt && _selectable && index != null && !inert:
+        _stepTicks(index, col, up: key == LogicalKeyboardKey.arrowUp);
+      case LogicalKeyboardKey.keyA when ctrl && !alt && !shift && _selectable:
+        if (!repeat && !_stale && _rowCount > 0) _ticks.setAll(true);
+      case LogicalKeyboardKey.escape
+          when !repeat && _selectable && widget.selected!.isNotEmpty:
+        _ticks.clear();
       case LogicalKeyboardKey.arrowUp when !alt:
         _moveTo(at.row - 1, col, up: true);
       case LogicalKeyboardKey.arrowDown when alt:
@@ -2192,7 +2211,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
     }
     final row = widget.rows[index];
     if (_isSelectionColumn(at.col)) {
-      _toggleRow(row);
+      _ticks.press(row);
     } else if (_startEdit(index, at.col)) {
       return;
     } else if (_bodyCells[at]?.enter() ?? false) {
@@ -2293,7 +2312,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
 
   void _activateHeader(int col) {
     if (_isSelectionColumn(col)) {
-      if (widget.rows.isNotEmpty) _toggleAll(!_allSelected);
+      if (widget.rows.isNotEmpty) _ticks.setAll(!_allSelected);
     } else {
       _cycleSort(_cols[col]);
     }
@@ -2306,7 +2325,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
     }
     final index = _indexAt(at.row);
     if (!_selectable || index == null) return false;
-    _toggleRow(widget.rows[index]);
+    _ticks.press(widget.rows[index]);
     return true;
   }
 
@@ -2760,7 +2779,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
           Alignment.center,
           Check(
             value: selected,
-            onChanged: (_) => _toggleRow(row),
+            onChanged: (_) => _ticks.press(row),
             semanticLabel: strings.selectRow(index + 1),
           ),
         );
@@ -2810,7 +2829,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
       // box itself stays the one checkbox assistive technology sees.
       final opens = _opens(row);
       final onTap = selectionColumn
-          ? () => _toggleRow(row)
+          ? () => _ticks.press(row)
           : opens
           ? () => _open(row, keyboard: false)
           : null;
@@ -3068,7 +3087,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
       // Partial or empty → select all; all → clear (Gmail-style).
       final toggleAll = widget.rows.isEmpty
           ? null
-          : () => _toggleAll(!_allSelected);
+          : () => _ticks.setAll(!_allSelected);
       return _HeaderShell(
         signals: _signals,
         col: index,

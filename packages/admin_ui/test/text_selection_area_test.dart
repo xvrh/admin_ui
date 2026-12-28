@@ -148,6 +148,64 @@ void main() {
     expect(await select(_kit), flutters);
   });
 
+  group('Shift and a click', () {
+    const desktop = TargetPlatformVariant({.macOS, .windows});
+
+    /// Clicks the text, then with Shift at [to], held for [hold].
+    Future<void> grow(WidgetTester tester, Offset to, Duration hold) async {
+      final text = tester.getRect(find.text('Order 1042 shipped on Monday'));
+      Future<void> click(Offset at, Duration hold) async {
+        final mouse = await tester.startGesture(at, kind: .mouse);
+        await tester.pump(hold);
+        await mouse.up();
+        await tester.pump(kDoubleTapTimeout);
+        await tester.pumpAndSettle();
+      }
+
+      await click(text.centerLeft + const Offset(1, 0), Duration.zero);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await click(to, hold);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    }
+
+    for (final milliseconds in [20, 300]) {
+      final hold = Duration(milliseconds: milliseconds);
+
+      for (final (name, area) in [('here', _kit), ('in Flutter', _flutters)]) {
+        testWidgets('on text selects up to it $name, held $milliseconds ms', (
+          tester,
+        ) async {
+          final page = await _pump(tester, area);
+          final text = find.text('Order 1042 shipped on Monday');
+          await grow(tester, tester.getRect(text).centerRight, hold);
+          expect(_selected(tester), ['Order 1042 shipped on Monday']);
+          expect(page.selected?.plainText, 'Order 1042 shipped on Monday');
+        }, variant: desktop);
+      }
+
+      testWidgets('on a button only presses it, held $milliseconds ms', (
+        tester,
+      ) async {
+        final page = await _pump(tester, _kit);
+        await grow(tester, tester.getCenter(find.text('Ship')), hold);
+        expect(page.presses, 1);
+        expect(_selected(tester), isEmpty);
+      }, variant: desktop);
+    }
+
+    testWidgets('on a button, held, selects under Flutter\'s SelectionArea', (
+      tester,
+    ) async {
+      await _pump(tester, _flutters);
+      await grow(
+        tester,
+        tester.getCenter(find.text('Ship')),
+        const Duration(milliseconds: 300),
+      );
+      expect(_selected(tester), isNotEmpty);
+    }, variant: desktop);
+  });
+
   testWidgets('under Flutter\'s SelectionArea the same click is lost', (
     tester,
   ) async {
