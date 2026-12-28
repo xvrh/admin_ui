@@ -27,6 +27,11 @@ class const KeptSelection({
   /// platform's own.
   required final Widget Function(BuildContext context, bool? selectAllOnFocus)
   builder,
+
+  /// Called once the keyboard has gone from the field to something else on
+  /// its page, or to nothing, for a field that takes in what was typed as it
+  /// is left. What opens over the field does not leave it.
+  final VoidCallback? onLeft,
 }) extends StatefulWidget {
   @override
   State<KeptSelection> createState() => _KeptSelectionState();
@@ -62,6 +67,7 @@ class _KeptSelectionState extends State<KeptSelection> {
       _cover(false);
     } else if (_tabbed) {
       _tabbed = false;
+      widget.onLeft?.call();
     } else {
       FocusManager.instance.addListener(_follow);
       _follow();
@@ -73,8 +79,10 @@ class _KeptSelectionState extends State<KeptSelection> {
   void _follow() {
     final holder = FocusManager.instance.primaryFocus;
     final over = holder == null || _isOver(holder);
-    if (!over) FocusManager.instance.removeListener(_follow);
     _cover(over);
+    if (over) return;
+    FocusManager.instance.removeListener(_follow);
+    widget.onLeft?.call();
   }
 
   /// A dialog has a focus scope of its own, and so has the window that is

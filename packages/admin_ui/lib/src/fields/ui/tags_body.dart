@@ -3,11 +3,13 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../common/pointer.dart';
 import '../../common/text_metrics.dart';
 import '../../common/ui/field_chrome.dart';
 import '../../common/ui/icon_action.dart';
 import '../../common/ui/input_decoration.dart';
 import '../../common/ui/kept_selection.dart';
+import '../../common/ui/paste_region.dart';
 import '../../l10n/admin_ui_localizations.dart';
 import '../../theme/spacing.dart';
 import '../../theme/tokens.dart';
@@ -19,9 +21,18 @@ import 'field_primitives.dart';
 /// an ordered `List<String>`; duplicates are rejected.
 ///
 /// Type and press enter to add; the × on a chip (or backspace on the empty
-/// input) removes one. The chips are [FieldToken]s, the multi-select's
-/// tokens. The box is the control height on one row: the chips and the input
-/// are the 24px inline row, inset evenly from the border.
+/// input) removes one. The keyboard stays in the input for the next tag. A
+/// word typed and not entered becomes a tag as the input is left, with Tab or
+/// a click elsewhere on the page; a dialog, a menu or another window over it
+/// leaves the word as it is.
+///
+/// A pasted list becomes a tag for each of its lines and of its parts between
+/// commas or tabs, reported together. A comma that is typed is one of the
+/// tag's characters.
+///
+/// The chips are [FieldToken]s, the multi-select's tokens. The box is the
+/// control height on one row: the chips and the input are the 24px inline row,
+/// inset evenly from the border.
 ///
 /// A null [onChanged] renders it read-only: the chips at full contrast, no
 /// input and no removes; with no tags, the box shows [emptyLabel]. [enabled]
@@ -47,7 +58,10 @@ class const TagsBody({
 }
 
 class _TagsBodyState extends State<TagsBody> {
-  final _add = TextEditingController();
+  /// What parts the tags of a pasted list.
+  static final _separator = RegExp(r'[\n\r\t,]');
+
+  final _word = TextEditingController();
   final _focus = FocusNode();
   bool _hovered = false;
 
@@ -60,18 +74,44 @@ class _TagsBodyState extends State<TagsBody> {
   @override
   void dispose() {
     _focus.removeListener(_onFocusChange);
-    _add.dispose();
+    _word.dispose();
     _focus.dispose();
     super.dispose();
   }
 
   void _onFocusChange() => setState(() {});
 
-  void _submit(String raw) {
-    final v = raw.trim();
-    _add.clear();
-    if (v.isEmpty || widget.value.contains(v)) return;
-    widget.onChanged?.call([...widget.value, v]);
+  /// Adds each of [words] that is no tag yet, and empties the input.
+  void _add(Iterable<String> words) {
+    _word.clear();
+    final added = <String>[];
+    for (final word in words) {
+      final tag = word.trim();
+      if (tag.isEmpty || widget.value.contains(tag) || added.contains(tag)) {
+        continue;
+      }
+      added.add(tag);
+    }
+    if (added.isNotEmpty) widget.onChanged?.call([...widget.value, ...added]);
+  }
+
+  /// Keeps the keyboard for the next tag. On a phone, where the same key
+  /// closes the on-screen keyboard, it does once there is no word to add.
+  void _onEditingComplete() {
+    _word.clearComposing();
+    if (coarsePointerByDefault && _word.text.trim().isEmpty) _focus.unfocus();
+  }
+
+  /// Adds the tags of [pasted] when it is a list of them, together with what
+  /// was typed around the cursor.
+  bool _onPaste(String pasted) {
+    if (!_separator.hasMatch(pasted)) return false;
+    final TextEditingValue(:text, :selection) = _word.value;
+    final whole = selection.isValid
+        ? text.replaceRange(selection.start, selection.end, pasted)
+        : '$text$pasted';
+    _add(whole.split(_separator));
+    return true;
   }
 
   void _removeAt(int i) =>
@@ -80,7 +120,7 @@ class _TagsBodyState extends State<TagsBody> {
   KeyEventResult _onKey(FocusNode _, KeyEvent event) {
     if (event is KeyDownEvent &&
         event.logicalKey == LogicalKeyboardKey.backspace &&
-        _add.text.isEmpty &&
+        _word.text.isEmpty &&
         widget.value.isNotEmpty) {
       _removeAt(widget.value.length - 1);
       return KeyEventResult.handled;
@@ -118,31 +158,34 @@ class _TagsBodyState extends State<TagsBody> {
     // Pointer-only: a click on the box's free space lands in the input, which
     // is itself the Tab stop and the node assistive technology reads. An
     // input's chips and hint are no place for a selection from above; the
-    // input selects its own text.
-    return CursorRegion(
-      cursor: editable ? SystemMouseCursors.text : MouseCursor.defer,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        excludeFromSemantics: true,
-        onTap: editable ? _focus.requestFocus : null,
-        child: FieldChrome(
-          active: _focus.hasFocus,
-          hovered: _hovered,
-          padding: EdgeInsets.all(inset),
-          child: Wrap(
-            spacing: gap,
-            runSpacing: gap,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              for (var i = 0; i < widget.value.length; i++)
-                FieldToken(
-                  widget.value[i],
-                  onRemove: editable ? () => _removeAt(i) : null,
-                ),
-              if (editable) _input(context, inset),
-            ],
+    // input selects its own text. A click anywhere in the box is in the input:
+    // it leaves the keyboard there.
+    return TextFieldTapRegion(
+      child: CursorRegion(
+        cursor: editable ? SystemMouseCursors.text : MouseCursor.defer,
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
+          onTap: editable ? _focus.requestFocus : null,
+          child: FieldChrome(
+            active: _focus.hasFocus,
+            hovered: _hovered,
+            padding: EdgeInsets.all(inset),
+            child: Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                for (var i = 0; i < widget.value.length; i++)
+                  FieldToken(
+                    widget.value[i],
+                    onRemove: editable ? () => _removeAt(i) : null,
+                  ),
+                if (editable) _input(context, inset),
+              ],
+            ),
           ),
         ),
       ),
@@ -178,27 +221,33 @@ class _TagsBodyState extends State<TagsBody> {
             alignment: AlignmentDirectional.centerStart,
             child: Focus(
               onKeyEvent: _onKey,
-              child: KeptSelection(
-                builder: (context, selectAllOnFocus) => TextField(
-                  controller: _add,
-                  focusNode: _focus,
-                  onSubmitted: _submit,
-                  style: fieldTextStyle(context),
-                  decoration: InputDecoration(
-                    isDense: true,
-                    isCollapsed: true,
-                    filled: false,
-                    hintText: _hint(context),
-                    hintStyle: context.type.fieldText.copyWith(
-                      color: context.colors.placeholder,
+              child: PasteRegion(
+                onPaste: _onPaste,
+                builder: (context, menu) => KeptSelection(
+                  builder: (context, selectAllOnFocus) => TextField(
+                    controller: _word,
+                    focusNode: _focus,
+                    contextMenuBuilder: menu,
+                    onEditingComplete: _onEditingComplete,
+                    onSubmitted: (word) => _add([word]),
+                    style: fieldTextStyle(context),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      isCollapsed: true,
+                      filled: false,
+                      hintText: _hint(context),
+                      hintStyle: context.type.fieldText.copyWith(
+                        color: context.colors.placeholder,
+                      ),
+                      border: InputBorder.none,
+                      contentPadding: EdgeInsetsDirectional.only(
+                        start: start,
+                        end: AdminSpacing.xs,
+                      ),
                     ),
-                    border: InputBorder.none,
-                    contentPadding: EdgeInsetsDirectional.only(
-                      start: start,
-                      end: AdminSpacing.xs,
-                    ),
+                    selectAllOnFocus: selectAllOnFocus,
                   ),
-                  selectAllOnFocus: selectAllOnFocus,
+                  onLeft: () => _add([_word.text]),
                 ),
               ),
             ),

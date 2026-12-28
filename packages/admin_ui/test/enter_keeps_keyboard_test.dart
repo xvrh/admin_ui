@@ -426,7 +426,6 @@ void main() {
       'lib/src/forms/insert_picker.dart',
       // Reads a default of a field it does not show.
       'lib/src/common/ui/field_menu_region.dart',
-      'lib/src/fields/ui/tags_body.dart',
     };
     final field = RegExp(r'(?<!\w)(TextField|TextFormField|EditableText)\(');
     for (final file in Directory(
