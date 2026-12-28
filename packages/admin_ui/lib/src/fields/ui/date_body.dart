@@ -889,6 +889,8 @@ class _SegFormatter({
       return oldValue;
     }
     onTyped(typed ? text : digits);
+    // A letter, or a separator, over the cell's digits deletes none of them.
+    if (text.isNotEmpty && !_digits.hasMatch(digits)) return oldValue;
     return FilteringTextInputFormatter.digitsOnly.formatEditUpdate(
       oldValue,
       newValue.copyWith(text: asciiDigits(newValue.text)),

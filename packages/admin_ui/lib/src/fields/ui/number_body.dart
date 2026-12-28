@@ -16,6 +16,7 @@ import '../../theme/sizes.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
+import 'date_reader.dart' show asciiDigits, insertedBy;
 import 'field_primitives.dart';
 
 /// How the numeric control renders.
@@ -47,10 +48,11 @@ enum NumberAppearance {
 /// as a number (see [AdminFormats.parseDecimal]).
 ///
 /// **Typing.** Only digits, the locale's group separator, one decimal separator
-/// (with [decimals]) and a leading minus (when [min] allows negatives) get in.
-/// A number in range is reported as it is typed, and a cleared field as null;
-/// the text stays as typed — never refilled with a `0` — so it can be cleared
-/// and retyped. A number outside [min]…[max] turns the field red and goes to
+/// (with [decimals]) and a leading minus (when [min] allows negatives) get in:
+/// any other key changes nothing, whatever is selected. A number in range is
+/// reported as it is typed, and a cleared field as null; the text stays as
+/// typed — never refilled with a `0` — so it can be cleared and retyped. A
+/// number outside [min]…[max] turns the field red and goes to
 /// [onInvalid] instead. The text is committed on Enter or when the field loses
 /// focus: a value out of range is clamped into it and rounded to [decimals],
 /// text with no digit yet (a lone `-`) reverts to [value], and a field left
@@ -61,9 +63,9 @@ enum NumberAppearance {
 /// red, the field checks as it is typed.
 ///
 /// **Pasting.** A paste may carry what a page shows around a number, a
-/// currency's sign or a unit, and the number is taken without it. One whose
-/// decimal separator or minus the field does not take is refused whole:
-/// '12.50' is not 1250 to a field of whole numbers.
+/// currency's sign or a unit, and the number is taken without it. One with no
+/// digit, or whose decimal separator or minus the field does not take, is
+/// refused whole: '12.50' is not 1250 to a field of whole numbers.
 ///
 /// **Keys.** ArrowUp and ArrowDown step by [step], with Shift or PageUp and
 /// PageDown by ten steps, clamped to the range.
@@ -726,11 +728,14 @@ final _bidiMarks = RegExp('[\u200E\u200F\u061C]');
 
 /// Lets through what can become a number in [locale]: its digits and ASCII
 /// ones, its group separator, one decimal separator when [decimal], and a
-/// minus only in front when [negative]. Anything else leaves the text as it
-/// was, but for a paste: the amount a page shows ('€84.50', '84,50 €') is
-/// taken without its sign. Whether the groups are well formed is for
-/// parsing to judge, so an edit in the middle ('1,234' losing its '1') is
-/// never refused.
+/// minus only in front when [negative]. The digits of another script, such
+/// as the full-width ones an input method types, become ASCII ones.
+///
+/// Anything else leaves the text and its selection as they were, so that a
+/// letter pressed by mistake deletes nothing, but for a paste: the amount a
+/// page shows ('€84.50', '84,50 €') is taken without its sign. Whether the
+/// groups are well formed is for parsing to judge, so an edit in the middle
+/// ('1,234' losing its '1') is never refused.
 class _NumberTextFormatter extends TextInputFormatter {
   factory _NumberTextFormatter({
     required String locale,
@@ -766,10 +771,18 @@ class _NumberTextFormatter extends TextInputFormatter {
       (locale, decimal, negative),
       RegExp('^${negative ? '[-\u2212]?' : ''}$number$fraction\$'),
       RegExp('[^$digits${set(meaning)}]'),
+      RegExp('[$digits]'),
+      RegExp('(?![$digits])\\p{Nd}', unicode: true),
     );
   }
 
-  _NumberTextFormatter._(this.key, this._pattern, this._stray);
+  _NumberTextFormatter._(
+    this.key,
+    this._pattern,
+    this._stray,
+    this._digit,
+    this._otherDigit,
+  );
 
   /// The locale and shape this formatter was built for.
   final (String, bool, bool) key;
@@ -779,18 +792,33 @@ class _NumberTextFormatter extends TextInputFormatter {
   /// What a paste may carry besides the number: a currency sign, a letter.
   final RegExp _stray;
 
+  /// A digit the locale reads, and one of another script.
+  final RegExp _digit;
+  final RegExp _otherDigit;
+
   @override
   TextEditingValue formatEditUpdate(
     TextEditingValue oldValue,
     TextEditingValue newValue,
   ) {
-    if (_pattern.hasMatch(newValue.text)) return newValue;
+    final value = newValue.copyWith(
+      text: newValue.text.replaceAllMapped(
+        _otherDigit,
+        (match) => asciiDigits(match[0]!),
+      ),
+    );
+    final put = insertedBy(oldValue, value).text;
+    // A space, where it groups thousands, would leave the field blank.
+    if (put.isNotEmpty && value.text.trim().isEmpty) return oldValue;
+    if (_pattern.hasMatch(value.text)) return value;
+    // With no digit in it, what went in is no number: what it replaced stays.
+    if (put.isNotEmpty && !_digit.hasMatch(put)) return oldValue;
     // A paste with stray characters (a currency sign, a unit, the space
     // between them) keeps what fits, as long as that reads as a number. A
     // decimal separator or a minus this field does not take is refused with
     // the rest: dropped, '12.50' would read as 1250 and '-5' as 5.
-    final kept = newValue.text.replaceAll(_stray, '').trim();
-    if (kept != newValue.text && _pattern.hasMatch(kept)) {
+    final kept = value.text.replaceAll(_stray, '').trim();
+    if (kept != value.text && _pattern.hasMatch(kept)) {
       return TextEditingValue(
         text: kept,
         selection: TextSelection.collapsed(offset: kept.length),

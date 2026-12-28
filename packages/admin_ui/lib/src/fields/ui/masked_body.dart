@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -29,7 +30,8 @@ abstract final class Masks {
 /// token with `\` to use it as a literal (e.g. `\#` for a hash). Characters that
 /// don't fit the next slot are dropped, so pasting a raw `+15551234567` into
 /// `(###) ###-####` lands `(155) 512-3456` and the caret follows the edit
-/// wherever it happens — middle, paste, or selection-replace.
+/// wherever it happens — middle, paste, or selection-replace. Typed or pasted
+/// over a selection, characters that all are dropped leave it as it was.
 ///
 /// [eager] reveals a separator the moment its group is complete — `15` over
 /// `##:##` shows `15:` — rather than waiting for the next character. It stays
@@ -80,6 +82,18 @@ class MaskFormatter extends TextInputFormatter {
     return (chars: chars, beforeCursor: beforeCursor);
   }
 
+  /// Whether [text] has something in place of what [oldValue] has selected,
+  /// and no slot takes any of it: a letter pressed by mistake over a phone
+  /// number.
+  bool _dropsAllPutIn(TextEditingValue oldValue, String text) {
+    final TextSelection(:start, :end, :isValid, :isCollapsed) =
+        oldValue.selection;
+    if (!isValid || isCollapsed) return false;
+    final rest = oldValue.text.replaceRange(start, end, '');
+    return text.length > rest.length &&
+        listEquals(_extract(text, 0).chars, _extract(rest, 0).chars);
+  }
+
   @override
   TextEditingValue formatEditUpdate(
     TextEditingValue oldValue,
@@ -87,6 +101,7 @@ class MaskFormatter extends TextInputFormatter {
   ) {
     var text = newValue.text;
     var cursor = newValue.selection.end.clamp(0, text.length);
+    if (_dropsAllPutIn(oldValue, text)) return oldValue;
 
     // Backspace landing on a literal separator: the separator isn't
     // independently deletable (we'd just re-insert it and trap the caret on it).
