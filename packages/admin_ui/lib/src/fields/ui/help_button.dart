@@ -4,6 +4,7 @@ import '../../common/ui/icon_action.dart';
 import '../../common/ui/popover.dart';
 import '../../common/ui/popover_menu.dart';
 import '../../common/ui/tappable.dart';
+import '../../common/ui/text_selection_area.dart';
 import '../../common/ui/tip.dart';
 import '../../l10n/admin_ui_localizations.dart';
 import '../../theme/spacing.dart';
@@ -109,12 +110,14 @@ class const _Card({required final String text}) extends StatelessWidget {
     return PopoverMenuSurface(
       width: 250,
       maxHeight: double.infinity,
-      child: Padding(
-        padding: const EdgeInsets.all(AdminSpacing.lg),
-        child: Text(
-          text,
-          style: context.type.bodySmall.copyWith(
-            color: context.colors.foregroundSecondary,
+      child: carryTextSelection(context)(
+        Padding(
+          padding: const EdgeInsets.all(AdminSpacing.lg),
+          child: Text(
+            text,
+            style: context.type.bodySmall.copyWith(
+              color: context.colors.foregroundSecondary,
+            ),
           ),
         ),
       ),

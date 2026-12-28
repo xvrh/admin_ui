@@ -1,5 +1,6 @@
 /// @docImport 'menu.dart';
 /// @docImport 'popover_menu.dart';
+/// @docImport 'text_selection_area.dart';
 library;
 
 import 'dart:math' as math;
@@ -99,6 +100,9 @@ class const PopoverPlacement({
 /// A thin wrapper over [RawMenuAnchor]: the framework handles the overlay and
 /// outside taps; we own positioning, dismissal and the content. Content is
 /// rendered as-is — the primitive supplies no surface of its own.
+///
+/// Its text is not the page's to select, and shows no text cursor: around
+/// some worth copying, put a [TextSelectionArea].
 ///
 /// **Placement.** The popover opens on [side] of the anchor, lined up by
 /// [align] and shifted by [alignOffset], and flips to the opposite side when
@@ -652,25 +656,32 @@ class _PopoverState extends State<Popover> implements PopoverController {
                         // web platform view (an embedded iframe, say), which
                         // would otherwise take the clicks meant for its items.
                         child: PressShield(
-                          // The content is built in the palette of what
-                          // stands on a popover, whose `surface` is the
-                          // popover's fill: whatever it reads above its own
-                          // surface is read there too.
-                          child: Builder(
-                            builder: (context) {
-                              final page = context.colors;
-                              return ChromeTheme(
-                                palette: page.withSurface(page.popoverSurface),
-                                // A finger's near miss reaches the content's
-                                // small controls, as on the page under it.
-                                child: TouchTargetAdjustment(
-                                  child: Builder(
-                                    builder: (context) =>
-                                        widget.content(context, this),
+                          // A drag on the page never reaches the content,
+                          // which is over it, nor one on the content the
+                          // page: its text is no part of the page's.
+                          child: SelectionContainer.disabled(
+                            // The content is built in the palette of what
+                            // stands on a popover, whose `surface` is the
+                            // popover's fill: whatever it reads above its own
+                            // surface is read there too.
+                            child: Builder(
+                              builder: (context) {
+                                final page = context.colors;
+                                return ChromeTheme(
+                                  palette: page.withSurface(
+                                    page.popoverSurface,
                                   ),
-                                ),
-                              );
-                            },
+                                  // A finger's near miss reaches the content's
+                                  // small controls, as on the page under it.
+                                  child: TouchTargetAdjustment(
+                                    child: Builder(
+                                      builder: (context) =>
+                                          widget.content(context, this),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
                           ),
                         ),
                       ),

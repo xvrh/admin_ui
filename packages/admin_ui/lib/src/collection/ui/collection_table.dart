@@ -22,6 +22,7 @@ import '../../common/ui/icon_action.dart';
 import '../../common/ui/menu.dart';
 import '../../common/ui/popover.dart';
 import '../../common/ui/press_focus.dart';
+import '../../common/ui/selected_text.dart';
 import '../../common/ui/skeleton.dart';
 import '../../common/ui/tappable.dart';
 import '../../common/ui/text_selection_area.dart';
@@ -2738,35 +2739,41 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
       } else {
         final base = context.type.body;
         final parent = DefaultTextStyle.of(context);
-        content = Padding(
-          padding: padding,
-          child: place(
-            v,
-            align,
-            // Cells default to the primary body style; the Material
-            // textTheme's bodyColor is the muted grey, which reads too
-            // light for row text. A cell can still override it.
-            // One line, as the row is: a long value ellipsizes rather
-            // than wraps into a second line the row would clip. A row
-            // that fits its content grows with the lines instead, whatever
-            // an ancestor says.
-            DefaultTextStyle(
-              style: parent.style.merge(
-                col.numeric
-                    ? base.copyWith(
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      )
-                    : base,
+        content = SelectedCell(
+          row: (_signals, key),
+          column: v.column,
+          child: Padding(
+            padding: padding,
+            child: place(
+              v,
+              align,
+              // Cells default to the primary body style; the Material
+              // textTheme's bodyColor is the muted grey, which reads too
+              // light for row text. A cell can still override it.
+              // One line, as the row is: a long value ellipsizes rather
+              // than wraps into a second line the row would clip. A row
+              // that fits its content grows with the lines instead, whatever
+              // an ancestor says.
+              DefaultTextStyle(
+                style: parent.style.merge(
+                  col.numeric
+                      ? base.copyWith(
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        )
+                      : base,
+                ),
+                textAlign: parent.textAlign,
+                maxLines: fits ? null : 1,
+                softWrap: fits,
+                overflow: fits ? TextOverflow.clip : TextOverflow.ellipsis,
+                textWidthBasis: parent.textWidthBasis,
+                textHeightBehavior: parent.textHeightBehavior,
+                child: col.cellBuilder == null
+                    ? col.cell!(row)
+                    : Builder(
+                        builder: (context) => col.buildCell(context, row),
+                      ),
               ),
-              textAlign: parent.textAlign,
-              maxLines: fits ? null : 1,
-              softWrap: fits,
-              overflow: fits ? TextOverflow.clip : TextOverflow.ellipsis,
-              textWidthBasis: parent.textWidthBasis,
-              textHeightBehavior: parent.textHeightBehavior,
-              child: col.cellBuilder == null
-                  ? col.cell!(row)
-                  : Builder(builder: (context) => col.buildCell(context, row)),
             ),
           ),
         );

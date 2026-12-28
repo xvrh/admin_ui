@@ -11,6 +11,7 @@ import '../../common/ui/kept_selection.dart';
 import '../../common/ui/popover.dart';
 import '../../common/ui/popover_menu.dart';
 import '../../common/ui/tappable.dart';
+import '../../common/ui/text_selection_area.dart';
 import '../../common/ui/tip.dart';
 import '../../l10n/admin_ui_localizations.dart';
 import '../../l10n/formats.dart';
@@ -169,28 +170,30 @@ class _ThreadState extends State<_Thread> {
     return PopoverMenuSurface(
       width: 320,
       maxHeight: double.infinity,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _header(context),
-          if (widget.anchor != null) _anchorQuote(context, widget.anchor!),
-          Flexible(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 240),
-              child: ListView.separated(
-                shrinkWrap: true,
-                padding: const EdgeInsets.all(AdminSpacing.lg),
-                itemCount: widget.messages.length,
-                itemBuilder: (context, i) =>
-                    _message(context, widget.messages[i]),
-                separatorBuilder: (_, _) =>
-                    const SizedBox(height: AdminSpacing.lg),
+      child: carryTextSelection(context)(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _header(context),
+            if (widget.anchor != null) _anchorQuote(context, widget.anchor!),
+            Flexible(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 240),
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.all(AdminSpacing.lg),
+                  itemCount: widget.messages.length,
+                  itemBuilder: (context, i) =>
+                      _message(context, widget.messages[i]),
+                  separatorBuilder: (_, _) =>
+                      const SizedBox(height: AdminSpacing.lg),
+                ),
               ),
             ),
-          ),
-          _footer(context),
-        ],
+            _footer(context),
+          ],
+        ),
       ),
     );
   }

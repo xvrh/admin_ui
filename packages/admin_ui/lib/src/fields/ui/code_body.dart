@@ -255,20 +255,24 @@ class _CodeBodyState extends State<CodeBody> {
               child: Directionality(
                 // Physical: code reads left to right in every language.
                 textDirection: TextDirection.ltr,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (widget.showLineNumbers)
-                      _Gutter(
-                        scroll: _scroll,
-                        lineCount: lineCount,
-                        color: colors.foregroundMuted,
-                        background: colors.surfaceMuted,
-                        errorLine: _error?.line,
-                        errorColor: colors.dangerText,
-                      ),
-                    Expanded(child: _editor(context)),
-                  ],
+                // The hint and the line numbers are no text of the page
+                // around the field, for a drag to select.
+                child: SelectionContainer.disabled(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (widget.showLineNumbers)
+                        _Gutter(
+                          scroll: _scroll,
+                          lineCount: lineCount,
+                          color: colors.foregroundMuted,
+                          background: colors.surfaceMuted,
+                          errorLine: _error?.line,
+                          errorColor: colors.dangerText,
+                        ),
+                      Expanded(child: _editor(context)),
+                    ],
+                  ),
                 ),
               ),
             ),

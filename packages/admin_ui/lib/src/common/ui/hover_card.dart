@@ -3,6 +3,7 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter/rendering.dart' show SelectedContent;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +11,7 @@ import '../../theme/spacing.dart';
 import '../../theme/tokens.dart';
 import 'popover.dart';
 import 'popover_menu.dart';
+import 'text_selection_area.dart';
 
 /// A card of detail about [child] — the person behind a mention, the record
 /// behind a reference — that opens while the pointer rests on it, as
@@ -22,6 +24,10 @@ import 'popover_menu.dart';
 /// or the card, and closes [closeDelay] after it has left both, on Escape,
 /// which returns focus to [child], or when focus moves on. It never opens on
 /// touch, and a tap on [child] still does what [child] does.
+///
+/// Under an `AdminScope` the card's text can be selected and copied, as the
+/// page's can. The card stays open while some of it is selected, wherever
+/// the pointer goes.
 ///
 /// A card with nothing to click — a picture of a page, a chart, a summary —
 /// is not [interactive]: the pointer passes through it to what lies under
@@ -109,6 +115,11 @@ class _HoverCardState extends State<HoverCard> {
   /// until focus leaves.
   bool _heldByFocus = false;
 
+  /// The pointer is down on the card, to select its text it may be, or some
+  /// of it is selected: the card stays wherever the pointer goes.
+  bool _pressed = false;
+  bool _selected = false;
+
   /// The card was dismissed while focus stayed with it: focus returning to
   /// [HoverCard.child] does not reopen it until it has left.
   bool _dismissed = false;
@@ -133,10 +144,24 @@ class _HoverCardState extends State<HoverCard> {
     _timer = null;
     if (_hovered && !_isOpen) {
       _timer = Timer(widget.openDelay, () => _controller?.open());
-    } else if (!_hovered && _isOpen && !_heldByFocus) {
+    } else if (!_hovered &&
+        _isOpen &&
+        !_heldByFocus &&
+        !_pressed &&
+        !_selected) {
       if (!widget.interactive) return _controller?.close();
       _timer = Timer(widget.closeDelay, () => _controller?.close());
     }
+  }
+
+  void _onPress(bool pressed) {
+    _pressed = pressed;
+    if (!pressed && _isOpen) _onHover();
+  }
+
+  void _onSelectionChanged(SelectedContent? content) {
+    _selected = content != null && content.plainText.isNotEmpty;
+    if (!_selected && _isOpen) _onHover();
   }
 
   void _onChildFocus(bool focused) {
@@ -174,6 +199,8 @@ class _HoverCardState extends State<HoverCard> {
       _heldByFocus = false;
       // A card closed under the pointer tells it nothing.
       _overCard = false;
+      _pressed = false;
+      _selected = false;
       // Escape hands focus back to the trigger once the card has closed;
       // that focus is no reason to open it again.
       _dismissed = true;
@@ -183,6 +210,19 @@ class _HoverCardState extends State<HoverCard> {
       });
     }
     widget.onOpenChanged?.call(open);
+  }
+
+  Widget _scrolled(BuildContext context) {
+    final card = SingleChildScrollView(
+      child: Padding(
+        padding: const EdgeInsets.all(AdminSpacing.lg),
+        child: Builder(builder: widget.content),
+      ),
+    );
+    if (!widget.interactive) return card;
+    return carryTextSelection(context, onSelectionChanged: _onSelectionChanged)(
+      card,
+    );
   }
 
   @override
@@ -222,21 +262,21 @@ class _HoverCardState extends State<HoverCard> {
             _overCard = false;
             _onHover();
           },
-          child: Focus(
-            focusNode: _cardNode,
-            includeSemantics: false,
-            onFocusChange: (focused) {
-              if (!focused) _onFocusOut();
-            },
-            child: _FadeIn(
-              child: PopoverMenuSurface(
-                width: widget.width,
-                fitAvailableHeight: true,
-                child: SingleChildScrollView(
-                  child: Padding(
-                    padding: const EdgeInsets.all(AdminSpacing.lg),
-                    child: Builder(builder: widget.content),
-                  ),
+          child: Listener(
+            onPointerDown: (_) => _onPress(true),
+            onPointerUp: (_) => _onPress(false),
+            onPointerCancel: (_) => _onPress(false),
+            child: Focus(
+              focusNode: _cardNode,
+              includeSemantics: false,
+              onFocusChange: (focused) {
+                if (!focused) _onFocusOut();
+              },
+              child: _FadeIn(
+                child: PopoverMenuSurface(
+                  width: widget.width,
+                  fitAvailableHeight: true,
+                  child: Builder(builder: _scrolled),
                 ),
               ),
             ),

@@ -5,7 +5,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../browser_copy.dart';
 import 'hidden_html.dart';
+import 'selected_text.dart';
 import 'touch_target_adjustment.dart';
 
 /// Lets a mouse drag select the text under it, as a [SelectionArea] does, and
@@ -24,12 +26,19 @@ import 'touch_target_adjustment.dart';
 /// field reaches a [SelectionArea] too, which selects the text nearest to it
 /// and can close the field's menu.
 ///
+/// What is copied keeps the lines and the columns it has on the screen, with
+/// a line break or a tab between two texts, so rows of a table paste into a
+/// spreadsheet as rows: a [SelectionArea] puts them end to end. Text that is
+/// not drawn is left out. A right-click or a double-click selects the word it
+/// lands on, where a [SelectionArea] goes to the nearest one, however far:
+/// off any text it selects nothing.
+///
 /// A press takes the keyboard to the area, as under a [SelectionArea], but
 /// not from the widget it lands on: a table whose cell is clicked keeps its
-/// arrow keys. What is selected there is copied all the same. In a browser,
-/// Tab does not stop on the hidden element that a [SelectionArea] lays under
-/// its text for the browser's own menu, nor does a click give it the
-/// keyboard.
+/// arrow keys, and a text field whose own button is pressed its cursor. What
+/// is selected there is copied all the same. In a browser, Tab does not stop
+/// on the hidden element that a [SelectionArea] lays under its text for the
+/// browser's own menu, nor does a click give it the keyboard.
 ///
 /// An `AdminScope` puts its page in one, and each modal opened from it in
 /// one of its own. Text outside an `AdminScope` takes one where a
@@ -67,45 +76,112 @@ class _TextSelectionAreaState extends State<TextSelectionArea> {
     skipTraversal: true,
   );
 
-  final _forgetful = _ForgetfulSelection();
+  late final _texts = _AreaTexts(isOverText: _isOverText);
+
+  @override
+  void initState() {
+    super.initState();
+    keepTabsInBrowserCopy();
+  }
 
   @override
   void dispose() {
     _ownFocus.dispose();
-    _forgetful.dispose();
+    _texts.dispose();
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) => _PatientRegion(
-    selectionControls:
-        widget.selectionControls ??
-        switch (Theme.of(context).platform) {
-          .android || .fuchsia => materialTextSelectionHandleControls,
-          .linux || .windows => desktopTextSelectionHandleControls,
-          .iOS => cupertinoTextSelectionHandleControls,
-          .macOS => cupertinoDesktopTextSelectionHandleControls,
+  /// Whether selectable text is drawn at [position], or for a finger, which
+  /// is not that precise, as near to it as a tap may stray.
+  bool _isOverText(Offset position) {
+    final area = context.findRenderObject()! as RenderBox;
+    final reach = switch (defaultTargetPlatform) {
+      .android || .fuchsia || .iOS => kTouchSlop,
+      .linux || .macOS || .windows => 0.0,
+    };
+    return [
+      Offset.zero,
+      if (reach > 0) ...[
+        Offset(-reach, 0),
+        Offset(reach, 0),
+        Offset(0, -reach),
+        Offset(0, reach),
+      ],
+    ].any((away) {
+      final hit = BoxHitTestResult();
+      area.hitTest(hit, position: area.globalToLocal(position + away));
+      return hit.path.any(
+        (entry) => switch (entry) {
+          BoxHitTestEntry(
+            target: final RenderParagraph text,
+            :final localPosition,
+          ) =>
+            text.registrar != null &&
+                textBoxesOf(text).any((box) => box.contains(localPosition)),
+          _ => entry.target is Selectable,
         },
-    focusNode: widget.focusNode ?? _ownFocus,
-    contextMenuBuilder: widget.contextMenuBuilder,
-    magnifierConfiguration:
-        widget.magnifierConfiguration ??
-        TextMagnifier.adaptiveMagnifierConfiguration,
-    onSelectionChanged: widget.onSelectionChanged,
-    // The area takes a finger's tap too, to clear the selection: a near
-    // miss goes to its control before the area sees it.
-    child: SelectionContainer(
-      delegate: _forgetful,
-      child: adjustTouchTargetsInside(context, widget.child),
-    ),
-  );
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    _texts.direction = Directionality.of(context);
+    return _PatientRegion(
+      selectionControls:
+          widget.selectionControls ??
+          switch (Theme.of(context).platform) {
+            .android || .fuchsia => materialTextSelectionHandleControls,
+            .linux || .windows => desktopTextSelectionHandleControls,
+            .iOS => cupertinoTextSelectionHandleControls,
+            .macOS => cupertinoDesktopTextSelectionHandleControls,
+          },
+      focusNode: widget.focusNode ?? _ownFocus,
+      contextMenuBuilder: widget.contextMenuBuilder,
+      magnifierConfiguration:
+          widget.magnifierConfiguration ??
+          TextMagnifier.adaptiveMagnifierConfiguration,
+      onSelectionChanged: widget.onSelectionChanged,
+      // The area takes a finger's tap too, to clear the selection: a near
+      // miss goes to its control before the area sees it.
+      child: SelectionContainer(
+        delegate: _texts,
+        child: adjustTouchTargetsInside(context, widget.child),
+      ),
+    );
+  }
 }
 
-/// Lets a selection go once its text has all gone, as when a page replaces
-/// the one it was made on. Flutter's keeps its place among the texts and
-/// the points it was dragged between, and the texts that come there show
-/// it.
-class _ForgetfulSelection extends StaticSelectionContainerDelegate {
+/// The area's texts, a step between them and Flutter's region, which would
+/// copy them end to end, select a word wherever it is asked to, and keep a
+/// selection whose text has gone.
+class _AreaTexts({
+  /// Whether selectable text is drawn at a global position.
+  required final bool Function(Offset position) isOverText,
+}) extends StaticSelectionContainerDelegate {
+  /// Which way the page reads.
+  TextDirection direction = .ltr;
+
+  @override
+  SelectedContent? getSelectedContent() => joinSelected(selectables, direction);
+
+  /// Flutter answers a right-click, a double-click or a triple one with the
+  /// nearest text, wherever that is. On the web it is asked straight from the
+  /// browser's event, before any gesture: so here, on the way to the texts.
+  @override
+  SelectionResult dispatchSelectionEvent(SelectionEvent event) =>
+      switch (event) {
+        SelectWordSelectionEvent(:final globalPosition) ||
+        SelectParagraphSelectionEvent(
+          :final globalPosition,
+        ) when !isOverText(globalPosition) => .end,
+        _ => super.dispatchSelectionEvent(event),
+      };
+
+  // Lets a selection go once its text has all gone, as when a page replaces
+  // the one it was made on. Flutter's keeps its place among the texts and
+  // the points it was dragged between, and the texts that come there show
+  // it.
   var _forget = false;
 
   @override
@@ -214,7 +290,7 @@ class _PatientRegionState extends SelectableRegionState {
   /// Runs [flutters], the region's own answer to a press at [position], which
   /// takes the keyboard to the region, then hands it back at once to the
   /// widget that had it, or asked for it on that same press, where the press
-  /// is on that widget.
+  /// is on that widget, or on a button of the text field it is.
   void _press(Offset position, VoidCallback flutters) {
     FocusNode? holder = FocusScope.of(context, createDependency: false);
     while (holder is FocusScopeNode) {
@@ -228,13 +304,23 @@ class _PatientRegionState extends SelectableRegionState {
     }
   }
 
-  /// Whether [node]'s widget is under [position], in this region.
+  /// Whether [node]'s widget is under [position], in this region, or what
+  /// Flutter counts as part of the text field that [node] is: a press there
+  /// is not one outside the field, and leaves it its cursor.
   bool _isUnder(Offset position, FocusNode node) {
     final target = node.context?.findRenderObject();
+    final field = node.context
+        ?.findAncestorWidgetOfExactType<EditableText>()
+        ?.groupId;
     final region = context.findRenderObject()! as RenderBox;
     final hit = BoxHitTestResult();
     region.hitTest(hit, position: region.globalToLocal(position));
-    return hit.path.any((entry) => entry.target == target);
+    return hit.path.any(
+      (entry) => switch (entry.target) {
+        RenderTapRegion(:final groupId?) when groupId == field => true,
+        final under => under == target,
+      },
+    );
   }
 }
 
@@ -318,8 +404,8 @@ bool hasSelectedText(BuildContext context) => switch (context
   _ => false,
 };
 
-/// What an `AdminScope` chose for the text of its page, for the modals opened
-/// below it.
+/// What an `AdminScope` chose for the text of its page, for the modals and
+/// the popovers opened below it.
 @internal
 class const SelectableTextScope({
   super.key,
@@ -331,17 +417,22 @@ class const SelectableTextScope({
       old.selectable != selectable;
 }
 
-/// Wraps what a modal shows in a [TextSelectionArea] of its own where the
-/// `AdminScope` around [context] selects text: a modal is built away from
-/// the page that opened it and follows the page's choice all the same, in
-/// an area apart, so a drag in it never selects the page behind. Read
-/// [context] as the modal opens.
+/// Wraps what a modal shows, or a popover with text to read, in a
+/// [TextSelectionArea] of its own where the `AdminScope` around [context]
+/// selects text: a modal is built away from the page that opened it and
+/// follows the page's choice all the same, in an area apart, so a drag in it
+/// never selects the page behind. Read [context] as the modal opens.
 @internal
-Widget Function(Widget child) carryTextSelection(BuildContext context) {
+Widget Function(Widget child) carryTextSelection(
+  BuildContext context, {
+  ValueChanged<SelectedContent?>? onSelectionChanged,
+}) {
   final selectable =
       context
           .getInheritedWidgetOfExactType<SelectableTextScope>()
           ?.selectable ??
       false;
-  return (child) => selectable ? TextSelectionArea(child: child) : child;
+  return (child) => selectable
+      ? TextSelectionArea(onSelectionChanged: onSelectionChanged, child: child)
+      : child;
 }

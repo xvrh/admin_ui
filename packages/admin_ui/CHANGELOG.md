@@ -2,6 +2,37 @@
 
 ## 0.2.0
 
+- Text copied from a page under an `AdminScope`, or from any
+  `TextSelectionArea`, keeps the lines and the columns it has on the screen.
+  An address came out as `Ada Lovelace12 High StreetLondon`, and the rows of a
+  table as one word. There is now a line break between two lines, a tab
+  between two columns and a space between two texts side by side; what
+  `onSelectionChanged` is given has them too. A row of a `CollectionTable` is
+  one line whatever its cells hold, with a tab for each column, so it pastes
+  into a spreadsheet as a row. A right-to-left page's lines are copied from
+  the right. Text that is not drawn, such as that of a tab kept behind the one
+  shown, is left out, and so are an `Avatar`'s initials.
+- A drag in one cell of a table selects that cell alone. A little below its
+  line, or on the second of two lines, it took the rest of the row too.
+- A right-click, a double-click or a triple-click where there is no text
+  selects nothing. It selected the word nearest to it, however far: a click on
+  a blank part of the page, or on a button that is off, highlighted a word
+  elsewhere, and in a browser a right-click beside three selected lines left
+  only one word of them to copy.
+- A drag across a form no longer selects, and copies, the hint of each of its
+  fields. A filled field kept its hint in the copy, though no longer shown:
+  `Customer name` beside the customer's name. A masked field's template and a
+  code editor's line numbers are left out too.
+- A field's own button held a tenth of a second, such as the eye of a password
+  field, leaves the field its cursor.
+- Text in a pop-up that looks selectable is. A `HoverCard`'s, and that of a
+  field's help, history, comments and "Edited" popover, showed the text cursor
+  and could not be selected: a drag now selects it, and a hover card stays
+  open while some of its text is. The text of any other `Popover`, and of a
+  sidebar opened from its rail, shows the ordinary cursor. In a `Popover` of
+  your own, put a `TextSelectionArea` around text worth copying.
+- A copy of the page leaves out what is open over it: a popover, a sidebar
+  opened from its rail, the card that says why a table's cell refused a draft.
 - Ticking a row no longer moves the list where a `CollectionHeader`'s toolbar
   is on two lines or more, as filters are in a narrow window. The bar that
   takes the toolbar's place was one line, so the rows jumped up under the

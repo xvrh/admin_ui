@@ -71,6 +71,15 @@ Future<void> _slide(WidgetTester tester, Offset from, double distance) async {
 Offset _leftOfCentre(WidgetTester tester, Finder finder, double by) =>
     tester.getCenter(finder) - Offset(by / 2, 0);
 
+/// The selected part of each text that has one.
+List<String> _selected(WidgetTester tester) => [
+  for (final text in tester.renderObjectList<RenderParagraph>(
+    find.byType(RichText),
+  ))
+    for (final part in text.selections)
+      if (!part.isCollapsed) part.textInside(text.text.toPlainText()),
+];
+
 void main() {
   testWidgets('a click that slides 10 pixels still presses the button', (
     tester,
@@ -218,6 +227,219 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Copy'), findsOneWidget);
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+  group('off any text', () {
+    /// A field and a line of text, far from each other, and a button that is
+    /// off.
+    Future<void> pumpApart(WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildAppTheme(defaultTokens),
+          home: const TextSelectionArea(
+            child: Material(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: .start,
+                  children: [
+                    SizedBox(width: 300, child: InputField(value: 'Ada')),
+                    SizedBox(height: 200),
+                    Text('Order 1042 shipped'),
+                    Text('on Monday'),
+                    Button('Off', onPressed: null),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> press(WidgetTester tester, Offset at, {int times = 1}) async {
+      for (var i = 0; i < times; i++) {
+        await tester.tapAt(at, kind: PointerDeviceKind.mouse);
+        await tester.pump(const Duration(milliseconds: 60));
+      }
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> rightClick(WidgetTester tester, Offset at) async {
+      await tester.tapAt(
+        at,
+        kind: PointerDeviceKind.mouse,
+        buttons: kSecondaryMouseButton,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> dragOverLines(WidgetTester tester) async {
+      final from = tester.getRect(find.text('Order 1042 shipped')).centerLeft;
+      final to = tester.getRect(find.text('on Monday')).centerRight;
+      final mouse = await tester.startGesture(
+        from,
+        kind: PointerDeviceKind.mouse,
+      );
+      for (var i = 1; i <= 10; i++) {
+        await mouse.moveTo(Offset.lerp(from, to, i / 10)!);
+        await tester.pump(const Duration(milliseconds: 10));
+      }
+      await mouse.up();
+      await tester.pumpAndSettle();
+      expect(_selected(tester), ['Order 1042 shipped', 'on Monday']);
+    }
+
+    /// What Flutter does in a browser as the right button goes down over the
+    /// area, before any gesture is told apart: it asks the area straight.
+    void rightClickInBrowser(WidgetTester tester, Offset at) {
+      final region = find.descendant(
+        of: find.byType(TextSelectionArea),
+        matching: find.byType(SelectionContainer),
+      );
+      tester
+          .widgetList<SelectionContainer>(region)
+          .first
+          .delegate!
+          .dispatchSelectionEvent(SelectWordSelectionEvent(globalPosition: at));
+    }
+
+    const desktops = TargetPlatformVariant({
+      TargetPlatform.macOS,
+      TargetPlatform.windows,
+      TargetPlatform.linux,
+    });
+    const blank = Offset(600, 120);
+    Offset order(WidgetTester tester) =>
+        tester.getCenter(find.text('Order 1042 shipped'));
+
+    for (final (name, times) in [('double', 2), ('triple', 3)]) {
+      testWidgets('a $name-click selects nothing', (tester) async {
+        await pumpApart(tester);
+        await press(tester, blank, times: times);
+        expect(_selected(tester), isEmpty);
+        await press(tester, tester.getCenter(find.text('Off')), times: times);
+        expect(_selected(tester), isEmpty, reason: 'on a button that is off');
+        // Beside the line, in the room it was given.
+        await press(tester, order(tester).translate(300, 0), times: times);
+        expect(_selected(tester), isEmpty, reason: 'beside a line');
+      }, variant: desktops);
+    }
+
+    testWidgets('a right-click selects nothing and opens no menu', (
+      tester,
+    ) async {
+      await pumpApart(tester);
+      await rightClick(tester, blank);
+      expect(_selected(tester), isEmpty);
+      expect(find.text('Copy'), findsNothing);
+    }, variant: desktops);
+
+    testWidgets('a right-click in a browser selects nothing', (tester) async {
+      await pumpApart(tester);
+      for (final at in [blank, tester.getCenter(find.byType(EditableText))]) {
+        rightClickInBrowser(tester, at);
+        await tester.pump();
+        expect(_selected(tester), isEmpty, reason: '$at');
+      }
+    });
+
+    testWidgets('a right-click in a browser leaves what is selected', (
+      tester,
+    ) async {
+      await pumpApart(tester);
+      await dragOverLines(tester);
+      for (final at in [blank, order(tester)]) {
+        rightClickInBrowser(tester, at);
+        await tester.pump();
+        expect(_selected(tester), [
+          'Order 1042 shipped',
+          'on Monday',
+        ], reason: '$at');
+      }
+    });
+
+    testWidgets('a right-click on what is selected offers to copy it all', (
+      tester,
+    ) async {
+      await pumpApart(tester);
+      await dragOverLines(tester);
+      await rightClick(tester, order(tester));
+      expect(_selected(tester), ['Order 1042 shipped', 'on Monday']);
+      expect(find.text('Copy'), findsOneWidget);
+    }, variant: desktops);
+
+    testWidgets('a word is still selected by a double-click, and a line by a '
+        'triple one', (tester) async {
+      await pumpApart(tester);
+      final order = tester.getRect(find.text('Order 1042 shipped'));
+      final word = order.centerLeft + const Offset(4, 0);
+      await press(tester, word, times: 2);
+      expect(_selected(tester), ['Order']);
+      await tester.pump(const Duration(seconds: 1));
+      await press(tester, word, times: 3);
+      expect(_selected(tester), ['Order 1042 shipped']);
+      await tester.pump(const Duration(seconds: 1));
+      // On a selection too, which the first press drops.
+      await press(tester, word, times: 2);
+      expect(_selected(tester), ['Order']);
+    }, variant: desktops);
+
+    testWidgets('a finger held near a word selects it, and far from any '
+        'nothing', (tester) async {
+      await pumpApart(tester);
+      await tester.longPressAt(order(tester).translate(0, -20));
+      await tester.pumpAndSettle();
+      expect(_selected(tester), hasLength(1));
+      await tester.tapAt(blank);
+      await tester.pumpAndSettle();
+      await tester.longPressAt(blank);
+      await tester.pumpAndSettle();
+      expect(_selected(tester), isEmpty);
+    }, variant: const TargetPlatformVariant({.android, .iOS}));
+  });
+
+  testWidgets('a field\'s own button, held, leaves the field its cursor', (
+    tester,
+  ) async {
+    final focus = FocusNode();
+    addTearDown(focus.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(defaultTokens),
+        home: TextSelectionArea(
+          child: Material(
+            child: Column(
+              children: [
+                PasswordField(focusNode: focus, value: 'secret'),
+                const Text('Order 1042 shipped'),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byType(EditableText), kind: PointerDeviceKind.mouse);
+    await tester.pumpAndSettle();
+    expect(focus.hasFocus, isTrue);
+
+    Future<void> hold(Finder target) async {
+      final mouse = await tester.startGesture(
+        tester.getCenter(target),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pump(const Duration(milliseconds: 150));
+      await mouse.up();
+      await tester.pumpAndSettle();
+    }
+
+    await hold(find.byType(IconAction));
+    final field = tester.widget<EditableText>(find.byType(EditableText));
+    expect(field.obscureText, isFalse);
+    expect(focus.hasFocus, isTrue);
+
+    await hold(find.text('Order 1042 shipped'));
+    expect(focus.hasFocus, isFalse, reason: 'a press on the page takes it');
+  }, variant: TargetPlatformVariant.desktop());
 
   testWidgets('Tab goes to the first control, past the area', (tester) async {
     await _pump(tester, _kit);

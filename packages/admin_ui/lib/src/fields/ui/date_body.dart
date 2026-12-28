@@ -834,30 +834,33 @@ class _SegState extends State<_Seg> {
       width: widget.width,
       child: Semantics(
         label: widget.semantic,
-        child: TextField(
-          controller: _controller,
-          focusNode: _focus,
-          textAlign: TextAlign.center,
-          keyboardType: TextInputType.number,
-          selectAllOnFocus: true,
-          onTap: _onTap,
-          inputFormatters: [_formatter],
-          onChanged: _onChanged,
-          style: style,
-          decoration: InputDecoration(
-            isDense: true,
-            hintText: widget.token,
-            hintStyle: style.copyWith(color: tokens.palette.placeholder),
-            contentPadding: EdgeInsets.symmetric(
-              vertical: fieldPaddingY(type, context.sizes.medium),
-              horizontal: AdminSpacing.xs,
+        // Its hint is no text of the page around it, for a drag to select.
+        child: SelectionContainer.disabled(
+          child: TextField(
+            controller: _controller,
+            focusNode: _focus,
+            textAlign: TextAlign.center,
+            keyboardType: TextInputType.number,
+            selectAllOnFocus: true,
+            onTap: _onTap,
+            inputFormatters: [_formatter],
+            onChanged: _onChanged,
+            style: style,
+            decoration: InputDecoration(
+              isDense: true,
+              hintText: widget.token,
+              hintStyle: style.copyWith(color: tokens.palette.placeholder),
+              contentPadding: EdgeInsets.symmetric(
+                vertical: fieldPaddingY(type, context.sizes.medium),
+                horizontal: AdminSpacing.xs,
+              ),
+              filled: true,
+              fillColor: WidgetStateColor.resolveWith(
+                (states) => border.chromeOf(states).fill,
+              ),
+              hoverColor: const Color(0x00000000),
+              border: border,
             ),
-            filled: true,
-            fillColor: WidgetStateColor.resolveWith(
-              (states) => border.chromeOf(states).fill,
-            ),
-            hoverColor: const Color(0x00000000),
-            border: border,
           ),
         ),
       ),
