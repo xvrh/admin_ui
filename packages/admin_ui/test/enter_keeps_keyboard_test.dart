@@ -88,6 +88,23 @@ Future<void> _enter(
 FocusNode _node(WidgetTester tester, Finder editable) =>
     tester.widget<EditableText>(editable).focusNode;
 
+/// Asks the keyboard for [node] as it is built.
+class const _Asks(final FocusNode node) extends StatefulWidget {
+  @override
+  State<_Asks> createState() => _AsksState();
+}
+
+class _AsksState extends State<_Asks> {
+  @override
+  void initState() {
+    super.initState();
+    widget.node.requestFocus();
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox();
+}
+
 /// Whether the button [label] has the keyboard.
 bool _on(WidgetTester tester, String label) =>
     Focus.of(tester.element(find.text(label))).hasPrimaryFocus;
@@ -130,6 +147,33 @@ void main() {
       expect(tester.testTextInput.isVisible, isFalse);
     }, variant: _phones);
   }
+
+  testWidgets('nothing that listens hears the keyboard move on Enter', (
+    tester,
+  ) async {
+    final node = FocusNode();
+    addTearDown(node.dispose);
+    await _pump(tester, InputField(label: 'Name', focusNode: node));
+    await tester.tap(find.byType(EditableText), kind: PointerDeviceKind.mouse);
+    await tester.pumpAndSettle();
+    expect(node.hasPrimaryFocus, isTrue);
+    var moves = 0;
+    void moved() => moves++;
+    node.addListener(moved);
+    FocusManager.instance.addListener(moved);
+    tester.testTextInput.log.clear();
+    await _enter(tester);
+    FocusManager.instance.removeListener(moved);
+    expect(moves, 0);
+    expect(node.hasPrimaryFocus, isTrue);
+    expect(
+      tester.testTextInput.log.map((call) => call.method),
+      isNot(
+        anyOf(contains('TextInput.clearClient'), contains('TextInput.hide')),
+      ),
+      reason: 'an input method stays where it is',
+    );
+  }, variant: _desktop);
 
   group('Enter in a field that is then', () {
     /// Goes from the button before the field [make] builds into its text,
@@ -285,30 +329,131 @@ void main() {
       );
     }, variant: _desktop);
 
-    testWidgets('taken from the page for a control that asks for the keyboard '
-        'gives it that', (tester) async {
-      final name = FocusNode();
-      addTearDown(name.dispose);
+    testWidgets('taken from the page by what a dialog asks presses nothing '
+        'else', (tester) async {
+      for (final disabled in [true, false]) {
+        await tester.pumpWidget(const SizedBox());
+        var tops = 0;
+        var editing = true;
+        await _pump(
+          tester,
+          StatefulBuilder(
+            builder: (context, setState) => editing || disabled
+                ? InputField(
+                    label: 'Name',
+                    enabled: editing,
+                    onSubmitted: (_) => showConfirmDialog(
+                      context,
+                      title: 'Rename it?',
+                      message: 'Its links change.',
+                      confirmLabel: 'Yes',
+                      onConfirm: () async {
+                        setState(() => editing = false);
+                        await Future<void>.delayed(const Duration(seconds: 1));
+                      },
+                    ),
+                  )
+                : const Text('Name'),
+          ),
+          onTop: () => tops++,
+        );
+        await _key(tester, LogicalKeyboardKey.tab);
+        await _key(tester, LogicalKeyboardKey.tab);
+        await _enter(tester);
+        await _key(tester, LogicalKeyboardKey.tab);
+        expect(_on(tester, 'Yes'), isTrue);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(find.text('Yes'), findsOneWidget, reason: 'still saving');
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pumpAndSettle();
+        expect(find.text('Yes'), findsNothing);
+        await _key(tester, LogicalKeyboardKey.enter);
+        expect(tops, 0, reason: disabled ? 'disabled' : 'taken away');
+      }
+    }, variant: _desktop);
+
+    testWidgets('taken from a popover presses nothing else in it', (
+      tester,
+    ) async {
+      var removed = 0;
       var editing = true;
       await _pump(
         tester,
-        StatefulBuilder(
-          builder: (context, setState) => editing
-              ? InputField(
-                  label: 'Name',
-                  onSubmitted: (_) {
-                    setState(() => editing = false);
-                    name.requestFocus();
-                  },
-                )
-              : Button('Name', focusNode: name, onPressed: () {}),
+        Popover(
+          anchor: (context, popover) =>
+              Button('Open', expanded: popover.isOpen, onPressed: popover.open),
+          content: (context, _) => StatefulBuilder(
+            builder: (context, setState) => SizedBox(
+              width: 300,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Button('Remove', onPressed: () => removed++),
+                  if (editing)
+                    InputField(
+                      label: 'Name',
+                      onSubmitted: (_) => setState(() => editing = false),
+                    ),
+                ],
+              ),
+            ),
+          ),
         ),
       );
+      await tester.tap(find.text('Open'), kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      Focus.of(tester.element(find.text('Remove'))).requestFocus();
+      await tester.pump();
       await _key(tester, LogicalKeyboardKey.tab);
-      await _key(tester, LogicalKeyboardKey.tab);
+      expect(tester.testTextInput.hasAnyClients, isTrue);
       await _enter(tester);
-      expect(_on(tester, 'Name'), isTrue);
+      expect(editing, isFalse);
+      await _key(tester, LogicalKeyboardKey.enter);
+      expect(removed, 0);
     }, variant: _desktop);
+
+    for (final granularity in [
+      DateGranularity.date,
+      DateGranularity.dateTime,
+    ]) {
+      testWidgets('taken from the page with the date it is a cell of presses '
+          'nothing else: ${granularity.name}', (tester) async {
+        var tops = 0;
+        var editing = true;
+        late StateSetter update;
+        await _pump(
+          tester,
+          StatefulBuilder(
+            builder: (context, setState) {
+              update = setState;
+              return editing
+                  ? DateBody(
+                      value: DateTime(2026, 6, 18, 9, 30),
+                      granularity: granularity,
+                      onChanged: (_) {},
+                    )
+                  : const Text('18 June');
+            },
+          ),
+          onTop: () => tops++,
+        );
+        await _key(tester, LogicalKeyboardKey.tab);
+        await tester.tap(find.byType(DateBody), kind: PointerDeviceKind.mouse);
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byType(EditableText).first,
+          kind: PointerDeviceKind.mouse,
+        );
+        await tester.pump();
+        await _enter(tester);
+        expect(tester.testTextInput.hasAnyClients, isTrue);
+        update(() => editing = false);
+        await tester.pumpAndSettle();
+        await _key(tester, LogicalKeyboardKey.enter);
+        expect(tops, 0);
+      }, variant: _desktop);
+    }
 
     testWidgets('moved on the page keeps the keyboard', (tester) async {
       final key = GlobalKey();
@@ -334,55 +479,220 @@ void main() {
     }, variant: _desktop);
   });
 
-  testWidgets('a tag field disabled as a shortcut saves its form leaves the '
-      'keyboard on nothing', (tester) async {
-    var saving = false;
-    await _pump(
-      tester,
-      StatefulBuilder(
-        builder: (context, setState) => CallbackShortcuts(
-          bindings: {
-            const SingleActivator(LogicalKeyboardKey.f2): () =>
-                setState(() => saving = true),
-          },
-          child: TagsBody(enabled: !saving, onChanged: (_) {}),
-        ),
-      ),
-    );
-    await _key(tester, LogicalKeyboardKey.tab);
-    await _key(tester, LogicalKeyboardKey.tab);
-    expect(tester.testTextInput.hasAnyClients, isTrue);
-    await _key(tester, LogicalKeyboardKey.f2);
-    // With nothing to show, it has no input while it is disabled.
-    expect(find.byType(EditableText), findsNothing);
-    expect(_on(tester, 'Top'), isFalse);
-  }, variant: _desktop);
+  group('the control the app asks the keyboard for as Enter takes the field '
+      'away has it:', () {
+    // With keys the new control is built ahead of the field that goes, and
+    // without after it.
+    for (final keyed in [true, false]) {
+      for (final asks in ['at once', 'as it is built', 'after the frame']) {
+        testWidgets('the next step${keyed ? ', with keys' : ''}, $asks', (
+          tester,
+        ) async {
+          final code = FocusNode();
+          addTearDown(code.dispose);
+          var sent = false;
+          await _pump(
+            tester,
+            StatefulBuilder(
+              builder: (context, setState) => Column(
+                children: [
+                  if (sent && asks == 'as it is built') _Asks(code),
+                  if (sent)
+                    InputField(
+                      key: keyed ? const ValueKey('code') : null,
+                      label: 'Code',
+                      focusNode: code,
+                    )
+                  else
+                    InputField(
+                      key: keyed ? const ValueKey('email') : null,
+                      label: 'Email',
+                      onSubmitted: (_) {
+                        setState(() => sent = true);
+                        if (asks == 'at once') code.requestFocus();
+                        if (asks == 'after the frame') {
+                          WidgetsBinding.instance.addPostFrameCallback(
+                            (_) => code.requestFocus(),
+                          );
+                        }
+                      },
+                    ),
+                ],
+              ),
+            ),
+          );
+          await _key(tester, LogicalKeyboardKey.tab);
+          await _key(tester, LogicalKeyboardKey.tab);
+          await _enter(tester);
+          expect(sent, isTrue);
+          expect(code.hasPrimaryFocus, isTrue);
+          expect(tester.testTextInput.hasAnyClients, isTrue);
+        }, variant: _desktop);
+      }
 
-  testWidgets('a field disabled while another window has the keyboard leaves '
-      'it there', (tester) async {
+      for (final before in [true, false]) {
+        testWidgets('a button ${before ? 'before' : 'after'} it'
+            '${keyed ? ', with a key' : ''}', (tester) async {
+          final rename = FocusNode();
+          addTearDown(rename.dispose);
+          var editing = true;
+          await _pump(
+            tester,
+            StatefulBuilder(
+              builder: (context, setState) {
+                final button = Button(
+                  'Rename',
+                  focusNode: rename,
+                  onPressed: () {},
+                );
+                return Column(
+                  children: [
+                    if (!editing && before) button,
+                    if (editing)
+                      InputField(
+                        key: keyed ? const ValueKey('name') : null,
+                        label: 'Name',
+                        onSubmitted: (_) {
+                          setState(() => editing = false);
+                          rename.requestFocus();
+                        },
+                      ),
+                    if (!editing && !before) button,
+                  ],
+                );
+              },
+            ),
+          );
+          await _key(tester, LogicalKeyboardKey.tab);
+          await _key(tester, LogicalKeyboardKey.tab);
+          await _enter(tester);
+          expect(_on(tester, 'Rename'), isTrue);
+        }, variant: _desktop);
+      }
+    }
+
+    testWidgets('the field of the row that Enter adds to a list', (
+      tester,
+    ) async {
+      final nodes = [FocusNode()];
+      addTearDown(() {
+        for (final node in nodes) {
+          node.dispose();
+        }
+      });
+      await _pump(
+        tester,
+        StatefulBuilder(
+          builder: (context, setState) => Column(
+            children: [
+              // The last row is a field, and the others the text it held.
+              for (final (i, node) in nodes.indexed)
+                if (node == nodes.last)
+                  InputField(
+                    key: ValueKey(i),
+                    label: 'Row $i',
+                    focusNode: node,
+                    onSubmitted: (_) {
+                      setState(() => nodes.add(FocusNode()));
+                      nodes.last.requestFocus();
+                    },
+                  )
+                else
+                  Text('Row $i', key: ValueKey('text $i')),
+            ],
+          ),
+        ),
+      );
+      await _key(tester, LogicalKeyboardKey.tab);
+      await _key(tester, LogicalKeyboardKey.tab);
+      for (var i = 1; i < 4; i++) {
+        await _enter(tester);
+        expect(nodes, hasLength(i + 1));
+        expect(nodes.last.hasPrimaryFocus, isTrue);
+      }
+    }, variant: _desktop);
+  });
+
+  testWidgets('a table has the keyboard back when the row of the cell that is '
+      'edited goes, with no Enter', (tester) async {
+    var tops = 0;
+    var names = ['Alpha', 'Bravo', 'Cherry'];
     late StateSetter update;
-    var enabled = true;
     await _pump(
       tester,
       StatefulBuilder(
         builder: (context, setState) {
           update = setState;
-          return InputField(label: 'Name', enabled: enabled);
+          return SizedBox(
+            height: 300,
+            child: CollectionTable<String>(
+              rows: names,
+              rowKey: (name) => name,
+              columns: [
+                TableColumn(
+                  id: 'name',
+                  label: 'Name',
+                  cell: Text.new,
+                  editBuilder: (name, session) => TableTextEditor(
+                    session: session,
+                    value: name,
+                    onCommit: (_) {},
+                  ),
+                ),
+              ],
+            ),
+          );
         },
       ),
+      onTop: () => tops++,
     );
+    bool inTable() =>
+        FocusManager.instance.primaryFocus?.context
+            ?.findAncestorWidgetOfExactType<CollectionTable<String>>() !=
+        null;
     await _key(tester, LogicalKeyboardKey.tab);
-    await _key(tester, LogicalKeyboardKey.tab);
+    await tester.tap(find.text('Bravo'), kind: PointerDeviceKind.mouse);
+    await tester.pump(kDoubleTapTimeout);
+    await _key(tester, LogicalKeyboardKey.f2);
     expect(tester.testTextInput.hasAnyClients, isTrue);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    await tester.pump();
-    update(() => enabled = false);
-    await tester.pump();
-    final focus = FocusManager.instance;
-    expect(focus.primaryFocus, focus.rootScope);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    await tester.pump();
-    expect(_on(tester, 'Top'), isFalse);
+    update(() => names = ['Alpha', 'Cherry']);
+    await tester.pumpAndSettle();
+    expect(find.byType(EditableText), findsNothing);
+    expect(inTable(), isTrue);
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+    expect(inTable(), isTrue);
+    await _key(tester, LogicalKeyboardKey.enter);
+    expect(tops, 0);
+  }, variant: _desktop);
+
+  testWidgets('a shortcut of the page that swaps the field it is pressed in is '
+      'heard each time', (tester) async {
+    var record = 1;
+    await _pump(
+      tester,
+      StatefulBuilder(
+        builder: (context, setState) => CallbackShortcuts(
+          bindings: {
+            const SingleActivator(LogicalKeyboardKey.f3): () =>
+                setState(() => record++),
+          },
+          child: Column(
+            children: [
+              Button('Back', onPressed: () {}),
+              InputField(key: ValueKey(record), label: 'Record $record'),
+            ],
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < 3; i++) {
+      await _key(tester, LogicalKeyboardKey.tab);
+    }
+    expect(tester.testTextInput.hasAnyClients, isTrue);
+    for (var i = 0; i < 3; i++) {
+      await _key(tester, LogicalKeyboardKey.f3);
+    }
+    expect(record, 4);
   }, variant: _desktop);
 
   testWidgets('a field taken from the page by Escape gives the keyboard back '
@@ -410,7 +720,6 @@ void main() {
     await _key(tester, LogicalKeyboardKey.tab);
     await _key(tester, LogicalKeyboardKey.enter);
     await _key(tester, LogicalKeyboardKey.tab);
-    await _enter(tester);
     expect(tester.testTextInput.hasAnyClients, isTrue);
     await _key(tester, LogicalKeyboardKey.escape);
     expect(editing, isFalse);

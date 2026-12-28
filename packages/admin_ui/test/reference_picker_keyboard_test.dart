@@ -48,6 +48,9 @@ class _Picker {
   final bool late;
   List<String> linked;
 
+  /// What was picked last, which a [late] host has yet to show.
+  late List<String> asked;
+
   /// Whether the field is disabled as it is changed, while the host saves it.
   bool saves = false;
   bool enabled = true;
@@ -95,13 +98,11 @@ class _Picker {
                         search: _search,
                         tile: (context, name) => Text(name),
                         onCreate: onCreate,
-                        onChanged: (v) {
-                          if (late) return;
-                          setState(() {
-                            linked = v;
-                            enabled = !saves;
-                          });
-                        },
+                        onChanged: (v) => setState(() {
+                          asked = v;
+                          if (!late) linked = v;
+                          enabled = !saves;
+                        }),
                       );
                     },
                   ),
@@ -322,6 +323,62 @@ void main() {
       expect(picker.linked, ['Delta'], reason: 'as Enter again in the list');
     }, variant: _desktop);
   });
+
+  group('a pick that the host shows once it is saved leaves the keyboard on '
+      'Replace:', () {
+    for (final (how, mouse, saves) in [
+      ('with the keys', false, false),
+      ('with the mouse', true, false),
+      ('in a field disabled until then', false, true),
+      ('a record made of what was typed', false, false),
+    ]) {
+      testWidgets(how, (tester) async {
+        final picker = _Picker(
+          tester,
+          maxItems: 1,
+          late: true,
+          onCreate: how.startsWith('a record') ? (text) async => text : null,
+        )..saves = saves;
+        await picker.open(mouse: mouse);
+        if (picker.onCreate != null) await picker.search('new');
+        if (mouse) {
+          await tester.tap(picker.row('Alpha'), kind: PointerDeviceKind.mouse);
+        } else {
+          await picker.enter();
+        }
+        await tester.pumpAndSettle();
+        expect(picker.linked, isEmpty);
+        expect(find.text('Link…'), findsOneWidget);
+        picker.update(() {
+          picker.linked = picker.asked;
+          picker.enabled = true;
+        });
+        await tester.pumpAndSettle();
+        expect(
+          FocusManager.instance.primaryFocus!.rect,
+          tester.getRect(find.bySemanticsLabel('Replace').first),
+        );
+        expect(picker.tops, 0);
+      }, variant: _desktop);
+    }
+  });
+
+  testWidgets(
+    'a pick shown in a field that is still disabled gives the keyboard to no '
+    'other control',
+    (tester) async {
+      final picker = _Picker(tester, maxItems: 1, late: true)..saves = true;
+      await picker.open();
+      await picker.enter();
+      await tester.pumpAndSettle();
+      picker.update(() => picker.linked = picker.asked);
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('Replace'), findsNothing);
+      await picker.enter();
+      expect(picker.tops, 0);
+    },
+    variant: _desktop,
+  );
 
   testWidgets('a field its pick disabled takes no keyboard as it comes back', (
     tester,

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../common/pointer.dart';
 import '../../common/text_metrics.dart';
+import '../../common/ui/enter_keeps_focus.dart';
 import '../../common/ui/field_chrome.dart';
 import '../../common/ui/icon_action.dart';
 import '../../common/ui/input_decoration.dart';
@@ -98,7 +99,7 @@ class _TagsBodyState extends State<TagsBody> {
   /// Keeps the keyboard for the next tag. On a phone, where the same key
   /// closes the on-screen keyboard, it does once there is no word to add.
   void _onEditingComplete() {
-    _word.clearComposing();
+    endEditing(_word);
     if (coarsePointerByDefault && _word.text.trim().isEmpty) _focus.unfocus();
   }
 

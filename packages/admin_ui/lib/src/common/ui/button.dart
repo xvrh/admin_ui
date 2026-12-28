@@ -473,6 +473,11 @@ class _ButtonState extends State<Button> {
         !widget.loading &&
         (_held || oldWidget.onPressed != null || oldWidget.loading) &&
         (_hasKeyboard || wasOpen && _lent);
+    // The ink under the pointer is another one from here on, and says so
+    // itself if it is: the one that goes does not say that it was left.
+    if (_interactable != (oldWidget.onPressed != null && !oldWidget.loading)) {
+      _states.update(WidgetState.hovered, false);
+    }
     _syncDisabled();
   }
 

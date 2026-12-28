@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../common/ui/button.dart';
 import '../../common/ui/checkbox.dart';
+import '../../common/ui/enter_keeps_focus.dart';
 import '../../common/ui/field_chrome.dart';
 import '../../common/ui/input_decoration.dart';
 import '../../common/ui/kept_selection.dart';
@@ -172,6 +173,14 @@ class _ReferenceBodyState<T, K extends Object>
   void didUpdateWidget(ReferenceBody<T, K> old) {
     super.didUpdateWidget(old);
     _ensureResolved();
+    // The host can take a while to show a pick. The button that adds goes with
+    // the last reference there is room for: that one's row has the keyboard
+    // next.
+    if (_addFocus.hasFocus && _atCap) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _isShown(_rowFocus)) _rowFocus.requestFocus();
+      });
+    }
   }
 
   @override
@@ -344,7 +353,7 @@ class _ReferenceBodyState<T, K extends Object>
       if (picker.isOpen && _isShown(_searchFocus)) return;
       final control = _atCap ? _rowFocus : _addFocus;
       // Not in a field the pick has disabled.
-      if (_isShown(control)) control.requestFocus();
+      if (_isShown(control)) focusAnew(control);
     });
   }
 

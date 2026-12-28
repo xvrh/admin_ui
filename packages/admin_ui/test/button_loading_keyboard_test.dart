@@ -263,6 +263,54 @@ void main() {
     expect(_look(tester, 'Send'), rest);
   }, variant: _desktop);
 
+  for (final (how, next, first) in [
+    ('starts loading', (true, true), (false, true)),
+    ('has loaded', (false, true), (true, true)),
+    ('is turned off', (false, false), (false, true)),
+  ]) {
+    testWidgets('a button that moves from under the pointer as it $how looks '
+        'hovered no more', (tester) async {
+      final states = WidgetStatesController();
+      addTearDown(states.dispose);
+      Future<void> pump(
+        (bool loading, bool enabled) button, {
+        bool alert = false,
+      }) => _pump(
+        tester,
+        Column(
+          children: [
+            if (alert) const SizedBox(height: 200),
+            Button(
+              'Send',
+              loading: button.$1,
+              onPressed: button.$2 ? () {} : null,
+              statesController: states,
+            ),
+          ],
+        ),
+      );
+
+      await pump(first);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: tester.getCenter(_material('Send')));
+      await tester.pump();
+      expect(states.value, contains(WidgetState.hovered));
+
+      // The pointer is still over it.
+      await pump(next);
+      await tester.pump();
+      expect(states.value.contains(WidgetState.hovered), next.$2);
+      await pump(first);
+      await tester.pump();
+      expect(states.value, contains(WidgetState.hovered));
+
+      await pump(next, alert: true);
+      await tester.pump();
+      expect(states.value, isNot(contains(WidgetState.hovered)));
+    }, variant: _desktop);
+  }
+
   testWidgets('a loading button is announced as one that takes no press', (
     tester,
   ) async {

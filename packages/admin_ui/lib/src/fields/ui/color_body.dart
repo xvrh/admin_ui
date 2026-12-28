@@ -142,19 +142,21 @@ class _PickerState extends State<_Picker> {
     }
   }
 
-  void _pick(String hex, PopoverController controller) {
+  void _pick(String hex, VoidCallback close) {
     final norm = normalizeHex(hex);
     if (norm == null) return;
     widget.onChanged?.call(norm);
-    controller.close();
+    close();
   }
 
-  void _submitHex(PopoverController controller) {
+  /// Closes the picker around [menu] with the colour that was typed.
+  void _submitHex(BuildContext menu) {
     if (normalizeHex(_hexController.text) == null) {
       setState(() => _hexError = context.adminL10n.fields.hexDigitsError);
       return;
     }
-    _pick(_hexController.text, controller);
+    // The page has forgotten the trigger if Enter was pressed in the box.
+    _pick(_hexController.text, () => Popover.dismiss(menu));
   }
 
   @override
@@ -169,7 +171,7 @@ class _PickerState extends State<_Picker> {
         return _trigger(controller);
       },
       content: (context, controller) =>
-          Focus(focusNode: _content, child: _menu(controller)),
+          Focus(focusNode: _content, child: _menu(context, controller)),
     );
   }
 
@@ -225,7 +227,7 @@ class _PickerState extends State<_Picker> {
     );
   }
 
-  Widget _menu(PopoverController controller) {
+  Widget _menu(BuildContext menu, PopoverController controller) {
     return PopoverMenuSurface(
       width: 248,
       child: Padding(
@@ -246,7 +248,7 @@ class _PickerState extends State<_Picker> {
               const Gap(AdminSpacing.lg),
               Divider(height: 1, color: context.colors.borderSubtle),
               const Gap(AdminSpacing.lg),
-              _hexInput(controller),
+              _hexInput(menu),
             ],
           ],
         ),
@@ -260,7 +262,7 @@ class _PickerState extends State<_Picker> {
         color != null && normalizeHex(hex) == normalizeHex(widget.value ?? '');
     final radius = context.radii.radiusSmall;
     return Tappable(
-      onTap: () => _pick(hex, controller),
+      onTap: () => _pick(hex, controller.close),
       focusNode: selected ? _selectedSwatch : null,
       semanticLabel: normalizeHex(hex) ?? hex,
       selected: selected,
@@ -287,7 +289,7 @@ class _PickerState extends State<_Picker> {
     );
   }
 
-  Widget _hexInput(PopoverController controller) {
+  Widget _hexInput(BuildContext menu) {
     final error = _hexError;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -308,7 +310,7 @@ class _PickerState extends State<_Picker> {
                         if (_hexError != null) setState(() => _hexError = null);
                       },
                       onEditingComplete: enterKeepsFocus(_hexController),
-                      onSubmitted: (_) => _submitHex(controller),
+                      onSubmitted: (_) => _submitHex(menu),
                       style: fieldTextStyle(context).copyWith(
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
@@ -330,7 +332,7 @@ class _PickerState extends State<_Picker> {
             Button(
               context.adminL10n.fields.setColor,
               variant: ButtonVariant.primary,
-              onPressed: () => _submitHex(controller),
+              onPressed: () => _submitHex(menu),
             ),
           ],
         ),
