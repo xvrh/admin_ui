@@ -528,6 +528,78 @@ void main() {
       expect(surface.right, 400 - 8);
     });
 
+    group('around an anchor that fills the screen, a fitted surface', () {
+      /// The surface of a popover in a window 600 tall, whose anchor goes
+      /// from [top] to [bottom].
+      Future<Rect> surface(
+        WidgetTester tester, {
+        double top = 0,
+        double bottom = 600,
+        required double leastHeight,
+        double contentHeight = 1000,
+      }) async {
+        await _pump(
+          tester,
+          size: const Size(400, 600),
+          at: Offset(20, top),
+          anchorSize: Size(300, bottom - top),
+          child: Popover(
+            anchor: _anchorButton,
+            content: (context, c) => PopoverMenuSurface(
+              width: 200,
+              fitAvailableHeight: true,
+              leastHeight: leastHeight,
+              child: SingleChildScrollView(
+                child: SizedBox(height: contentHeight),
+              ),
+            ),
+          ),
+        );
+        await _open(tester);
+        return tester.getRect(find.byType(PopoverMenuSurface));
+      }
+
+      testWidgets('has no height without a leastHeight', (tester) async {
+        expect((await surface(tester, leastHeight: 0)).height, 0);
+      });
+
+      testWidgets('takes its leastHeight over part of it', (tester) async {
+        expect(
+          await surface(tester, leastHeight: 180),
+          const Rect.fromLTWH(20, 600 - 8 - 180, 200, 180),
+        );
+      });
+
+      testWidgets('does so on the side with more room', (tester) async {
+        expect(
+          await surface(tester, top: 60, leastHeight: 180),
+          const Rect.fromLTWH(20, 8, 200, 180),
+        );
+      });
+
+      testWidgets('takes no more than its content', (tester) async {
+        final short = await surface(
+          tester,
+          leastHeight: 180,
+          contentHeight: 90,
+        );
+        expect(short.height, 90);
+        expect(short.bottom, 600 - 8);
+      });
+
+      testWidgets('takes no more than its maxHeight', (tester) async {
+        expect((await surface(tester, leastHeight: 900)).height, 360);
+      });
+
+      testWidgets('covers none of an anchor that leaves it that much', (
+        tester,
+      ) async {
+        final beside = await surface(tester, bottom: 400, leastHeight: 180);
+        expect(beside.top, 400 + 6);
+        expect(beside.bottom, 600 - 8);
+      });
+    });
+
     testWidgets('start and end sides follow the text direction', (
       tester,
     ) async {

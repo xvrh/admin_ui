@@ -1,3 +1,4 @@
+import 'package:admin_ui/src/common/ui/popover_menu.dart';
 import 'package:admin_ui/src/fields/ui/language_pill.dart';
 import 'package:admin_ui/src/i18n/locale_status.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +13,7 @@ const _locales = [
 Widget _host({
   required Set<String> visible,
   String active = 'ES',
+  List<LocaleInfo> locales = _locales,
   ValueChanged<Set<String>>? onChanged,
 }) => MaterialApp(
   home: Scaffold(
@@ -19,7 +21,7 @@ Widget _host({
       child: LanguagePill(
         value: visible,
         activeLocale: active,
-        locales: _locales,
+        locales: locales,
         sourceLocale: 'EN',
         onChanged: onChanged ?? (_) {},
       ),
@@ -84,5 +86,38 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(emitted, {'FR'});
+  });
+
+  testWidgets('more languages than the screen holds scroll over the hint', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 500);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const codes =
+        'ar bg bn ca cs da de el et fa fi ga he hi hr hu id is it ja ko lt';
+    Set<String>? emitted;
+    await tester.pumpWidget(
+      _host(
+        visible: {'ES'},
+        locales: [
+          ..._locales,
+          for (final code in codes.split(' '))
+            LocaleInfo(code: code, status: LocaleStatus.missing),
+        ],
+        onChanged: (s) => emitted = s,
+      ),
+    );
+    await _open(tester);
+    expect(tester.takeException(), isNull);
+    final surface = tester.getRect(find.byType(PopoverMenuSurface));
+    expect(surface.top, greaterThanOrEqualTo(8));
+    expect(surface.bottom, lessThanOrEqualTo(500 - 8));
+
+    final last = find.byKey(const ValueKey('lang-switch-lt'));
+    await tester.ensureVisible(last);
+    await tester.pumpAndSettle();
+    await tester.tap(last);
+    expect(emitted, {'lt'});
   });
 }

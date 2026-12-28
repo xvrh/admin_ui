@@ -157,23 +157,34 @@ class const _Panel({
     return PopoverMenuSurface(
       width: 320,
       maxHeight: double.infinity,
+      fitAvailableHeight: true,
+      leastHeight: 5 * context.sizes.medium,
       child: carryTextSelection(context)(
         Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _header(context),
-            if (modified) _compare(context),
-            Padding(
-              padding: const EdgeInsets.all(AdminSpacing.lg),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final (i, v) in versions.indexed) ...[
-                    if (i > 0) const Gap(AdminSpacing.lg),
-                    _version(context, v),
+            Flexible(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (modified) _compare(context),
+                    Padding(
+                      padding: const EdgeInsets.all(AdminSpacing.lg),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (final (i, v) in versions.indexed) ...[
+                            if (i > 0) const Gap(AdminSpacing.lg),
+                            _version(context, v),
+                          ],
+                        ],
+                      ),
+                    ),
                   ],
-                ],
+                ),
               ),
             ),
           ],

@@ -37,14 +37,32 @@ class const TextDiff({
   /// the admin's order. Null or empty keeps the ambient direction, for a
   /// value that is not per language.
   final String? language,
-}) extends StatelessWidget {
+}) extends StatefulWidget {
+  @override
+  State<TextDiff> createState() => _TextDiffState();
+}
+
+class _TextDiffState extends State<TextDiff> {
+  /// Compared once for each pair of texts, not on every build.
+  late List<DiffSegment> _segments = _compare();
+
+  List<DiffSegment> _compare() => InlineDiff.words(widget.before, widget.after);
+
+  @override
+  void didUpdateWidget(TextDiff oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.before != widget.before || oldWidget.after != widget.after) {
+      _segments = _compare();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final segments = InlineDiff.words(before, after);
-    final base = style ?? context.type.body;
+    final layout = widget.layout;
+    final base = widget.style ?? context.type.body;
 
     Widget text(_Side side) {
-      final span = _span(context, segments, base, side);
+      final span = _span(context, _segments, base, side);
       if (span == null) return _empty(context, base);
       return _inLanguage(context, Text.rich(span));
     }
@@ -102,7 +120,7 @@ class const TextDiff({
   /// [text] as content in [language]. A run in the other direction than the
   /// admin's takes the width it is given, so it starts at its own edge.
   Widget _inLanguage(BuildContext context, Widget text) {
-    final code = language;
+    final code = widget.language;
     if (code == null || code.isEmpty) return text;
     final ambient = Directionality.of(context);
     return LaneLanguage(

@@ -2,6 +2,27 @@
 
 ## 0.2.0
 
+- A long pop-up stays on the screen and scrolls in it. A field's history, from
+  about 15 versions, ran past the bottom of the window, its oldest ones out of
+  reach; a help text, a thread's quote over its messages and a `LanguagePill`
+  with more languages than the window holds did the same. The heading of the
+  history stays over its versions, and the reply field under the comments.
+- A `MultiSelectBody` whose chosen values fill the screen still opens its
+  list. It had no height at all, or a line of one: there was no room above
+  the field nor under it. It now takes room for a search box and three rows,
+  over part of the field. So do the kit's other menus, for three rows, where a
+  tall trigger or a short window leaves them less on either side. For a
+  popover of your own, `PopoverMenuSurface.leastHeight` is the height
+  `fitAvailableHeight` never goes under.
+- Page Up and Page Down scroll the open popover when it has more to show,
+  whether the keyboard is in it or on its button. They scrolled the page,
+  which closed the popover: what did not fit could not be read without a
+  mouse.
+- `TextDiff` and `InlineDiff.words` compare long texts. 20,000 characters froze
+  the page for over half a second, and 60,000 ran out of memory; they now
+  take a few hundredths of a second, a third of one when the two texts have
+  little in common. What they find in texts of up to about 500 words is
+  unchanged. A `TextDiff` compares its texts once, not each time it is built.
 - The items of a collapsed `Sidebar` stay where they are as the rail opens
   under the pointer. A `NavSection`'s label is taller than the rule that
   stands for it in the rail, so each one moved the items under it 17px down:
@@ -2171,6 +2192,9 @@
 
 ### Looks
 
+- A field's comments popover is at most 360 tall, as other menus are, and the
+  quote over the messages scrolls with them. The messages alone scrolled, in
+  240, under a quote of any height.
 - In a collapsed `Sidebar`, a `NavSection`'s rule takes the height of the
   section's label, 34px where it took 17px under the kit's own theme, so
   that the items keep their place as the rail opens.

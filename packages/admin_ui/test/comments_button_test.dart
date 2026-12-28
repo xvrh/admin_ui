@@ -1,4 +1,5 @@
 import 'package:admin_ui/src/common/ui/focus_ring.dart';
+import 'package:admin_ui/src/common/ui/popover_menu.dart';
 import 'package:admin_ui/src/fields/ui/comments_button.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -108,5 +109,49 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pump();
     expect(resolved, 2);
+  });
+
+  testWidgets('a long quote over a long thread leaves the reply field on a '
+      'short screen', (tester) async {
+    tester.view.physicalSize = const Size(800, 320);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    String? replied;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: CommentsButton(
+              count: 24,
+              messages: [for (var i = 0; i < 12; i++) ..._messages],
+              anchor: List.filled(60, 'a quoted sentence').join(' '),
+              onReply: (text) => replied = text,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byIcon(Icons.mode_comment_outlined));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    final surface = tester.getRect(find.byType(PopoverMenuSurface));
+    expect(surface.top, greaterThanOrEqualTo(8));
+    expect(surface.bottom, lessThanOrEqualTo(320 - 8));
+
+    await tester.scrollUntilVisible(
+      find.text('Agreed.').last,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(PopoverMenuSurface),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(find.text('Agreed.').last.hitTestable(), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'Looks good');
+    await tester.tap(find.byIcon(Icons.arrow_upward));
+    await tester.pump();
+    expect(replied, 'Looks good');
   });
 }

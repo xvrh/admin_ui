@@ -232,6 +232,7 @@ class const QuickDiffSurface({
       maxWidth: 380,
       maxHeight: 420,
       fitAvailableHeight: true,
+      leastHeight: 5 * context.sizes.medium,
       child: carryTextSelection(context)(
         SingleChildScrollView(
           padding: const EdgeInsets.all(AdminSpacing.md),

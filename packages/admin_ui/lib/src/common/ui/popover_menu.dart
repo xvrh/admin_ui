@@ -62,6 +62,15 @@ class const PopoverMenuSurface({
   /// its rows.
   final bool fitAvailableHeight = false,
 
+  /// The height [fitAvailableHeight] never goes under, though never past the
+  /// screen's: enough for a few rows, and for what stands over and under
+  /// them. Where a tall anchor, or a short window, leaves less than that
+  /// above and below, the surface takes it, or less when its content is
+  /// shorter, and the popover slides it over the anchor. The kit's menus ask
+  /// for three rows of a medium control, five with a search box over them. At
+  /// 0, a surface whose anchor fills the screen has no height at all.
+  final double leastHeight = 0,
+
   /// Corner radius; the theme's `radiusMenu` when null.
   final double? radius,
   required final Widget child,
@@ -105,7 +114,13 @@ class const PopoverMenuSurface({
         : null;
     final maxHeight = available == null
         ? this.maxHeight
-        : math.min(this.maxHeight, available.height);
+        : math.min(
+            this.maxHeight,
+            math.max(
+              available.height,
+              math.min(leastHeight, popoverScreenHeightOf(context) ?? 0),
+            ),
+          );
     final beside =
         request?.side == PopoverSide.start || request?.side == PopoverSide.end;
     final room = available != null && beside

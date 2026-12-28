@@ -202,6 +202,7 @@ class _NotificationCenterState extends State<NotificationCenter> {
         width: widget.width,
         maxHeight: _maxHeight,
         fitAvailableHeight: true,
+        leastHeight: 5 * context.sizes.medium,
         child: NotificationInbox._inPopover(
           items: widget.items,
           sections: widget.sections,
