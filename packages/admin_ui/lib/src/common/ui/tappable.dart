@@ -55,7 +55,9 @@ import 'touch_target_adjustment.dart';
 /// Tab order (unless [focusable] is false), Enter and Space activate it
 /// (both [ActivateIntent] and [ButtonActivateIntent] invoke [onTap]), and
 /// keyboard focus draws the theme's [FocusRing] around the child
-/// ([showFocusRing], [focusRadius]). A Tappable that wraps another
+/// ([showFocusRing], [focusRadius]). A target whose [onTap] goes while it has
+/// the keyboard, such as the next-page arrow on the last page, keeps it until
+/// it moves elsewhere, and does nothing with it. A Tappable that wraps another
 /// focusable — a [Button], an [InkWell], a [TextField], a nested Tappable —
 /// must pass `focusable: false`, or Tab stops on the same control twice. A
 /// debug build reports that as a [FlutterError] after the first frame the
@@ -322,7 +324,13 @@ class _TappableState extends State<Tappable> {
   /// Read-only and inert: focusable and announced, but taking no input.
   bool get _readOnly => widget.readOnly && !_enabled;
 
-  bool get _canFocus => widget.focusable && (_enabled || _readOnly);
+  /// Whether the target was disabled while it had the keyboard, which it has
+  /// kept since. Flutter takes the focus off a control that no longer can have
+  /// it, and gives it to the one that had it before, which the next Enter
+  /// would press.
+  bool _held = false;
+
+  bool get _canFocus => widget.focusable && (_enabled || _readOnly || _held);
 
   // Only watch the pointer when something consumes the flag, and only
   // rebuild for it when the child does.
@@ -407,6 +415,11 @@ class _TappableState extends State<Tappable> {
       }
       _focusNode.addListener(_onFocusNode);
     }
+    _held =
+        !_enabled &&
+        !_readOnly &&
+        (oldWidget.onTap != null || _held) &&
+        _focusNode.hasPrimaryFocus;
     _syncStates();
     _syncFocusHighlight();
   }
@@ -460,6 +473,7 @@ class _TappableState extends State<Tappable> {
   void _setPressed(bool value) => _states.update(WidgetState.pressed, value);
 
   void _onFocusNode() {
+    if (_held && !_focusNode.hasPrimaryFocus) setState(() => _held = false);
     _syncFocusHighlight();
     // The node's own semantics carry the focused flag.
     if (_announces && mounted) setState(() {});

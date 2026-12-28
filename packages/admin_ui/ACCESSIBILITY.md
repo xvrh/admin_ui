@@ -175,7 +175,7 @@ demo of the catalog, or both. *Known gaps* is what is missing.
 <!-- status:begin -->
 | Component | Roles it sets | Keyboard | Name, role and state | Contrast | Targets | Known gaps |
 |---|---|---|---|---|---|---|
-| `Button` |  | `auth`, `browser/hidden_html_browser`, `button` and 30 more | `alert`, `auth`, `browser/hidden_html_browser` and 27 more | `alert`, `buttons_anatomy`, `controls_anatomy` and 7 more | exhibits, demos |  |
+| `Button` |  | `auth`, `browser/hidden_html_browser`, `button_loading_keyboard` and 31 more | `alert`, `auth`, `browser/hidden_html_browser` and 28 more | `alert`, `buttons_anatomy`, `controls_anatomy` and 7 more | exhibits, demos |  |
 | `IconAction` |  | `core_icon_action`, `tappable`, `toolbar_kanban` | `core_icon_action`, `tappable`, `toolbar_kanban` | `buttons_anatomy`, `shell_anatomy`, `sweep_a11y_guidelines` | exhibits, demos |  |
 | `TextLink` |  | `browser/links_browser`, `controls_text_link`, `links` | `controls_text_link`, `links` | none | demos | As tall as its line of text, 16 to 18px: under 24px where it is not in a sentence. |
 | `Toggle` |  | `controls_anatomy`, `controls_followups`, `controls_keyboard` and 2 more | `controls_anatomy`, `controls_followups`, `controls_semantics` and 1 more | `controls_anatomy`, `controls_followups`, `controls_on_colors` and 3 more | exhibits, demos | With no label, its target is its track, 18 to 22px tall in every theme but Material and Carbon. |
@@ -187,7 +187,7 @@ demo of the catalog, or both. *Known gaps* is what is missing.
 | `Tag` |  | `controls_semantics`, `inputs_rtl`, `layout_tabs` and 2 more | `controls_semantics`, `inputs_rtl`, `layout_tabs` and 7 more | `controls_on_colors`, `controls`, `layout_tabs` and 3 more | exhibits, demos |  |
 | `Tabs` | `tab`, `tabBar` | `controls_api_tabs_keyed`, `controls_focus`, `layout_motion` and 3 more | `controls_api_tabs_keyed`, `layout_tabs`, `semantics_roles` and 2 more | `controls_focus`, `layout_tabs`, `sweep_a11y_guidelines` | exhibits, demos |  |
 | `TabPanel` | `tabPanel` | none | `semantics_roles` | none | none | On the web only: the other platforms read no such role. |
-| `Pagination` |  | `layout_keyboard` | `connected_pager`, `layout_keyboard` | `sweep_a11y_guidelines` | exhibits, demos |  |
+| `Pagination` |  | `button_loading_keyboard`, `layout_keyboard` | `button_loading_keyboard`, `connected_pager`, `layout_keyboard` | `sweep_a11y_guidelines` | exhibits, demos |  |
 | `Breadcrumbs` | `navigation` | `controls_focus`, `display_rtl`, `frame_breadcrumbs` and 2 more | `display_l10n`, `frame_breadcrumbs`, `links` and 1 more | `controls_focus`, `sweep_a11y_guidelines` | exhibits, demos |  |
 | `Accordion` |  | `layout_keyboard`, `layout_motion` | `accordion`, `layout_keyboard` | `sweep_a11y_guidelines` | exhibits, demos |  |
 | `Menu` | `menu`, `menuItem`, `menuItemCheckbox`, `menuItemRadio` | `inputs_rtl`, `menus_checkbox`, `menus_header` and 8 more | `inputs_rtl`, `menus_checkbox`, `menus_header` and 5 more | `menus_swatch`, `surfaces_overlay`, `sweep_a11y_guidelines` | exhibits, demos |  |
