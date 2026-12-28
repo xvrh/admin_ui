@@ -4,6 +4,12 @@ import '../../sections/collection_messages.dart';
 class const CollectionMessagesNl([super.localeName = 'nl'])
     extends CollectionMessages {
   @override
+  String get openInNewTab => 'Openen in nieuw tabblad';
+
+  @override
+  String get copyLink => 'Link kopiëren';
+
+  @override
   String get nothingHereYet => 'Nog niets hier';
 
   @override

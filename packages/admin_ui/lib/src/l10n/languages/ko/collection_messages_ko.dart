@@ -4,6 +4,12 @@ import '../../sections/collection_messages.dart';
 class const CollectionMessagesKo([super.localeName = 'ko'])
     extends CollectionMessages {
   @override
+  String get openInNewTab => '새 탭에서 열기';
+
+  @override
+  String get copyLink => '링크 복사';
+
+  @override
   String get nothingHereYet => '아직 항목이 없습니다';
 
   @override

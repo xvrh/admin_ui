@@ -278,6 +278,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
                 compactViewMode: CollectionViewMode.cards,
                 cardBuilder: _card,
                 onRowTap: _open,
+                rowUri: (product) => ProductDetail(product.id).uri,
                 editTrigger: TableEditTrigger.doubleTap,
                 selectable: canEdit,
                 density: context.services.appearance.density,

@@ -75,6 +75,11 @@ class NavItem extends NavEntry {
   final Object? value;
   final VoidCallback? onTap;
 
+  /// The address of the page [onTap] opens, which makes the row a link in a
+  /// browser; see [Tappable.uri]. Opening it in another tab leaves the page
+  /// where it is, so it asks no guard.
+  final Uri? uri;
+
   /// Whether opening the item leaves the page: it then first awaits
   /// [LeaveGuardScope.confirmLeave], and calls [onTap] only once the user
   /// lets the page's unsaved edits go. False for an item that keeps the
@@ -99,6 +104,7 @@ class NavItem extends NavEntry {
     this.selected = false,
     this.value,
     this.onTap,
+    this.uri,
     this.guarded = true,
     this.statesController,
   }) : assert(
@@ -1115,6 +1121,7 @@ class const _NavTile({
       focusNode: focusNode,
       statesController: item.statesController,
       onTap: item.onTap == null ? null : () => _open(context),
+      uri: item.uri,
     );
   }
 }
@@ -1209,6 +1216,9 @@ class const _NavRow({
   required final FocusNode focusNode,
   required final WidgetStatesController? statesController,
   required final VoidCallback? onTap,
+
+  /// See [NavItem.uri].
+  final Uri? uri,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -1227,6 +1237,7 @@ class const _NavRow({
     Widget tile = Tappable.states(
       key: tileKey,
       onTap: onTap,
+      uri: uri,
       focusNode: focusNode,
       statesController: statesController,
       focusRadius: radius,

@@ -92,6 +92,11 @@ class KanbanBoard<T> extends StatefulWidget {
   /// [onMove] it is none.
   final bool Function(T item)? canOpen;
 
+  /// The address of the page [onCardTap] opens for an item, such as
+  /// `/orders/42`, which makes its card a link in a browser; see
+  /// [Tappable.uri]. Null, or null for an item, is no link.
+  final Uri? Function(T item)? cardUri;
+
   /// Placeholder for a column with no cards. Defaults to a muted "No items",
   /// which reads "Drop here" while a card is being dragged, in the app's
   /// language.
@@ -146,6 +151,7 @@ class KanbanBoard<T> extends StatefulWidget {
     this.onMove,
     this.onCardTap,
     this.canOpen,
+    this.cardUri,
     this.emptyBuilder,
     this.columnWidth = 300,
     this.padding = const EdgeInsets.all(AdminSpacing.xl),
@@ -434,6 +440,7 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>> {
         : null;
     final key = ValueKey(widget.itemKey(item));
     final open = onCardTap == null ? null : () => onCardTap(item);
+    final uri = open == null ? null : widget.cardUri?.call(item);
 
     if (onMove == null) {
       // A read-only board: a card that opens is a control, a Tab stop that
@@ -442,6 +449,7 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>> {
       return Tappable(
         key: key,
         onTap: open,
+        uri: uri,
         focusRadius: context.radii.radiusLarge,
         child: card,
       );
@@ -451,6 +459,7 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>> {
     return _MovableCard(
       key: key,
       onOpen: open,
+      uri: uri,
       moves: [
         for (final (i, other) in widget.columns.indexed)
           if (i != index)
@@ -541,6 +550,9 @@ class const _MovableCard({
   /// Opens the card; null for one that does not open.
   required final VoidCallback? onOpen,
 
+  /// The page [onOpen] opens.
+  required final Uri? uri,
+
   /// The moves to the other columns, each with its name: "Move to Done".
   required final List<(String, VoidCallback)> moves,
 
@@ -599,6 +611,7 @@ class _MovableCardState extends State<_MovableCard> {
       // shows the hand, movable or not.
       tile = Tappable(
         onTap: open,
+        uri: widget.uri,
         focusRadius: radius,
         child: Semantics(customSemanticsActions: actions, child: widget.child),
       );

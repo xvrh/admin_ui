@@ -4,6 +4,12 @@ import '../../sections/collection_messages.dart';
 class const CollectionMessagesFr([super.localeName = 'fr'])
     extends CollectionMessages {
   @override
+  String get openInNewTab => 'Ouvrir dans un nouvel onglet';
+
+  @override
+  String get copyLink => 'Copier le lien';
+
+  @override
   String get nothingHereYet => 'Rien pour l’instant';
 
   @override

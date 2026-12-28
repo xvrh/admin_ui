@@ -68,6 +68,7 @@ List<NavEntry> navEntries(
       badge: nav == Nav.orders && toShip > 0
           ? context.adminFormats.integer(toShip)
           : null,
+      uri: routeOf(nav).uri,
       onTap: () => onOpen(routeOf(nav)),
     );
   }

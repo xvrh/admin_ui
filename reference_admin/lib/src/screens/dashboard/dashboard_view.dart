@@ -289,6 +289,13 @@ class const _Attention({
   required final AttentionCounts counts,
   required final ValueChanged<AppRoute> onOpen,
 }) extends StatelessWidget {
+  static const _toShip = Orders(savedView: 'orders-to-ship');
+  static const _refunds = Orders(savedView: 'orders-refunds');
+  static const _lowStock = Products(savedView: 'products-low-stock');
+  static const _missingTranslations = Products(
+    savedView: 'products-missing-translations',
+  );
+
   @override
   Widget build(BuildContext context) {
     final strings = context.strings.access;
@@ -304,7 +311,8 @@ class const _Attention({
             icon: Icons.local_shipping_outlined,
             tone: Severity.info,
             caption: strings.attentionToShipCaption,
-            onTap: () => onOpen(const Orders(savedView: 'orders-to-ship')),
+            uri: _toShip.uri,
+            onTap: () => onOpen(_toShip),
           ),
         if (counts.refundRequests > 0)
           AttentionItem(
@@ -313,7 +321,8 @@ class const _Attention({
             icon: Icons.undo_rounded,
             tone: Severity.danger,
             caption: strings.attentionRefundsCaption,
-            onTap: () => onOpen(const Orders(savedView: 'orders-refunds')),
+            uri: _refunds.uri,
+            onTap: () => onOpen(_refunds),
           ),
         if (counts.lowStock > 0)
           AttentionItem(
@@ -322,8 +331,8 @@ class const _Attention({
             icon: Icons.inventory_2_outlined,
             tone: Severity.warning,
             caption: strings.attentionLowStockCaption,
-            onTap: () =>
-                onOpen(const Products(savedView: 'products-low-stock')),
+            uri: _lowStock.uri,
+            onTap: () => onOpen(_lowStock),
           ),
         if (counts.missingTranslations > 0)
           AttentionItem(
@@ -332,9 +341,8 @@ class const _Attention({
             icon: Icons.translate_rounded,
             tone: Severity.info,
             caption: strings.attentionMissingTranslationsCaption,
-            onTap: () => onOpen(
-              const Products(savedView: 'products-missing-translations'),
-            ),
+            uri: _missingTranslations.uri,
+            onTap: () => onOpen(_missingTranslations),
           ),
       ],
     );

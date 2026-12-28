@@ -87,6 +87,11 @@ class const CollectionCards<T>({
   /// selects it.
   final bool Function(T row)? canOpen,
 
+  /// The address of the page [onCardTap] opens for a row, such as
+  /// `/orders/42`, which makes its card a link in a browser; see
+  /// [Tappable.uri]. Null, or null for a row, is no link.
+  final Uri? Function(T row)? cardUri,
+
   /// Identifies a row across reloads — a record id — so a refetch that
   /// returns fresh objects keeps its selection.
   final Object Function(T row)? rowKey,
@@ -359,6 +364,7 @@ class _CollectionCardsState<T> extends State<CollectionCards<T>> {
                 open(row);
               }
             : null,
+        uri: opens ? widget.cardUri?.call(row) : null,
         onToggle: selectable ? () => _ticks.press(row) : null,
         onKey: (event) => _onCardKey(row, event),
         child: Builder(builder: (context) => widget.cardBuilder(context, row)),
@@ -511,6 +517,9 @@ class const _CardTile({
   required final Object? rowKey,
   required final Map<Object?, FocusNode> focusRegistry,
   required final VoidCallback? onOpen,
+
+  /// The page [onOpen] opens.
+  required final Uri? uri,
   required final VoidCallback? onToggle,
 
   /// Answers a key on the card or its checkbox, not on a control in it.
@@ -617,6 +626,7 @@ class _CardTileState extends State<_CardTile> {
     Widget tile = Tappable.states(
       // Without an open action, a tap selects.
       onTap: widget.onOpen ?? toggle,
+      uri: widget.uri,
       focusNode: _focus,
       selected: widget.selectable ? selected : null,
       showFocusRing: false,

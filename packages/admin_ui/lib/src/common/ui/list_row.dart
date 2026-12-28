@@ -67,6 +67,10 @@ class const ListRow(
   /// Picks the row. Null for a row that does not open: no hover, the arrow,
   /// no Tab stop, and its text still read.
   final VoidCallback? onTap,
+
+  /// The address of the page [onTap] opens, which makes the row a link in a
+  /// browser; see [Tappable.uri].
+  final Uri? uri,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -80,6 +84,7 @@ class const ListRow(
     }
     return Tappable.states(
       onTap: onTap,
+      uri: uri,
       selected: selected ? true : null,
       // Drawn inside the row instead: a ring around it would be clipped by
       // the pane, and covered by the row after it.

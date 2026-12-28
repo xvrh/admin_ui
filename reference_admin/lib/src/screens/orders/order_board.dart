@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../api/shop_api.dart';
 import '../../l10n/ref_strings.dart';
+import '../../routing/routes.dart';
 import '../../services.dart';
 import '../../widgets/status_meta.dart';
 import 'order_widgets.dart';
@@ -122,6 +123,7 @@ class _OrderBoardState extends State<OrderBoard> {
           itemKey: (o) => o.number,
           onMove: canMove ? _move : null,
           onCardTap: widget.onOpen,
+          cardUri: (order) => OrderDetail(order.number).uri,
           cardBuilder: (context, order) => OrderCard(order, framed: true),
           columns: [
             for (final status in boardStatuses)
