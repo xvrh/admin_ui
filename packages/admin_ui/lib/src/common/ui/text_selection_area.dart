@@ -45,6 +45,9 @@ import 'touch_target_adjustment.dart';
 /// on the hidden element that a [SelectionArea] lays under its text for the
 /// browser's own menu, nor does a click give it the keyboard.
 ///
+/// In a text field inside it ↑ and ↓ move the caret, and select with Shift.
+/// Under a [SelectionArea] each throws there, and the caret stays.
+///
 /// An `AdminScope` puts its page in one, and each modal opened from it in
 /// one of its own. Text outside an `AdminScope` takes one where a
 /// [SelectionArea] would go: it takes the same arguments. The kit's own
@@ -151,10 +154,77 @@ class _TextSelectionAreaState extends State<TextSelectionArea> {
       // miss goes to its control before the area sees it.
       child: SelectionContainer(
         delegate: _texts,
-        child: adjustTouchTargetsInside(context, widget.child),
+        child: _LineKeys(
+          child: adjustTouchTargetsInside(context, widget.child),
+        ),
       ),
     );
   }
+}
+
+/// Gives ↑ and ↓, with Shift or without, back to the text field they are
+/// pressed in.
+///
+/// Flutter's region hears each key that moves a caret before the text fields
+/// inside it do, and hands it back to the one that asks. For a move to the
+/// next line it reads that field's action as one of another type, and throws
+/// instead: on macOS, Windows and Linux the caret stayed where it was. In a
+/// browser, which moves the caret itself, Shift with either only logged the
+/// error. This stands between the two. A key that a field asks about is the
+/// field's, and any other goes on to the region, where Shift with an arrow
+/// grows the text selected on the page.
+///
+/// The fault is Flutter's (https://github.com/flutter/flutter/issues/192844)
+/// and is in this one move: `test/text_field_arrows_test.dart` compares every
+/// key that moves a caret. It fails on a Flutter that has mended this, which
+/// can go once the oldest one the kit admits has.
+class const _LineKeys({required final Widget child}) extends StatefulWidget {
+  @override
+  State<_LineKeys> createState() => _LineKeysState();
+}
+
+class _LineKeysState extends State<_LineKeys> {
+  /// Kept from one build to the next: a new action rebuilds every widget that
+  /// asked for one.
+  late final Map<Type, Action<Intent>> _actions = {
+    ExtendSelectionVerticallyToAdjacentLineIntent: _LineAction(context),
+  };
+
+  @override
+  Widget build(BuildContext context) =>
+      Actions(actions: _actions, child: widget.child);
+}
+
+/// Passes a move to the next line to the action it stands in for: that of the
+/// text field that asks, or with none asking, the region's.
+///
+/// Typed as the text field's own action is, which moves by a line and by a
+/// page. Typed for the one [Intent] it is registered under, it would throw as
+/// the region's does.
+class _LineAction(
+  /// Just inside the region, whose action is the nearest from here.
+  final BuildContext inRegion,
+) extends Action<DirectionalCaretMovementIntent> {
+  Action<Intent>? _answering(DirectionalCaretMovementIntent intent) =>
+      callingAction ?? Actions.maybeFind<Intent>(inRegion, intent: intent);
+
+  @override
+  bool get isActionEnabled => callingAction?.isActionEnabled ?? true;
+
+  @override
+  bool isEnabled(DirectionalCaretMovementIntent intent) =>
+      _answering(intent)?.isEnabled(intent) ?? false;
+
+  @override
+  bool consumesKey(DirectionalCaretMovementIntent intent) =>
+      _answering(intent)?.consumesKey(intent) ?? false;
+
+  @override
+  Object? invoke(DirectionalCaretMovementIntent intent) =>
+      switch (callingAction) {
+        final field? => field.invoke(intent),
+        null => Actions.maybeInvoke<Intent>(inRegion, intent),
+      };
 }
 
 /// The area's texts, a step between them and Flutter's region, which would
