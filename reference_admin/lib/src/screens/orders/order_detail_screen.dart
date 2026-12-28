@@ -324,6 +324,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         title: label,
         breadcrumb: crumbs,
         titleLoading: true,
+        // The address says which order it is before the shop does.
+        browserTitle: label,
         maxWidth: pageMaxWidth,
         body: const _Loading(),
       );

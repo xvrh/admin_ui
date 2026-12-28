@@ -16,6 +16,7 @@ class const MyAdmin({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => RouterOutlet.root(
     child: MaterialApp(
+      title: 'My admin',
       theme: buildAppTheme(irisTheme.tokens),
       localizationsDelegates: languages.delegates,
       supportedLocales: languages.locales,

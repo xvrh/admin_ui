@@ -2,6 +2,15 @@
 
 ## 0.2.0
 
+- The browser's tab is named after the page, "Order 1042 · My admin", where
+  every page had the app's name alone and open records could not be told
+  apart. So are the entries of the browser's history and a bookmark. A
+  `PageScaffold` gives its `title`, followed by the `title` of your
+  `MaterialApp`, and nothing is to be done. `PageScaffold.browserTitle` gives
+  the tab another name, for a page that greets the user or that has no title,
+  and `BrowserTitle` names a page or a side sheet outside a `PageScaffold`. An
+  app whose `MaterialApp` has no `title`, or that names its tab itself, with
+  Flutter's `Title` or otherwise, sees no change.
 - A `FieldBinder` can take over an `AssetRefField`, or add to it, with the new
   `bindAsset`: a translation lens shows the picture's alternative text in the
   form, where the field edits it in a dialog. It answers null by default,

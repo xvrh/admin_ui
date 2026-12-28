@@ -12,7 +12,22 @@ import '../../../services.dart';
 import '../../../widgets/page_width.dart';
 
 /// The settings pages, in the order their tabs show.
-enum SettingsSection { appearance, profile, shop }
+enum SettingsSection {
+  appearance(Icons.palette_outlined),
+  profile(Icons.person_outline),
+  shop(Icons.storefront_outlined);
+
+  final IconData icon;
+
+  const SettingsSection(this.icon);
+
+  /// Its tab's label, and the page's name in the browser's tab.
+  String label(SettingsStrings strings) => switch (this) {
+    appearance => strings.appearanceTitle,
+    profile => strings.profileTitle,
+    shop => strings.shopTab,
+  };
+}
 
 /// A settings page: the shared "Settings" title, the strip of settings pages
 /// the role may open, then [body] in a readable column.
@@ -31,8 +46,10 @@ class const SettingsScaffold({
 
   @override
   Widget build(BuildContext context) {
+    final strings = context.strings.settings;
     return PageScaffold(
-      title: context.strings.settings.settingsTitle,
+      title: strings.settingsTitle,
+      browserTitle: section.label(strings),
       subtitle: subtitle,
       maxWidth: maxWidth,
       tabs: SettingsTabs(current: section),
@@ -58,20 +75,7 @@ class const SettingsTabs({super.key, required final SettingsSection current})
       key: SettingsKeys.tabs,
       tabs: [
         for (final section in sections)
-          switch (section) {
-            SettingsSection.appearance => TabItem(
-              strings.appearanceTitle,
-              icon: Icons.palette_outlined,
-            ),
-            SettingsSection.profile => TabItem(
-              strings.profileTitle,
-              icon: Icons.person_outline,
-            ),
-            SettingsSection.shop => TabItem(
-              strings.shopTab,
-              icon: Icons.storefront_outlined,
-            ),
-          },
+          TabItem(section.label(strings), icon: section.icon),
       ],
       selected: sections.indexOf(current),
       onChanged: (i) => context.go(switch (sections[i]) {

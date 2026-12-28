@@ -5,6 +5,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../common/ui/browser_title.dart';
 import '../../theme/spacing.dart';
 import '../../theme/tokens.dart';
 import 'page_header.dart';
@@ -29,6 +30,9 @@ import 'shell.dart';
 /// A null [title] leaves the header its [breadcrumb] and [actions] alone, for
 /// a page whose body carries the name, such as a record's card headed by it
 /// (see [PageHeader]).
+///
+/// In a browser the [title] names the tab too, before the app's name
+/// ([BrowserTitle]); [browserTitle] gives the tab another name.
 ///
 /// [scrollable] wraps the body in a scroll view (the default). Set it false when
 /// the [body] manages its own scrolling (e.g. a `Collection`); the body then
@@ -57,6 +61,11 @@ class PageScaffold extends StatelessWidget {
   /// Inline widget shown right of the title — e.g. a status pill.
   final Widget? titleTrailing;
   final bool titleLoading;
+
+  /// The page's name in the browser's tab, where it is not [title]: for a
+  /// page that greets the user, one of several under the same title, or one
+  /// with no title. An empty one leaves the app's name alone there.
+  final String? browserTitle;
   final List<Widget> actions;
   final double? maxWidth;
 
@@ -84,6 +93,7 @@ class PageScaffold extends StatelessWidget {
     this.leading,
     this.titleTrailing,
     this.titleLoading = false,
+    this.browserTitle,
     this.actions = const [],
     this.maxWidth,
     this.headerMaxWidth,
@@ -104,6 +114,7 @@ class PageScaffold extends StatelessWidget {
     this.leading,
     this.titleTrailing,
     this.titleLoading = false,
+    this.browserTitle,
     this.actions = const [],
     this.maxWidth,
     this.headerMaxWidth,
@@ -212,7 +223,7 @@ class PageScaffold extends StatelessWidget {
       actions: actions,
     );
 
-    final Widget scaffold = Column(
+    Widget scaffold = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         column(header),
@@ -232,13 +243,18 @@ class PageScaffold extends StatelessWidget {
       ],
     );
     final pageWidth = page.maxWidth;
-    if (pageWidth == null) return scaffold;
-    return Align(
-      alignment: Alignment.topCenter,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: pageWidth),
-        child: scaffold,
-      ),
+    if (pageWidth != null) {
+      scaffold = Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: pageWidth),
+          child: scaffold,
+        ),
+      );
+    }
+    return BrowserTitle(
+      title: browserTitle ?? (titleLoading ? null : title),
+      child: scaffold,
     );
   }
 }

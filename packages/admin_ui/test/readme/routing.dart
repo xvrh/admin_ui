@@ -145,6 +145,7 @@ class _MyAdminState extends State<MyAdmin> {
 
   @override
   Widget build(BuildContext context) => MaterialApp.router(
+    title: 'My admin',
     theme: buildAppTheme(irisTheme.tokens),
     localizationsDelegates: languages.delegates,
     supportedLocales: languages.locales,

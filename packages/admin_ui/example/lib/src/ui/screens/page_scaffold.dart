@@ -49,6 +49,7 @@ class UntitledPageScaffoldDemo extends StatelessWidget {
     backgroundColor: context.colors.background,
     body: PageScaffold(
       title: null,
+      browserTitle: 'Sam Rivera',
       maxWidth: 860,
       breadcrumb: TextLink('← People', onPressed: () {}),
       body: Panel(

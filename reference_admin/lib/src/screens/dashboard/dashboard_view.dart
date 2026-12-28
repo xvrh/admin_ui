@@ -81,6 +81,7 @@ class const DashboardView({
     return PageScaffold(
       key: AccessKeys.dashboardPage,
       title: strings.greeting(now.hour, firstName),
+      browserTitle: context.strings.shell.navDashboard,
       subtitle: empty
           ? null
           : strings.comparedWith(range.days, formats.integer(range.days)),
