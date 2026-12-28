@@ -47,9 +47,6 @@ class const MenuPress({
 class _MenuPressState extends State<MenuPress> {
   final _fieldMenu = BrowserMenuHold();
 
-  /// The text field in [MenuPress.child] that the pointer is over.
-  RenderEditable? _field;
-
   @override
   void initState() {
     super.initState();
@@ -59,12 +56,12 @@ class _MenuPressState extends State<MenuPress> {
   @override
   void didUpdateWidget(MenuPress old) {
     super.didUpdateWidget(old);
-    if (widget.onOpen == null) _leaveField();
+    if (widget.onOpen == null) _fieldMenu.over = false;
   }
 
   @override
   void dispose() {
-    _leaveField();
+    _fieldMenu.over = false;
     super.dispose();
   }
 
@@ -72,7 +69,12 @@ class _MenuPressState extends State<MenuPress> {
   /// in, so that Flutter opens its own: a browser that is asked before the
   /// right-click has given the field the keyboard knows of no field yet, and
   /// its menu has no Paste. In one that has the keyboard it has them all.
-  void _onHover(PointerEvent event) {
+  ///
+  /// Decided at each move, and once more at the press, as the keyboard comes
+  /// and goes under a pointer that rests. Not for a press of the main button:
+  /// a Mac's Control and a click opens the browser's menu alone, as Flutter
+  /// takes it for a click.
+  void _onPointer(PointerEvent event) {
     RenderEditable? field;
     if (widget.onOpen != null) {
       final box = context.findRenderObject()! as RenderBox;
@@ -82,14 +84,8 @@ class _MenuPressState extends State<MenuPress> {
         field ??= _fieldAt(entry);
       }
     }
-    if (field == _field) return;
-    _field = field;
-    _fieldMenu.over = field != null && !field.hasFocus;
-  }
-
-  void _leaveField() {
-    _field = null;
-    _fieldMenu.over = false;
+    _fieldMenu.over =
+        field != null && !field.hasFocus && event.buttons != kPrimaryButton;
   }
 
   /// Opens the menu, in place of one that a text left open elsewhere: a
@@ -134,10 +130,10 @@ class _MenuPressState extends State<MenuPress> {
     // table's cell, would see no pointer land.
     return MouseRegion(
       hitTestBehavior: HitTestBehavior.translucent,
-      onEnter: _onHover,
-      onHover: _onHover,
-      onExit: (_) => _leaveField(),
-      child: child,
+      onEnter: _onPointer,
+      onHover: _onPointer,
+      onExit: (_) => _fieldMenu.over = false,
+      child: Listener(onPointerDown: _onPointer, child: child),
     );
   }
 }

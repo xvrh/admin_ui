@@ -52,22 +52,47 @@ bool _browserOpens(Offset at, {bool key = false}) {
   return !event.defaultPrevented;
 }
 
-/// Right-clicks at [at], and says whether the browser opens its menu too: it
-/// asks as the button goes down on a Mac, and as it comes up on Windows.
-Future<bool> _rightClick(WidgetTester tester, Offset at) async {
+/// Right-clicks with a mouse that is at [at] already, with Control and the
+/// main button if [control], and says whether the browser opens its menu too:
+/// it asks as the button goes down on a Mac, and as it comes up on Windows.
+Future<bool> _rightPress(
+  WidgetTester tester,
+  Offset at, {
+  bool control = false,
+}) async {
   final mouse = await tester.createGesture(
     kind: PointerDeviceKind.mouse,
-    buttons: kSecondaryMouseButton,
+    buttons: control ? kPrimaryButton : kSecondaryMouseButton,
   );
-  await mouse.addPointer(location: at);
-  await tester.pumpAndSettle();
+  if (control) await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
   web.window.dispatchEvent(web.PointerEvent('pointerdown'));
   await mouse.down(at);
   final onPress = defaultTargetPlatform == TargetPlatform.macOS;
   var opens = onPress && _browserOpens(at);
   await mouse.up();
   if (!onPress) opens = _browserOpens(at);
+  if (control) await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
   await tester.pumpAndSettle();
+  return opens;
+}
+
+/// A mouse at [at].
+Future<TestGesture> _mouseAt(WidgetTester tester, Offset at) async {
+  final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+  await mouse.addPointer(location: at);
+  await tester.pumpAndSettle();
+  return mouse;
+}
+
+/// Brings a mouse to [at], right-clicks there as [_rightPress] does, and
+/// takes the mouse away.
+Future<bool> _rightClick(
+  WidgetTester tester,
+  Offset at, {
+  bool control = false,
+}) async {
+  final mouse = await _mouseAt(tester, at);
+  final opens = await _rightPress(tester, at, control: control);
   await mouse.removePointer();
   await tester.pumpAndSettle();
   return opens;
@@ -390,6 +415,56 @@ void main() {
     );
     expect(_menu, findsOneWidget);
   }, variant: _desktop);
+
+  testWidgets('a text field in a row that loses or gains the keyboard under a '
+      'mouse that stays has the other menu', (tester) async {
+    await _pump(
+      tester,
+      AdminScope(
+        child: Scaffold(
+          body: _table(second: (name) => InputField(value: 'note on $name')),
+        ),
+      ),
+    );
+    final at = tester.getCenter(find.text('note on Ivy'));
+    await tester.tapAt(at);
+    await tester.pumpAndSettle();
+    final mouse = await _mouseAt(tester, at);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    expect(await _rightPress(tester, at), isFalse);
+    expect(_fieldMenu, findsOneWidget);
+    expect(_menu, findsNothing);
+    ContextMenuController.removeAny();
+    await tester.pumpAndSettle();
+
+    await mouse.down(at);
+    await mouse.up();
+    await tester.pumpAndSettle();
+    expect(await _rightPress(tester, at), isTrue);
+    expect(_fieldMenu, findsNothing);
+    expect(_menu, findsNothing);
+    await mouse.removePointer();
+  }, variant: _desktop);
+
+  testWidgets('Control and a click on a text field in a row opens the '
+      'browser\'s menu', (tester) async {
+    await _pump(
+      tester,
+      AdminScope(
+        child: Scaffold(
+          body: _table(second: (name) => InputField(value: 'note on $name')),
+        ),
+      ),
+    );
+    final at = tester.getCenter(find.text('note on Ivy'));
+    // Before the field has the keyboard, and once it has.
+    for (var i = 0; i < 2; i++) {
+      expect(await _rightClick(tester, at, control: true), isTrue);
+      expect(_fieldMenu, findsNothing);
+      expect(_menu, findsNothing);
+    }
+  }, variant: const TargetPlatformVariant({.macOS}));
 
   testWidgets('a page built while a field has its menu gets its Copy back', (
     tester,
