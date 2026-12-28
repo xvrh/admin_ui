@@ -165,66 +165,71 @@ class _TextSelectionAreaState extends State<TextSelectionArea> {
 /// Gives ↑ and ↓, with Shift or without, back to the text field they are
 /// pressed in.
 ///
-/// Flutter's region hears each key that moves a caret before the text fields
-/// inside it do, and hands it back to the one that asks. For a move to the
-/// next line it reads that field's action as one of another type, and throws
-/// instead: on macOS, Windows and Linux the caret stayed where it was. In a
-/// browser, which moves the caret itself, Shift with either only logged the
-/// error. This stands between the two. A key that a field asks about is the
-/// field's, and any other goes on to the region, where Shift with an arrow
-/// grows the text selected on the page.
+/// A field inside Flutter's region asks the region about each key that moves
+/// its caret, and the region hands the key back. For a move to the next line
+/// it reads the field's action as one of another type, and throws: in an app
+/// that does not run in a browser, the caret stayed where it was
+/// (https://github.com/flutter/flutter/issues/192844).
 ///
-/// The fault is Flutter's (https://github.com/flutter/flutter/issues/192844)
-/// and is in this one move: `test/text_field_arrows_test.dart` compares every
-/// key that moves a caret. It fails on a Flutter that has mended this, which
-/// can go once the oldest one the kit admits has.
-class const _LineKeys({required final Widget child}) extends StatefulWidget {
+/// This can go once the oldest Flutter the kit admits has mended it, which
+/// `test/text_field_arrows_test.dart` tells.
+class const _LineKeys({required final Widget child}) extends StatelessWidget {
   @override
-  State<_LineKeys> createState() => _LineKeysState();
+  Widget build(BuildContext context) => Actions(
+    actions: {
+      ExtendSelectionVerticallyToAdjacentLineIntent: _LineAction(context),
+    },
+    child: child,
+  );
 }
 
-class _LineKeysState extends State<_LineKeys> {
-  /// Kept from one build to the next: a new action rebuilds every widget that
-  /// asked for one.
-  late final Map<Type, Action<Intent>> _actions = {
-    ExtendSelectionVerticallyToAdjacentLineIntent: _LineAction(context),
-  };
-
-  @override
-  Widget build(BuildContext context) =>
-      Actions(actions: _actions, child: widget.child);
-}
-
-/// Passes a move to the next line to the action it stands in for: that of the
-/// text field that asks, or with none asking, the region's.
+/// Passes a move to the next line on to the region, with the action of the
+/// field that asks in the type the region reads.
 ///
-/// Typed as the text field's own action is, which moves by a line and by a
-/// page. Typed for the one [Intent] it is registered under, it would throw as
-/// the region's does.
+/// The region looks for an app's own action above it before it hands the key
+/// back, so one set there still counts, as for every other key.
+///
+/// Typed as the field's action is, which moves by a line and by a page: with
+/// the type of the one intent it is registered under, it would throw as the
+/// region does.
 class _LineAction(
   /// Just inside the region, whose action is the nearest from here.
   final BuildContext inRegion,
-) extends Action<DirectionalCaretMovementIntent> {
-  Action<Intent>? _answering(DirectionalCaretMovementIntent intent) =>
-      callingAction ?? Actions.maybeFind<Intent>(inRegion, intent: intent);
+) extends ContextAction<DirectionalCaretMovementIntent> {
+  Action<Intent> _region(DirectionalCaretMovementIntent intent) =>
+      Actions.find<Intent>(inRegion, intent: intent);
 
   @override
-  bool get isActionEnabled => callingAction?.isActionEnabled ?? true;
-
-  @override
-  bool isEnabled(DirectionalCaretMovementIntent intent) =>
-      _answering(intent)?.isEnabled(intent) ?? false;
+  bool isEnabled(
+    DirectionalCaretMovementIntent intent, [
+    BuildContext? context,
+  ]) =>
+      (callingAction?.isEnabled(intent) ?? true) &&
+      _region(intent).isEnabled(intent);
 
   @override
   bool consumesKey(DirectionalCaretMovementIntent intent) =>
-      _answering(intent)?.consumesKey(intent) ?? false;
+      _region(intent).consumesKey(intent);
 
   @override
-  Object? invoke(DirectionalCaretMovementIntent intent) =>
-      switch (callingAction) {
-        final field? => field.invoke(intent),
-        null => Actions.maybeInvoke<Intent>(inRegion, intent),
-      };
+  Object? invoke(
+    DirectionalCaretMovementIntent intent, [
+    BuildContext? context,
+  ]) {
+    final action = switch (callingAction) {
+      null => _region(intent),
+      final field =>
+        Action<ExtendSelectionVerticallyToAdjacentLineIntent>.overridable(
+          context: inRegion,
+          defaultAction: CallbackAction(onInvoke: field.invoke),
+        ),
+    };
+    return const ActionDispatcher().invokeAction(
+      action,
+      intent,
+      context ?? inRegion,
+    );
+  }
 }
 
 /// The area's texts, a step between them and Flutter's region, which would

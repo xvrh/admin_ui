@@ -17,23 +17,27 @@ Future<void> _pump(
   WidgetTester tester,
   Widget child, {
   bool selectableText = true,
+  Map<Type, Action<Intent>> appActions = const {},
 }) async {
   await tester.pumpWidget(
     MaterialApp(
       theme: buildAppTheme(defaultTokens),
-      home: AdminScope(
-        selectableText: selectableText,
-        child: Material(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              crossAxisAlignment: .start,
-              children: [
-                const Text('Order 1042 shipped'),
-                const Text('Two parcels'),
-                const Text('Three weeks'),
-                SizedBox(width: 300, child: child),
-              ],
+      home: Actions(
+        actions: appActions,
+        child: AdminScope(
+          selectableText: selectableText,
+          child: Material(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: .start,
+                children: [
+                  const Text('Order 1042 shipped'),
+                  const Text('Two parcels'),
+                  const Text('Three weeks'),
+                  SizedBox(width: 300, child: child),
+                ],
+              ),
             ),
           ),
         ),
@@ -228,6 +232,29 @@ class _MentionState extends State<_Mention> {
   );
 }
 
+/// What an app does with ↑ and ↓ in all of its fields, set above its scope.
+class _AppAction({
+  final bool enabled = true,
+
+  /// Whether the field does it as well.
+  final bool handsBack = false,
+}) extends ContextAction<DirectionalCaretMovementIntent> {
+  /// The field each call came from.
+  final calls = <EditableText?>[];
+
+  @override
+  bool get isActionEnabled => enabled;
+
+  @override
+  Object? invoke(
+    DirectionalCaretMovementIntent intent, [
+    BuildContext? context,
+  ]) {
+    calls.add(context?.findAncestorWidgetOfExactType<EditableText>());
+    return handsBack ? callingAction?.invoke(intent) : null;
+  }
+}
+
 void main() {
   final desktops = TargetPlatformVariant.desktop();
 
@@ -249,6 +276,7 @@ void main() {
     }, variant: desktops);
   }
 
+  // On a phone or a tablet too, which can have a keyboard.
   testWidgets('in a one-line field ↑ goes to its start and ↓ to its end', (
     tester,
   ) async {
@@ -265,7 +293,7 @@ void main() {
     await _putCaret(tester, 7);
     await _shiftAnd(tester, LogicalKeyboardKey.arrowDown);
     expect(_caret(tester), (7, 18));
-  }, variant: desktops);
+  }, variant: TargetPlatformVariant.all());
 
   for (final (name, child, open) in [
     ('on the page', const _Note(), null),
@@ -309,6 +337,54 @@ void main() {
       expect(_selected(tester), isEmpty);
     }, variant: desktops);
   }
+
+  for (final (does, make, calls, caret) in [
+    ('takes ↑', _AppAction.new, 1, 11),
+    ('hands ↑ back', () => _AppAction(handsBack: true), 1, 3),
+    ('is turned off', () => _AppAction(enabled: false), 0, 11),
+  ]) {
+    for (final (name, child, selectableText) in [
+      ('a field', const _Note(), true),
+      (
+        'a field in an area of its own',
+        const TextSelectionArea(child: _Note()),
+        true,
+      ),
+      ('a field on a page whose text is not selected', const _Note(), false),
+    ]) {
+      testWidgets('an app\'s own action above the scope that $does does so in '
+          '$name', (tester) async {
+        final action = make();
+        await _pump(
+          tester,
+          child,
+          selectableText: selectableText,
+          appActions: {ExtendSelectionVerticallyToAdjacentLineIntent: action},
+        );
+        await _click(tester, _field);
+        await _putCaret(tester, 11);
+        await _key(tester, LogicalKeyboardKey.arrowUp);
+        expect(action.calls, List.filled(calls, tester.widget(_field)));
+        expect(_caret(tester), (caret, caret));
+      }, variant: desktops);
+    }
+  }
+
+  testWidgets('an app\'s own action above the scope can leave the key to the '
+      'system', (tester) async {
+    await _pump(
+      tester,
+      const _Note(),
+      appActions: {
+        ExtendSelectionVerticallyToAdjacentLineIntent: DoNothingAction(
+          consumesKey: false,
+        ),
+      },
+    );
+    await _click(tester, _field);
+    expect(await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp), isFalse);
+    // Not macOS, whose own text system gets every key of a field first.
+  }, variant: const TargetPlatformVariant({.linux, .windows}));
 
   group('with text selected on the page', () {
     for (final (name, focused) in [
