@@ -9,7 +9,7 @@ import '../../common/ui/field_chrome.dart';
 import '../../common/ui/input_decoration.dart';
 import '../../common/ui/kept_selection.dart';
 import '../../common/ui/listbox.dart'
-    show ListboxCreateOption, listboxFilterInset;
+    show Listbox, ListboxController, ListboxCreateOption, listboxFilterInset;
 import '../../common/ui/popover.dart';
 import '../../common/ui/popover_menu.dart';
 import '../../common/ui/skeleton.dart';
@@ -59,6 +59,11 @@ class const _Entry<T>(final _Phase phase, [final T? value]);
 /// button, which opens the picker with that row marked, and another pick
 /// takes its place. Escape, or the pick, hands focus back to the button.
 ///
+/// In the picker the keyboard stays in the search box: up and down move the
+/// highlight through the rows, and Enter picks the highlighted one, which is
+/// the first result once a search is answered. Until it is, Enter does
+/// nothing.
+///
 /// With [onCreate] the search text can become a record; see there.
 ///
 /// A null [onChanged] renders it read-only: the rows with no add, replace,
@@ -99,15 +104,15 @@ class const ReferenceBody<T, K extends Object>({
   /// address.
   ///
   /// Once the search has answered the text, and [canCreate] accepts it, the
-  /// picker's results end in an option that creates it, [createLabel]; with
-  /// no result it stands alone, and Enter in the search box creates it. The
-  /// picker draws records with [tile] and cannot tell one is named the
-  /// text: [canCreate] can refuse text the app knows. Picking it calls this
-  /// with the text, trimmed; meanwhile the option turns to a spinner. The
-  /// record returned is then linked as a pick would link it, and the picker
-  /// closes; [resolve] is not asked for it. Null leaves the picker as it
-  /// was. A throw turns the option into the failure, reopening the picker
-  /// on the text if it closed: picking it tries again.
+  /// picker's results end in an option that creates it, [createLabel]; with no
+  /// result it stands alone, and Enter creates it. The picker draws records
+  /// with [tile] and cannot tell one is named the text: [canCreate] can refuse
+  /// text the app knows. Picking it calls this with the text, trimmed;
+  /// meanwhile the option turns to a spinner. The record returned is then
+  /// linked as a pick would link it, and the picker closes; [resolve] is not
+  /// asked for it. Null leaves the picker as it was. A throw turns the option
+  /// into the failure, reopening the picker on the text if it closed: picking
+  /// it tries again.
   final Future<T?> Function(String text)? onCreate,
 
   /// Whether [onCreate] can make a record of [text], trimmed: an email
@@ -767,7 +772,8 @@ class _AddTriggerState extends State<_AddTrigger> {
 }
 
 /// The picker popover: a search box over [search] with its own state machine —
-/// loading / results / empty / error / load-more.
+/// loading / results / empty / error / load-more. The keys typed in the box
+/// drive the rows under it.
 class const _ReferencePicker<T, K extends Object>({
   required final FocusNode searchFocus,
   required final ReferenceSearch<T> search,
@@ -794,10 +800,18 @@ class const _ReferencePicker<T, K extends Object>({
   State<_ReferencePicker<T, K>> createState() => _ReferencePickerState<T, K>();
 }
 
+/// The rows of a picker that follow its results.
+enum _After { loadMore, create }
+
 class _ReferencePickerState<T, K extends Object>
     extends State<_ReferencePicker<T, K>> {
   final _controller = TextEditingController();
   late final Set<K> _selected = {...widget.selectedIds};
+  late final _listbox = ListboxController(onActivate: _activate);
+
+  /// What each row the listbox knows of stands for: a result's id, or an
+  /// [_After].
+  List<Object> _rows = const [];
 
   Timer? _debounce;
   int _req = 0;
@@ -830,6 +844,69 @@ class _ReferencePickerState<T, K extends Object>
     super.didUpdateWidget(old);
     final failed = widget.createFailed;
     if (failed != null && failed != old.createFailed) _createFailed = failed;
+    _updateRows();
+  }
+
+  /// Hands the listbox the rows as they are now. The highlight stays on the
+  /// row it is on, wherever that has gone: results that load above the row
+  /// that creates a record must not slip under Enter. From the row that loads
+  /// more it goes to the first of what is loaded, which takes its place.
+  ///
+  /// With [answered] they are another search's, and the highlight is on the
+  /// chosen one, else on the first.
+  void _updateRows({bool answered = false}) {
+    final at = _listbox.highlighted;
+    final was = at == null ? null : _rows[at];
+    _rows = [
+      for (final item in _results) widget.idOf(item),
+      if (_results.isNotEmpty && _cursor != null) _After.loadMore,
+      if (_createText != null) _After.create,
+    ];
+    if (answered) {
+      _listbox.reset(
+        _rows.length,
+        selected: widget.single ? _rows.indexWhere(_selected.contains) : null,
+        enabledOf: _canPick,
+      );
+      return;
+    }
+    _listbox.update(_rows.length, enabledOf: _canPick);
+    if (was == null) {
+      _listbox.highlight(null);
+    } else if (was != _After.loadMore) {
+      final now = _rows.indexOf(was);
+      if (now >= 0 && now != _listbox.highlighted) {
+        _listbox.highlight(now, keyboard: _listbox.highlightFromKeyboard);
+      }
+    }
+  }
+
+  /// Whether the highlight can be on row [index]: on any but a result past
+  /// the cap. The one that loads more keeps it as it loads, and the one that
+  /// creates a record as it is made.
+  bool _canPick(int index) {
+    final row = _rows[index];
+    return row is _After || _selected.contains(row) || !_atCap;
+  }
+
+  void _activate(int index) {
+    switch (_rows[index]) {
+      case _After.loadMore:
+        if (!_loadingMore) _run(reset: false);
+      case _After.create:
+        _create();
+      case _:
+        _tap(_results[index]);
+    }
+  }
+
+  KeyEventResult _onSearchKey(FocusNode _, KeyEvent event) {
+    final result = _listbox.handleKey(event, textInput: true);
+    final enter =
+        event.logicalKey == LogicalKeyboardKey.enter ||
+        event.logicalKey == LogicalKeyboardKey.numpadEnter;
+    // Enter with nothing to pick stays in the box.
+    return enter ? KeyEventResult.handled : result;
   }
 
   /// The search text, trimmed, once the search has answered it, when
@@ -855,6 +932,7 @@ class _ReferencePickerState<T, K extends Object>
   void dispose() {
     _debounce?.cancel();
     _controller.dispose();
+    _listbox.dispose();
     super.dispose();
   }
 
@@ -862,6 +940,10 @@ class _ReferencePickerState<T, K extends Object>
     setState(() {
       _query = q;
       _createFailed = null;
+      // The rows left on the screen answer what was typed before: Enter picks
+      // none of them, unless the keys or the pointer go to it.
+      _listbox.highlight(null);
+      _updateRows();
     });
     _debounce?.cancel();
     _debounce = Timer(
@@ -879,6 +961,7 @@ class _ReferencePickerState<T, K extends Object>
         _loading = true;
         _results = [];
         _cursor = null;
+        _updateRows();
       } else {
         _loadingMore = true;
       }
@@ -892,6 +975,7 @@ class _ReferencePickerState<T, K extends Object>
         _results = reset ? page.items : [..._results, ...page.items];
         _cursor = page.nextCursor;
         _answered = query;
+        _updateRows(answered: reset);
       });
     } catch (_) {
       if (token != _req || !mounted) return;
@@ -899,6 +983,7 @@ class _ReferencePickerState<T, K extends Object>
         _loading = false;
         _loadingMore = false;
         _failed = true;
+        _updateRows();
       });
     }
   }
@@ -911,10 +996,16 @@ class _ReferencePickerState<T, K extends Object>
     var id = widget.idOf(item);
     if (_selected.contains(id)) {
       widget.onDeselect(id);
-      setState(() => _selected.remove(id));
+      setState(() {
+        _selected.remove(id);
+        _updateRows();
+      });
     } else if (!_atCap) {
       widget.onSelect(item);
-      setState(() => _selected.add(id));
+      setState(() {
+        _selected.add(id);
+        _updateRows();
+      });
     }
   }
 
@@ -940,7 +1031,7 @@ class _ReferencePickerState<T, K extends Object>
           Divider(height: 1, thickness: 1, color: context.colors.separator),
           Flexible(
             child: _results.isEmpty
-                ? (_createText == null ? _placeholder() : _createRow())
+                ? (_createText == null ? _placeholder() : _createRow(0))
                 : _list(),
           ),
         ],
@@ -955,27 +1046,35 @@ class _ReferencePickerState<T, K extends Object>
       // The field's own state is not the box's.
       child: FieldStateScope(
         child: ChromelessFieldScope.reset(
-          child: KeptSelection(
-            builder: (context, selectAllOnFocus) => TextField(
-              controller: _controller,
-              focusNode: widget.searchFocus,
-              autofocus: true,
-              onChanged: _onQuery,
-              // With nothing found, Enter creates what was searched for.
-              onSubmitted: (_) {
-                if (_results.isEmpty) _create();
-              },
-              style: fieldTextStyle(context),
-              decoration: fieldInputDecoration(
-                context,
-                hint: widget.hint,
-                size: ControlSize.small,
-                leadingIcon: context.icons.search,
-                suffix: _loading
-                    ? Spinner(size: context.sizes.fieldIcon, announce: false)
-                    : null,
+          child: Focus(
+            canRequestFocus: false,
+            skipTraversal: true,
+            includeSemantics: false,
+            onKeyEvent: _onSearchKey,
+            child: KeptSelection(
+              builder: (context, selectAllOnFocus) => TextField(
+                controller: _controller,
+                focusNode: widget.searchFocus,
+                autofocus: true,
+                onChanged: _onQuery,
+                // Enter on an on-screen keyboard, which closes it over the
+                // results. With nothing found it creates what was searched
+                // for.
+                onSubmitted: (_) {
+                  if (_results.isEmpty) _create();
+                },
+                style: fieldTextStyle(context),
+                decoration: fieldInputDecoration(
+                  context,
+                  hint: widget.hint,
+                  size: ControlSize.small,
+                  leadingIcon: context.icons.search,
+                  suffix: _loading
+                      ? Spinner(size: context.sizes.fieldIcon, announce: false)
+                      : null,
+                ),
+                selectAllOnFocus: selectAllOnFocus,
               ),
-              selectAllOnFocus: selectAllOnFocus,
             ),
           ),
         ),
@@ -1026,68 +1125,95 @@ class _ReferencePickerState<T, K extends Object>
   }
 
   Widget _list() {
-    return ListView.builder(
-      shrinkWrap: true,
+    return Listbox(
+      controller: _listbox,
       padding: const EdgeInsets.symmetric(vertical: AdminSpacing.xs),
-      itemCount:
-          _results.length +
-          (_cursor != null ? 1 : 0) +
-          (_createText != null ? 1 : 0),
-      itemBuilder: (context, i) {
-        if (i < _results.length) return _resultRow(_results[i]);
-        if (i == _results.length && _cursor != null) return _loadMore();
-        return _createRow();
+      itemCount: _rows.length,
+      itemBuilder: (context, i) => switch (_rows[i]) {
+        _After.loadMore => _loadMore(i),
+        _After.create => _createRow(i),
+        _ => _resultRow(i, _results[i]),
       },
     );
   }
 
-  Widget _resultRow(T item) {
+  /// Row [index], over [fill]: [child] in an ink that calls [onTap].
+  ///
+  /// The pointer and the keys share one highlight, so what is drawn under the
+  /// pointer is the listbox's and not the ink's. The fill is the ink's own
+  /// Material, so its focus and its splash show over it.
+  Widget _row(
+    int index, {
+    Color fill = Colors.transparent,
+    Color? highlight,
+    required VoidCallback? onTap,
+    required Widget child,
+  }) {
+    return ListenableBuilder(
+      listenable: _listbox,
+      builder: (context, child) => Material(
+        color: _listbox.highlighted == index
+            ? Color.alphaBlend(highlight ?? context.colors.hoverOverlay, fill)
+            : fill,
+        child: child,
+      ),
+      // Movement, not entry: a row the list scrolls under a still pointer
+      // must not take the highlight from the keyboard.
+      child: MouseRegion(
+        onHover: (_) => _listbox.highlight(index),
+        child: InkWell(
+          onTap: onTap,
+          onFocusChange: (focused) {
+            if (focused) _listbox.highlight(index);
+          },
+          mouseCursor: WidgetStateMouseCursor.clickable,
+          hoverColor: Colors.transparent,
+          child: child,
+        ),
+      ),
+    );
+  }
+
+  Widget _resultRow(int index, T item) {
     var id = widget.idOf(item);
     var selected = _selected.contains(id);
     var inert = !selected && _atCap;
-    // The fill is the ink's own Material, so hover and focus show over a
-    // selected row too.
-    var row = Material(
-      color: selected ? context.colors.primaryFaint : Colors.transparent,
-      child: InkWell(
-        onTap: inert ? null : () => _tap(item),
-        mouseCursor: WidgetStateMouseCursor.clickable,
-        hoverColor: context.colors.hoverOverlay,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AdminSpacing.lg,
-            vertical: AdminSpacing.md,
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Opacity(
-                  opacity: inert
-                      ? context.colors.stateLayer.disabledContent
-                      : 1,
-                  child: SelectionContainer.disabled(
-                    child: widget.tile(context, item),
+    var row = _row(
+      index,
+      fill: selected ? context.colors.primaryFaint : Colors.transparent,
+      onTap: inert ? null : () => _tap(item),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AdminSpacing.lg,
+          vertical: AdminSpacing.md,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Opacity(
+                opacity: inert ? context.colors.stateLayer.disabledContent : 1,
+                child: SelectionContainer.disabled(
+                  child: widget.tile(context, item),
+                ),
+              ),
+            ),
+            const Gap(AdminSpacing.md),
+            if (widget.single)
+              Icon(
+                selected ? context.icons.done : null,
+                size: context.iconSizes.lg,
+                color: context.colors.primaryText,
+              )
+            else
+              // Drawn only: the row is the control.
+              IgnorePointer(
+                child: ExcludeFocus(
+                  child: ExcludeSemantics(
+                    child: Check(value: selected, readOnly: !inert),
                   ),
                 ),
               ),
-              const Gap(AdminSpacing.md),
-              if (widget.single)
-                Icon(
-                  selected ? context.icons.done : null,
-                  size: context.iconSizes.lg,
-                  color: context.colors.primaryText,
-                )
-              else
-                // Drawn only: the row is the control.
-                IgnorePointer(
-                  child: ExcludeFocus(
-                    child: ExcludeSemantics(
-                      child: Check(value: selected, readOnly: !inert),
-                    ),
-                  ),
-                ),
-            ],
-          ),
+          ],
         ),
       ),
     );
@@ -1102,7 +1228,7 @@ class _ReferencePickerState<T, K extends Object>
 
   /// The option that creates what was searched for: "Create “text”", or,
   /// once that failed, "Couldn’t create “text”" over "Retry".
-  Widget _createRow() {
+  Widget _createRow(int index) {
     final text = _createText!;
     final colors = context.colors;
     final busy = text == widget.creating;
@@ -1137,10 +1263,9 @@ class _ReferencePickerState<T, K extends Object>
       liveRegion: failed,
       label: label,
       excludeSemantics: true,
-      child: InkWell(
+      child: _row(
+        index,
         onTap: busy ? null : _create,
-        mouseCursor: WidgetStateMouseCursor.clickable,
-        hoverColor: colors.hoverOverlay,
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: AdminSpacing.lg,
@@ -1165,17 +1290,17 @@ class _ReferencePickerState<T, K extends Object>
     );
   }
 
-  Widget _loadMore() {
+  Widget _loadMore(int index) {
     if (_loadingMore) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: AdminSpacing.lg),
         child: Center(child: Spinner(size: context.iconSizes.md)),
       );
     }
-    return InkWell(
+    return _row(
+      index,
+      highlight: context.colors.background,
       onTap: () => _run(reset: false),
-      mouseCursor: WidgetStateMouseCursor.clickable,
-      hoverColor: context.colors.background,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AdminSpacing.lg),
         child: Center(

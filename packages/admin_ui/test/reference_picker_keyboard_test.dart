@@ -1,0 +1,410 @@
+import 'dart:async';
+
+import 'package:admin_ui/admin_ui.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+// The picker that links a record, from its search box: up and down move the
+// highlight, and Enter picks the row it is on.
+
+const _desktop = TargetPlatformVariant({
+  TargetPlatform.macOS,
+  TargetPlatform.windows,
+});
+
+const _names = ['Alpha', 'Beta', 'Bento', 'Gamma', 'Delta'];
+
+/// How long a search takes.
+const _answer = Duration(milliseconds: 100);
+
+/// How long after the last key it starts.
+const _typed = Duration(milliseconds: 250);
+
+/// A picker of names over [_names], [single] or a list, open and with the
+/// keyboard in its search box.
+class _Picker {
+  _Picker(
+    this.tester, {
+    this.linked = const [],
+    this.maxItems,
+    this.names = _names,
+    this.pageSize = 100,
+    this.onCreate,
+    this.late = false,
+  });
+
+  final WidgetTester tester;
+  final List<String> names;
+
+  /// How many names a page of results holds.
+  final int pageSize;
+  final int? maxItems;
+  final Future<String?> Function(String text)? onCreate;
+
+  /// Whether the host has not taken what is picked yet: with no more to link,
+  /// a field that has takes its picker away.
+  final bool late;
+  List<String> linked;
+
+  Future<ReferencePage<String>> _search(String query, {String? cursor}) async {
+    await Future<void>.delayed(_answer);
+    final found = [
+      for (final name in names)
+        if (name.toLowerCase().contains(query.toLowerCase())) name,
+    ];
+    final from = int.parse(cursor ?? '0');
+    final to = from + pageSize;
+    return ReferencePage(
+      found.skip(from).take(pageSize).toList(),
+      nextCursor: to < found.length ? '$to' : null,
+    );
+  }
+
+  Future<void> open() async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(defaultTokens),
+        home: Scaffold(
+          body: Align(
+            alignment: AlignmentDirectional.topStart,
+            child: SizedBox(
+              width: 480,
+              child: StatefulBuilder(
+                builder: (context, setState) => ReferenceBody<String, String>(
+                  value: linked,
+                  maxItems: maxItems,
+                  idOf: (name) => name,
+                  resolve: (ids) async => [...ids],
+                  search: _search,
+                  tile: (context, name) => Text(name),
+                  onCreate: onCreate,
+                  onChanged: (v) {
+                    if (!late) setState(() => linked = v);
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // Its one row's button to replace it, or the button after the rows.
+    final trigger = maxItems == 1 && linked.isNotEmpty
+        ? find.bySemanticsLabel('Replace')
+        : find.text('Link…');
+    Focus.of(tester.element(trigger)).requestFocus();
+    await tester.pump();
+    await key(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(typing, isTrue);
+  }
+
+  bool get isOpen => find.byType(PopoverMenuSurface).evaluate().isNotEmpty;
+
+  /// Whether the search box has the keyboard.
+  bool get typing => tester
+      .widget<EditableText>(find.byType(EditableText))
+      .focusNode
+      .hasPrimaryFocus;
+
+  Finder row(String text) => find.descendant(
+    of: find.byType(PopoverMenuSurface),
+    matching: find.text(text, findRichText: true),
+  );
+
+  /// The rows drawn highlighted, by their text.
+  List<String> get lit => [
+    for (final text in [...names, 'Load more', 'Create “new”'])
+      if (row(text).evaluate().isNotEmpty)
+        if (_fill(text) case final fill
+            when fill != Colors.transparent &&
+                fill != defaultTokens.palette.primaryFaint)
+          text,
+  ];
+
+  Color? _fill(String text) => tester
+      .widget<Material>(
+        find.ancestor(of: row(text), matching: find.byType(Material)).first,
+      )
+      .color;
+
+  /// Types over what is in the box, and does not wait for the results.
+  Future<void> type(String text) async {
+    tester.testTextInput.enterText(text);
+    await tester.pump();
+  }
+
+  Future<void> search(String text) async {
+    await type(text);
+    await tester.pump(_typed);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> key(LogicalKeyboardKey key) async {
+    await tester.sendKeyEvent(key);
+    await tester.pump();
+  }
+
+  /// Enter as an engine delivers it to a text field: the key, then, had
+  /// nothing taken it, the field's action.
+  Future<void> enter() async {
+    final handled = await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    if (!handled && isOpen) {
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+    }
+    await tester.pump();
+  }
+}
+
+void main() {
+  testWidgets('the first result is highlighted, down and up move it, and '
+      'Enter links it and closes the picker', (tester) async {
+    final picker = _Picker(tester, maxItems: 1);
+    await picker.open();
+    expect(picker.lit, ['Alpha']);
+    await picker.search('be');
+    expect(picker.lit, ['Beta']);
+    await picker.key(LogicalKeyboardKey.arrowDown);
+    expect(picker.lit, ['Bento']);
+    expect(picker.typing, isTrue);
+    await picker.key(LogicalKeyboardKey.arrowDown);
+    expect(picker.lit, ['Beta'], reason: 'round the end');
+    await picker.key(LogicalKeyboardKey.arrowUp);
+    expect(picker.lit, ['Bento']);
+
+    await picker.enter();
+    await tester.pumpAndSettle();
+    expect(picker.linked, ['Bento']);
+    expect(picker.isOpen, isFalse);
+
+    // Opened again, it is on the one that is linked.
+    await picker.open();
+    await picker.key(LogicalKeyboardKey.arrowDown);
+    expect(picker.lit, ['Gamma']);
+  }, variant: _desktop);
+
+  testWidgets('Enter does nothing until the results of what was typed are in', (
+    tester,
+  ) async {
+    final picker = _Picker(tester, maxItems: 1);
+    await picker.open();
+    await picker.type('ga');
+    expect(picker.row('Alpha'), findsOneWidget, reason: 'not searched yet');
+    expect(picker.lit, isEmpty);
+    await picker.enter();
+    await tester.pump(_typed);
+    expect(picker.row('Alpha'), findsNothing, reason: 'searching');
+    await picker.enter();
+    expect(picker.linked, isEmpty);
+    expect(picker.typing, isTrue);
+
+    await tester.pumpAndSettle();
+    expect(picker.lit, ['Gamma']);
+    await picker.enter();
+    await tester.pumpAndSettle();
+    expect(picker.linked, ['Gamma']);
+  }, variant: _desktop);
+
+  testWidgets('a row the keys go to while what was typed is not searched yet '
+      'is picked', (tester) async {
+    final picker = _Picker(tester, maxItems: 1);
+    await picker.open();
+    await picker.type('ga');
+    await picker.key(LogicalKeyboardKey.arrowDown);
+    await picker.key(LogicalKeyboardKey.arrowDown);
+    expect(picker.lit, ['Beta']);
+    await picker.enter();
+    await tester.pumpAndSettle();
+    expect(picker.linked, ['Beta']);
+  }, variant: _desktop);
+
+  testWidgets('Enter with nothing found stays in the box', (tester) async {
+    final picker = _Picker(tester, maxItems: 1);
+    await picker.open();
+    await picker.search('zzz');
+    expect(find.text('No results'), findsOneWidget);
+    await picker.key(LogicalKeyboardKey.arrowDown);
+    await picker.enter();
+    expect(picker.linked, isEmpty);
+    expect(picker.typing, isTrue);
+  }, variant: _desktop);
+
+  testWidgets('a list takes and drops several, open and with the keyboard in '
+      'the box', (tester) async {
+    final picker = _Picker(tester, linked: ['Delta']);
+    await picker.open();
+    await picker.enter();
+    expect(picker.linked, ['Delta', 'Alpha']);
+    await picker.key(LogicalKeyboardKey.arrowDown);
+    await picker.enter();
+    expect(picker.linked, ['Delta', 'Alpha', 'Beta']);
+    await picker.enter();
+    expect(picker.linked, ['Delta', 'Alpha']);
+    expect(picker.lit, ['Beta'], reason: 'the highlight stays where it is');
+    await picker.key(LogicalKeyboardKey.arrowUp);
+    await picker.enter();
+    expect(picker.linked, ['Delta']);
+    expect(picker.isOpen, isTrue);
+    expect(picker.typing, isTrue);
+  }, variant: _desktop);
+
+  testWidgets('at the cap the highlight goes through what is picked', (
+    tester,
+  ) async {
+    final picker = _Picker(tester, linked: ['Delta'], maxItems: 2, late: true);
+    await picker.open();
+    await picker.enter();
+    await picker.key(LogicalKeyboardKey.arrowDown);
+    expect(picker.lit, ['Delta'], reason: 'Beta, Bento and Gamma are out');
+    await picker.enter();
+    await picker.key(LogicalKeyboardKey.arrowUp);
+    expect(picker.lit, ['Gamma'], reason: 'there is room again');
+  }, variant: _desktop);
+
+  testWidgets('Enter on Load more goes on from the first it loads', (
+    tester,
+  ) async {
+    final picker = _Picker(tester, maxItems: 1, pageSize: 2);
+    await picker.open();
+    await picker.key(LogicalKeyboardKey.arrowUp);
+    expect(picker.lit, ['Load more']);
+    await picker.enter();
+    await picker.enter();
+    await tester.pumpAndSettle();
+    expect(picker.lit, ['Bento']);
+    expect(picker.row('Gamma'), findsOneWidget);
+    expect(picker.row('Delta'), findsNothing, reason: 'one page a press');
+    await picker.enter();
+    await tester.pumpAndSettle();
+    expect(picker.linked, ['Bento']);
+  }, variant: _desktop);
+
+  testWidgets('results that load above the highlight do not take it', (
+    tester,
+  ) async {
+    final asked = <String>[];
+    final picker = _Picker(
+      tester,
+      maxItems: 1,
+      pageSize: 1,
+      names: ['new 1', 'new 2', 'new 3'],
+      onCreate: (text) async {
+        asked.add(text);
+        return 'new record';
+      },
+    );
+    await picker.open();
+    await picker.search('new');
+    await picker.key(LogicalKeyboardKey.arrowDown);
+    expect(picker.lit, ['Load more']);
+    await picker.enter();
+    await picker.key(LogicalKeyboardKey.arrowDown);
+    expect(picker.lit, ['Create “new”']);
+    await tester.pumpAndSettle();
+    expect(picker.row('new 2'), findsOneWidget);
+    expect(picker.lit, ['Create “new”']);
+    await picker.enter();
+    await tester.pumpAndSettle();
+    expect(asked, ['new']);
+    expect(picker.linked, ['new record']);
+  }, variant: _desktop);
+
+  testWidgets('a second Enter as a record is created picks nothing else', (
+    tester,
+  ) async {
+    final made = Completer<String?>();
+    var asked = 0;
+    final picker = _Picker(
+      tester,
+      maxItems: 1,
+      names: ['new 1'],
+      onCreate: (text) {
+        asked++;
+        return made.future;
+      },
+    );
+    await picker.open();
+    await picker.search('new');
+    await picker.key(LogicalKeyboardKey.arrowDown);
+    expect(picker.lit, ['Create “new”']);
+    await picker.enter();
+    await picker.enter();
+    expect(picker.linked, isEmpty);
+    expect(asked, 1);
+    made.complete('new record');
+    await tester.pumpAndSettle();
+    expect(picker.linked, ['new record']);
+  }, variant: _desktop);
+
+  testWidgets('the highlight is scrolled into view', (tester) async {
+    final picker = _Picker(
+      tester,
+      maxItems: 1,
+      names: [for (var i = 10; i < 60; i++) 'Row $i'],
+    );
+    await picker.open();
+    await picker.key(LogicalKeyboardKey.arrowUp);
+    await tester.pumpAndSettle();
+    final surface = tester.getRect(find.byType(PopoverMenuSurface));
+    final last = tester.getRect(picker.row('Row 59'));
+    expect(surface.top <= last.top && last.bottom <= surface.bottom, isTrue);
+    expect(picker.lit, ['Row 59']);
+  }, variant: _desktop);
+
+  testWidgets('the pointer moves the same highlight and picks as before', (
+    tester,
+  ) async {
+    final picker = _Picker(tester, linked: ['Delta']);
+    await picker.open();
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(tester.getCenter(picker.row('Bento')));
+    await tester.pump();
+    expect(picker.lit, ['Bento']);
+    await picker.key(LogicalKeyboardKey.arrowDown);
+    expect(picker.lit, ['Gamma'], reason: 'one row is lit, not two');
+    await mouse.moveBy(const Offset(2, 0));
+    await tester.pump();
+    expect(picker.lit, ['Bento']);
+
+    await mouse.down(tester.getCenter(picker.row('Bento')));
+    await mouse.up();
+    await tester.pumpAndSettle();
+    expect(picker.linked, ['Delta', 'Bento']);
+    expect(picker.isOpen, isTrue);
+  }, variant: _desktop);
+
+  testWidgets('Tab still goes from the box to a row, which Enter picks', (
+    tester,
+  ) async {
+    final picker = _Picker(tester, linked: ['Delta']);
+    await picker.open();
+    await picker.key(LogicalKeyboardKey.tab);
+    await picker.key(LogicalKeyboardKey.tab);
+    expect(picker.typing, isFalse);
+    expect(picker.lit, ['Beta']);
+    await picker.key(LogicalKeyboardKey.enter);
+    expect(picker.linked, ['Delta', 'Beta']);
+  }, variant: _desktop);
+
+  testWidgets('done on a phone closes the keyboard over the results', (
+    tester,
+  ) async {
+    final picker = _Picker(tester, maxItems: 1);
+    await picker.open();
+    await picker.search('be');
+    expect(tester.testTextInput.isVisible, isTrue);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(picker.linked, isEmpty);
+    expect(tester.testTextInput.isVisible, isFalse);
+    expect(picker.row('Beta'), findsOneWidget);
+    await tester.tap(picker.row('Bento'));
+    await tester.pumpAndSettle();
+    expect(picker.linked, ['Bento']);
+  }, variant: TargetPlatformVariant.mobile());
+}
