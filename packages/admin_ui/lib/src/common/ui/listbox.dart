@@ -1083,6 +1083,9 @@ class _ListboxMenuState extends State<ListboxMenu> {
                     skipTraversal: true,
                     onKeyEvent: _onFilterKey,
                     child: KeptSelection(
+                      // The box opens on what was typed on the trigger, or on
+                      // the name a creation failed on.
+                      typing: true,
                       builder: (context, selectAllOnFocus) => TextField(
                         controller: widget.filterController ?? _ownFilter,
                         focusNode: _filterNode,

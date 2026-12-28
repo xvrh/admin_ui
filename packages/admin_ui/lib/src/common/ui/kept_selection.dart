@@ -23,6 +23,12 @@ import 'popover.dart';
 class const KeptSelection({
   super.key,
 
+  /// Whether the field takes the keyboard on a text the user is still typing:
+  /// a search box opened by a letter typed on its button, or on a row of its
+  /// menu. The cursor then stays after that text however the field is
+  /// reached, for the next letter to follow it.
+  final bool typing = false,
+
   /// Builds the field, with the `selectAllOnFocus` to give it: null for the
   /// platform's own.
   required final Widget Function(BuildContext context, bool? selectAllOnFocus)
@@ -100,7 +106,7 @@ class _KeptSelectionState extends State<KeptSelection> {
     onKeyEvent: _onKeyEvent,
     onFocusChange: _onFocusChange,
     child: SelectionContainer.disabled(
-      child: widget.builder(context, _covered ? false : null),
+      child: widget.builder(context, widget.typing || _covered ? false : null),
     ),
   );
 }

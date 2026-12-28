@@ -280,6 +280,85 @@ void main() {
     });
   });
 
+  group('reopened on the text a creation failed on, the next letter follows '
+      'it:', () {
+    /// Creates 'Umbrell' in a dialog, which closes the list, and lets it
+    /// fail.
+    Future<void> failUnderDialog(
+      WidgetTester tester,
+      Widget Function(Future<Never> Function(BuildContext context) create)
+      field,
+    ) async {
+      await _pump(
+        tester,
+        field((context) async {
+          await showConfirmDialog(
+            context,
+            title: 'New client',
+            message: 'It is not sent.',
+          );
+          throw StateError('offline');
+        }),
+      );
+      await tester.tap(find.text('Select…'));
+      await tester.pumpAndSettle();
+      await _type(tester, 'Umbrell');
+      await _enter(tester);
+      // The button's spinner turns under the dialog.
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(PopoverMenuSurface), findsNothing);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+
+      expect(_inMenu(find.text('Couldn’t create “Umbrell”')), findsOne);
+      final box = tester.state<EditableTextState>(
+        _inMenu(find.byType(EditableText)),
+      );
+      expect(box.widget.focusNode.hasPrimaryFocus, isTrue);
+      expect(
+        box.textEditingValue,
+        const TextEditingValue(
+          text: 'Umbrell',
+          selection: TextSelection.collapsed(offset: 7),
+        ),
+      );
+    }
+
+    const desktops = TargetPlatformVariant({
+      TargetPlatform.macOS,
+      TargetPlatform.windows,
+    });
+
+    testWidgets('SelectField', (tester) async {
+      await failUnderDialog(
+        tester,
+        (create) => Builder(
+          builder: (context) => SelectField(
+            scope.text('client'),
+            label: 'Client',
+            options: _clients,
+            onCreate: (_) => create(context),
+          ),
+        ),
+      );
+    }, variant: desktops);
+
+    testWidgets('MultiSelectField', (tester) async {
+      await failUnderDialog(
+        tester,
+        (create) => Builder(
+          builder: (context) => MultiSelectField(
+            scope.list('clients'),
+            label: 'Clients',
+            options: _clients,
+            onCreate: (_) => create(context),
+          ),
+        ),
+      );
+    }, variant: desktops);
+  });
+
   group('MultiSelectField', () {
     late ValueCell<List<String>> cell;
     setUp(() => cell = scope.list('clients'));

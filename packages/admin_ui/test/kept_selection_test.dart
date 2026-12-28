@@ -539,7 +539,8 @@ void main() {
     };
     final field = RegExp(r'(?<!\w)(TextField|TextFormField|EditableText)\(');
     final kept = RegExp(
-      r'KeptSelection\(\s*builder: \(context, selectAllOnFocus\) => '
+      r'KeptSelection\(\s*(typing: true,\s*)?'
+      r'builder: \(context, selectAllOnFocus\) => '
       r'TextField\(',
     );
     for (final file in Directory(

@@ -1315,6 +1315,9 @@ class _MenuPanelState extends State<_MenuPanel> {
         skipTraversal: true,
         onKeyEvent: _onSearchKey,
         child: KeptSelection(
+          // A letter typed on a row comes to the box, and the keyboard after
+          // it.
+          typing: true,
           builder: (context, selectAllOnFocus) => TextField(
             controller: _searchText,
             focusNode: _searchNode,
