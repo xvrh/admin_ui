@@ -22,6 +22,9 @@ class const _Page(
   /// Whether a card is as wide as its column lets it, as most are, or only
   /// as its text.
   final bool filling = true,
+
+  /// Whether a card takes what is dropped on it, a file or a label say.
+  final bool takesDrops = false,
 }) extends StatefulWidget {
   @override
   State<_Page> createState() => _PageState();
@@ -52,18 +55,23 @@ class _PageState extends State<_Page> {
     itemKey: (card) => card,
     onMove: _move,
     onCardTap: opened.add,
-    cardBuilder: (_, card) => Container(
-      key: ValueKey('card $card'),
-      height: 60,
-      padding: KanbanBoard.cardPadding,
-      decoration: BoxDecoration(border: Border.all()),
-      child: widget.filling
-          ? Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Text('card $card'),
-            )
-          : Text('card $card'),
-    ),
+    cardBuilder: (_, card) {
+      final tile = Container(
+        key: ValueKey('card $card'),
+        height: 60,
+        padding: KanbanBoard.cardPadding,
+        decoration: BoxDecoration(border: Border.all()),
+        child: widget.filling
+            ? Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text('card $card'),
+              )
+            : Text('card $card'),
+      );
+      return widget.takesDrops
+          ? DragTarget<Object>(builder: (_, _, _) => tile)
+          : tile;
+    },
     columns: [
       for (final MapEntry(key: id, value: cards) in columns.entries)
         KanbanColumn(id: id, title: 'Column $id', items: cards),
@@ -363,6 +371,20 @@ void main() {
       await tester.pumpAndSettle();
     }, variant: _desktops);
 
+    testWidgets('a card scrolls the column under it though the cards there '
+        'take drops of their own, and then rests', (tester) async {
+      await _pump(tester, _Page(columns, takesDrops: true));
+      final cards = _scroll(tester, Axis.vertical, of: _column('c1'));
+      final mouse = await _pickUp(tester, 2);
+      await mouse.moveTo(const Offset(450, 590));
+      // More than it takes to come to the end.
+      await hold(tester, 200);
+      expect(cards.pixels, cards.maxScrollExtent);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      await mouse.up();
+      await tester.pumpAndSettle();
+    }, variant: _desktops);
+
     testWidgets('a card picked up there scrolls nothing until it is moved '
         'toward it', (tester) async {
       await _pump(tester, _Page(columns));
@@ -542,6 +564,39 @@ void main() {
     await tester.pump();
     expect(_card(1), findsNothing);
     await mouse.moveBy(const Offset(50, 50));
+    await mouse.up();
+    await tester.pumpAndSettle();
+  }, variant: _desktops);
+
+  testWidgets('and so does one held over another board, which stays', (
+    tester,
+  ) async {
+    const left = Expanded(
+      key: ValueKey('left'),
+      child: _Page({
+        'a': [1],
+      }),
+    );
+    const right = Expanded(
+      key: ValueKey('right'),
+      child: _Page({
+        'b': [2],
+      }),
+    );
+    Future<void> pump(List<Widget> boards) => tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(irisTheme.tokens),
+        home: Scaffold(body: Row(children: boards)),
+      ),
+    );
+    await pump(const [left, right]);
+    final mouse = await _pickUp(tester, 1);
+    await mouse.moveTo(tester.getCenter(_column('b')));
+    await tester.pump();
+    await pump(const [right]);
+    await tester.pump();
+    expect(_card(1), findsNothing);
+    expect(_highlight(tester, 'b'), 0);
     await mouse.up();
     await tester.pumpAndSettle();
   }, variant: _desktops);
