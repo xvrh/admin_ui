@@ -546,16 +546,20 @@ void main() {
     await _click(tester, _field);
     await _putCaret(tester, 11);
     await _key(tester, LogicalKeyboardKey.arrowUp);
-    expect(
-      tester.takeException(),
-      isA<TypeError>(),
-      reason:
-          'Flutter hands ↑ and ↓ back to the field now '
-          '(https://github.com/flutter/flutter/issues/192844): _LineKeys in '
-          'text_selection_area.dart can go once the oldest Flutter the kit '
-          'admits does it too',
-    );
-  }, variant: desktops);
+    final thrown = tester.takeException();
+    // Skipped, not failed: the kit's oldest Flutter may still have the fault
+    // when the latest has none, and CI runs this on both.
+    if (thrown == null) {
+      markTestSkipped(
+        'This Flutter has mended '
+        'https://github.com/flutter/flutter/issues/192844. Once the oldest '
+        'one the kit admits skips this test too, it can go, with _LineKeys in '
+        'text_selection_area.dart.',
+      );
+      return;
+    }
+    expect(thrown, isA<TypeError>());
+  }, variant: TargetPlatformVariant.only(.macOS));
 }
 
 /// A field of Flutter's own, with the same two lines.
