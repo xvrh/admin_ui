@@ -2,6 +2,11 @@
 
 ## 0.2.0
 
+- A form's text field saves what is typed again after its text was replaced
+  while all of it was selected, by Discard for instance. Where the new text was
+  shorter, the field showed what was typed next and the form never got it, with
+  Save still disabled. Removing a row of a `RecordListField` that way could put
+  an error in place of the next row's field.
 - `SelectOption` takes `enabled`. False greys the option out and refuses it, in
   a `Select` and in a `MultiSelectBody`, whichever way they are drawn: a choice
   that exists but can't be made now, with its `description` to say why. The
