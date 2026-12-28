@@ -338,6 +338,12 @@ class _TreeState extends State<Tree> with SingleTickerProviderStateMixin {
   @override
   void didUpdateWidget(Tree oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // The dragged row went, or its handle did: no end of its drag will come.
+    if (_dragId case final id?
+        when widget.onMove == null ||
+            !_placesOf(widget.roots).containsKey(id)) {
+      _cancelDrag();
+    }
     if (identical(oldWidget.roots, widget.roots) || _collapsed.isEmpty) return;
     // A row on screen stays on screen when a move — a drop, a keyboard
     // indent — puts it under a collapsed parent: that parent opens.
@@ -629,6 +635,10 @@ class _TreeState extends State<Tree> with SingleTickerProviderStateMixin {
       if (_dragId == null || _expandCandidate != candidate) return;
       setState(() => _collapsed.remove(candidate));
       _expandCandidate = null;
+      // It may bring in rows to scroll to, where there were none.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _dragId != null) _edges.follow(_pointerGlobal);
+      });
     });
   }
 

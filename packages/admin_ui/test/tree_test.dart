@@ -390,6 +390,112 @@ void main() {
       },
     );
 
+    group('a row held at the bottom edge', () {
+      /// Picks up the first row, and holds it near the bottom of the tree.
+      Future<TestGesture> hold(WidgetTester tester) async {
+        final mouse = await tester.startGesture(
+          tester.getCenter(find.byIcon(Icons.drag_indicator_rounded).first),
+          kind: PointerDeviceKind.mouse,
+        );
+        await mouse.moveBy(const Offset(0, 10));
+        await tester.pump();
+        await mouse.moveTo(const Offset(30, 185));
+        await tester.pump();
+        return mouse;
+      }
+
+      Widget tree(
+        List<TreeNode> roots, {
+        Set<String> collapsed = const {},
+        bool movable = true,
+      }) => host(
+        Align(
+          alignment: Alignment.topLeft,
+          child: Tree(
+            roots: roots,
+            rowHeight: 30,
+            maxHeight: 220,
+            initiallyCollapsed: collapsed,
+            onMove: movable ? (_, _, _) {} : null,
+            itemBuilder: (_, id, _) => Text(id),
+          ),
+        ),
+      );
+
+      final rows = [for (var i = 0; i < 30; i++) TreeNode(id: 'r$i')];
+      const desktops = TargetPlatformVariant({
+        TargetPlatform.macOS,
+        TargetPlatform.windows,
+      });
+
+      testWidgets('goes on to the rows of the last one, which opens under it', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          tree(
+            [
+              ...rows.take(20),
+              TreeNode(id: 'last', children: rows.skip(20).toList()),
+            ],
+            collapsed: {'last'},
+          ),
+        );
+        final mouse = await hold(tester);
+        final scroll = tester
+            .state<ScrollableState>(find.byType(Scrollable))
+            .position;
+        final end = scroll.maxScrollExtent;
+        await tester.pumpAndSettle();
+        expect(scroll.pixels, end);
+        // Long enough for it to open.
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pumpAndSettle();
+        expect(find.text('r20'), findsOneWidget);
+        expect(scroll.pixels, greaterThan(end + 100));
+        await mouse.up();
+        await tester.pumpAndSettle();
+      }, variant: desktops);
+
+      testWidgets('is let go as a refresh takes it, or every row, or the '
+          'right to move', (tester) async {
+        for (final (after, movable) in [
+          (rows.skip(1).toList(), true),
+          (<TreeNode>[], true),
+          (rows, false),
+        ]) {
+          await tester.pumpWidget(tree(rows));
+          final mouse = await hold(tester);
+          await tester.pump(const Duration(milliseconds: 100));
+          expect(tester.binding.hasScheduledFrame, isTrue);
+
+          await tester.pumpWidget(tree(after, movable: movable));
+          await tester.pumpAndSettle();
+          expect(
+            find.text('r5'),
+            after.isEmpty ? findsNothing : findsOneWidget,
+          );
+          await mouse.moveBy(const Offset(0, -5));
+          await mouse.up();
+          // All there again, and none of them lifted.
+          await tester.pumpWidget(tree(rows));
+          await tester.pumpAndSettle();
+          expect(find.text('r0'), findsOneWidget);
+          expect(
+            tester
+                .widgetList<Material>(
+                  find.descendant(
+                    of: find.byType(Tree),
+                    matching: find.byType(Material),
+                  ),
+                )
+                .where((material) => material.elevation > 0),
+            isEmpty,
+          );
+          await tester.pumpWidget(const SizedBox());
+        }
+      }, variant: desktops);
+    });
+
     testWidgets(
       'expands a variable-height panel beneath one row, pushing rows down',
       (tester) async {
