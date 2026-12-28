@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import '../assets/ui/asset_drop_target.dart' show AssetAccept;
 import 'asset_media_canvas.dart';
 import 'cell.dart';
+import 'field_binder.dart';
 import 'value_fields.dart' show foldWhenHidden;
 import 'value_form.dart';
 
@@ -18,6 +19,9 @@ import 'value_form.dart';
 /// is what drops and the picker take. The picker and the editor open on the
 /// nearest `ModalAnchor` and see the scopes this field sees, its
 /// `AssetSourceScope` and `LangScope` among them, wherever that anchor is.
+///
+/// A [FieldBinder] above takes the field over, or adds to it, with its
+/// [FieldBinder.bindAsset].
 ///
 /// In a [ValueForm], rules filed under the ref's id
 /// (`FieldRules(ref.assetId, …, id: ref.id)`) mark it required, show their
@@ -48,6 +52,8 @@ class const AssetRefField(
         onRemoveAt: (_) => cell.assetId.set(null),
       ),
     );
-    return foldWhenHidden(context, cell.id, field);
+    final bound = FieldBinderScope.maybeOf(context)
+        ?.bindAsset(context, cell, label: label, field: field);
+    return foldWhenHidden(context, cell.id, bound ?? field);
   }
 }
