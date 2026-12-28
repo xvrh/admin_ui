@@ -117,6 +117,31 @@ void main() {
     }
   });
 
+  testWidgets('a filter cleared from the bar with its menu open lets the '
+      'toolbar go', (tester) async {
+    await pump(tester, spare: 0);
+    final line = tester.getSize(find.byType(CollectionToolbar)).height;
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Yes'));
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSize(find.byType(CollectionToolbar)).height,
+      greaterThan(line),
+    );
+
+    // Its own menu, which leaves with it.
+    await tester.tap(find.text('Video'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ListboxOption), findsNWidgets(2));
+    await tester.tap(find.byType(IconAction));
+    await tester.pumpAndSettle();
+    expect(active, isEmpty);
+    expect(find.byType(ListboxOption), findsNothing);
+    expect(tester.getSize(find.byType(CollectionToolbar)).height, line);
+  });
+
   testWidgets('a window resized meanwhile lays the toolbar out again', (
     tester,
   ) async {

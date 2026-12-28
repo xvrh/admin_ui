@@ -121,11 +121,13 @@ class const FilterBar({
   @override
   Widget build(BuildContext context) {
     final anyActive = active.any((c) => c.isActive);
-    Widget pill(FilterField f) => _FieldButton(
+    Widget pill(FilterField f) => ToolbarHolder(
       key: ValueKey(f.key),
-      field: f,
-      condition: _conditionFor(f.key),
-      onChanged: (c) => _set(f.key, c),
+      child: _FieldButton(
+        field: f,
+        condition: _conditionFor(f.key),
+        onChanged: (c) => _set(f.key, c),
+      ),
     );
     return Wrap(
       spacing: AdminSpacing.sm,
@@ -154,7 +156,6 @@ class const FilterBar({
 }
 
 class const _FieldButton({
-  super.key,
   required final FilterField field,
   required final FilterCondition? condition,
   required final ValueChanged<FilterCondition?> onChanged,

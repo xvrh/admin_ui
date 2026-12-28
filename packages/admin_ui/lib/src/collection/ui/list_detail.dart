@@ -72,10 +72,12 @@ class _ListDetailState extends State<ListDetail> {
   @override
   void initState() {
     super.initState();
-    _list.addListener(_onListFocus);
+    FocusManager.instance.addListener(_onFocusChanged);
   }
 
-  void _onListFocus() {
+  /// Hears of every move, where the list's own node only hears of the focus
+  /// coming and going: from the search box to a row, it stays in the list.
+  void _onFocusChanged() {
     if (_list.hasFocus) _held = FocusManager.instance.primaryFocus;
   }
 
@@ -92,6 +94,7 @@ class _ListDetailState extends State<ListDetail> {
 
   @override
   void dispose() {
+    FocusManager.instance.removeListener(_onFocusChanged);
     _list.dispose();
     super.dispose();
   }

@@ -42,6 +42,8 @@ class _HarnessState extends State<_Harness> {
 
   void openDetail(int id) => setState(() => open.add(id));
 
+  void closeDetail(int id) => setState(() => open.remove(id));
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -578,8 +580,10 @@ void main() {
       expect(ringOn('Alder'), isTrue);
     });
 
-    testWidgets('moved down a row by a detail opening above it, it still '
-        'takes the ring when the keyboard steps onto it', (tester) async {
+    testWidgets('moved down a row by a detail opening above it, it keeps the '
+        'keyboard, and takes the ring when the keyboard steps back onto it', (
+      tester,
+    ) async {
       await _pump(tester, const _Harness(open: {1}));
       await _key(tester, LogicalKeyboardKey.tab);
       await _key(tester, LogicalKeyboardKey.tab);
@@ -592,9 +596,15 @@ void main() {
       );
 
       // Alder's detail opens above it: Birch's moves down a grid row, and
-      // the focused cell, which stays on its grid row, is now Birch's.
+      // the focused cell with it.
       _state(tester).openDetail(0);
       await tester.pump();
+      await tester.pump();
+      expect(
+        tester.getRect(_ring).inflate(8).contains(detail().center),
+        isTrue,
+      );
+      await _key(tester, LogicalKeyboardKey.arrowUp);
       await _key(tester, LogicalKeyboardKey.arrowRight);
       expect(
         tester.getRect(_ring).contains(tester.getCenter(find.text('Birch'))),
@@ -607,6 +617,80 @@ void main() {
         tester.getRect(_ring).inflate(8).contains(detail().center),
         isTrue,
       );
+    });
+
+    testWidgets('closed with the keyboard on it, it leaves the keyboard on its '
+        'row, in the column it came from', (tester) async {
+      await _pump(tester, const _Harness(open: {0, 1}));
+      await _key(tester, LogicalKeyboardKey.tab);
+      await _key(tester, LogicalKeyboardKey.tab);
+      await _key(tester, LogicalKeyboardKey.arrowRight);
+      for (var i = 0; i < 3; i++) {
+        await _key(tester, LogicalKeyboardKey.arrowDown);
+      }
+      expect(
+        tester
+            .getRect(_ring)
+            .inflate(8)
+            .contains(tester.getCenter(find.byKey(const ValueKey('detail 1')))),
+        isTrue,
+      );
+      _state(tester).closeDetail(1);
+      await tester.pump();
+      await tester.pump();
+      expect(
+        tester.getRect(_ring).contains(tester.getCenter(find.text('Birch'))),
+        isTrue,
+      );
+    });
+
+    testWidgets('scrolled out of a table shorter than its rows, it keeps its '
+        'height, and the rows under it their place', (tester) async {
+      final vertical = find.byWidgetPredicate(
+        (w) => w is Scrollable && w.axis == Axis.vertical,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildAppTheme(defaultTokens),
+          home: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              height: 400,
+              child: CollectionTable<int>(
+                rows: [for (var i = 0; i < 60; i++) i],
+                rowKey: (i) => i,
+                shrinkWrap: true,
+                rowDetail: (i) => i != 2
+                    ? null
+                    : TableRowDetail(
+                        builder: (_, _) =>
+                            const SizedBox(height: 200, child: Text('Detail')),
+                      ),
+                columns: [
+                  TableColumn(label: 'Row', cell: (i) => Text('Row $i')),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      final position = tester.state<ScrollableState>(vertical).position;
+      final extent = position.maxScrollExtent;
+      double topOf(int row) =>
+          tester.getTopLeft(find.text('Row $row')).dy + position.pixels;
+      final tenth = topOf(3) + 7 * _row;
+      for (var at = 0.0; at <= 800; at += 40) {
+        position.jumpTo(at);
+        await tester.pump();
+      }
+      expect(find.text('Detail', skipOffstage: false), findsNothing);
+      expect(topOf(14), tenth + 4 * _row);
+      expect(position.maxScrollExtent, extent);
+      for (var at = 760.0; at >= 200; at -= 40) {
+        position.jumpTo(at);
+        await tester.pump();
+        expect(topOf(10), tenth);
+      }
     });
 
     testWidgets('Tab and Shift+Tab go through its controls, and out of the '

@@ -3,6 +3,7 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:collection/collection.dart' show lowerBound;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -758,8 +759,9 @@ class CollectionTable<T> extends StatefulWidget {
 ///
 /// **A refresh.** Once the page has scrolled into the rows, the rows in
 /// sight stay where they are, whatever came or went above them, known by
-/// [rowKey]. With the table's top in sight, rows that come above push the
-/// others down.
+/// [rowKey]. A record that itself went elsewhere, as one with news in a list
+/// sorted by last activity, does not take the page along. With the table's
+/// top in sight, rows that come above push the others down.
 ///
 /// Everything else is a [CollectionTable]'s: the columns and their widths,
 /// sorting, selection, inline editing, the row menu, the states, and the
@@ -1279,7 +1281,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
   @override
   void didUpdateWidget(covariant CollectionTable<T> old) {
     super.didUpdateWidget(old);
-    final focused = _focusedKey;
+    final focused = _focusedRecord;
     _keepControl();
     _syncRows();
     _followRow(focused);
@@ -1642,13 +1644,18 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
     if (coarse != _coarse) setState(() => _touch = coarse);
   }
 
-  /// The key of the row the focused cell is in, as the rows stand; null for
-  /// a row another shares its key with.
-  Object? get _focusedKey {
-    final index = _indexAt(_signals.cursor?.row ?? 0);
+  /// The key of the record the focused cell is of, as the rows stand, and
+  /// whether that cell is its detail; null for a record another shares its
+  /// key with.
+  ({Object? key, bool detail})? get _focusedRecord {
+    final row = _signals.cursor?.row ?? 0;
+    final detail = _details[row];
+    final index = detail?.index ?? _indexAt(row);
     if (index == null) return null;
     final key = _keys[index];
-    return _indexByKey[key] == index ? key : null;
+    return _indexByKey[key] == index
+        ? (key: key, detail: detail != null)
+        : null;
   }
 
   /// Keeps the keyboard with the record whose control holds it, a button or
@@ -1827,22 +1834,38 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
   /// The [CollectionTable.openRow] the focused cell has been put on.
   Object? _followedOpen;
 
-  /// Keeps the focused cell on its row, [focused], as others come and go
-  /// around it, and puts it on the row that opens, however it was opened: the
-  /// keyboard goes on from there. While an error stands in for the rows there
-  /// is none to put it on, and one that opens waits for them.
-  void _followRow(Object? focused) {
+  /// Keeps the focused cell on its record, [focused], as others come and go
+  /// around it: on its row, or on its detail while that is open. Where the
+  /// record left, the cell stays as far down, or on the last row. A row that
+  /// opens takes it, however it was opened: the keyboard goes on from there.
+  /// While an error stands in for the rows there is none to put it on, and
+  /// one that opens waits for them.
+  void _followRow(({Object? key, bool detail})? focused) {
     final open = widget.openRow;
     if (open == null) _followedOpen = null;
     if (_rowCount == 0) return;
+    final cursor = _signals.cursor;
     final opened = open != _followedOpen && _indexByKey.containsKey(open);
     if (opened) _followedOpen = open;
-    final index = _indexByKey[opened ? open : focused];
-    if (index == null) return;
-    _signals.cursor = (
-      row: _gridRows[index],
-      col: _signals.cursor?.col ?? (_selectable ? 1 : 0),
-    );
+    final index = opened
+        ? _indexByKey[open]
+        : focused == null
+        ? null
+        : _indexByKey[focused.key];
+    if (index == null) {
+      if (cursor != null && cursor.row > _lineCount && _cols.isNotEmpty) {
+        _signals.cursor = _within(cursor.row, cursor.col);
+      }
+      return;
+    }
+    final row = _gridRows[index];
+    final col = cursor?.col ?? (_selectable ? 1 : 0);
+    _signals.cursor = opened || !focused!.detail
+        ? (row: row, col: col)
+        : _details.containsKey(row + 1)
+        ? (row: row + 1, col: col)
+        // Closed, it leaves the cell where the keyboard came from.
+        : (row: row, col: math.min(_detailCol, _cols.length - 1));
   }
 
   /// Keeps the focused cell in its column as the columns around it come and
@@ -2478,7 +2501,12 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
               ? null
               : _rowHeight,
       ],
-      bare: skeleton ? const {} : _details.keys.toSet(),
+      details: skeleton
+          ? const {}
+          : {
+              for (final MapEntry(key: row, value: detail) in _details.entries)
+                row: _keys[detail.index],
+            },
       minimum: _rowHeight,
       padding: context.tableMetrics.cellPaddingY,
     );
@@ -4798,9 +4826,14 @@ class _RowExtents implements _FitSink {
   /// Each body row's height, from grid row 1; null for a row measured.
   List<double?> _rows = const [];
 
-  /// The measured rows as tall as their content alone, with no [minimum]
-  /// and no [padding]: the details.
-  Set<int> _bare = const {};
+  /// The record each detail opens under, by the detail's grid row. A detail
+  /// is as tall as its content alone, with no [minimum] and no [padding].
+  Map<int, Object?> _details = const {};
+
+  /// The height each detail measured last, by its record: a detail scrolled
+  /// out of sight has no cell to measure, and the rows under it stay where
+  /// they are.
+  final _detailHeights = <Object?, double>{};
 
   /// The least height of a measured row.
   double minimum = 0;
@@ -4823,13 +4856,15 @@ class _RowExtents implements _FitSink {
   void configure({
     required double header,
     required List<double?> rows,
-    Set<int> bare = const {},
+    Map<int, Object?> details = const {},
     required double minimum,
     required double padding,
   }) {
     _header = header;
     _rows = rows;
-    _bare = bare;
+    _details = details;
+    final open = details.values.toSet();
+    _detailHeights.removeWhere((record, _) => !open.contains(record));
     this.minimum = minimum;
     this.padding = padding;
   }
@@ -4839,11 +4874,13 @@ class _RowExtents implements _FitSink {
     if (row < 1 || row > _rows.length) return minimum;
     final fixed = _rows[row - 1];
     if (fixed != null) return fixed;
+    if (_details.containsKey(row)) {
+      return (_detailHeights[_details[row]] ?? 0).ceilToDouble();
+    }
     var tallest = 0.0;
     for (final (_, height) in _cells[row]?.values ?? const <Never>[]) {
       tallest = math.max(tallest, height);
     }
-    if (_bare.contains(row)) return tallest.ceilToDouble();
     return math.max(minimum, (tallest + 2 * padding).ceilToDouble());
   }
 
@@ -4882,6 +4919,9 @@ class _RowExtents implements _FitSink {
     final row = _cells[cell.row] ??= {};
     final before = row[cell.col];
     row[cell.col] = (box, height);
+    if (_details.containsKey(cell.row)) {
+      _detailHeights[_details[cell.row]] = height;
+    }
     if (before == null || before.$2 != height) _changed();
   }
 
