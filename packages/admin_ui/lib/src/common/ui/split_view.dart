@@ -142,7 +142,8 @@ class _SplitViewState extends State<SplitView> {
   /// weighted.
   List<double?>? _sizes;
 
-  /// The sizes laid out last, which a drag starts from.
+  /// The sizes laid out last, which a drag starts from. With [_sizes], a
+  /// move updates them too, so that the moves of one frame add up.
   List<double> _laid = const [];
 
   /// The extent the panes shared as they were laid out last, the dividers
@@ -234,9 +235,10 @@ class _SplitViewState extends State<SplitView> {
     return true;
   }
 
-  /// Moves the divider after pane [divider] by [deltaPx] from where the
-  /// panes were laid out: the sized pane beside it takes the change, both
-  /// when both are sized, each kept to its min size. Says whether it moved.
+  /// Moves the divider after pane [divider] by [deltaPx] from where it is
+  /// on screen, a pane short of room being smaller than its size in [sizes]:
+  /// the sized pane beside it takes the change, both when both are sized,
+  /// each kept to its min size. Says whether it moved.
   bool _dragSized(List<double?> sizes, int divider, double deltaPx) {
     final i = divider, j = divider + 1;
     if (_laid.length != sizes.length) return false;
@@ -246,8 +248,10 @@ class _SplitViewState extends State<SplitView> {
     final first = (_laid[i] + deltaPx).clamp(_minOf(i), upper);
     if (first == _laid[i]) return false;
     setState(() {
-      if (sizes[i] != null) sizes[i] = first;
-      if (sizes[j] != null) sizes[j] = pair - first;
+      _laid[i] = first;
+      _laid[j] = pair - first;
+      if (sizes[i] != null) sizes[i] = _laid[i];
+      if (sizes[j] != null) sizes[j] = _laid[j];
     });
     return true;
   }
