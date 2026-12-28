@@ -178,6 +178,11 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>> {
 
   bool _dragging = false;
 
+  /// Where the pointer took hold of the card it drags, from the card's top
+  /// left corner, and how wide the card lay in its column: the copy under
+  /// the pointer hangs from the one and is as wide as the other.
+  ({Offset at, double width}) _grip = (at: Offset.zero, width: 0);
+
   /// Whether the last pointer on the board was a finger or a pen; null
   /// until one lands.
   bool? _touch;
@@ -189,6 +194,14 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>> {
 
   void _setDragging(bool dragging) {
     if (dragging != _dragging) setState(() => _dragging = dragging);
+  }
+
+  /// The [Draggable.dragAnchorStrategy] of a card, which reads its [_grip].
+  Offset _takeHold(Draggable<Object> _, BuildContext context, Offset position) {
+    final card = context.findRenderObject()! as RenderBox;
+    final at = card.globalToLocal(position);
+    _grip = (at: at, width: card.size.width);
+    return at;
   }
 
   void _onPointerDown(PointerDownEvent event) {
@@ -246,7 +259,7 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>> {
               if (i > 0) Gap(widget.columnSpacing),
               SizedBox(
                 width: columnWidth,
-                child: _column(context, i, columnWidth, subtitles: subtitles),
+                child: _column(context, i, subtitles: subtitles),
               ),
             ],
           ],
@@ -255,12 +268,7 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>> {
     );
   }
 
-  Widget _column(
-    BuildContext context,
-    int index,
-    double width, {
-    required bool subtitles,
-  }) {
+  Widget _column(BuildContext context, int index, {required bool subtitles}) {
     final c = context.colors;
     final column = widget.columns[index];
     final accent = column.accent ?? c.foregroundMuted;
@@ -298,7 +306,7 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _header(context, column, accent, subtitles: subtitles),
-              Expanded(child: _body(context, index, width, fill)),
+              Expanded(child: _body(context, index, fill)),
             ],
           ),
         );
@@ -409,7 +417,7 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>> {
     );
   }
 
-  Widget _body(BuildContext context, int index, double width, Color fill) {
+  Widget _body(BuildContext context, int index, Color fill) {
     final column = widget.columns[index];
     if (column.items.isEmpty) {
       return widget.emptyBuilder?.call(context, column) ??
@@ -419,8 +427,7 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>> {
       padding: const EdgeInsetsDirectional.fromSTEB(_inset, 0, _inset, _inset),
       itemCount: column.items.length,
       separatorBuilder: (_, _) => const Gap(AdminSpacing.md),
-      itemBuilder: (context, i) =>
-          _card(context, index, width, column.items[i]),
+      itemBuilder: (context, i) => _card(context, index, column.items[i]),
     );
   }
 
@@ -431,7 +438,7 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>> {
     widget.onMove?.call(item, widget.columns[index].id, widget.columns[to].id);
   }
 
-  Widget _card(BuildContext context, int index, double width, T item) {
+  Widget _card(BuildContext context, int index, T item) {
     final column = widget.columns[index];
     final card = widget.cardBuilder(context, item);
     final onMove = widget.onMove;
@@ -474,8 +481,8 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>> {
       menuRevealed: _coarse,
       child: Draggable<_KanbanDrag<T>>(
         data: _KanbanDrag(item, column.id),
-        dragAnchorStrategy: pointerDragAnchorStrategy,
-        feedback: _feedback(context, card, width),
+        dragAnchorStrategy: _takeHold,
+        feedback: _feedback(context, card),
         childWhenDragging: Opacity(opacity: 0.35, child: card),
         onDragStarted: () => _setDragging(true),
         onDragEnd: (_) => _setDragging(false),
@@ -484,34 +491,39 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>> {
     );
   }
 
-  /// The card under the pointer while it is dragged, as wide as it lies in
-  /// a column [columnWidth] wide.
-  Widget _feedback(BuildContext context, Widget card, double columnWidth) {
+  /// The card under the pointer while it is dragged, as wide as it lay in
+  /// its column, and held where it was taken.
+  Widget _feedback(BuildContext context, Widget card) {
     final colors = context.colors;
     final dark = colors.brightness == Brightness.dark;
     final rtl = Directionality.of(context) == TextDirection.rtl;
-    // Tipped toward the reading direction, mirrored right to left.
-    return Transform.rotate(
-      angle: rtl ? -0.02 : 0.02,
-      child: Material(
-        type: MaterialType.transparency,
-        child: SizedBox(
-          width: columnWidth - _inset * 2,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(context.radii.radiusLarge),
-              boxShadow: [
-                BoxShadow(
-                  // token-literal: the lifted card's shadow
-                  color: colors.shadow.withValues(alpha: dark ? 0.5 : 0.18),
-                  blurRadius: 18,
-                  offset: const Offset(0, 8),
-                ),
-              ],
+    final lifted = Material(
+      type: MaterialType.transparency,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(context.radii.radiusLarge),
+          boxShadow: [
+            BoxShadow(
+              // token-literal: the lifted card's shadow
+              color: colors.shadow.withValues(alpha: dark ? 0.5 : 0.18),
+              blurRadius: 18,
+              offset: const Offset(0, 8),
             ),
-            child: card,
-          ),
+          ],
         ),
+        child: card,
+      ),
+    );
+    // Built once the card is picked up, when its grip is known.
+    return Builder(
+      // Tipped toward the reading direction, mirrored right to left, and
+      // around the pointer, which stays on the point it took.
+      builder: (_) => Transform.rotate(
+        angle: rtl ? -0.02 : 0.02,
+        // Physical: the grip is measured from the left.
+        alignment: Alignment.topLeft,
+        origin: _grip.at,
+        child: SizedBox(width: _grip.width, child: lifted),
       ),
     );
   }
