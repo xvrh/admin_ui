@@ -253,6 +253,25 @@ void main() {
       await tester.pump();
       expect(find.text('1 field needs attention'), findsOneWidget);
     });
+
+    testWidgets('clean and invalid: Save says the fields stop it, not the '
+        'want of changes', (tester) async {
+      final form = _Form()..errors = {'name': 'Required'};
+      addTearDown(form.dispose);
+      for (final commit in [
+        FormActions(controller: form),
+        FormActions(controller: form, commitDisabledHint: 'Nothing new'),
+        FormSaveBar(controller: form),
+      ]) {
+        await tester.pumpWidget(_host(commit));
+        expect(_button(tester, 'Save').onPressed, isNull);
+        expect(_tipOn(tester, 'Save'), '1 field needs attention');
+      }
+
+      form.errors = const {};
+      await tester.pump();
+      expect(_tipOn(tester, 'Save'), 'No changes');
+    });
   });
 
   group('focus the first invalid field', () {

@@ -1107,6 +1107,10 @@ class const OptionalDateField(
   required final String label,
   final Widget? help,
   final DateGranularity granularity = DateGranularity.date,
+
+  /// Shows a × that clears the date while there is one. False for a date that
+  /// may start unset and then only changes.
+  final bool clearable = true,
   final bool required = false,
   final String? description,
   final bool enabled = true,
@@ -1131,6 +1135,7 @@ class const OptionalDateField(
       builder: (_, v, _) => DateBody(
         value: v,
         granularity: granularity,
+        clearable: clearable,
         // A day picked into an empty date & time lands at the start of the
         // working day rather than at midnight.
         defaultTime: const TimeOfDay(hour: 9, minute: 0),

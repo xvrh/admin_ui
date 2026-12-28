@@ -2,6 +2,22 @@
 
 ## 0.2.0
 
+- The items of a collapsed `Sidebar` stay where they are as the rail opens
+  under the pointer. A `NavSection`'s label is taller than the rule that
+  stands for it in the rail, so each one moved the items under it 17px down:
+  from the second section on, a click on the icon the pointer rested on
+  opened the item above it.
+- A `CollectionToolbar`'s search box is named by its `searchHint` alone. A
+  screen reader read every text of the page as its name, its title and the
+  pager's count included, on a page with no semantics node of its own around
+  the toolbar. `searchKey`, new, is the box's key, to find it by in a test.
+- With a field in error, the tooltip of a disabled Save says so in a form
+  with no change yet, "1 field needs attention", where `FormActions` and
+  `FormSaveBar` said "No changes": a new record whose Save had been pressed
+  empty, under `requireChanges: false`, could not be saved for want of a
+  name, not of changes.
+- `OptionalDateField` takes `clearable`, as the `DateBody` in it does: false
+  leaves the × out, for a date that may start unset and then only changes.
 - Text copied from a page under an `AdminScope`, or from any
   `TextSelectionArea`, keeps the lines and the columns it has on the screen.
   An address came out as `Ada Lovelace12 High StreetLondon`, and the rows of a
@@ -2155,6 +2171,9 @@
 
 ### Looks
 
+- In a collapsed `Sidebar`, a `NavSection`'s rule takes the height of the
+  section's label, 34px where it took 17px under the kit's own theme, so
+  that the items keep their place as the rail opens.
 - The bar a `CollectionHeader` shows while rows are selected is as tall as
   the toolbar it replaces, its controls on the middle line. Over a toolbar
   on several lines it was one line tall; over one line it is as before.
