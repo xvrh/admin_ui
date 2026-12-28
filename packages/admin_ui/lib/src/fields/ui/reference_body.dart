@@ -57,12 +57,14 @@ class const _Entry<T>(final _Phase phase, [final T? value]);
 ///
 /// With [maxItems] 1 it holds one reference: the chosen row carries a Replace
 /// button, which opens the picker with that row marked, and another pick
-/// takes its place. Escape, or the pick, hands focus back to the button.
+/// takes its place. Escape hands focus back to the button. A pick that closes
+/// the picker leaves it on the button that adds another, or, with no room for
+/// one, on the last row's: Replace, or Remove in a list.
 ///
 /// In the picker the keyboard stays in the search box: up and down move the
 /// highlight through the rows, and Enter picks the highlighted one, which is
-/// the first result once a search is answered. Until it is, Enter does
-/// nothing.
+/// the first result once a search is answered, or the reference already
+/// chosen. Until it is, Enter does nothing.
 ///
 /// With [onCreate] the search text can become a record; see there.
 ///
@@ -133,12 +135,14 @@ class _ReferenceBodyState<T, K extends Object>
   final _pending = <K>{};
   bool _flushScheduled = false;
 
-  /// The picker's search box, focused when the keyboard opens the picker.
+  /// The picker's search box, focused as the picker opens.
   final _searchFocus = FocusNode();
 
-  /// The Replace button of a single reference's row, which takes focus back
-  /// from the picker it opened.
-  final _replaceFocus = FocusNode(debugLabel: 'ReferenceBody replace');
+  /// The button that opens the picker to add a reference.
+  final _addFocus = FocusNode(debugLabel: 'ReferenceBody add');
+
+  /// The last row's button: Replace on a single reference, else Remove.
+  final _rowFocus = FocusNode(debugLabel: 'ReferenceBody row');
 
   /// The text [ReferenceBody.onCreate] is making a record of.
   String? _creating;
@@ -173,7 +177,8 @@ class _ReferenceBodyState<T, K extends Object>
   @override
   void dispose() {
     _searchFocus.dispose();
-    _replaceFocus.dispose();
+    _addFocus.dispose();
+    _rowFocus.dispose();
     super.dispose();
   }
 
@@ -253,11 +258,28 @@ class _ReferenceBodyState<T, K extends Object>
 
   @override
   Widget build(BuildContext context) {
-    return FieldBodyScope(
-      enabled: widget.enabled,
-      readOnly: widget.onChanged == null,
-      builder: _build,
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      includeSemantics: false,
+      onKeyEvent: _onKey,
+      child: FieldBodyScope(
+        enabled: widget.enabled,
+        readOnly: widget.onChanged == null,
+        builder: _build,
+      ),
     );
+  }
+
+  /// Enter held down picks a row and no more: the keyboard goes from the picker
+  /// to a button of the field, which it would press.
+  KeyEventResult _onKey(FocusNode _, KeyEvent event) {
+    final enter =
+        event.logicalKey == LogicalKeyboardKey.enter ||
+        event.logicalKey == LogicalKeyboardKey.numpadEnter;
+    return enter && event is KeyRepeatEvent
+        ? KeyEventResult.handled
+        : KeyEventResult.ignored;
   }
 
   Widget _build(BuildContext context) {
@@ -294,21 +316,14 @@ class _ReferenceBodyState<T, K extends Object>
         editable: true,
         replace: (
           expanded: controller.isOpen,
-          onTap: () => _toggleReplace(controller),
+          onTap: () => _toggle(controller),
         ),
       ),
-      content: (context, controller) => _picker(
-        context,
-        controller,
-        onPicked: () {
-          controller.close();
-          _replaceFocus.requestFocus();
-        },
-      ),
+      content: _picker,
     );
   }
 
-  void _toggleReplace(PopoverController controller) {
+  void _toggle(PopoverController controller) {
     if (controller.isOpen) return controller.close();
     controller.open();
     // The search box takes focus however the picker was opened: after a key
@@ -317,6 +332,23 @@ class _ReferenceBodyState<T, K extends Object>
       if (mounted && controller.isOpen) _searchFocus.requestFocus();
     });
   }
+
+  /// Gives the keyboard to a control of the field once a pick has closed
+  /// [picker]. The button that opened it can be gone with the pick, and Flutter
+  /// would hand the keyboard to the control used before the field, for the next
+  /// Enter to press.
+  void _focusAfterPick(PopoverController picker) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      // Still open: a list takes several.
+      if (picker.isOpen && _isShown(_searchFocus)) return;
+      final control = _atCap ? _rowFocus : _addFocus;
+      // Not in a field the pick has disabled.
+      if (_isShown(control)) control.requestFocus();
+    });
+  }
+
+  static bool _isShown(FocusNode node) => node.context?.mounted ?? false;
 
   Widget _reorderableList(bool editable) {
     var canReorder = editable && widget.value.length > 1;
@@ -362,7 +394,7 @@ class _ReferenceBodyState<T, K extends Object>
       reorderable: reorderable,
       onReplace: replace?.onTap,
       replaceExpanded: replace?.expanded,
-      replaceFocus: replace == null ? null : _replaceFocus,
+      focusNode: index == widget.value.length - 1 ? _rowFocus : null,
       onRemove: editable ? () => _remove(id) : null,
       onRetry: entry.phase == _Phase.error ? () => _retry(id) : null,
       invalid: entry.phase == _Phase.error,
@@ -378,20 +410,16 @@ class _ReferenceBodyState<T, K extends Object>
       anchor: (context, controller) => _AddTrigger(
         label: widget.addLabel ?? context.adminL10n.linkPlaceholder,
         controller: controller,
-        searchFocus: _searchFocus,
+        focusNode: _addFocus,
+        onToggle: () => _toggle(controller),
       ),
-      content: (context, controller) =>
-          _picker(context, controller, onPicked: controller.close),
+      content: _picker,
     );
   }
 
   /// The search picker over the ids chosen so far. A single reference's
-  /// pick is its whole choice, and calls [onPicked].
-  Widget _picker(
-    BuildContext context,
-    PopoverController controller, {
-    required VoidCallback onPicked,
-  }) {
+  /// pick is its whole choice, and closes it.
+  Widget _picker(BuildContext context, PopoverController controller) {
     final failed = _createFailed;
     if (failed != null) {
       // The picker keeps it; a later one opens fresh.
@@ -408,12 +436,13 @@ class _ReferenceBodyState<T, K extends Object>
       hint: widget.searchHint ?? context.adminL10n.searchPlaceholder,
       onSelect: (item) {
         _pick(item);
-        if (_single) onPicked();
+        if (_single) controller.close();
+        _focusAfterPick(controller);
       },
       onDeselect: _remove,
       onCreate: widget.onCreate == null || (_atCap && !_single)
           ? null
-          : (text) => _create(text, controller, onPicked),
+          : (text) => _create(text, controller),
       canCreate: widget.canCreate,
       createLabel: widget.createLabel,
       creating: _creating,
@@ -423,11 +452,7 @@ class _ReferenceBodyState<T, K extends Object>
 
   /// Makes a record of [text], the picker staying open on its row until the
   /// record comes.
-  Future<void> _create(
-    String text,
-    PopoverController from,
-    VoidCallback onPicked,
-  ) async {
+  Future<void> _create(String text, PopoverController from) async {
     final create = widget.onCreate;
     if (create == null || _creating != null) return;
     setState(() {
@@ -451,7 +476,9 @@ class _ReferenceBodyState<T, K extends Object>
     setState(() => _creating = null);
     if (item == null) return;
     _pick(item);
-    if (from.isOpen) _single ? onPicked() : from.close();
+    if (!from.isOpen) return;
+    from.close();
+    _focusAfterPick(from);
   }
 }
 
@@ -529,7 +556,8 @@ class const ReferenceTileCard({
 /// Bordered container + leading drag handle + trailing replace, retry and
 /// remove, wrapped around the caller's tile content (or a skeleton / missing
 /// / error stand-in). Replace comes first of the three: it is the row's
-/// trigger, which Escape in its picker hands focus back to.
+/// trigger, which Escape in its picker hands focus back to. [focusNode] is
+/// Replace's, or Remove's in a row that has no Replace.
 class const _SelectedRow({
   required final int index,
   required final bool reorderable,
@@ -537,7 +565,7 @@ class const _SelectedRow({
   required final Widget child,
   final VoidCallback? onReplace,
   final bool? replaceExpanded,
-  final FocusNode? replaceFocus,
+  final FocusNode? focusNode,
   final VoidCallback? onRemove,
   final VoidCallback? onRetry,
 }) extends StatelessWidget {
@@ -569,7 +597,7 @@ class const _SelectedRow({
               onTap: onReplace!,
               label: l10n.fields.replaceReference,
               expanded: replaceExpanded,
-              focusNode: replaceFocus,
+              focusNode: focusNode,
             ),
           ],
           if (onRetry != null) ...[
@@ -586,6 +614,7 @@ class const _SelectedRow({
               icon: context.icons.close,
               onTap: onRemove!,
               label: l10n.remove,
+              focusNode: onReplace == null ? focusNode : null,
             ),
           ],
         ],
@@ -709,45 +738,15 @@ class const _SkeletonRow() extends StatelessWidget {
 }
 
 /// The add trigger: an [AddRowButton] with the link glyph that opens the
-/// picker — on Enter and Space, or ArrowDown as a field trigger does. Opened
-/// from the keyboard, the picker's [searchFocus] takes focus, as a pointer's
-/// open gives it anyway.
+/// picker — on Enter and Space, or ArrowDown as a field trigger does.
 class const _AddTrigger({
   required final String label,
   required final PopoverController controller,
-  required final FocusNode searchFocus,
-}) extends StatefulWidget {
-  @override
-  State<_AddTrigger> createState() => _AddTriggerState();
-}
-
-class _AddTriggerState extends State<_AddTrigger> {
-  final _focus = FocusNode(debugLabel: 'ReferenceBody add');
-
-  @override
-  void dispose() {
-    _focus.dispose();
-    super.dispose();
-  }
-
-  void _toggle() {
-    final controller = widget.controller;
-    if (controller.isOpen) {
-      controller.close();
-      return;
-    }
-    // A pointer press leaves focus where it was, so holding it here means
-    // the keyboard pressed the button.
-    final fromKeyboard = _focus.hasPrimaryFocus;
-    controller.open();
-    if (!fromKeyboard) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && controller.isOpen) widget.searchFocus.requestFocus();
-    });
-  }
-
+  required final FocusNode focusNode,
+  required final VoidCallback onToggle,
+}) extends StatelessWidget {
   void _open() {
-    if (!widget.controller.isOpen) _toggle();
+    if (!controller.isOpen) onToggle();
   }
 
   @override
@@ -761,11 +760,11 @@ class _AddTriggerState extends State<_AddTrigger> {
         },
       },
       child: AddRowButton(
-        label: widget.label,
+        label: label,
         icon: context.icons.addLink,
-        focusNode: _focus,
-        expanded: widget.controller.isOpen,
-        onPressed: enabled ? _toggle : null,
+        focusNode: focusNode,
+        expanded: controller.isOpen,
+        onPressed: enabled ? onToggle : null,
       ),
     );
   }
@@ -871,9 +870,7 @@ class _ReferencePickerState<T, K extends Object>
       return;
     }
     _listbox.update(_rows.length, enabledOf: _canPick);
-    if (was == null) {
-      _listbox.highlight(null);
-    } else if (was != _After.loadMore) {
+    if (was != null && was != _After.loadMore) {
       final now = _rows.indexOf(was);
       if (now >= 0 && now != _listbox.highlighted) {
         _listbox.highlight(now, keyboard: _listbox.highlightFromKeyboard);
@@ -882,9 +879,10 @@ class _ReferencePickerState<T, K extends Object>
   }
 
   /// Whether the highlight can be on row [index]: on any but a result past
-  /// the cap. The one that loads more keeps it as it loads, and the one that
-  /// creates a record as it is made.
+  /// the cap, once the rows answer what is typed. The one that loads more keeps
+  /// it as it loads, and the one that creates a record as it is made.
   bool _canPick(int index) {
+    if (_answered != _query) return false;
     final row = _rows[index];
     return row is _After || _selected.contains(row) || !_atCap;
   }
@@ -901,6 +899,8 @@ class _ReferencePickerState<T, K extends Object>
   }
 
   KeyEventResult _onSearchKey(FocusNode _, KeyEvent event) {
+    // The keys are an input method's while it composes a word.
+    if (_controller.value.isComposingRangeValid) return KeyEventResult.ignored;
     final result = _listbox.handleKey(event, textInput: true);
     final enter =
         event.logicalKey == LogicalKeyboardKey.enter ||
@@ -940,9 +940,6 @@ class _ReferencePickerState<T, K extends Object>
     setState(() {
       _query = q;
       _createFailed = null;
-      // The rows left on the screen answer what was typed before: Enter picks
-      // none of them, unless the keys or the pointer go to it.
-      _listbox.highlight(null);
       _updateRows();
     });
     _debounce?.cancel();
@@ -1024,17 +1021,20 @@ class _ReferencePickerState<T, K extends Object>
       // short to show a few of them beside it.
       fitAvailableHeight: true,
       leastHeight: 5 * context.sizes.medium,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _searchBox(),
-          Divider(height: 1, thickness: 1, color: context.colors.separator),
-          Flexible(
-            child: _results.isEmpty
-                ? (_createText == null ? _placeholder() : _createRow(0))
-                : _list(),
-          ),
-        ],
+      // A click on a row leaves the keyboard in the search box.
+      child: TextFieldTapRegion(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _searchBox(),
+            Divider(height: 1, thickness: 1, color: context.colors.separator),
+            Flexible(
+              child: _results.isEmpty
+                  ? (_createText == null ? _placeholder() : _createRow(0))
+                  : _list(),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1145,7 +1145,6 @@ class _ReferencePickerState<T, K extends Object>
   Widget _row(
     int index, {
     Color fill = Colors.transparent,
-    Color? highlight,
     required VoidCallback? onTap,
     required Widget child,
   }) {
@@ -1153,7 +1152,7 @@ class _ReferencePickerState<T, K extends Object>
       listenable: _listbox,
       builder: (context, child) => Material(
         color: _listbox.highlighted == index
-            ? Color.alphaBlend(highlight ?? context.colors.hoverOverlay, fill)
+            ? Color.alphaBlend(context.colors.hoverOverlay, fill)
             : fill,
         child: child,
       ),
@@ -1299,7 +1298,6 @@ class _ReferencePickerState<T, K extends Object>
     }
     return _row(
       index,
-      highlight: context.colors.background,
       onTap: () => _run(reset: false),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AdminSpacing.lg),
