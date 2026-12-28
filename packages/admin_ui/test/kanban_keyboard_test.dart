@@ -574,6 +574,33 @@ void main() {
     }, variant: _desktops);
   });
 
+  testWidgets('a card listed twice stays twice as others come and go', (
+    tester,
+  ) async {
+    final page = await _pump(
+      tester,
+      const _Page({
+        'a': [1, 2, 3, 2, 5],
+      }),
+    );
+    for (final cards in [
+      [0, 1, 2, 3, 2, 5],
+      [0, 1, 3, 2, 9, 2, 5],
+      // One of them goes as a card comes above, and is back at the top.
+      [6, 0, 1, 3, 2, 5],
+      [2, 6, 0, 1, 3, 2, 5],
+      [6, 0, 1, 3, 2, 5],
+    ]) {
+      page.change(() => page.columns['a'] = cards);
+      await tester.pump();
+      final shown = tester
+          .widgetList<Text>(find.textContaining('card '))
+          .map((text) => text.data)
+          .toList();
+      expect(shown, [for (final card in cards) 'card $card']);
+    }
+  }, variant: _desktops);
+
   group('a card scrolled out of sight', () {
     Future<void> wheel(WidgetTester tester, Offset at, double by) async {
       await tester.sendEventToBinding(

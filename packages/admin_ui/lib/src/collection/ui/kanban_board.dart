@@ -22,7 +22,8 @@ import '../../theme/spacing.dart';
 import '../../theme/tokens.dart';
 
 /// One column of a [KanbanBoard]. [id] is the stable key reported back on a move
-/// and used as the drop-target identity; [items] are the cards currently in it.
+/// and used as the drop-target identity, a different one for each column of a
+/// board; [items] are the cards currently in it.
 /// Optional chrome: an [accent] for the header dot and the drop highlight, a
 /// [subtitle] under the title, and a [trailing] control at the header's end.
 class const KanbanColumn<T>({
@@ -684,29 +685,34 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>>
 
   Widget _body(BuildContext context, int index, Color fill) {
     final column = widget.columns[index];
-    Map<Key, int>? places;
     if (column.items.isEmpty) {
       return widget.emptyBuilder?.call(context, column) ??
           _emptyColumn(context, fill);
     }
+    // Each card's key, and its place. A card listed twice, as when a refresh
+    // meets one just added, has a key for each: the list loses one of two
+    // cards that share a key.
+    final places = <Key, int>{};
+    for (final (i, item) in column.items.indexed) {
+      final key = ValueKey(widget.itemKey(item));
+      places[places.containsKey(key) ? ValueKey((key, i)) : key] = i;
+    }
+    final keys = [...places.keys];
     return ListView.separated(
       padding: const EdgeInsetsDirectional.fromSTEB(_inset, 0, _inset, _inset),
       itemCount: column.items.length,
       separatorBuilder: (_, _) => const Gap(AdminSpacing.md),
-      itemBuilder: (context, i) => _card(context, index, column.items[i]),
+      itemBuilder: (context, i) =>
+          _card(context, index, column.items[i], keys[i]),
       // A card keeps its focus and its open menu as others come and go above
       // it.
-      findItemIndexCallback: (key) => (places ??= {
-        for (final (i, item) in column.items.indexed) _keyOf(item): i,
-      })[key],
+      findItemIndexCallback: (key) => places[key],
       scrollCacheExtent: column.id == _reaching ? _everyCard : null,
     );
   }
 
   /// More than any column is long.
   static const _everyCard = ScrollCacheExtent.pixels(1e7);
-
-  Key _keyOf(T item) => ValueKey(widget.itemKey(item));
 
   /// Moves the card at [place] a column to the [left], or to the right, if
   /// there is one: the way the arrow points, whichever way the columns run.
@@ -727,14 +733,13 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>>
     widget.onMove?.call(item, place.column, to);
   }
 
-  Widget _card(BuildContext context, int index, T item) {
+  Widget _card(BuildContext context, int index, T item, Key key) {
     final column = widget.columns[index];
     final card = widget.cardBuilder(context, item);
     final onCardTap = (widget.canOpen?.call(item) ?? true)
         ? widget.onCardTap
         : null;
     final place = (column: column.id, card: widget.itemKey(item));
-    final key = _keyOf(item);
     final open = onCardTap == null ? null : () => onCardTap(item);
     final uri = open == null ? null : widget.cardUri?.call(item);
 
