@@ -43,7 +43,11 @@ final _fields = <String, Widget Function()>{
   ),
 };
 
-Future<void> _pump(WidgetTester tester, Widget body) async {
+Future<void> _pump(
+  WidgetTester tester,
+  Widget body, {
+  VoidCallback? onTop,
+}) async {
   await tester.pumpWidget(
     MaterialApp(
       theme: buildAppTheme(defaultTokens),
@@ -51,7 +55,7 @@ Future<void> _pump(WidgetTester tester, Widget body) async {
         child: Scaffold(
           body: Column(
             children: [
-              Button('Top', onPressed: () {}),
+              Button('Top', onPressed: onTop ?? () {}),
               body,
               Button('After', onPressed: () {}),
             ],
@@ -76,7 +80,9 @@ Future<void> _enter(
 ]) async {
   final handled = await tester.sendKeyEvent(LogicalKeyboardKey.enter);
   if (!handled) await tester.testTextInput.receiveAction(action);
-  await tester.pumpAndSettle();
+  // Not until it settles: a form's spinner never does.
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 1));
 }
 
 FocusNode _node(WidgetTester tester, Finder editable) =>
@@ -124,6 +130,330 @@ void main() {
       expect(tester.testTextInput.isVisible, isFalse);
     }, variant: _phones);
   }
+
+  group('Enter in a field that is then', () {
+    /// Goes from the button before the field [make] builds into its text,
+    /// presses Enter in it, and holds it down as [then] happens; and then
+    /// presses it again.
+    Future<void> press(
+      WidgetTester tester,
+      Widget Function() make,
+      VoidCallback then, {
+      int at = 0,
+    }) async {
+      var tops = 0;
+      late StateSetter update;
+      await _pump(
+        tester,
+        StatefulBuilder(
+          builder: (context, setState) {
+            update = setState;
+            return make();
+          },
+        ),
+        onTop: () => tops++,
+      );
+      await _key(tester, LogicalKeyboardKey.tab);
+      expect(_on(tester, 'Top'), isTrue);
+      final editable = find.byType(EditableText).at(at);
+      await tester.tap(editable, kind: PointerDeviceKind.mouse);
+      await tester.pump();
+      expect(_node(tester, editable).hasPrimaryFocus, isTrue);
+      if (!await tester.sendKeyDownEvent(LogicalKeyboardKey.enter)) {
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+      }
+      update(then);
+      await tester.pumpAndSettle();
+      expect(tester.testTextInput.hasAnyClients, isFalse);
+      await tester.sendKeyRepeatEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
+      await _key(tester, LogicalKeyboardKey.enter);
+      expect(tops, 0, reason: 'the button used before is not pressed');
+    }
+
+    for (final MapEntry(key: name, value: make) in {
+      ..._fields,
+      'TagsBody': () => TagsBody(onChanged: (_) {}),
+      'MentionField': () => const MentionField(candidates: [], maxLines: 1),
+    }.entries) {
+      testWidgets('disabled presses nothing else: $name', (tester) async {
+        var enabled = true;
+        await press(
+          tester,
+          () => FieldStateScope(enabled: enabled, child: make()),
+          () => enabled = false,
+          at: name.startsWith('the value') ? 1 : 0,
+        );
+      }, variant: _desktop);
+    }
+
+    testWidgets('disabled as its form is submitted presses nothing else', (
+      tester,
+    ) async {
+      var tops = 0;
+      final submitted = <(String, String)>[];
+      await _pump(
+        tester,
+        StatefulBuilder(
+          builder: (context, setState) => ChangePasswordForm(
+            submitting: submitted.isNotEmpty,
+            onSubmit: (current, password) =>
+                setState(() => submitted.add((current, password))),
+          ),
+        ),
+        onTop: () => tops++,
+      );
+      await _key(tester, LogicalKeyboardKey.tab);
+      await _key(tester, LogicalKeyboardKey.tab);
+      for (final (text, action) in [
+        ('before', TextInputAction.next),
+        ('long enough', TextInputAction.next),
+        ('long enough', TextInputAction.done),
+      ]) {
+        expect(tester.testTextInput.hasAnyClients, isTrue);
+        tester.testTextInput.enterText(text);
+        await _enter(tester, action);
+      }
+      expect(submitted, [('before', 'long enough')]);
+      expect(tester.testTextInput.hasAnyClients, isFalse);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      expect(tops, 0);
+    }, variant: _desktop);
+
+    testWidgets('disabled under a dialog presses nothing else once it closes', (
+      tester,
+    ) async {
+      var tops = 0;
+      var enabled = true;
+      late StateSetter update;
+      late BuildContext page;
+      await _pump(
+        tester,
+        StatefulBuilder(
+          builder: (context, setState) {
+            update = setState;
+            page = context;
+            return InputField(label: 'Name', enabled: enabled);
+          },
+        ),
+        onTop: () => tops++,
+      );
+      await _key(tester, LogicalKeyboardKey.tab);
+      await _key(tester, LogicalKeyboardKey.tab);
+      await _enter(tester);
+      showModal<void>(
+        page,
+        builder: (context) =>
+            const Modal(body: InputField(label: 'Why', autofocus: true)),
+      ).ignore();
+      await tester.pumpAndSettle();
+      final why = find.byType(EditableText).last;
+      expect(_node(tester, why).hasPrimaryFocus, isTrue);
+      update(() => enabled = false);
+      await tester.pumpAndSettle();
+      expect(_node(tester, why).hasPrimaryFocus, isTrue);
+      Navigator.pop(tester.element(why));
+      await tester.pumpAndSettle();
+      expect(_on(tester, 'Top'), isFalse);
+      await _key(tester, LogicalKeyboardKey.enter);
+      expect(tops, 0);
+    }, variant: _desktop);
+
+    testWidgets('taken from the page presses nothing else', (tester) async {
+      var editing = true;
+      await press(
+        tester,
+        () => editing ? const InputField(label: 'Name') : const Text('Name'),
+        () => editing = false,
+      );
+    }, variant: _desktop);
+
+    testWidgets('taken from the page with what hears its keys presses nothing '
+        'else', (tester) async {
+      var editing = true;
+      await press(
+        tester,
+        () => editing
+            ? CallbackShortcuts(
+                bindings: {
+                  const SingleActivator(LogicalKeyboardKey.escape): () {},
+                },
+                child: const InputField(label: 'Name'),
+              )
+            : const Text('Name'),
+        () => editing = false,
+      );
+    }, variant: _desktop);
+
+    testWidgets('taken from the page for a control that asks for the keyboard '
+        'gives it that', (tester) async {
+      final name = FocusNode();
+      addTearDown(name.dispose);
+      var editing = true;
+      await _pump(
+        tester,
+        StatefulBuilder(
+          builder: (context, setState) => editing
+              ? InputField(
+                  label: 'Name',
+                  onSubmitted: (_) {
+                    setState(() => editing = false);
+                    name.requestFocus();
+                  },
+                )
+              : Button('Name', focusNode: name, onPressed: () {}),
+        ),
+      );
+      await _key(tester, LogicalKeyboardKey.tab);
+      await _key(tester, LogicalKeyboardKey.tab);
+      await _enter(tester);
+      expect(_on(tester, 'Name'), isTrue);
+    }, variant: _desktop);
+
+    testWidgets('moved on the page keeps the keyboard', (tester) async {
+      final key = GlobalKey();
+      var wide = true;
+      late StateSetter update;
+      await _pump(
+        tester,
+        StatefulBuilder(
+          builder: (context, setState) {
+            update = setState;
+            final field = InputField(key: key, label: 'Name');
+            return wide ? field : Center(child: field);
+          },
+        ),
+      );
+      final editable = find.byType(EditableText);
+      await tester.tap(editable, kind: PointerDeviceKind.mouse);
+      await _enter(tester);
+      update(() => wide = false);
+      await tester.pumpAndSettle();
+      expect(_node(tester, editable).hasPrimaryFocus, isTrue);
+      expect(tester.testTextInput.hasAnyClients, isTrue);
+    }, variant: _desktop);
+  });
+
+  testWidgets('a tag field disabled as a shortcut saves its form leaves the '
+      'keyboard on nothing', (tester) async {
+    var saving = false;
+    await _pump(
+      tester,
+      StatefulBuilder(
+        builder: (context, setState) => CallbackShortcuts(
+          bindings: {
+            const SingleActivator(LogicalKeyboardKey.f2): () =>
+                setState(() => saving = true),
+          },
+          child: TagsBody(enabled: !saving, onChanged: (_) {}),
+        ),
+      ),
+    );
+    await _key(tester, LogicalKeyboardKey.tab);
+    await _key(tester, LogicalKeyboardKey.tab);
+    expect(tester.testTextInput.hasAnyClients, isTrue);
+    await _key(tester, LogicalKeyboardKey.f2);
+    // With nothing to show, it has no input while it is disabled.
+    expect(find.byType(EditableText), findsNothing);
+    expect(_on(tester, 'Top'), isFalse);
+  }, variant: _desktop);
+
+  testWidgets('a field disabled while another window has the keyboard leaves '
+      'it there', (tester) async {
+    late StateSetter update;
+    var enabled = true;
+    await _pump(
+      tester,
+      StatefulBuilder(
+        builder: (context, setState) {
+          update = setState;
+          return InputField(label: 'Name', enabled: enabled);
+        },
+      ),
+    );
+    await _key(tester, LogicalKeyboardKey.tab);
+    await _key(tester, LogicalKeyboardKey.tab);
+    expect(tester.testTextInput.hasAnyClients, isTrue);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    update(() => enabled = false);
+    await tester.pump();
+    final focus = FocusManager.instance;
+    expect(focus.primaryFocus, focus.rootScope);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(_on(tester, 'Top'), isFalse);
+  }, variant: _desktop);
+
+  testWidgets('a field taken from the page by Escape gives the keyboard back '
+      'to the button that showed it', (tester) async {
+    var editing = false;
+    await _pump(
+      tester,
+      StatefulBuilder(
+        builder: (context, setState) => Column(
+          children: [
+            Button('Rename', onPressed: () => setState(() => editing = true)),
+            if (editing)
+              CallbackShortcuts(
+                bindings: {
+                  const SingleActivator(LogicalKeyboardKey.escape): () =>
+                      setState(() => editing = false),
+                },
+                child: const InputField(label: 'Name'),
+              ),
+          ],
+        ),
+      ),
+    );
+    await _key(tester, LogicalKeyboardKey.tab);
+    await _key(tester, LogicalKeyboardKey.tab);
+    await _key(tester, LogicalKeyboardKey.enter);
+    await _key(tester, LogicalKeyboardKey.tab);
+    await _enter(tester);
+    expect(tester.testTextInput.hasAnyClients, isTrue);
+    await _key(tester, LogicalKeyboardKey.escape);
+    expect(editing, isFalse);
+    expect(_on(tester, 'Rename'), isTrue);
+  }, variant: _desktop);
+
+  testWidgets('Enter held down submits a field once, and a second press '
+      'submits it again', (tester) async {
+    final submitted = <String>[];
+    await _pump(tester, InputField(label: 'Tag', onSubmitted: submitted.add));
+    await tester.tap(find.byType(EditableText), kind: PointerDeviceKind.mouse);
+    await tester.pump();
+    tester.testTextInput.enterText('red');
+    for (final send in [
+      tester.sendKeyDownEvent,
+      tester.sendKeyRepeatEvent,
+      tester.sendKeyRepeatEvent,
+    ]) {
+      if (!await send(LogicalKeyboardKey.enter)) {
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+      }
+      await tester.pump();
+    }
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
+    expect(submitted, ['red']);
+    await _enter(tester);
+    expect(submitted, ['red', 'red']);
+  }, variant: _desktop);
+
+  testWidgets('Enter held down in a field of many lines is its own', (
+    tester,
+  ) async {
+    await _pump(tester, const InputField(label: 'Note', maxLines: 3));
+    await tester.tap(find.byType(EditableText), kind: PointerDeviceKind.mouse);
+    await tester.pump();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
+    expect(
+      await tester.sendKeyRepeatEvent(LogicalKeyboardKey.enter),
+      isFalse,
+      reason: 'left to the platform, which types a line break',
+    );
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
+  }, variant: _desktop);
 
   testWidgets('a field is submitted once by Enter, with the keyboard still '
       'in it', (tester) async {

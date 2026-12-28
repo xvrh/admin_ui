@@ -45,10 +45,14 @@ class const InputField({
   final String value = '',
   final ValueChanged<String>? onChanged,
 
-  /// Called with the text on Enter. The cursor stays in the field, as in a
-  /// browser's; on a phone or a tablet the key closes the on-screen keyboard.
-  /// With a [textInputAction] of [TextInputAction.next] it goes to the next
-  /// field.
+  /// Called with the text on Enter, once however long the key is held. The
+  /// cursor stays in the field, as in a browser's; on a phone or a tablet the
+  /// key closes the on-screen keyboard. With a [textInputAction] of
+  /// [TextInputAction.next] it goes to the next field.
+  ///
+  /// Another press calls it again, even while what the first one asked for
+  /// still runs: one that creates something disables the field meanwhile, or
+  /// ignores the call.
   final ValueChanged<String>? onSubmitted,
 
   /// Label above the input. Null renders the bare control, for a caller that

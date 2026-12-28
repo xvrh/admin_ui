@@ -220,6 +220,9 @@ class _TagsBodyState extends State<TagsBody> {
           child: Align(
             alignment: AlignmentDirectional.centerStart,
             child: Focus(
+              canRequestFocus: false,
+              skipTraversal: true,
+              includeSemantics: false,
               onKeyEvent: _onKey,
               child: PasteRegion(
                 onPaste: _onPaste,
