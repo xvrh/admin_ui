@@ -17,7 +17,7 @@ import 'package:web/web.dart' as web;
 
 const _desktop = TargetPlatformVariant({.macOS, .windows});
 
-/// What a right-click opened of the kit's: a row's menu, or a region's.
+/// What a right-click opened of the kit's: a row's menu, a region's, a tab's.
 final _menu = find.byType(PopoverMenuSurface);
 
 /// The Cut, Copy and Paste that Flutter draws for a text field.
@@ -210,6 +210,16 @@ void main() {
       () => ContextMenuRegion(
         entries: (_) => [MenuItem('Archive', onSelect: () {})],
         child: const Center(child: Text('Ivy')),
+      ),
+    ),
+    (
+      'a tab',
+      () => Tabs(
+        tabs: [
+          TabItem('Ivy', menu: [MenuItem('Archive', onSelect: () {})]),
+        ],
+        selected: 0,
+        onChanged: (_) {},
       ),
     ),
   ]) {

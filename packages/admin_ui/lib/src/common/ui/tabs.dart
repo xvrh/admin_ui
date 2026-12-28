@@ -16,10 +16,12 @@ import '../../theme/sizes.dart';
 import '../../theme/spacing.dart';
 import '../../theme/tabs_style.dart';
 import '../../theme/tokens.dart';
+import '../browser_menu.dart';
 import '../text_metrics.dart';
 import 'focus_ring.dart';
 import 'icon_action.dart';
 import 'menu.dart';
+import 'menu_press.dart';
 import 'popover.dart';
 import 'tappable.dart';
 import 'web_roles.dart';
@@ -778,7 +780,10 @@ class _TabState extends State<_Tab> {
     widget.onTap();
   }
 
-  void _openMenu() => _menu?.open();
+  void _openMenu() {
+    _menu?.open();
+    browserMenuReplaced();
+  }
 
   /// Shift+F10 and the context-menu key open the menu of the tab itself —
   /// not while focus is in its caret or its open menu.
@@ -792,7 +797,7 @@ class _TabState extends State<_Tab> {
         (key == LogicalKeyboardKey.f10 &&
             HardwareKeyboard.instance.isShiftPressed);
     if (!contextMenu || _menu == null) return KeyEventResult.ignored;
-    _menu!.open();
+    _openMenu();
     return KeyEventResult.handled;
   }
 
@@ -821,10 +826,9 @@ class _TabState extends State<_Tab> {
         skipTraversal: true,
         includeSemantics: false,
         onKeyEvent: _onKey,
-        child: GestureDetector(
-          excludeFromSemantics: true,
-          onSecondaryTapUp: (_) => _openMenu(),
-          onLongPress: _openMenu,
+        child: MenuPress(
+          onOpen: (_) => _openMenu(),
+          longPress: null,
           child: tab,
         ),
       );
