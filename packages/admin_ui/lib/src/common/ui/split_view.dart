@@ -33,7 +33,8 @@ enum SplitAxis { horizontal, vertical }
 /// container as it resizes. A divider resizes the sized pane beside it.
 /// Short of room, the sized panes give way, down to their [minSizes], before
 /// the free pane goes under its own, and take their sizes back as the
-/// container widens. [onSizesChanged] persists them.
+/// container widens, unless a divider was moved meanwhile: every pane then
+/// keeps the size it had on screen. [onSizesChanged] persists them.
 ///
 /// **Keyboard.** Each divider is a Tab stop, announced as a slider whose
 /// value is the share its pane takes of the two panes it parts. ← and →
@@ -238,7 +239,8 @@ class _SplitViewState extends State<SplitView> {
   /// Moves the divider after pane [divider] by [deltaPx] from where it is
   /// on screen, a pane short of room being smaller than its size in [sizes]:
   /// the sized pane beside it takes the change, both when both are sized,
-  /// each kept to its min size. Says whether it moved.
+  /// each kept to its min size. The other panes stay as they are on screen.
+  /// Says whether it moved.
   bool _dragSized(List<double?> sizes, int divider, double deltaPx) {
     final i = divider, j = divider + 1;
     if (_laid.length != sizes.length) return false;
@@ -250,8 +252,11 @@ class _SplitViewState extends State<SplitView> {
     setState(() {
       _laid[i] = first;
       _laid[j] = pair - first;
-      if (sizes[i] != null) sizes[i] = _laid[i];
-      if (sizes[j] != null) sizes[j] = _laid[j];
+      // Every sized pane, not these two alone: one still short of its size
+      // would take the room this move makes.
+      for (var k = 0; k < sizes.length; k++) {
+        if (sizes[k] != null) sizes[k] = _laid[k];
+      }
     });
     return true;
   }

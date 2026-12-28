@@ -5,6 +5,11 @@
 - A divider of a `SplitView` with sizes (`initialSizes`, `firstSize` or
   `secondSize`) stays under the pointer. It fell behind when several moves came
   in one frame, as from a fast mouse: only the last one counted.
+- Moving a divider of a `SplitView` with two or more sized panes, in a view too
+  small for them, resizes the panes beside it alone. The other sized pane took
+  the room, so the divider went too far and Enter could not restore the pane it
+  had collapsed. The panes now keep the sizes on screen from then on, and no
+  longer grow back to their earlier ones as the view widens.
 - What opens a page can be a link in a browser. Give it the page's address
   beside its callback: `Collection.rowUri`, `CollectionTable.rowUri`,
   `SliverCollectionTable.rowUri`, `CollectionCards.cardUri`,
