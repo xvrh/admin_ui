@@ -485,6 +485,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
         columnWidths: _layout.widths,
         selectable: manage,
         onRowTap: _open,
+        rowUri: (order) => OrderDetail(order.number).uri,
         rowMenu: (order) => _rowMenu(context, order),
         density: _services.appearance.density,
         compactViewMode: CollectionViewMode.cards,

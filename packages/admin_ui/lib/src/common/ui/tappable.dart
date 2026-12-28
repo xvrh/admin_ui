@@ -8,11 +8,14 @@ import 'package:flutter/rendering.dart' show DiagnosticsDebugCreator;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart'
     show
+        LogicalKeyboardKey,
         PointerEnterEventListener,
         PointerExitEventListener,
         PointerHoverEventListener;
 import 'package:material_ui/material_ui.dart';
 
+import '../browser_link.dart';
+import 'browser_link.dart';
 import 'focus_ring.dart';
 import 'touch_target_adjustment.dart';
 
@@ -65,8 +68,19 @@ import 'touch_target_adjustment.dart';
 /// both by putting the actions under a `Focus(parentNode:)` whose node wraps
 /// the Tappable, so the focus tree has them beside the row, not inside it.
 ///
+/// **Links.** With a [uri], the target is a link to the page that [onTap]
+/// opens, and a browser does with it what it does with any: ⌘ or Ctrl and a
+/// click, a middle click, or ⌘ or Ctrl and Enter open that page in another
+/// tab, Shift and a click in another window, and a right-click brings its
+/// menu for a link, to copy the address. [onTap] is not called for these, and
+/// a plain click calls it as before: it still does the opening, so the two
+/// must lead to the same page. A control inside the target keeps its own
+/// clicks. Give a page of the app as the app's router reads it, a path with
+/// no scheme or host. Off the web the target is only announced as a link.
+///
 /// **Semantics.** A Tappable with an [onTap], or with any of the semantics
-/// parameters set, is its own semantics node: a button (a link with [link],
+/// parameters set, is its own semantics node: a button (a link with [uri] or
+/// [link],
 /// no button role when [role], [checked], [mixed] or [toggled] says what it
 /// is), enabled while [onTap] is set or [readOnly], carrying [semanticLabel]
 /// ahead of the child's own text — or instead of it with [excludeSemantics].
@@ -75,6 +89,10 @@ import 'touch_target_adjustment.dart';
 /// `tab` inside a `tabBar`): the debug semantics checks assert on it.
 class Tappable extends StatefulWidget {
   final VoidCallback? onTap;
+
+  /// The address of the page [onTap] opens, such as `/orders/42`, which makes
+  /// the target a link; see [Tappable]. Without [onTap] it does nothing.
+  final Uri? uri;
 
   /// Static content, for the default constructor.
   final Widget? child;
@@ -148,7 +166,7 @@ class Tappable extends StatefulWidget {
   /// Marks a radio: one of a group of which only one can be checked.
   final bool inMutuallyExclusiveGroup;
 
-  /// Announced as a link rather than a button.
+  /// Announced as a link rather than a button, as it is with a [uri].
   final bool link;
 
   /// An explicit role, e.g. [SemanticsRole.tab] or [SemanticsRole.menuItem];
@@ -174,6 +192,7 @@ class Tappable extends StatefulWidget {
   const Tappable({
     super.key,
     required this.onTap,
+    this.uri,
     required Widget this.child,
     this.onHover,
     this.cursor,
@@ -205,6 +224,7 @@ class Tappable extends StatefulWidget {
   const Tappable.builder({
     super.key,
     required this.onTap,
+    this.uri,
     required Widget Function(BuildContext, bool) this.builder,
     this.onHover,
     this.cursor,
@@ -240,6 +260,7 @@ class Tappable extends StatefulWidget {
   const Tappable.states({
     super.key,
     required this.onTap,
+    this.uri,
     required Widget Function(BuildContext, Set<WidgetState>) builder,
     this.onHover,
     this.cursor,
@@ -272,6 +293,9 @@ class Tappable extends StatefulWidget {
   @override
   State<Tappable> createState() => _TappableState();
 }
+
+/// ⌘ or Ctrl and Enter on a link.
+class const _NewTabIntent() extends Intent;
 
 class _TappableState extends State<Tappable> {
   WidgetStatesController? _ownStates;
@@ -334,6 +358,12 @@ class _TappableState extends State<Tappable> {
     ),
     ButtonActivateIntent: CallbackAction<ButtonActivateIntent>(
       onInvoke: (_) => _activate(),
+    ),
+    _NewTabIntent: CallbackAction<_NewTabIntent>(
+      onInvoke: (_) {
+        if (_address case final uri?) openInNewTab(uri);
+        return null;
+      },
     ),
   };
 
@@ -405,6 +435,18 @@ class _TappableState extends State<Tappable> {
   }
 
   void _activate() => widget.onTap?.call();
+
+  /// The target's address in a browser, where it is a link.
+  Uri? get _address => kIsWeb && _enabled ? widget.uri : null;
+
+  static const _linkShortcuts = {
+    SingleActivator(LogicalKeyboardKey.enter, control: true): _NewTabIntent(),
+    SingleActivator(LogicalKeyboardKey.enter, meta: true): _NewTabIntent(),
+    SingleActivator(LogicalKeyboardKey.numpadEnter, control: true):
+        _NewTabIntent(),
+    SingleActivator(LogicalKeyboardKey.numpadEnter, meta: true):
+        _NewTabIntent(),
+  };
 
   void _setHover(bool value) {
     if (_pointerInside == value) return;
@@ -544,16 +586,25 @@ class _TappableState extends State<Tappable> {
     }
 
     final tracksPress = _tracksPress;
-    child = GestureDetector(
+    final content = child;
+    Widget detector(VoidCallback? onTap) => GestureDetector(
       behavior: widget.behavior,
       // The node's own semantics below carry the tap.
       excludeFromSemantics: true,
-      onTap: widget.onTap,
+      onTap: onTap,
       onTapDown: tracksPress ? (_) => _setPressed(true) : null,
       onTapUp: tracksPress ? (_) => _setPressed(false) : null,
       onTapCancel: tracksPress ? () => _setPressed(false) : null,
-      child: child,
+      child: content,
     );
+    child = switch (widget.uri) {
+      null => detector(widget.onTap),
+      final uri => BrowserLink(
+        uri: uri,
+        onTap: widget.onTap,
+        builder: detector,
+      ),
+    };
     // A finger's near miss is sent here by a TouchTargetAdjustment above.
     if (enabled) child = TouchTarget(child: child);
 
@@ -569,6 +620,7 @@ class _TappableState extends State<Tappable> {
       enabled: _canFocus,
       focusNode: _focusNode,
       autofocus: widget.autofocus,
+      shortcuts: _address == null ? null : _linkShortcuts,
       actions: _actions,
       includeFocusSemantics: false,
       onFocusChange: widget.onFocusChange,
@@ -584,8 +636,11 @@ class _TappableState extends State<Tappable> {
     }
     final enabled = _enabled;
     final canFocus = _canFocus;
+    final uri = enabled ? widget.uri : null;
+    final link = widget.link || uri != null;
+    final node = linkSemanticsOf(uri, widget.onTap);
     final plain =
-        !widget.link &&
+        !link &&
         widget.role == null &&
         widget.checked == null &&
         widget.mixed == null &&
@@ -594,7 +649,9 @@ class _TappableState extends State<Tappable> {
       container: true,
       excludeSemantics: widget.excludeSemantics,
       button: plain ? true : null,
-      link: widget.link ? true : null,
+      link: link ? true : null,
+      linkUrl: node.url,
+      identifier: node.identifier,
       role: widget.role,
       enabled: enabled || _readOnly,
       readOnly: _readOnly ? true : null,
@@ -611,7 +668,7 @@ class _TappableState extends State<Tappable> {
       onFocus: canFocus && defaultTargetPlatform != TargetPlatform.iOS
           ? _focusNode.requestFocus
           : null,
-      onTap: widget.onTap,
+      onTap: node.onTap,
       customSemanticsActions: widget.customSemanticsActions,
       child: child,
     );

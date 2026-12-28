@@ -4,6 +4,12 @@ import '../../sections/collection_messages.dart';
 class const CollectionMessagesJa([super.localeName = 'ja'])
     extends CollectionMessages {
   @override
+  String get openInNewTab => '新しいタブで開く';
+
+  @override
+  String get copyLink => 'リンクをコピー';
+
+  @override
   String get nothingHereYet => 'まだ何もありません';
 
   @override

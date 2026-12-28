@@ -128,6 +128,10 @@ class StatCard extends StatelessWidget {
   final List<StatGroup> breakdown;
   final VoidCallback? onTap;
 
+  /// The address of the page [onTap] opens, which makes the card a link in a
+  /// browser; see [Tappable.uri].
+  final Uri? uri;
+
   /// Draws the figure, and the delta, caption and trend it is given, as
   /// skeletons; see [StatCard].
   final bool loading;
@@ -147,6 +151,7 @@ class StatCard extends StatelessWidget {
     this.trend,
     this.breakdown = const [],
     this.onTap,
+    this.uri,
     this.loading = false,
   }) : assert(
          loading || (label != '' && value != ''),
@@ -178,6 +183,7 @@ class StatCard extends StatelessWidget {
     }
     return Tappable.builder(
       onTap: onTap,
+      uri: uri,
       semanticLabel: name,
       excludeSemantics: true,
       focusRadius: context.radii.radiusLarge,

@@ -25,6 +25,10 @@ class const AttentionItem({
 
   /// Goes to the things counted. Null renders a tile that is not a button.
   final VoidCallback? onTap,
+
+  /// The address of the page [onTap] opens, which makes the tile a link in a
+  /// browser; see [Tappable.uri].
+  final Uri? uri,
 });
 
 /// An [AttentionItem] as a tile tinted by its tone: a glyph, the count beside
@@ -51,6 +55,7 @@ class const AttentionTile({super.key, required final AttentionItem item})
     }
     return Tappable.builder(
       onTap: item.onTap,
+      uri: item.uri,
       semanticLabel: name,
       excludeSemantics: true,
       focusRadius: context.radii.radiusLarge,

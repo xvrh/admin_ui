@@ -157,6 +157,7 @@ class _NewProductScreenState extends State<NewProductScreen> {
           breadcrumb: Breadcrumbs([
             Crumb(
               shell.navProducts,
+              uri: const Products().uri,
               onTap: () => unawaited(context.go(const Products())),
             ),
             Crumb(strings.newProductTitle),

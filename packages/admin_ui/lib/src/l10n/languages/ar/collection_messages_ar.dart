@@ -4,6 +4,12 @@ import '../../sections/collection_messages.dart';
 class const CollectionMessagesAr([super.localeName = 'ar'])
     extends CollectionMessages {
   @override
+  String get openInNewTab => 'فتح في علامة تبويب جديدة';
+
+  @override
+  String get copyLink => 'نسخ الرابط';
+
+  @override
   String get nothingHereYet => 'لا يوجد شيء هنا بعد';
 
   @override

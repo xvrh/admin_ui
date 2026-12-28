@@ -63,6 +63,10 @@ class Collection<T> extends StatelessWidget {
   /// See [CollectionTable.canOpen] and [CollectionCards.canOpen].
   final bool Function(T row)? canOpen;
 
+  /// The address of the page [onRowTap] opens for a row, which makes the row
+  /// a link in a browser, in either view; see [CollectionTable.rowUri].
+  final Uri? Function(T row)? rowUri;
+
   /// How a pointer starts an inline edit in [CollectionViewMode.table]; see
   /// [CollectionTable.editTrigger].
   final TableEditTrigger editTrigger;
@@ -192,6 +196,7 @@ class Collection<T> extends StatelessWidget {
     required this.columns,
     this.onRowTap,
     this.canOpen,
+    this.rowUri,
     this.editTrigger = TableEditTrigger.auto,
     this.selectable = false,
     this.openRow,
@@ -281,6 +286,7 @@ class Collection<T> extends StatelessWidget {
             onClearSort: c.clearSort,
             onRowTap: onRowTap,
             canOpen: canOpen,
+            rowUri: rowUri,
             editTrigger: editTrigger,
             selected: selectable ? c.selected : null,
             onSelectionChanged: selectable ? c.setSelected : null,
@@ -313,6 +319,7 @@ class Collection<T> extends StatelessWidget {
             rowKey: c.rowKey,
             onCardTap: onRowTap,
             canOpen: canOpen,
+            cardUri: rowUri,
             selected: selectable ? c.selected : null,
             onSelectionChanged: selectable ? c.setSelected : null,
             loading: c.loading,

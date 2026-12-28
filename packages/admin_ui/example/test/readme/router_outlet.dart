@@ -37,6 +37,7 @@ class const Frame({super.key}) extends StatelessWidget {
             'Home',
             icon: Icons.home_outlined,
             selected: router.isSelected('home'),
+            uri: Uri(path: '/home'),
             onTap: () => context.go('home'),
           ),
           NavItem(
@@ -44,6 +45,7 @@ class const Frame({super.key}) extends StatelessWidget {
             icon: Icons.receipt_long_outlined,
             // Lit on /orders/42 too.
             selected: router.isSelected('orders'),
+            uri: Uri(path: '/orders'),
             onTap: () => context.go('orders'),
           ),
         ],

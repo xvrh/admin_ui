@@ -482,6 +482,14 @@ then write the router yourself, as in
 not depend on flutterware; an app that routes with it adds it to its own
 dependencies.
 
+Give whatever opens a page the page's address beside its callback:
+`NavItem(uri:)`, `Collection(rowUri:)`, `StatCard(uri:)`. In a browser it is
+then a link, as on any site: ⌘ or Ctrl and a click opens the page in another
+tab, and a right-click offers to copy its address. A plain click still calls
+the callback, so it goes through your router and the leave guards. The
+address is the one your router reads, `/orders/42`: the kit writes it as the
+app's `UrlStrategy` does, after a `#` by default.
+
 ### With router_outlet
 
 `package:flutterware/router_outlet.dart` maps the URL onto nested
@@ -535,6 +543,7 @@ class const Frame({super.key}) extends StatelessWidget {
             'Home',
             icon: Icons.home_outlined,
             selected: router.isSelected('home'),
+            uri: Uri(path: '/home'),
             onTap: () => context.go('home'),
           ),
           NavItem(
@@ -542,6 +551,7 @@ class const Frame({super.key}) extends StatelessWidget {
             icon: Icons.receipt_long_outlined,
             // Lit on /orders/42 too.
             selected: router.isSelected('orders'),
+            uri: Uri(path: '/orders'),
             onTap: () => context.go('orders'),
           ),
         ],
@@ -708,12 +718,14 @@ class const Frame({
             'Home',
             icon: Icons.home_outlined,
             value: Section.home,
+            uri: const HomeRoute().uri,
             onTap: () => router.go(const HomeRoute(), asked: true),
           ),
           NavItem(
             'Orders',
             icon: Icons.receipt_long_outlined,
             value: Section.orders,
+            uri: const OrderRoute().uri,
             onTap: () => router.go(const OrderRoute(), asked: true),
           ),
         ],
@@ -2801,6 +2813,7 @@ follows these rules, and the ones that did not were renamed (see
 | Dismissing | An overlay or a banner is dismissed through `onDismiss`, and shows a close button exactly when it is set. `Toast` is the one exception: a toast can always be dismissed, so it always shows its close button, and its `onDismiss` hears why it left, as a `ToastDismissReason`. `onCancel` cancels an operation, such as an upload. | `Modal(onDismiss:)`, `SideSheet(onDismiss:)`, `Toast(onDismiss:)` |
 | Placement | An overlay opens on a `side: PopoverSide` and lines up by `align: PopoverAlign`. `start` and `end` follow the text direction, in both: `PopoverSide.start` is the anchor's left in a left-to-right app and its right in a right-to-left one, so a layout written once mirrors. | `Popover(side: PopoverSide.end)`, `Tip(side:)` |
 | Taps and loading | A button calls `onPressed`; a row, a tile or a card calls `onTap`. A busy state is `loading`. | `ClearButton(onPressed:)` |
+| Links | What opens a page takes the page's address as `uri`, beside the callback that opens it: a browser then has a link, and a plain click still calls the callback. A list takes a function of the row, named as its tap is. A `MenuItem` is the exception: with a `uri` it follows the link itself, in place of its callback. | `NavItem(uri:, onTap:)`, `CollectionTable(rowUri:, onRowTap:)`, `KanbanBoard(cardUri:, onCardTap:)` |
 | Text selection | Text is selected only in a read-only place: a page under an `AdminScope`, the modals opened from it, a `HoverCard` and the kit's popovers with text to read (a field's help, history, comments and changes), `JsonView`, `LogView`, `MentionText`, a table with no row tap. Any other `Popover`'s text is not, and shows no I-beam: put a `TextSelectionArea` around what is worth copying there. A text field's hint is left out too. A tap target (`Tappable`, `Button`, a row with `onRowTap`, a card with `onTap`, a menu item, a field's label) leaves its text out of any selection above it and shows its own cursor, never the text I-beam. A value worth copying out of one gets a `CopyButton`. | `AdminScope(child: DescriptionList(…))`, `CopyButton(order.email)` |
 | Pointer cursor | An enabled control shows the hand on every platform, as the web does; a desktop build is for development and looks like the shipped app. The hand says a control is under the pointer, not that this click changes anything: a selected option and the current page show it like their neighbours. A disabled control shows the arrow, as do a target a double click or a long press acts on and a field's label. A link shows the hand. A drag handle shows the open hand, as does a `ZoomView` with somewhere to pan, the closed one while dragged; a splitter or column edge shows the resize arrows. Text input, and text in a read-only place, show the I-beam. A target goes through `Tappable` or `CursorRegion`; an `InkWell` passes `mouseCursor: WidgetStateMouseCursor.clickable`, since Material's default shows the arrow off the web. | `Tappable(onTap: open, child: row)`, `CursorRegion(cursor: SystemMouseCursors.basic, child: label)` |
 | Dragging | A drag is never the only way. What a drag does, keys do on the focused control (WCAG 2.1.1), and a click does from a menu on it, with no drag (WCAG 2.5.7): the arrow keys and a right-click menu on a `SplitView` divider, Alt and an arrow and the ⋯ menu on a `Tree` row or a `TreeEditor` row, Alt+← / Alt+→ and the ⋯ "Move to …" menu on a `KanbanBoard` card. The menu lists each move beside its key, and a move that leaves focus where it was is announced. | `Tree(onMove:)`, `KanbanBoard(onMove:)` |

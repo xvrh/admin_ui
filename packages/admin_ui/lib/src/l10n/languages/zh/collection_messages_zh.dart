@@ -4,6 +4,12 @@ import '../../sections/collection_messages.dart';
 class const CollectionMessagesZh([super.localeName = 'zh'])
     extends CollectionMessages {
   @override
+  String get openInNewTab => '在新标签页中打开';
+
+  @override
+  String get copyLink => '复制链接';
+
+  @override
   String get nothingHereYet => '暂无内容';
 
   @override
