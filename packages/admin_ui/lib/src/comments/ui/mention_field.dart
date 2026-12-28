@@ -394,6 +394,8 @@ class _MentionFieldState extends State<MentionField> {
       }
       return KeyEventResult.ignored;
     }
+    // The keys are an input method's while it composes a word.
+    if (_controller.value.isComposingRangeValid) return KeyEventResult.ignored;
     if (keyboard.isControlPressed ||
         keyboard.isMetaPressed ||
         keyboard.isAltPressed) {

@@ -256,6 +256,8 @@ class _InsertPickerState extends State<InsertPicker> {
   }
 
   KeyEventResult _onSearchKey(FocusNode node, KeyEvent event) {
+    // The keys are an input method's while it composes a word.
+    if (_search.value.isComposingRangeValid) return KeyEventResult.ignored;
     if (event is! KeyUpEvent &&
         event.logicalKey == LogicalKeyboardKey.backspace &&
         _search.text.isEmpty) {

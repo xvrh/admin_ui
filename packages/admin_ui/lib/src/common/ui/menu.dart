@@ -967,6 +967,8 @@ class _MenuPanelState extends State<_MenuPanel> {
       }
       return KeyEventResult.handled;
     }
+    // The keys are an input method's while it composes a word.
+    if (_searchText!.value.isComposingRangeValid) return KeyEventResult.ignored;
     // The text's, as in any field.
     if (key == LogicalKeyboardKey.home || key == LogicalKeyboardKey.end) {
       return KeyEventResult.ignored;
