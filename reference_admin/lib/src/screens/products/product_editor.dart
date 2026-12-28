@@ -197,6 +197,7 @@ class _ProductEditorScreenState extends State<ProductEditorScreen> {
     final crumbs = [
       Crumb(
         shell.navProducts,
+        uri: const Products().uri,
         onTap: () => unawaited(context.go(const Products())),
       ),
     ];

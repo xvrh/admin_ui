@@ -2,6 +2,19 @@
 
 ## 0.2.0
 
+- What opens a page can be a link in a browser. Give it the page's address
+  beside its callback: `Collection.rowUri`, `CollectionTable.rowUri`,
+  `SliverCollectionTable.rowUri`, `CollectionCards.cardUri`,
+  `KanbanBoard.cardUri`, and `uri` on `NavItem`, `StatCard`, `AttentionItem`,
+  `ListRow`, `TextLink`, `Crumb` and `Tappable`. ⌘ or Ctrl and a click, a
+  middle click, or ⌘ or Ctrl and Enter then open the page in another tab,
+  Shift and a click in another window, a right-click offers to copy the
+  address, and the browser shows it in its status bar. A plain click calls the
+  callback as before, through your router and the leave guards. A checkbox or
+  a button in a row keeps its own clicks.
+- A `rowMenu` over rows that are links starts with "Open in new tab" and "Copy
+  link" in a browser, whose own menu it covers
+  (`CollectionMessages.openInNewTab` and `copyLink`, new in every language).
 - A form's text field saves what is typed again after its text was replaced
   while all of it was selected, by Discard for instance. Where the new text was
   shorter, the field showed what was typed next and the form never got it, with

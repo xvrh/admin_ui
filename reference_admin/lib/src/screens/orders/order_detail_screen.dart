@@ -287,6 +287,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final crumbs = Breadcrumbs([
       Crumb(
         strings.orders.breadcrumbOrders,
+        uri: const Orders().uri,
         onTap: () => context.go(const Orders()),
       ),
       Crumb(label, loading: order == null && _error == null),
@@ -594,6 +595,7 @@ class const _CustomerBlock({required final Order order})
           child: TextLink(
             strings.viewCustomer,
             icon: Icons.arrow_forward,
+            uri: Customers(selected: order.customerId).uri,
             onPressed: () => context.go(Customers(selected: order.customerId)),
           ),
         ),

@@ -11,6 +11,13 @@ abstract class const CollectionMessages(super.localeName)
     extends AdminMessages {
   // ── table and cards ──
 
+  /// A row menu's first entry, in a browser, for a row that is a link: the
+  /// words of the browser's own menu.
+  String get openInNewTab;
+
+  /// The next one, which copies the address of the row's page.
+  String get copyLink;
+
   /// The title of an empty collection that no filter narrowed.
   String get nothingHereYet;
 
@@ -263,6 +270,12 @@ abstract class const CollectionMessages(super.localeName)
 /// English [CollectionMessages]. Subclass it to override a few strings.
 class const CollectionMessagesEn([super.localeName = 'en'])
     extends CollectionMessages {
+  @override
+  String get openInNewTab => 'Open in new tab';
+
+  @override
+  String get copyLink => 'Copy link';
+
   @override
   String get nothingHereYet => 'Nothing here yet';
 

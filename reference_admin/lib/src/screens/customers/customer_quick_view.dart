@@ -191,6 +191,7 @@ class const _Details({
                         TextLink(
                           strings.latestOrder(bidiIsolate(latest.label)),
                           key: OrdersKeys.latestOrder,
+                          uri: OrderDetail(latest.number).uri,
                           onPressed: () =>
                               context.go(OrderDetail(latest.number)),
                         ),
@@ -260,6 +261,7 @@ class const _Orders({
           key: OrdersKeys.customerOrders,
           controller: orders,
           onRowTap: onOpen,
+          rowUri: (order) => OrderDetail(order.number).uri,
           density: TableDensity.compact,
           empty: EmptyState(
             icon: Icons.receipt_long_outlined,

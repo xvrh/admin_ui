@@ -27,6 +27,10 @@ class const Crumb(
   final Key? key,
   final IconData? icon,
   final VoidCallback? onTap,
+
+  /// The address of the page [onTap] opens, which makes the crumb a link in a
+  /// browser, except in a menu; see [Tappable.uri].
+  final Uri? uri,
   final List<Crumb>? siblings,
   final bool loading = false,
 });
@@ -324,6 +328,7 @@ class const _CrumbView(
     return Tappable.states(
       key: crumb.key,
       onTap: crumb.onTap,
+      uri: crumb.uri,
       link: true,
       focusRadius: radius,
       builder: (context, states) {

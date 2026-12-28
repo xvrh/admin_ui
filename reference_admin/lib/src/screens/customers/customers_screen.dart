@@ -203,6 +203,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
         columns: _columns(context),
         density: _services.appearance.density,
         onRowTap: (c) => context.go(Customers(selected: c.id)),
+        rowUri: (c) => Customers(selected: c.id).uri,
         compactViewMode: CollectionViewMode.cards,
         cardBuilder: _card,
         // The page has its gutter: the cards start on the line of the

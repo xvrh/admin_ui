@@ -20,6 +20,10 @@ class const TextLink(
   /// underline.
   required final VoidCallback? onPressed,
 
+  /// The address of the page [onPressed] opens, for one that opens a page,
+  /// which makes it a link in a browser too; see [Tappable.uri].
+  final Uri? uri,
+
   /// A leading glyph, at `context.iconSizes.xs`, in the label's colour.
   final IconData? icon,
 
@@ -76,6 +80,7 @@ class const TextLink(
     final enabled = onPressed != null;
     return Tappable.states(
       onTap: onPressed,
+      uri: uri,
       semanticLabel: semanticLabel ?? label,
       excludeSemantics: true,
       expanded: expanded,

@@ -12,10 +12,13 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:two_dimensional_scrollables/two_dimensional_scrollables.dart';
 
+import '../../common/browser_link.dart';
 import '../../common/pointer.dart';
 import '../../common/text_metrics.dart';
+import '../../common/ui/browser_link.dart';
 import '../../common/ui/browser_menu_hold.dart';
 import '../../common/ui/checkbox.dart';
+import '../../common/ui/copy_button.dart';
 import '../../common/ui/delayed_loading.dart';
 import '../../common/ui/empty_state.dart';
 import '../../common/ui/focus_ring.dart';
@@ -374,6 +377,15 @@ class const TableSort(final FieldId key, {final bool ascending = true});
 /// Escape or a choice hands focus back to the table. On the web the
 /// browser's own menu is off over the rows.
 ///
+/// **Links.** With [rowUri], a row that opens is a link to its page, and a
+/// browser does with it what it does with any: ⌘ or Ctrl and a click, a
+/// middle click, or ⌘ or Ctrl and Enter open the page in another tab, Shift
+/// and a click in another window, and a right-click brings the browser's menu
+/// for a link. [onRowTap] is not called for these, and still opens the row on
+/// a plain click. Over a [rowMenu], which takes the right-click, the menu
+/// starts with "Open in new tab" and "Copy link". A checkbox, or a control in
+/// a cell, keeps its own clicks.
+///
 /// **Coming back.** A table that gives its place to the page of a row it
 /// opened, and is built again when that page is left, can stand where it
 /// stood: [onLeave] says where that is as it goes, and [initialPosition]
@@ -393,6 +405,11 @@ class CollectionTable<T> extends StatefulWidget {
   /// Opens a row. The tap is named for what the view draws: a table's
   /// `onRowTap`, a card view's or a board's `onCardTap`.
   final void Function(T row)? onRowTap;
+
+  /// The address of the page [onRowTap] opens for a row, such as
+  /// `/orders/42`, which makes the row a link in a browser; see
+  /// [CollectionTable]. Null, or null for a row, is no link.
+  final Uri? Function(T row)? rowUri;
 
   /// Whether [onRowTap] opens [row]; null opens every row. A row that does
   /// not open shows no hand and announces no open action, and Enter on it
@@ -637,6 +654,7 @@ class CollectionTable<T> extends StatefulWidget {
     this.sort,
     this.onSort,
     this.onRowTap,
+    this.rowUri,
     this.canOpen,
     this.editTrigger = TableEditTrigger.auto,
     this.selected,
@@ -692,6 +710,7 @@ class CollectionTable<T> extends StatefulWidget {
     required this.sort,
     required this.onSort,
     required this.onRowTap,
+    required this.rowUri,
     required this.canOpen,
     required this.editTrigger,
     required this.selected,
@@ -802,6 +821,9 @@ class const SliverCollectionTable<T>({
 
   /// See [CollectionTable.onRowTap].
   final void Function(T row)? onRowTap,
+
+  /// See [CollectionTable.rowUri].
+  final Uri? Function(T row)? rowUri,
 
   /// See [CollectionTable.canOpen].
   final bool Function(T row)? canOpen,
@@ -937,6 +959,7 @@ class const SliverCollectionTable<T>({
     sort: sort,
     onSort: onSort,
     onRowTap: onRowTap,
+    rowUri: rowUri,
     canOpen: canOpen,
     editTrigger: editTrigger,
     selected: selected,
@@ -1396,21 +1419,39 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
   /// The entries of the menu's record as it now stands.
   List<MenuEntry> _menuEntries(BuildContext context) {
     final index = _indexByKey[_menuKey];
-    final build = widget.rowMenu;
-    if (index == null || build == null) return const [];
-    return build(widget.rows[index]);
+    return index == null ? const [] : _entriesOf(widget.rows[index]);
+  }
+
+  /// The menu of [row]: the app's, after what a browser's own menu offers for
+  /// a link, which it stands in for.
+  List<MenuEntry> _entriesOf(T row) {
+    final entries = widget.rowMenu?.call(row) ?? const [];
+    final uri = kIsWeb ? _uriOf(row) : null;
+    if (uri == null) return entries;
+    final strings = context.adminL10n.collection;
+    return [
+      MenuItem(strings.openInNewTab, onSelect: () => openInNewTab(uri)),
+      MenuItem(
+        strings.copyLink,
+        onSelect: () => copyText(context, '${browserAddress(uri)}'),
+      ),
+      if (entries.isNotEmpty) const MenuDivider(),
+      ...entries,
+    ];
   }
 
   /// Opens the menu of data row [index] at [position], or under [cell] when
   /// the keyboard asked; false when the row has none to open.
   bool _openRowMenu(int index, {Offset? position, _Cell? cell}) {
     final menu = _rowMenu;
-    final build = widget.rowMenu;
-    if (menu == null || build == null || _stale || index >= _rowCount) {
+    if (menu == null ||
+        widget.rowMenu == null ||
+        _stale ||
+        index >= _rowCount) {
       return false;
     }
     final row = widget.rows[index];
-    if (build(row).isEmpty) return false;
+    if (_entriesOf(row).isEmpty) return false;
     _menuKey = _keyOf(row);
     if (position == null && cell != null) {
       final box = _bodyCells[cell]?.context.findRenderObject();
@@ -2141,7 +2182,11 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
         _moveTo(_pageFrom(at.row, up: true), col, up: true);
       case LogicalKeyboardKey.enter || LogicalKeyboardKey.numpadEnter
           when !repeat:
-        if (!inert) _activate(at);
+        final uri = kIsWeb && opensInNewTab && !alt && !shift && index != null
+            ? _uriOf(widget.rows[index])
+            : null;
+        if (inert) break;
+        uri == null ? _activate(at) : openInNewTab(uri);
       case LogicalKeyboardKey.space when !repeat:
         handled = inert || _space(at);
       case LogicalKeyboardKey.f2 when !repeat:
@@ -2309,6 +2354,9 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
 
   bool _opens(T row) =>
       widget.onRowTap != null && (widget.canOpen?.call(row) ?? true);
+
+  /// The page [row] opens, where it opens one.
+  Uri? _uriOf(T row) => _opens(row) ? widget.rowUri?.call(row) : null;
 
   void _activateHeader(int col) {
     if (_isSelectionColumn(col)) {
@@ -2849,6 +2897,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
             ? null
             : (position) => _openRowMenu(index, position: position),
         onTap: onTap,
+        uri: selectionColumn ? null : _uriOf(row),
         // With a row tap, only when asked for: the tap then waits out a
         // double.
         onDoubleTap:
@@ -3319,6 +3368,9 @@ class const _BodyCell({
   required final ValueChanged<Offset>? onContextMenu,
   required final VoidCallback? onTap,
   required final VoidCallback? onDoubleTap,
+
+  /// The page [onTap] opens.
+  required final Uri? uri,
   required final bool tapSemantics,
   required final Widget child,
 }) extends StatefulWidget {
@@ -3449,18 +3501,34 @@ class _BodyCellState extends State<_BodyCell> with _CursorWatch<_BodyCell> {
       // A cell edited on a double tap takes no selection either (a double
       // click there would select a word instead), under the arrow, as a
       // spreadsheet's cells.
+      final uri = widget.uri;
+      final content = child;
+      Widget detector(VoidCallback? onTap) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: uri != null || !widget.tapSemantics,
+        onTap: onTap,
+        onDoubleTap: widget.onDoubleTap,
+        child: content,
+      );
       child = CursorRegion(
         cursor: widget.onTap != null
             ? SystemMouseCursors.click
             : SystemMouseCursors.basic,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          excludeFromSemantics: !widget.tapSemantics,
-          onTap: widget.onTap,
-          onDoubleTap: widget.onDoubleTap,
-          child: child,
-        ),
+        child: uri == null
+            ? detector(widget.onTap)
+            : BrowserLink(uri: uri, onTap: widget.onTap, builder: detector),
       );
+      if (uri != null && widget.tapSemantics) {
+        final link = linkSemanticsOf(uri, widget.onTap);
+        child = Semantics(
+          container: true,
+          link: true,
+          linkUrl: link.url,
+          identifier: link.identifier,
+          onTap: link.onTap,
+          child: child,
+        );
+      }
     }
     final onContextMenu = widget.onContextMenu;
     if (onContextMenu != null) {

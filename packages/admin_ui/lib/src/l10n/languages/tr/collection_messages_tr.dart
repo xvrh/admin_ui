@@ -4,6 +4,12 @@ import '../../sections/collection_messages.dart';
 class const CollectionMessagesTr([super.localeName = 'tr'])
     extends CollectionMessages {
   @override
+  String get openInNewTab => 'Yeni sekmede aç';
+
+  @override
+  String get copyLink => 'Bağlantıyı kopyala';
+
+  @override
   String get nothingHereYet => 'Henüz burada bir şey yok';
 
   @override
