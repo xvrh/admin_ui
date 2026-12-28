@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -226,15 +227,15 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>>
   /// The card that had the keyboard last.
   _Place? _held;
 
-  /// The move last asked for with a card's keys: the card, and the column it
-  /// is to go to. While the keyboard is on that card the board follows it
-  /// from place to place, back to where it was included, for a save that
-  /// fails. It follows no card that a pointer moves, or another person.
-  _Place? _asked;
+  /// Where the board scrolls after a card moved with its keys: the place it
+  /// was asked to go to, and the one it left, for a save that fails. It
+  /// scrolls after no card that a pointer moves, or that another person takes
+  /// elsewhere, nor once the keyboard is on another card.
+  Set<_Place> _asked = const {};
 
-  /// Where the board last followed that card to, or where the card lay as it
-  /// was asked to go. It scrolls to a card once for each place: from there
-  /// on the card is the user's to scroll away.
+  /// Which of them it scrolled to last, or where the card lay as it was asked
+  /// to go. It scrolls to each once: from there on the card is the user's to
+  /// scroll away.
   _Place? _shown;
 
   /// The column that builds all its cards, for as long as it takes to reach
@@ -355,8 +356,11 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>>
   }
 
   void _cardBuilt(_MovableCardState card) {
-    _cards[card.widget.place] = card;
-    if (_stand.hasPrimaryFocus) _returnKeyboardAfterFrame();
+    final place = card.widget.place;
+    _cards[place] = card;
+    if (_stand.hasPrimaryFocus && place.card == _held?.card) {
+      _returnKeyboardAfterFrame();
+    }
   }
 
   void _cardGone(_MovableCardState card) {
@@ -367,7 +371,7 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>>
   /// The keyboard came to the card at [place], or to something in it.
   void _cardFocused(_Place place) {
     _held = place;
-    if (_asked?.card != place.card) _asked = null;
+    if (_asked.any((asked) => asked.card != place.card)) _asked = const {};
     final focused = FocusManager.instance.primaryFocus;
     // What is open over the card, its menu, hands the keyboard back itself.
     if (focused == null || focused.enclosingScope != _stand.enclosingScope) {
@@ -395,8 +399,7 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>>
       final place = _placeNow(held);
       // Gone, it may come back to the very column it left.
       if (place == null) _shown = null;
-      final follow =
-          place != null && place != _shown && place.card == _asked?.card;
+      final follow = place != null && place != _shown && _asked.contains(place);
       if (_cards[place] case final card?) {
         card.takeKeyboard();
         if (follow) {
@@ -414,13 +417,11 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>>
   /// the board. One that lies in several columns is looked for where it was,
   /// then where it was asked to go.
   _Place? _placeNow(_Place last) {
-    for (final id in [
-      last.column,
-      if (_asked case (:final column, :final card) when card == last.card)
-        column,
-      for (final column in widget.columns) column.id,
+    for (final place in [
+      last,
+      ..._asked.where((asked) => asked.card == last.card),
+      for (final column in widget.columns) (column: column.id, card: last.card),
     ]) {
-      final place = (column: id, card: last.card);
       if (_itemAt(place) != null) return place;
     }
     return null;
@@ -545,9 +546,9 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>>
     final accent = column.accent ?? c.foregroundMuted;
     final radius = BorderRadius.circular(context.radii.radiusLarge);
     return DragTarget<_KanbanDrag<T>>(
-      onWillAcceptWithDetails: (d) => d.data.from != column.id,
+      onWillAcceptWithDetails: (d) => d.data.from.column != column.id,
       onAcceptWithDetails: (d) =>
-          widget.onMove?.call(d.data.item, d.data.from, column.id),
+          _move(d.data.item, d.data.from, column.id, follow: false),
       builder: (context, candidate, rejected) {
         final active = candidate.isNotEmpty;
         final fill = active
@@ -730,12 +731,12 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>>
     }
   }
 
-  /// Moves [item] from [place] to the column [to], and has the board
-  /// [follow] it there.
-  void _move(T item, _Place place, String to, {bool follow = true}) {
-    _asked = follow ? (column: to, card: place.card) : null;
-    _shown = place;
-    widget.onMove?.call(item, place.column, to);
+  /// Asks for the move of [item] from [from] to the column [to], and has the
+  /// board [follow] it there.
+  void _move(T item, _Place from, String to, {bool follow = true}) {
+    _asked = follow ? {(column: to, card: from.card), from} : const {};
+    _shown = from;
+    widget.onMove?.call(item, from.column, to);
   }
 
   Widget _card(BuildContext context, int index, T item, Key key) {
@@ -778,7 +779,7 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>>
       ],
       menuRevealed: _coarse,
       child: _HeldDraggable<_KanbanDrag<T>>(
-        data: _KanbanDrag(item, column.id),
+        data: _KanbanDrag(item, place),
         dragAnchorStrategy: _takeHold,
         onPickUp: (start, at) => _pickUp(start, place, at),
         feedback: _feedback(context, card),
@@ -847,9 +848,9 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>>
   }
 }
 
-/// The drag payload — the card plus the column it left, so the target can ignore
+/// The drag payload — the card plus the place it left, so the target can ignore
 /// same-column drops and report the transition.
-class const _KanbanDrag<T>(final T item, final String from);
+class const _KanbanDrag<T>(final T item, final _Place from);
 
 /// Where a card is: the [KanbanColumn.id] it lies in, and its
 /// [KanbanBoard.itemKey].
@@ -980,8 +981,9 @@ class _MovableCardState extends State<_MovableCard> {
   /// Focus is on the card or on its menu.
   bool _focusWithin = false;
 
-  /// Whether a pointer pressed the ⋯, until its menu opens or closes.
-  bool _pressed = false;
+  /// Whether a pointer is letting go of the ⋯, which is when it opens the
+  /// menu.
+  bool _tapping = false;
 
   /// Whether a pointer opened the menu. The page then stays where it is as
   /// the card moves, as it does after a drop: the next thing to press is
@@ -1109,8 +1111,7 @@ class _MovableCardState extends State<_MovableCard> {
     return Menu(
       align: PopoverAlign.end,
       onOpenChanged: (open) {
-        if (open) _openedByPointer = _pressed;
-        _pressed = false;
+        if (open) _openedByPointer = _tapping;
       },
       entries: [
         for (final (label, move) in widget.moves)
@@ -1130,7 +1131,10 @@ class _MovableCardState extends State<_MovableCard> {
               // Read for as long as it takes the pointer, its fade in too.
               alwaysIncludeSemantics: true,
               child: Listener(
-                onPointerDown: (_) => _pressed = true,
+                onPointerUp: (_) {
+                  _tapping = true;
+                  scheduleMicrotask(() => _tapping = false);
+                },
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: colors.surface,

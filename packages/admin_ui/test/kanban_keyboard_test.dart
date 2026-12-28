@@ -477,6 +477,95 @@ void main() {
     }, variant: _desktops);
   }
 
+  testWidgets('a press on ⋯ let go elsewhere is no move with the mouse', (
+    tester,
+  ) async {
+    final page = await _pump(tester, _Page(long));
+    await _tabTo(tester, 2);
+    final mouse = await tester.startGesture(
+      tester.getCenter(
+        find.descendant(
+          of: find.byKey(const ValueKey<Object>(2)),
+          matching: find.byType(IconAction),
+        ),
+      ),
+      kind: PointerDeviceKind.mouse,
+    );
+    await mouse.moveTo(const Offset(150, 500));
+    await mouse.up();
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(page.moves, ['2 a→b']);
+    _expectOn(tester, 2);
+  }, variant: _desktops);
+
+  group('a card once moved with the keys scrolls nothing', () {
+    // The card goes to the end of a long column, and to one out of sight.
+    final columns = {
+      'a': [1, 2, 3],
+      'b': [4],
+      'c': [for (var i = 100; i < 160; i++) i],
+      'd': <int>[],
+    };
+
+    testWidgets('as the mouse drops it on another column', (tester) async {
+      final page = await _pump(tester, _Page(columns));
+      await _tabTo(tester, 2);
+      await _altRight(tester);
+      await tester.pumpAndSettle();
+      final mouse = await tester.startGesture(
+        tester.getCenter(_card(2)),
+        kind: PointerDeviceKind.mouse,
+      );
+      await mouse.moveTo(const Offset(750, 300));
+      await tester.pump();
+      await mouse.up();
+      await tester.pumpAndSettle();
+      expect(page.moves, ['2 a→b', '2 b→c']);
+      expect(_scroll(tester, Axis.vertical, of: 'c').pixels, 0);
+    }, variant: _desktops);
+
+    testWidgets('as the mouse drops it back on the first', (tester) async {
+      final page = await _pump(
+        tester,
+        _Page({
+          'a': [for (var i = 1; i < 60; i++) i],
+          'b': const [],
+        }),
+      );
+      await _tabTo(tester, 2);
+      await _altRight(tester);
+      await tester.pumpAndSettle();
+      final mouse = await tester.startGesture(
+        tester.getCenter(_card(2)),
+        kind: PointerDeviceKind.mouse,
+      );
+      await mouse.moveTo(const Offset(150, 300));
+      await tester.pump();
+      await mouse.up();
+      await tester.pumpAndSettle();
+      expect(page.moves, ['2 a→b', '2 b→a']);
+      expect(_scroll(tester, Axis.vertical, of: 'a').pixels, 0);
+    }, variant: _desktops);
+
+    testWidgets('as another person moves it on', (tester) async {
+      final page = await _pump(tester, _Page(columns));
+      await _tabTo(tester, 2);
+      await _altRight(tester);
+      await tester.pumpAndSettle();
+      for (final to in ['c', 'd']) {
+        page.put(2, to);
+        await tester.pumpAndSettle();
+        expect(_scroll(tester, Axis.vertical, of: 'c').pixels, 0);
+        expect(_scroll(tester, Axis.horizontal).pixels, 0);
+      }
+    }, variant: _desktops);
+  });
+
   testWidgets('a card that moves leaves the keyboard where it went since', (
     tester,
   ) async {
