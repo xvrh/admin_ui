@@ -119,6 +119,10 @@ final class _Spellings(final SpellingFor spellingFor) {
 ///
 /// On the web the browser's own menu opens in a field with no misspelt word,
 /// and is off while the pointer is over one that has some.
+///
+/// A text that is no [TextField], such as a rich text editor's, is checked
+/// too: give a [SpellingMarks] that holds the text, draw its `misspelt`, and
+/// open a menu of [spellingsOf].
 class const SpellCheck({
   super.key,
   required final TextEditingController controller,
@@ -137,6 +141,14 @@ class const SpellCheck({
   )
   builder,
 }) extends StatefulWidget {
+  /// The likely spellings of [word], the likeliest first, by the nearest
+  /// [SpellCheck] above [context]: what its own menu offers, for a text that
+  /// is no [TextField] and opens a menu of its own. None before the language
+  /// has loaded.
+  static List<String> spellingsOf(BuildContext context, String word) =>
+      context.findAncestorStateOfType<_SpellCheckState>()?._spellingsOf(word) ??
+      const [];
+
   @override
   State<SpellCheck> createState() => _SpellCheckState();
 }
@@ -155,7 +167,7 @@ class _SpellCheckState extends State<SpellCheck> {
   Timer? _timer;
 
   /// The text as last seen: a controller also tells of its selection.
-  late String _seen = widget.controller.text;
+  late String _seen;
 
   /// What checks the text: null while there is nothing to.
   (_Spellings, String)? _by;
@@ -168,6 +180,7 @@ class _SpellCheckState extends State<SpellCheck> {
   @override
   void initState() {
     super.initState();
+    _seen = widget.controller.text;
     widget.controller.addListener(_changed);
   }
 

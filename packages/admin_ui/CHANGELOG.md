@@ -2,6 +2,12 @@
 
 ## 0.2.0
 
+- `SpellCheck.spellingsOf` gives the likely spellings of a word, for a text
+  that is no `TextField` and opens a menu of its own, such as a rich text
+  editor's. Its `SpellingMarks` already said which words to underline.
+- A text whose first change comes in one go, set by the app or pasted, is
+  checked again: a `SpellCheck` missed that change, and left it unchecked until
+  the next one.
 - A `SliverCollectionTable` no longer follows a record that moved away. Where
   the row at the top of the screen went to another place in a refresh, as in a
   list sorted by last activity when that record has news, the page scrolled
