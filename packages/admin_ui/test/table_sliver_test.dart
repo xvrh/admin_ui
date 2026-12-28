@@ -16,6 +16,12 @@ List<_Row> _rows(int n, {int shift = 0}) => [
     _Row(i + shift, 'Item ${i + shift}', (i + shift) % 3 == 0 ? _long : ''),
 ];
 
+/// [rows] but the ones at [indexes].
+List<_Row> _without(List<_Row> rows, Set<int> indexes) => [
+  for (final (i, row) in rows.indexed)
+    if (!indexes.contains(i)) row,
+];
+
 List<TableColumn<_Row>> _columns({
   double noteMin = 200,
   bool pinName = false,
@@ -462,6 +468,106 @@ void main() {
       expect(tester.getTopLeft(find.text('Name')).dy, header);
     });
   }
+
+  testWidgets('a refresh near the top keeps the rows in sight still, whatever '
+      'the rows it adds above turn out to measure', (tester) async {
+    for (var offset = 200.0; offset <= 1000; offset += 40) {
+      for (final added in [1, 2, 3, 5]) {
+        await _pump(tester, _sliverPage(_rows(400)));
+        _page.jumpTo(offset);
+        await tester.pump();
+        final before = _tops(tester);
+        await tester.pumpWidget(
+          _app(_sliverPage(_rows(400 + added, shift: -added))),
+        );
+        await tester.pump();
+        expect(
+          _moved(before, _tops(tester)),
+          closeTo(0, 0.5),
+          reason: '$added rows added at $offset',
+        );
+        await tester.pumpWidget(const SizedBox());
+      }
+    }
+  });
+
+  for (final (what, change) in <(String, List<_Row> Function(List<_Row>, int))>[
+    (
+      'goes to the first',
+      (rows, top) => [
+        rows[top],
+        ..._without(rows, {top}),
+      ],
+    ),
+    (
+      'goes to the last',
+      (rows, top) => [
+        ..._without(rows, {top}),
+        rows[top],
+      ],
+    ),
+    (
+      'goes up by one',
+      (rows, top) => [
+        ...rows.take(top - 1),
+        rows[top],
+        rows[top - 1],
+        ...rows.skip(top + 1),
+      ],
+    ),
+    (
+      'goes to the first with the next two',
+      (rows, top) => [
+        rows[top + 2],
+        rows[top],
+        rows[top + 1],
+        ..._without(rows, {top, top + 1, top + 2}),
+      ],
+    ),
+    (
+      'leaves as others come above',
+      (rows, top) => [
+        ..._rows(3, shift: -3),
+        ..._without(rows, {top}),
+      ],
+    ),
+  ]) {
+    testWidgets('a refresh whose row at the top of the screen $what keeps the '
+        'others still', (tester) async {
+      final rows = _rows(400);
+      await _pump(tester, _sliverPage(rows));
+      _page.jumpTo(6000);
+      await tester.pump();
+      final before = _inRoom(tester);
+      final top = int.parse(before.keys.first.substring(5)) - 1;
+      final refreshed = change(rows, top);
+      await tester.pumpWidget(_app(_sliverPage(refreshed)));
+      await tester.pump();
+      final after = _tops(tester);
+      // The page did not follow it, and the last of the rows in sight, which
+      // no row left or joined, are where they were.
+      for (final name in before.keys.skip(4)) {
+        expect(after[name], closeTo(before[name]!, 0.5), reason: name);
+      }
+      expect(after, hasLength(greaterThan(before.length - 2)));
+    });
+  }
+
+  testWidgets('a refresh that turns the order around keeps the row at the top '
+      'of the screen there', (tester) async {
+    await _pump(tester, _sliverPage(_rows(400)));
+    _page.jumpTo(6000);
+    await tester.pump();
+    final before = _tops(tester);
+    await tester.pumpWidget(_app(_sliverPage(_rows(400).reversed.toList())));
+    await tester.pump();
+    expect(
+      before.entries.where(
+        (e) => ((_tops(tester)[e.key] ?? 0) - e.value).abs() < 0.5,
+      ),
+      isNotEmpty,
+    );
+  });
 
   testWidgets('at the top, a row added above pushes the others down', (
     tester,

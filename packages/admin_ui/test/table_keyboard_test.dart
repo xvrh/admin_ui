@@ -163,6 +163,26 @@ void main() {
     expect(_ringOn(tester, find.text('Price')), isTrue, reason: 'the header');
   });
 
+  testWidgets('in a list a search made shorter, the last row takes the focus '
+      'of one further down, with its ring', (tester) async {
+    _Item? opened;
+    await _pump(tester, _Harness(rows: _items, onRowTap: (r) => opened = r));
+    await _tabIn(tester);
+    await _key(tester, LogicalKeyboardKey.arrowRight);
+    for (var i = 0; i < 5; i++) {
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+    }
+    expect(_ringOn(tester, find.text('Item 5')), isTrue);
+
+    await _pump(
+      tester,
+      _Harness(rows: [_items[1], _items[12]], onRowTap: (r) => opened = r),
+    );
+    expect(_ringOn(tester, find.text('Item 12')), isTrue);
+    await _key(tester, LogicalKeyboardKey.enter);
+    expect(opened, _items[12]);
+  });
+
   testWidgets('Home and End reach the ends of the row, Ctrl the grid', (
     tester,
   ) async {
