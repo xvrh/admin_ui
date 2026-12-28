@@ -23,11 +23,13 @@ Future<void> _pump(
   Widget field, {
   String locale = 'en',
 }) async {
+  final [language, ...country] = locale.split('_');
+  final full = Locale(language, country.firstOrNull);
   await tester.pumpWidget(
     MaterialApp(
       theme: buildAppTheme(defaultTokens),
-      locale: Locale(locale),
-      supportedLocales: _languages.locales,
+      locale: full,
+      supportedLocales: [full, ..._languages.locales],
       localizationsDelegates: _languages.delegates,
       home: Scaffold(
         body: Align(
@@ -73,6 +75,34 @@ Future<void> _paste(WidgetTester tester, String text) async {
     (call) async => call.method == 'Clipboard.getData' ? {'text': text} : null,
   );
   await _field(tester).pasteText(SelectionChangedCause.keyboard);
+  await tester.pump();
+}
+
+/// Composes [text] in place of what is selected, as an input method does: each
+/// character is added to the ones before it, and all are committed at the end.
+Future<void> _compose(WidgetTester tester, String text) async {
+  final TextEditingValue(text: before, :selection) = _field(tester)
+      .textEditingValue;
+  for (var length = 1; length <= text.length; length++) {
+    final end = selection.start + length;
+    final composed = TextEditingValue(
+      text: before.replaceRange(
+        selection.start,
+        selection.end,
+        text.substring(0, length),
+      ),
+      selection: TextSelection.collapsed(offset: end),
+      composing: TextRange(start: selection.start, end: end),
+    );
+    tester.testTextInput.updateEditingValue(composed);
+    await tester.pump();
+    final value = _field(tester).textEditingValue;
+    expect(value.composing, composed.composing);
+    expect(value.selection, composed.selection);
+  }
+  tester.testTextInput.updateEditingValue(
+    _field(tester).textEditingValue.copyWith(composing: TextRange.empty),
+  );
   await tester.pump();
 }
 
@@ -182,7 +212,22 @@ void main() {
       expect(reported, isEmpty);
     }, variant: _desktops);
 
-    for (final words in ['hello', 'n/a', '€ ', 'about, say.']) {
+    for (final words in [
+      'hello',
+      'n/a',
+      '€ ',
+      'about, say.',
+      // Two numbers, or one written another way: joined, their digits would
+      // be a third.
+      '12 of 15',
+      '1e5',
+      '1.5E+03',
+      '12:30',
+      '12/15',
+      '12–15',
+      '12€50',
+      r'$12 and $15',
+    ]) {
       testWidgets('selected, stays under a paste of "$words"', (tester) async {
         await enter(tester);
         await _paste(tester, words);
@@ -198,6 +243,9 @@ void main() {
       ('fr', '1\u202F234,50\u00A0€', '1\u202F234,50'),
       ('de', '1.234,50 €', '1.234,50'),
       ('de', '€ 1.234,50', '1.234,50'),
+      // Thousands grouped as another language does.
+      ('en', '1 234.50', '1234.50'),
+      ('en', 'CHF 1’234.50', '1234.50'),
     ]) {
       testWidgets('$locale: selected, gives way to a pasted "$pasted"', (
         tester,
@@ -250,25 +298,43 @@ void main() {
       expect(reported.last, isNull);
     }, variant: _desktops);
 
-    testWidgets('takes full-width digits as plain ones', (tester) async {
-      await enter(tester, decimals: 0);
-      // An input method composes the digits, then commits them.
-      for (final (text, composing) in [
-        ('１', const TextRange(start: 0, end: 1)),
-        ('１２', const TextRange(start: 0, end: 2)),
-        ('１２', TextRange.empty),
-      ]) {
-        tester.testTextInput.updateEditingValue(
-          TextEditingValue(
-            text: text,
-            selection: TextSelection.collapsed(offset: text.length),
-            composing: composing,
-          ),
-        );
-        await tester.pump();
-      }
-      expect(_text(tester), '12');
-      expect(reported.last, 12);
+    // What an input method types in its full-width mode, and an Arabic
+    // keyboard: dropped, a separator or a minus would leave another number.
+    for (final (locale, text, shown, value) in [
+      ('en', '１２', '12', 12),
+      ('en', '１２．５０', '12.50', 12.5),
+      ('en', '１，２３４．５０', '1,234.50', 1234.5),
+      ('en', '－５', '-5', -5),
+      ('en', '٣٫٥', '3.5', 3.5),
+      ('fr', '１２，５０', '12,50', 12.5),
+      ('fr', '１２．５０', '12.50', 12.5),
+      ('fr', '١٬٢٣٤٫٥', '1\u202F234,5', 1234.5),
+      ('de', '１．２３４，５０', '1.234,50', 1234.5),
+      ('de', '－٣٫٥', '-3,5', -3.5),
+      ('ar', '١٬٢٣٤٫٥', '1,234.5', 1234.5),
+      ('ar', '－１２．５', '-12.5', -12.5),
+      ('ar_EG', '١٬٢٣٤٫٥', '١٬٢٣٤٫٥', 1234.5),
+      ('ar_EG', '－１２．５', '-12.5', -12.5),
+    ]) {
+      testWidgets('$locale: selected, gives way to $text typed, pasted or '
+          'composed', (tester) async {
+        for (final put in [_type, _paste, _compose]) {
+          reported.clear();
+          await enter(tester, locale: locale);
+          await put(tester, text);
+          expect(_text(tester), shown);
+          expect(reported.last, value);
+        }
+      }, variant: _desktops);
+    }
+
+    testWidgets('selected, stays under a full-width minus or decimal point it '
+        'does not take', (tester) async {
+      await enter(tester, decimals: 0, min: 0);
+      await _paste(tester, '－５');
+      await _paste(tester, '１２．５０');
+      expect(_text(tester), '1,499');
+      expect(reported, isEmpty);
     }, variant: _desktops);
   });
 

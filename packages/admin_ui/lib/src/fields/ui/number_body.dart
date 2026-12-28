@@ -64,8 +64,9 @@ enum NumberAppearance {
 ///
 /// **Pasting.** A paste may carry what a page shows around a number, a
 /// currency's sign or a unit, and the number is taken without it. One with no
-/// digit, or whose decimal separator or minus the field does not take, is
-/// refused whole: '12.50' is not 1250 to a field of whole numbers.
+/// digit or with several numbers, or whose decimal separator or minus the
+/// field does not take, is refused whole: '12 of 15' is not 1215, nor is
+/// '12.50' 1250 to a field of whole numbers.
 ///
 /// **Keys.** ArrowUp and ArrowDown step by [step], with Shift or PageUp and
 /// PageDown by ten steps, clamped to the range.
@@ -728,8 +729,9 @@ final _bidiMarks = RegExp('[\u200E\u200F\u061C]');
 
 /// Lets through what can become a number in [locale]: its digits and ASCII
 /// ones, its group separator, one decimal separator when [decimal], and a
-/// minus only in front when [negative]. The digits of another script, such
-/// as the full-width ones an input method types, become ASCII ones.
+/// minus only in front when [negative]. The digits, the separators and the
+/// minus of another script, such as the full-width ones an input method
+/// types, become those the locale reads.
 ///
 /// Anything else leaves the text and its selection as they were, so that a
 /// letter pressed by mistake deletes nothing, but for a paste: the amount a
@@ -767,12 +769,25 @@ class _NumberTextFormatter extends TextInputFormatter {
     // What says how much the number is, whether or not this field takes
     // it: never dropped from a paste.
     final meaning = {...groups, ...decimals, '-', '\u2212'};
+    // The full-width '.', ',' and '-', and the separators of Arabic.
+    final signs = {
+      '\uFF0E': '.',
+      '\uFF0C': ',',
+      '\uFF0D': '-',
+      '\u066B': symbols.DECIMAL_SEP,
+      '\u066C': symbols.GROUP_SEP,
+    };
     return _NumberTextFormatter._(
       (locale, decimal, negative),
       RegExp('^${negative ? '[-\u2212]?' : ''}$number$fraction\$'),
       RegExp('[^$digits${set(meaning)}]'),
       RegExp('[$digits]'),
-      RegExp('(?![$digits])\\p{Nd}', unicode: true),
+      RegExp(
+        "[$digits][^$digits]*[^$digits${set(meaning)}\\s'’,][^$digits]*"
+        '[$digits]',
+      ),
+      RegExp('(?![$digits])\\p{Nd}|[${signs.keys.join()}]', unicode: true),
+      signs,
     );
   }
 
@@ -781,7 +796,9 @@ class _NumberTextFormatter extends TextInputFormatter {
     this._pattern,
     this._stray,
     this._digit,
-    this._otherDigit,
+    this._several,
+    this._foreign,
+    this._signs,
   );
 
   /// The locale and shape this formatter was built for.
@@ -792,9 +809,18 @@ class _NumberTextFormatter extends TextInputFormatter {
   /// What a paste may carry besides the number: a currency sign, a letter.
   final RegExp _stray;
 
-  /// A digit the locale reads, and one of another script.
+  /// A digit the locale reads.
   final RegExp _digit;
-  final RegExp _otherDigit;
+
+  /// Two digits with more between them than what groups thousands in some
+  /// language, a space, an apostrophe or a comma: '12 of 15', '1e5', '12:30'.
+  /// Without it they would read as one number.
+  final RegExp _several;
+
+  /// A digit or a sign of another script, and what the locale writes for the
+  /// signs.
+  final RegExp _foreign;
+  final Map<String, String> _signs;
 
   @override
   TextEditingValue formatEditUpdate(
@@ -803,16 +829,19 @@ class _NumberTextFormatter extends TextInputFormatter {
   ) {
     final value = newValue.copyWith(
       text: newValue.text.replaceAllMapped(
-        _otherDigit,
-        (match) => asciiDigits(match[0]!),
+        _foreign,
+        (match) => _signs[match[0]] ?? asciiDigits(match[0]!),
       ),
     );
     final put = insertedBy(oldValue, value).text;
     // A space, where it groups thousands, would leave the field blank.
     if (put.isNotEmpty && value.text.trim().isEmpty) return oldValue;
     if (_pattern.hasMatch(value.text)) return value;
-    // With no digit in it, what went in is no number: what it replaced stays.
-    if (put.isNotEmpty && !_digit.hasMatch(put)) return oldValue;
+    // With no digit in it, or several numbers, what went in is no number:
+    // what it replaced stays.
+    if (put.isNotEmpty && !_digit.hasMatch(put) || _several.hasMatch(put)) {
+      return oldValue;
+    }
     // A paste with stray characters (a currency sign, a unit, the space
     // between them) keeps what fits, as long as that reads as a number. A
     // decimal separator or a minus this field does not take is refused with
