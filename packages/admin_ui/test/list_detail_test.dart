@@ -7,10 +7,11 @@ Future<void> _window(
   WidgetTester tester,
   Size size, {
   bool ringOnReturn = true,
+  bool search = false,
 }) async {
   await tester.binding.setSurfaceSize(size);
   addTearDown(() => tester.binding.setSurfaceSize(null));
-  await tester.pumpWidget(_Page(ringOnReturn: ringOnReturn));
+  await tester.pumpWidget(_Page(ringOnReturn: ringOnReturn, search: search));
   await tester.pumpAndSettle();
 }
 
@@ -85,6 +86,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Detail of 5'), findsOneWidget);
   });
+
+  for (final (what, size) in [
+    ('covered it', const Size(700, 600)),
+    ('was beside it', const Size(1200, 600)),
+  ]) {
+    testWidgets(
+      'back from a detail that $what, the focus is on the row opened, '
+      'not in the box searched in before',
+      (tester) async {
+        await _window(tester, size, search: true);
+        final field = find.byType(EditableText);
+        await tester.tap(field);
+        await tester.pump();
+        await tester.tap(find.text('Order 4'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(TextField).last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Back'));
+        await tester.pumpAndSettle();
+
+        expect(tester.widget<EditableText>(field).focusNode.hasFocus, isFalse);
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+        expect(find.text('Detail of 5'), findsOneWidget);
+      },
+    );
+  }
 
   testWidgets('the keyboard goes from row to row beside the detail', (
     tester,
@@ -163,7 +192,12 @@ void main() {
   });
 }
 
-class const _Page({final bool ringOnReturn = true}) extends StatefulWidget {
+class const _Page({
+  final bool ringOnReturn = true,
+
+  /// Whether a search box stands over the list.
+  final bool search = false,
+}) extends StatefulWidget {
   @override
   State<_Page> createState() => _PageState();
 }
@@ -201,19 +235,33 @@ class _PageState extends State<_Page> {
     theme: buildAppTheme(defaultTokens),
     home: Scaffold(
       body: ListDetail(
-        list: (context, beside) => Collection<int>(
-          controller: _orders,
-          columns: [
-            if (!beside)
-              TableColumn(label: 'ID', fixed: 80, cell: (id) => Text('#$id')),
-            _name,
-            if (!beside)
-              TableColumn(label: 'Amount', cell: (id) => Text('Amount $id')),
+        list: (context, beside) => Column(
+          children: [
+            if (widget.search) const TextField(),
+            Expanded(
+              child: Collection<int>(
+                controller: _orders,
+                columns: [
+                  if (!beside)
+                    TableColumn(
+                      label: 'ID',
+                      fixed: 80,
+                      cell: (id) => Text('#$id'),
+                    ),
+                  _name,
+                  if (!beside)
+                    TableColumn(
+                      label: 'Amount',
+                      cell: (id) => Text('Amount $id'),
+                    ),
+                ],
+                selectable: !beside,
+                openRow: _open,
+                ringOnReturn: widget.ringOnReturn,
+                onRowTap: (id) => setState(() => _open = id),
+              ),
+            ),
           ],
-          selectable: !beside,
-          openRow: _open,
-          ringOnReturn: widget.ringOnReturn,
-          onRowTap: (id) => setState(() => _open = id),
         ),
         detail: switch (_open) {
           final id? => Column(

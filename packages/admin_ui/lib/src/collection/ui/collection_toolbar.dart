@@ -118,7 +118,9 @@ class _CollectionToolbarState extends State<CollectionToolbar> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: CollectionToolbar._inset),
       child: ToolbarHold(
-        onHold: (held) => setState(() => _held = held),
+        onHold: (held) {
+          if (mounted) setState(() => _held = held);
+        },
         child: _ToolbarFlow(
           held: _held,
           flexIndex: hasSearch ? (widget.leading == null ? 0 : 1) : -1,

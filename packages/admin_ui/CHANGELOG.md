@@ -2,6 +2,27 @@
 
 ## 0.2.0
 
+- A `SliverCollectionTable` no longer follows a record that moved away. Where
+  the row at the top of the screen went to another place in a refresh, as in a
+  list sorted by last activity when that record has news, the page scrolled
+  after it, to the top of the list. The rows around it now stay where they
+  are, and so they do when it left the list. Near the top of the page, rows a
+  refresh adds above no longer push the others down by a few pixels.
+- A `CollectionTable`'s focused cell goes to the last row when fewer are left
+  than it was down, as after a search. It was past the end: no row showed the
+  ring, and Enter still opened one.
+- The keyboard on a row's open detail stays on it as rows come and go above,
+  and goes back to its row as the detail closes. It stayed at the same height
+  in the table, on another record's row.
+- Back from the detail of a `ListDetail`, the focus is on the row it was
+  opened from. Where the detail covers the list, it was in the search box if
+  that had been used before the row.
+- In a table with `shrinkWrap` that is given less height than its rows need, an
+  open detail keeps its height as it scrolls out of sight. The rows under it
+  jumped up by as much.
+- A `CollectionToolbar` goes back to one line when a filter set from
+  `FilterBar.more` is cleared with its own menu open. It kept the lines the
+  filter had needed until another menu opened and closed.
 - A long pop-up stays on the screen and scrolls in it. A field's history, from
   about 15 versions, ran past the bottom of the window, its oldest ones out of
   reach; a help text, a thread's quote over its messages and a `LanguagePill`

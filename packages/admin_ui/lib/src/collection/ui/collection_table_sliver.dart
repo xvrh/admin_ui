@@ -708,6 +708,9 @@ class _SliverHeights {
 
   int get length => _ids.length;
 
+  /// The rows, in order: a new list each time they are taken in.
+  List<Object?> get ids => _ids;
+
   /// Takes the rows the table shows now: [ids] by identity, with each one's
   /// [fixed] height or null for one measured, and [fallback] for the rows'
   /// height before any is measured. What was measured of rows that left is
@@ -826,6 +829,52 @@ class _SliverHeights {
   }
 }
 
+/// The rows of [before], by index, that kept their place among the others in
+/// a new order, where [indexOf] gives a row's index, or null for one that
+/// left. They are the ones that stay put however the new order is reached by
+/// moving as few rows as can be: of two that changed places either may have
+/// moved, so neither is among them.
+Set<int> _keptPlace(List<Object?> before, int? Function(Object? id) indexOf) {
+  final rows = <int>[];
+  final now = <int>[];
+  for (var i = 0; i < before.length; i++) {
+    if (indexOf(before[i]) case final index?) {
+      rows.add(i);
+      now.add(index);
+    }
+  }
+  // The rows that stay put are a longest run of rows still in order. A row is
+  // in one when the runs that end and start at it make up its length, and in
+  // all of them when no other row can stand at its place in the run.
+  final leading = _runsEndingAt(now);
+  final trailing = _runsEndingAt([for (final i in now.reversed) -i]);
+  final longest = leading.fold(0, math.max);
+  final standing = List.filled(longest + 1, 0);
+  bool inLongest(int i) =>
+      leading[i] + trailing[now.length - 1 - i] - 1 == longest;
+  for (var i = 0; i < rows.length; i++) {
+    if (inLongest(i)) standing[leading[i]]++;
+  }
+  return {
+    for (var i = 0; i < rows.length; i++)
+      if (inLongest(i) && standing[leading[i]] == 1) rows[i],
+  };
+}
+
+/// The length of the longest run of [values], each larger than the one
+/// before it and others skipped, that ends at each of them.
+List<int> _runsEndingAt(List<int> values) {
+  // The lowest value a run of each length ends at, so far.
+  final ends = <int>[];
+  final runs = <int>[];
+  for (final value in values) {
+    final at = lowerBound(ends, value);
+    at == ends.length ? ends.add(value) : ends[at] = value;
+    runs.add(at + 1);
+  }
+  return runs;
+}
+
 /// A list of rows of their own heights, as a [SliverList], that keeps its
 /// rows where the heights known and estimated put them, so it can jump to
 /// any of them rather than walk, and holds its extent while the page
@@ -884,9 +933,12 @@ class const _EstimatedSliverList({
 /// **The rows in sight hold still.** Once the page has scrolled into the
 /// rows, the row at the top of those in sight is kept by its id. Rows that
 /// came, went, grew or shrank above it, whether a refresh or their content
-/// did it, scroll the page by as much, so it stays where it was. With the
-/// rows' start in sight, they push the rows below down instead, as the page
-/// above the table would move with them.
+/// did it, scroll the page by as much, so it stays where it was. Where that
+/// row itself went to another place, or left, the next one that kept its
+/// place among the others is held instead: in a list sorted by what happened
+/// last, the page does not follow a record to the top. With the rows' start
+/// in sight, they push the rows below down instead, as the page above the
+/// table would move with them.
 class _RenderEstimatedSliverList({
   required super.childManager,
   required var _SliverHeights _heights,
@@ -950,6 +1002,11 @@ class _RenderEstimatedSliverList({
   int _anchorIndex = -1;
   double _anchorAt = 0;
 
+  /// The rows at the last layout, in order, and where the one at the top of
+  /// those in sight and the ones laid out after it lay, by index.
+  List<Object?> _laidIds = const [];
+  var _laidAt = <int, double>{};
+
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
@@ -981,17 +1038,35 @@ class _RenderEstimatedSliverList({
   /// would move with them.
   bool get _anchored => constraints.scrollOffset > precisionErrorTolerance;
 
+  /// The row to hold still now that the one at the top of those in sight at
+  /// the last layout has another index or is gone, and where it lay: that
+  /// one, unless it went to another place while the others kept theirs, or
+  /// left; then the next of them that did not. Null when none is left.
+  ({int index, double at})? _rowToHold() {
+    final kept = _keptPlace(_laidIds, _heights.indexOf);
+    ({int index, double at})? first;
+    for (final MapEntry(key: was, value: at) in _laidAt.entries) {
+      final index = _heights.indexOf(_laidIds[was]);
+      if (index == null) continue;
+      if (kept.contains(was)) return (index: index, at: at);
+      first ??= (index: index, at: at);
+    }
+    // Every row went elsewhere, as when the order is turned around.
+    return first;
+  }
+
   /// Rows came or went above the row at the top of those in sight: while
   /// the page is scrolled into the rows, the rows go where the heights say
-  /// and the page scrolls by what keeps that row where it was. Returns that
-  /// scroll, or null when nothing moved or the rows start in sight.
+  /// and the page scrolls by what keeps [_rowToHold] where it was. Returns
+  /// that scroll, or null when nothing moved or the rows start in sight.
   double? _reanchor() {
     final anchor = _anchor;
     if (anchor == null || firstChild == null) return null;
     if (_heights.idAt(_anchorIndex) == anchor) return null;
-    final index = _heights.indexOf(anchor);
+    final held = _anchored ? _rowToHold() : null;
     _anchor = null;
-    if (index == null || !_anchored) return null;
+    if (held == null) return null;
+    final (:index, at: was) = held;
     // The rows before it are laid out again from it, backwards, so a row
     // that came above and turns out taller than estimated does not push it.
     var leading = 0;
@@ -1011,10 +1086,14 @@ class _RenderEstimatedSliverList({
       (c.parentData! as SliverMultiBoxAdaptorParentData).layoutOffset = at;
       at += c.hasSize ? paintExtentOf(c) : _heights.estimate(indexOf(c));
     }
+    // Held on as the rows above it are laid out and measured.
+    _anchor = _heights.idAt(index);
+    _anchorIndex = index;
+    _anchorAt = top;
     // Held while the page scrolls, the extent starts again from the heights.
     _held = null;
     _reported = null;
-    final correction = math.max(top - _anchorAt, -constraints.scrollOffset);
+    final correction = math.max(top - was, -constraints.scrollOffset);
     return correction.abs() > precisionErrorTolerance ? correction : null;
   }
 
@@ -1042,17 +1121,22 @@ class _RenderEstimatedSliverList({
 
   void _anchorRows() {
     final top = constraints.scrollOffset + constraints.overlap;
+    _anchor = null;
+    _laidIds = _heights.ids;
+    _laidAt = {};
     for (var child = firstChild; child != null; child = childAfter(child)) {
       final at = childScrollOffset(child)!;
       if (at + paintExtentOf(child) <= top && childAfter(child) != null) {
         continue;
       }
-      _anchorIndex = indexOf(child);
-      _anchor = _heights.idAt(_anchorIndex);
-      _anchorAt = at;
-      return;
+      final index = indexOf(child);
+      if (_laidAt.isEmpty) {
+        _anchorIndex = index;
+        _anchor = _heights.idAt(index);
+        _anchorAt = at;
+      }
+      _laidAt[index] = at;
     }
-    _anchor = null;
   }
 
   void _shift(double by) {
@@ -1193,6 +1277,9 @@ class _RenderEstimatedSliverList({
           break;
         } else {
           geometry = SliverGeometry(scrollOffsetCorrection: -scrollOffset);
+          // The page alone goes there, which is no move of the rows'.
+          _anchorAt -= scrollOffset;
+          _heldAt -= scrollOffset;
           return;
         }
       }
