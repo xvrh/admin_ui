@@ -77,6 +77,17 @@ SplitView _sized({
   ],
 );
 
+/// Two panes keyed a and b: b sized, a free.
+SplitView _twoSized({
+  required double secondSize,
+  ValueChanged<List<double?>>? onSizesChanged,
+}) => SplitView.two(
+  secondSize: secondSize,
+  onSizesChanged: onSizesChanged,
+  first: Container(key: const Key('a')),
+  second: Container(key: const Key('b')),
+);
+
 List<double> _widths(WidgetTester tester) => [
   for (final key in ['a', 'b', 'c']) _width(tester, Key(key)),
 ];
@@ -85,11 +96,23 @@ Finder get _dividers => find.byWidgetPredicate(
   (widget) => widget.runtimeType.toString() == '_Divider',
 );
 
-/// Drags [divider] by [dx] past the touch slop, which the drag swallows.
+/// Drags [divider] by [dx], in two moves with no frame between them: the
+/// touch slop, then the rest.
 Future<void> _drag(WidgetTester tester, Finder divider, double dx) async {
+  await tester.drag(divider, Offset(dx, 0));
+  await tester.pump();
+}
+
+/// Drags [divider] by each of [moves] in turn, with no frame between them.
+Future<void> _dragInOneFrame(
+  WidgetTester tester,
+  Finder divider,
+  List<double> moves,
+) async {
   final gesture = await tester.startGesture(tester.getCenter(divider));
-  await gesture.moveBy(Offset(dx.sign * kDragSlopDefault * 2, 0));
-  await gesture.moveBy(Offset(dx, 0));
+  for (final dx in moves) {
+    await gesture.moveBy(Offset(dx, 0));
+  }
   await gesture.up();
   await tester.pump();
 }
@@ -231,18 +254,80 @@ void main() {
     testWidgets('SplitView.two keeps the second pane at its size', (
       tester,
     ) async {
+      await tester.pumpWidget(_host(_twoSized(secondSize: 120), width: 600));
+      expect(_width(tester, const Key('b')), 120);
+      expect(_width(tester, const Key('a')), 470);
+    });
+
+    testWidgets('the moves of one frame add up', (tester) async {
+      List<double?>? changed;
       await tester.pumpWidget(
         _host(
-          SplitView.two(
-            secondSize: 120,
-            first: Container(key: const Key('a')),
-            second: Container(key: const Key('b')),
+          _twoSized(secondSize: 120, onSizesChanged: (s) => changed = s),
+          width: 600,
+        ),
+      );
+      await _drag(tester, _dividers, -60);
+      expect(_width(tester, const Key('b')), 180);
+      expect(_width(tester, const Key('a')), 410);
+      expect(changed, [null, 180]);
+    });
+
+    testWidgets('right to left, the moves of one frame add up', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          _twoSized(secondSize: 120),
+          width: 600,
+          direction: TextDirection.rtl,
+        ),
+      );
+      await _drag(tester, _dividers, 60);
+      expect(_width(tester, const Key('b')), 180);
+    });
+
+    testWidgets('between two sized panes, the moves of one frame add up', (
+      tester,
+    ) async {
+      List<double?>? changed;
+      await tester.pumpWidget(
+        _host(
+          _sized(
+            sizes: const [200, 200, null],
+            onSizesChanged: (s) => changed = s,
           ),
           width: 600,
         ),
       );
-      expect(_width(tester, const Key('b')), 120);
-      expect(_width(tester, const Key('a')), 470);
+      await _drag(tester, _dividers.first, 60);
+      expect(_widths(tester), [260, 140, 180]);
+      expect(changed, [260, 140, null]);
+    });
+
+    testWidgets('the moves of one frame stop at the min sizes', (tester) async {
+      await tester.pumpWidget(_host(_twoSized(secondSize: 120), width: 600));
+      await _dragInOneFrame(tester, _dividers, [
+        for (var i = 0; i < 9; i++) 30,
+      ]);
+      expect(_width(tester, const Key('b')), 80);
+      await _dragInOneFrame(tester, _dividers, [
+        for (var i = 0; i < 20; i++) -30,
+      ]);
+      expect(_width(tester, const Key('a')), 80);
+      expect(_width(tester, const Key('b')), 510);
+    });
+
+    testWidgets('squeezed by a small view, a pane is dragged from the size '
+        'it shows', (tester) async {
+      List<double?>? changed;
+      await tester.pumpWidget(
+        _host(_twoSized(secondSize: 400, onSizesChanged: (s) => changed = s)),
+      );
+      // 390 to share: the free pane keeps its 80.
+      expect(_width(tester, const Key('b')), 310);
+      await _drag(tester, _dividers, 60);
+      expect(_width(tester, const Key('b')), 250);
+      expect(_width(tester, const Key('a')), 140);
+      expect(changed, [null, 250]);
     });
   });
 

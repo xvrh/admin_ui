@@ -2,6 +2,9 @@
 
 ## 0.2.0
 
+- A divider of a `SplitView` with sizes (`initialSizes`, `firstSize` or
+  `secondSize`) stays under the pointer. It fell behind when several moves came
+  in one frame, as from a fast mouse: only the last one counted.
 - What opens a page can be a link in a browser. Give it the page's address
   beside its callback: `Collection.rowUri`, `CollectionTable.rowUri`,
   `SliverCollectionTable.rowUri`, `CollectionCards.cardUri`,
