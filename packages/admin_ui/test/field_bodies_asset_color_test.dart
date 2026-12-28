@@ -1,4 +1,5 @@
 import 'package:admin_ui/admin_ui.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -268,6 +269,188 @@ void main() {
       await tester.tap(find.text('Set'));
       await tester.pumpAndSettle();
       expect(picked, ['#112233']);
+    });
+
+    group('a paste into the hex box', () {
+      const desktops = TargetPlatformVariant({
+        TargetPlatform.macOS,
+        TargetPlatform.windows,
+      });
+      late List<String> picked;
+      setUp(() => picked = []);
+
+      EditableTextState box(WidgetTester tester) => tester.state(
+        find.descendant(
+          of: find.byType(PopoverMenuSurface),
+          matching: find.byType(EditableText),
+        ),
+      );
+
+      /// Opens the picker of a red and clicks in its hex box, which selects
+      /// nothing.
+      Future<void> click(WidgetTester tester) async {
+        await tester.pumpWidget(
+          _host(ColorBody(value: '#D24B3E', onChanged: picked.add)),
+        );
+        await open(tester);
+        await tester.tap(
+          find.descendant(
+            of: find.byType(PopoverMenuSurface),
+            matching: find.byType(EditableText),
+          ),
+          kind: PointerDeviceKind.mouse,
+        );
+        await tester.pumpAndSettle();
+        final value = box(tester).textEditingValue;
+        expect(value.text, 'D24B3E');
+        expect(value.selection.isCollapsed, isTrue);
+      }
+
+      void select(WidgetTester tester, int start, int end) =>
+          box(tester).userUpdateTextEditingValue(
+            box(tester).textEditingValue.copyWith(
+              selection: TextSelection(baseOffset: start, extentOffset: end),
+            ),
+            SelectionChangedCause.keyboard,
+          );
+
+      Future<void> paste(WidgetTester tester, String text) async {
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          (call) async =>
+              call.method == 'Clipboard.getData' ? {'text': text} : null,
+        );
+        await box(tester).pasteText(SelectionChangedCause.keyboard);
+        await tester.pump();
+      }
+
+      Future<void> enter(WidgetTester tester) async {
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
+      }
+
+      for (final (text, color) in [
+        ('#5b5bd6', '#5B5BD6'),
+        ('5B5BD6', '#5B5BD6'),
+        (' #5b5bd6 ', '#5B5BD6'),
+        ('#5b5', '#55BB55'),
+        ('5b5', '#55BB55'),
+        ('#5b5bd680', '#5B5BD6'),
+        ('5B5BD6FF', '#5B5BD6'),
+        ('#5b58', '#55BB55'),
+        ('color: #5b5bd6;', '#5B5BD6'),
+        ("'#5b5bd6',", '#5B5BD6'),
+        ('1px solid #5b5bd6', '#5B5BD6'),
+        ('rgb(91, 91, 214)', '#5B5BD6'),
+        ('rgb(91,91,214)', '#5B5BD6'),
+        ('RGB(91 91 214)', '#5B5BD6'),
+        ('rgba(91, 91, 214, 0.5)', '#5B5BD6'),
+        ('rgb(91 91 214 / 50%)', '#5B5BD6'),
+        ('background: rgb(0, 9, 255);', '#0009FF'),
+      ]) {
+        testWidgets('reads "$text", whatever is selected', (tester) async {
+          for (final (start, end) in [(6, 6), (0, 0), (0, 6), (2, 4)]) {
+            picked.clear();
+            await tester.pumpWidget(const SizedBox());
+            await click(tester);
+            select(tester, start, end);
+            await paste(tester, text);
+            await enter(tester);
+            expect(picked, [color], reason: 'selected $start to $end');
+          }
+        }, variant: desktops);
+      }
+
+      for (final text in [
+        'tomato',
+        'hsl(240, 60%, 60%)',
+        'rgb(300, 91, 214)',
+        'rgb(36%, 36%, 84%)',
+        'rgb(91, 91)',
+        '91 91 214',
+        '#5b5bd',
+        '#5b5bd6f',
+        'a#5b5bd6',
+        '#5b5bd6 #ffffff',
+        '1234567',
+      ]) {
+        testWidgets('says it reads no color in "$text", and changes nothing', (
+          tester,
+        ) async {
+          await click(tester);
+          select(tester, 0, 6);
+          final before = box(tester).textEditingValue;
+          await paste(tester, text);
+          expect(box(tester).textEditingValue, before);
+          expect(find.text('Enter 3 or 6 hex digits'), findsOneWidget);
+
+          await paste(tester, '#5b5bd6');
+          expect(find.text('Enter 3 or 6 hex digits'), findsNothing);
+          await enter(tester);
+          expect(picked, ['#5B5BD6']);
+        }, variant: desktops);
+      }
+
+      testWidgets('of the color it holds clears the message', (tester) async {
+        await click(tester);
+        await paste(tester, 'tomato');
+        expect(find.text('Enter 3 or 6 hex digits'), findsOneWidget);
+        await paste(tester, '#d24b3e');
+        expect(find.text('Enter 3 or 6 hex digits'), findsNothing);
+      }, variant: desktops);
+
+      testWidgets('of part of a color goes in where it is pasted', (
+        tester,
+      ) async {
+        await click(tester);
+        select(tester, 2, 4);
+        await paste(tester, '5b');
+        expect(
+          box(tester).textEditingValue,
+          const TextEditingValue(
+            text: 'D25B3E',
+            selection: TextSelection.collapsed(offset: 4),
+          ),
+        );
+        // There is no room for two more.
+        await paste(tester, '5b');
+        expect(box(tester).textEditingValue.text, 'D25B3E');
+        expect(find.text('Enter 3 or 6 hex digits'), findsOneWidget);
+      }, variant: desktops);
+
+      testWidgets('leaves typing as it was: digits go in, and another key '
+          'changes nothing', (tester) async {
+        await click(tester);
+        Future<void> type(String character) async {
+          final TextEditingValue(:text, :selection) = box(tester)
+              .textEditingValue;
+          tester.testTextInput.updateEditingValue(
+            TextEditingValue(
+              text: text.replaceRange(
+                selection.start,
+                selection.end,
+                character,
+              ),
+              selection: TextSelection.collapsed(offset: selection.start + 1),
+            ),
+          );
+          await tester.pump();
+        }
+
+        select(tester, 0, 6);
+        final before = box(tester).textEditingValue;
+        await type('z');
+        await type('#');
+        expect(box(tester).textEditingValue, before);
+        for (final digit in 'fa0'.split('')) {
+          await type(digit);
+        }
+        expect(box(tester).textEditingValue.text, 'FA0');
+        await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+        await tester.pump();
+        expect(box(tester).textEditingValue.text, 'FA');
+        expect(find.byType(FieldMessage), findsNothing);
+      }, variant: desktops);
     });
 
     testWidgets('the popover closes when focus moves on past it', (
