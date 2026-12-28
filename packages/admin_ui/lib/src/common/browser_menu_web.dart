@@ -1,5 +1,6 @@
 import 'dart:js_interop';
 import 'dart:ui' show Offset;
+import 'dart:ui_web' as ui_web;
 
 import 'package:web/web.dart' as web;
 
@@ -29,6 +30,9 @@ void replaceBrowserMenu(bool Function(Offset position, int viewId) where) {
   );
 }
 
+/// Asked of the place, and not of the press: with the browser's accessibility
+/// tree on, Flutter holds a press on a button or a link back for a moment, and
+/// a Mac's browser asks for its menu before the kit has heard of it.
 bool _isAt(
   web.MouseEvent event,
   bool Function(Offset position, int viewId) where,
@@ -43,12 +47,11 @@ bool _isAt(
   if (target == null || !target.isA<web.Element>()) return false;
   final view = (target as web.Element).closest('flutter-view');
   if (view == null) return false;
-  final id = int.tryParse(view.getAttribute('flt-view-id') ?? '');
+  final id = int.tryParse(view.getAttribute('flt-view-id') ?? '') ?? 0;
+  // Another Flutter app on the page numbers its views alike.
+  if (view.parentElement != ui_web.views.getHostElement(id)) return false;
   final box = view.getBoundingClientRect();
-  return where(
-    Offset(event.clientX - box.left, event.clientY - box.top),
-    id ?? 0,
-  );
+  return where(Offset(event.clientX - box.left, event.clientY - box.top), id);
 }
 
 /// Says that a press or a key has just opened a menu of the kit's: the

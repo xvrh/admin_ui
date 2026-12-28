@@ -34,8 +34,9 @@ web.Element get _view => web.document.querySelector('flutter-view')!;
 
 /// Has the browser tell the page that it is about to open its menu at [at],
 /// or for a key, and says whether the page leaves it to.
-bool _browserOpens(Offset at, {bool key = false}) {
-  final box = _view.getBoundingClientRect();
+bool _browserOpens(Offset at, {bool key = false, web.Element? view}) {
+  view ??= _view;
+  final box = view.getBoundingClientRect();
   final event = web.PointerEvent(
     'contextmenu',
     web.PointerEventInit(
@@ -48,7 +49,7 @@ bool _browserOpens(Offset at, {bool key = false}) {
       clientY: (box.top + at.dy).round(),
     ),
   );
-  _view.dispatchEvent(event);
+  view.dispatchEvent(event);
   return !event.defaultPrevented;
 }
 
@@ -444,6 +445,23 @@ void main() {
       expect(await _rightClick(tester, at), opens, reason: item);
       expect(_menu, findsOneWidget);
     }
+  }, variant: _desktop);
+
+  testWidgets('a row\'s menu leaves the browser\'s to another Flutter app on '
+      'the page', (tester) async {
+    await _pump(tester, AdminScope(child: Scaffold(body: _table())));
+    final at = tester.getCenter(find.text('Ivy'));
+    // The other app numbers its views from 0 as this one does.
+    final other = web.document.createElement('flutter-view') as web.HTMLElement
+      ..setAttribute('flt-view-id', '0');
+    other.style
+      ..position = 'fixed'
+      ..inset = '0';
+    final host = web.document.createElement('div')..append(other);
+    web.document.body!.append(host);
+    addTearDown(() => host.remove());
+    expect(_browserOpens(at), isFalse);
+    expect(_browserOpens(at, view: other), isTrue);
   }, variant: _desktop);
 
   testWidgets('a text field in a row has a menu of its own', (tester) async {
