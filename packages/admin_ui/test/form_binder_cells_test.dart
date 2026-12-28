@@ -37,6 +37,20 @@ class _LabelReader extends FieldBinder {
   }
 }
 
+/// Puts a picture's French alternative text under it, and leaves one with no
+/// picture to the kit.
+class const _AltBinder() extends FieldBinder {
+  @override
+  Widget? bindAsset(
+    BuildContext context,
+    AssetRefCell cell, {
+    required String label,
+    required Widget field,
+  }) => cell.assetId.value == null
+      ? null
+      : Column(children: [field, Text('$label: ${cell.alt.lane('fr').value}')]);
+}
+
 enum _Size { small, large }
 
 Widget _host(Widget child, {FieldBinder? binder}) => MaterialApp(
@@ -81,6 +95,30 @@ void main() {
     expect(shell.fieldId, 'rating');
     expect(shell.required, isTrue);
     expect(find.byType(NumberBody), findsOneWidget);
+  });
+
+  testWidgets('a picture goes through the binder, which adds to the field or '
+      'leaves it as it is', (tester) async {
+    final scope = LocalScope();
+    addTearDown(scope.dispose);
+    final cover = scope.assetRef('cover')..assetId.set('7');
+    cover.alt.lane('fr').set('Un banc');
+    await tester.pumpWidget(
+      _host(
+        binder: const _AltBinder(),
+        Column(
+          children: [
+            AssetRefField(cover, label: 'Cover'),
+            AssetRefField(scope.assetRef('logo'), label: 'Logo'),
+          ],
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(AssetMediaCanvas), findsNWidgets(2));
+    expect(find.text('Cover: Un banc'), findsOneWidget);
+    expect(find.textContaining('Logo:'), findsNothing);
   });
 
   testWidgets('a choice tells the binder the label of each value it offers', (

@@ -4,9 +4,9 @@ import '../i18n/locale_status.dart' show LocaleInfo, LocaleStatus;
 import 'cell.dart';
 
 /// An ambient hook into `bind`, the one place every field preset renders
-/// through: a host layer takes over how a cell is edited (a review or
-/// translation lens, say) and feeds the multi-lane body its per-lane status
-/// and actions, without the kit knowing its workflow.
+/// through, and into `AssetRefField`: a host layer takes over how a cell is
+/// edited (a review or translation lens, say) and feeds the multi-lane body its
+/// per-lane status and actions, without the kit knowing its workflow.
 ///
 /// Mount one with a [FieldBinderScope] above the form. Each method's default
 /// is the kit's own behaviour, so a binder overrides only what it changes,
@@ -25,6 +25,18 @@ abstract class const FieldBinder() {
     Cell<V> cell,
     FieldBinding<V> binding,
   ) => null;
+
+  /// The widget that edits [cell], an asset and the alternative text each
+  /// language gives it, in place of the kit's, or null for the kit's.
+  /// [field] is the kit's own, labelled [label], for a binder that adds to
+  /// it: a translation lens keeps the picture and puts its alternative text,
+  /// which the kit edits in a dialog, under it.
+  Widget? bindAsset(
+    BuildContext context,
+    AssetRefCell cell, {
+    required String label,
+    required Widget field,
+  }) => null;
 
   /// The status of [cell]'s [lang] lane in the multi-lane body, or null to
   /// keep the one its [LocaleInfo] declares. An [LocaleStatus.outdated] lane
