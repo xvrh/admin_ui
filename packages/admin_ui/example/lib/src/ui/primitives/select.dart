@@ -346,6 +346,62 @@ class const _Grouped({
   }
 }
 
+const _delivery = [
+  SelectOption(
+    value: 'post',
+    label: 'Post',
+    description: 'Three to five days',
+    icon: Icons.local_post_office_outlined,
+  ),
+  SelectOption(
+    value: 'courier',
+    label: 'Courier',
+    description: 'The next working day',
+    icon: Icons.local_shipping_outlined,
+  ),
+  SelectOption(
+    value: 'pickup',
+    label: 'Pick-up point',
+    description: 'Not for orders over 20 kg',
+    icon: Icons.storefront_outlined,
+    enabled: false,
+  ),
+];
+
+/// Options that can't be picked, each saying why, in the three appearances:
+/// the arrow keys pass over them.
+class SelectDisabledOptionsDemo extends StatelessWidget {
+  @Preview(name: 'Select / disabled options', wrapper: adminUiPreview)
+  const SelectDisabledOptionsDemo({super.key});
+
+  Widget _select(SelectAppearance appearance) => LiveValue<String?>(
+    initial: 'post',
+    builder: (v, set) => Select<String>(
+      value: v,
+      onChanged: set,
+      options: _delivery,
+      appearance: appearance,
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return DemoPage(
+      maxWidth: 420,
+      children: [
+        const DemoSection('In the list'),
+        PinnedOpen(makeRoom: true, child: _select(SelectAppearance.dropdown)),
+        const Gap(AdminSpacing.xl),
+        const DemoSection('Pills'),
+        _select(SelectAppearance.segmented),
+        const Gap(AdminSpacing.xl),
+        const DemoSection('Radios'),
+        _select(SelectAppearance.radio),
+      ],
+    );
+  }
+}
+
 /// A narrow select at the foot of the viewport: its list opens above it, at
 /// the minimum width, kept on screen.
 class SelectFlipDemo extends StatelessWidget {
