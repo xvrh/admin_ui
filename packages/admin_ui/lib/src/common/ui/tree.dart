@@ -338,12 +338,7 @@ class _TreeState extends State<Tree> with SingleTickerProviderStateMixin {
   @override
   void didUpdateWidget(Tree oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // The dragged row went, or its handle did: no end of its drag will come.
-    if (_dragId case final id?
-        when widget.onMove == null ||
-            !_placesOf(widget.roots).containsKey(id)) {
-      _cancelDrag();
-    }
+    if (_dragId != null) _followAfterFrame();
     if (identical(oldWidget.roots, widget.roots) || _collapsed.isEmpty) return;
     // A row on screen stays on screen when a move — a drop, a keyboard
     // indent — puts it under a collapsed parent: that parent opens.
@@ -635,12 +630,14 @@ class _TreeState extends State<Tree> with SingleTickerProviderStateMixin {
       if (_dragId == null || _expandCandidate != candidate) return;
       setState(() => _collapsed.remove(candidate));
       _expandCandidate = null;
-      // It may bring in rows to scroll to, where there were none.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _dragId != null) _edges.follow(_pointerGlobal);
-      });
+      _followAfterFrame();
     });
   }
+
+  /// There may be new rows to scroll to, where there were none.
+  void _followAfterFrame() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted && _dragId != null) _edges.follow(_pointerGlobal);
+  });
 
   void _stopAutoExpand() {
     _expandTimer?.cancel();
@@ -695,6 +692,13 @@ class _TreeState extends State<Tree> with SingleTickerProviderStateMixin {
     _places = null;
     _keyLabels = null;
     final all = flattenTree(widget.roots, collapsed: _collapsed);
+    // A refresh took the dragged row, a folder closed over it, or its handle
+    // went: no end of its drag will come.
+    if (_dragId != null &&
+        (widget.onMove == null || !all.any((row) => row.id == _dragId))) {
+      _endDrag();
+      _dragId = null;
+    }
     if (all.isEmpty) {
       return SizedBox(
         height: widget.rowHeight * 2,

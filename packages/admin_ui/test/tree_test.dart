@@ -390,6 +390,21 @@ void main() {
       },
     );
 
+    const desktops = TargetPlatformVariant({
+      TargetPlatform.macOS,
+      TargetPlatform.windows,
+    });
+
+    /// The rows that are lifted for a drag.
+    Iterable<Material> lifted(WidgetTester tester) => tester
+        .widgetList<Material>(
+          find.descendant(
+            of: find.byType(Tree),
+            matching: find.byType(Material),
+          ),
+        )
+        .where((material) => material.elevation > 0);
+
     group('a row held at the bottom edge', () {
       /// Picks up the first row, and holds it near the bottom of the tree.
       Future<TestGesture> hold(WidgetTester tester) async {
@@ -423,10 +438,6 @@ void main() {
       );
 
       final rows = [for (var i = 0; i < 30; i++) TreeNode(id: 'r$i')];
-      const desktops = TargetPlatformVariant({
-        TargetPlatform.macOS,
-        TargetPlatform.windows,
-      });
 
       testWidgets('goes on to the rows of the last one, which opens under it', (
         tester,
@@ -456,6 +467,22 @@ void main() {
         await tester.pumpAndSettle();
       }, variant: desktops);
 
+      testWidgets('goes on to the rows that a refresh adds', (tester) async {
+        await tester.pumpWidget(tree(rows.take(12).toList()));
+        final mouse = await hold(tester);
+        final scroll = tester
+            .state<ScrollableState>(find.byType(Scrollable))
+            .position;
+        await tester.pumpAndSettle();
+        final end = scroll.maxScrollExtent;
+        expect(scroll.pixels, end);
+        await tester.pumpWidget(tree(rows));
+        await tester.pumpAndSettle();
+        expect(scroll.pixels, greaterThan(end + 100));
+        await mouse.up();
+        await tester.pumpAndSettle();
+      }, variant: desktops);
+
       testWidgets('is let go as a refresh takes it, or every row, or the '
           'right to move', (tester) async {
         for (final (after, movable) in [
@@ -480,20 +507,114 @@ void main() {
           await tester.pumpWidget(tree(rows));
           await tester.pumpAndSettle();
           expect(find.text('r0'), findsOneWidget);
-          expect(
-            tester
-                .widgetList<Material>(
-                  find.descendant(
-                    of: find.byType(Tree),
-                    matching: find.byType(Material),
-                  ),
-                )
-                .where((material) => material.elevation > 0),
-            isEmpty,
-          );
+          expect(lifted(tester), isEmpty);
           await tester.pumpWidget(const SizedBox());
         }
       }, variant: desktops);
+    });
+
+    group('a dragged row is let go, with nothing moved,', () {
+      final moves = <String>[];
+      setUp(moves.clear);
+
+      Widget tree(List<TreeNode> roots) => host(
+        Tree(
+          roots: roots,
+          initiallyCollapsed: const {'shut'},
+          onMove: (id, _, _) => moves.add(id),
+          itemBuilder: (_, id, _) => Text(id),
+        ),
+      );
+
+      Future<TestGesture> drag(
+        WidgetTester tester,
+        String id, {
+        PointerDeviceKind kind = PointerDeviceKind.mouse,
+      }) async {
+        final row = find.byKey(ValueKey('tree-row-$id'));
+        final pointer = await tester.startGesture(
+          tester.getCenter(
+            find.descendant(
+              of: row,
+              matching: find.byIcon(Icons.drag_indicator_rounded),
+            ),
+          ),
+          kind: kind,
+        );
+        await pointer.moveBy(const Offset(0, 10));
+        await pointer.moveBy(const Offset(0, 30));
+        await tester.pump();
+        expect(lifted(tester), hasLength(1));
+        return pointer;
+      }
+
+      Future<void> letGo(WidgetTester tester, TestGesture pointer) async {
+        await tester.pumpAndSettle();
+        expect(lifted(tester), isEmpty);
+        await pointer.moveBy(const Offset(0, 5));
+        await pointer.up();
+        await tester.pumpAndSettle();
+        expect(moves, isEmpty);
+        // Escape is the page's again.
+        expect(await tester.sendKeyEvent(LogicalKeyboardKey.escape), isFalse);
+      }
+
+      const open = [
+        TreeNode(
+          id: 'open',
+          children: [TreeNode(id: 'in')],
+        ),
+        TreeNode(id: 'z'),
+      ];
+
+      for (final keys in [true, false]) {
+        testWidgets('as its folder closes, by '
+            '${keys ? 'the keyboard' : 'a second finger'}', (tester) async {
+          await tester.pumpWidget(tree(open));
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          final pointer = await drag(
+            tester,
+            'in',
+            kind: keys ? PointerDeviceKind.mouse : PointerDeviceKind.touch,
+          );
+          if (keys) {
+            await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          } else {
+            await tester.tap(
+              find.byIcon(Icons.chevron_right_rounded),
+              pointer: 9,
+            );
+          }
+          await letGo(tester, pointer);
+          expect(find.text('in'), findsNothing);
+          expect(find.text('z'), findsOneWidget);
+          // There again, and not lifted, as the folder opens.
+          await tester.tap(find.byIcon(Icons.chevron_right_rounded));
+          await tester.pumpAndSettle();
+          expect(find.text('in'), findsOneWidget);
+          expect(lifted(tester), isEmpty);
+        }, variant: desktops);
+      }
+
+      testWidgets(
+        'as the page moves it into a closed folder of the same list',
+        (tester) async {
+          final shut = [const TreeNode(id: 'in')];
+          final roots = [
+            const TreeNode(id: 'r'),
+            TreeNode(id: 'shut', children: shut),
+            const TreeNode(id: 'z'),
+          ];
+          await tester.pumpWidget(tree(roots));
+          final pointer = await drag(tester, 'r');
+          shut.add(roots.removeAt(0));
+          await tester.pumpWidget(tree(roots));
+          await letGo(tester, pointer);
+          expect(find.text('r'), findsNothing);
+          expect(find.text('z'), findsOneWidget);
+        },
+        variant: desktops,
+      );
     });
 
     testWidgets(
