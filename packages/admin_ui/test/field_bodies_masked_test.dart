@@ -1,4 +1,6 @@
 import 'package:admin_ui/admin_ui.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -122,6 +124,49 @@ void main() {
       expect(r.selection.baseOffset, 0);
     });
   });
+
+  testWidgets(
+    'an undo puts the text and its selection back',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildAppTheme(defaultTokens),
+          home: Scaffold(
+            body: MaskedBody(
+              mask: Masks.phoneUS,
+              value: '(555) 123-4567',
+              onChanged: (_) {},
+            ),
+          ),
+        ),
+      );
+      TextEditingValue value() => tester
+          .state<EditableTextState>(find.byType(EditableText))
+          .textEditingValue;
+      // Tab selects all the field holds. The history takes a new entry every
+      // half second.
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump(const Duration(seconds: 1));
+      final entered = value();
+      expect(entered.selection.textInside(entered.text), '(555) 123-4567');
+      await tester.enterText(find.byType(EditableText), '7');
+      await tester.pump(const Duration(seconds: 1));
+      expect(value().text, '(7');
+
+      final command = defaultTargetPlatform == TargetPlatform.macOS
+          ? LogicalKeyboardKey.metaLeft
+          : LogicalKeyboardKey.controlLeft;
+      await tester.sendKeyDownEvent(command);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+      await tester.sendKeyUpEvent(command);
+      await tester.pump();
+      expect(value(), entered);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.macOS,
+      TargetPlatform.windows,
+    }),
+  );
 
   group('eager separators', () {
     final time = MaskFormatter(Masks.time, eager: true);

@@ -173,6 +173,9 @@ class MaskFormatter extends TextInputFormatter {
       }
     }
 
+    // Already as the mask writes it: what an undo puts back keeps the
+    // selection it had.
+    if (result == newValue.text) return newValue;
     return TextEditingValue(
       text: result,
       selection: TextSelection.collapsed(offset: caret.clamp(0, result.length)),
