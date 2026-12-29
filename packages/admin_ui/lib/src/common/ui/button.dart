@@ -10,6 +10,7 @@ import '../../theme/sizes.dart';
 import '../../theme/spacing.dart';
 import '../../theme/tokens.dart';
 import '../text_metrics.dart';
+import 'enter_keeps_focus.dart';
 import 'focus_ring.dart';
 import 'menu.dart';
 import 'popover.dart';
@@ -443,12 +444,12 @@ class _ButtonState extends State<Button> {
     if (!focused && _held && !_hasKeyboard) setState(() => _held = false);
   }
 
-  /// Whether the button has begun to load since a key was last pressed on it.
-  /// That key can still be held once the load ends, and presses nothing more.
+  /// Whether the button has loaded since a key was last pressed on it. That key
+  /// can still be held once the load ends, and presses nothing more.
   bool _spent = false;
 
   KeyEventResult _onKeyEvent(FocusNode _, KeyEvent event) {
-    if (event is KeyDownEvent) _spent = false;
+    if (event is KeyDownEvent) _spent = widget.loading;
     if (!_spent || event is! KeyRepeatEvent) return KeyEventResult.ignored;
     return switch (event.logicalKey) {
       LogicalKeyboardKey.enter ||
@@ -497,6 +498,16 @@ class _ButtonState extends State<Button> {
       _states.update(WidgetState.hovered, false);
     }
     _syncDisabled();
+  }
+
+  /// A button often goes as the dialog it asked for opens: Send, once it is
+  /// sent. The keyboard it had is then the dialog's.
+  @override
+  void deactivate() {
+    if (_focus.enclosingScope case final page? when _hasKeyboard) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => handOver(page));
+    }
+    super.deactivate();
   }
 
   @override

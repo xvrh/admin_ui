@@ -222,6 +222,31 @@ void main() {
     );
   }
 
+  for (final key in [LogicalKeyboardKey.enter, LogicalKeyboardKey.space]) {
+    testWidgets('${key.debugName} pressed again while the button loads, and '
+        'held past the end of the load, presses it once', (tester) async {
+      final log = <String>[];
+      await _pump(tester, _Row(log, _Busy.loading));
+      for (var i = 0; i < 3; i++) {
+        await _press(tester, LogicalKeyboardKey.tab);
+      }
+      await _press(tester, key);
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.sendKeyDownEvent(key);
+      for (var i = 0; i < 20; i++) {
+        await tester.sendKeyRepeatEvent(key);
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.byType(Spinner), findsNothing);
+      await tester.sendKeyUpEvent(key);
+      expect(log, ['Send']);
+
+      await _press(tester, key);
+      expect(log, ['Send', 'Send'], reason: 'pressed again');
+      await tester.pump(const Duration(seconds: 2));
+    }, variant: _desktop);
+  }
+
   testWidgets('a key pressed on a button that has loaded presses it as long as '
       'it is held, when that starts no load', (tester) async {
     var presses = 0;
@@ -665,6 +690,66 @@ void main() {
       await _press(tester, LogicalKeyboardKey.tab);
       expect(_holder(), 'After');
     }, variant: _desktop);
+  }
+
+  for (final loads in [true, false]) {
+    for (final before in ['a button', 'a field']) {
+      testWidgets('a button that goes ${loads ? 'once it has loaded, ' : ''}as '
+          'a dialog opens leaves the keyboard to the dialog, not to $before', (
+        tester,
+      ) async {
+        var tops = 0;
+        var loading = false;
+        var sent = false;
+        await _pump(
+          tester,
+          StatefulBuilder(
+            builder: (context, setState) => Column(
+              children: [
+                if (before == 'a button')
+                  Button('Top', onPressed: () => tops++)
+                else
+                  const InputField(label: 'Subject'),
+                if (sent)
+                  const Text('Sent')
+                else
+                  Button(
+                    'Send',
+                    loading: loading,
+                    onPressed: () async {
+                      if (loads) {
+                        setState(() => loading = true);
+                        await Future<void>.delayed(const Duration(seconds: 1));
+                      }
+                      setState(() => sent = true);
+                      if (!context.mounted) return;
+                      await showDialog<void>(
+                        context: context,
+                        builder: (_) => const Dialog(child: Text('Over')),
+                      );
+                    },
+                  ),
+              ],
+            ),
+          ),
+        );
+        await _press(tester, LogicalKeyboardKey.tab);
+        await _press(tester, LogicalKeyboardKey.tab);
+        expect(_holder(), 'Send');
+        await _press(tester, LogicalKeyboardKey.enter);
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pumpAndSettle();
+        expect(
+          FocusManager.instance.primaryFocus,
+          FocusScope.of(tester.element(find.text('Over'))),
+        );
+        await _press(tester, LogicalKeyboardKey.enter);
+        expect(tops, 0);
+        await _press(tester, LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(find.text('Over'), findsNothing);
+      }, variant: _desktop);
+    }
   }
 
   testWidgets('a confirm dialog keeps the keyboard on its button as the '
