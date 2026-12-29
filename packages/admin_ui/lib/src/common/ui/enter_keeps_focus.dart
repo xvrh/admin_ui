@@ -45,7 +45,7 @@ void endEditing(TextEditingController controller) {
   if (field == null) return;
   focusAnew(field);
   if (field.enclosingScope case final page?) {
-    _ended = (field: field, page: page);
+    _ended[page] = field;
     focus
       // Another Enter in the field does not add a second one.
       ..removeListener(_onKeyboardMoved)
@@ -57,18 +57,23 @@ void endEditing(TextEditingController controller) {
   SchedulerBinding.instance.ensureVisualUpdate();
 }
 
-/// The field whose editing ended last and the page it is in, for as long as the
-/// field has the keyboard.
-({FocusNode field, FocusScopeNode page})? _ended;
+/// The field of each page whose editing ended last, for as long as it is the
+/// one its page has the keyboard on, or gives it back to once what is over the
+/// page closes.
+final Map<FocusScopeNode, FocusNode> _ended = {};
 
-/// Listens to where the keyboard is, until it leaves the field of [_ended]: the
-/// app can wait for its server before it takes the field away.
+/// Listens to where the keyboard is, until it has left every field of [_ended]:
+/// the app can ask something in a dialog, or wait for its server, before it
+/// takes the field away.
 void _onKeyboardMoved() {
-  if (_ended case (:final field, :final page)? when !field.hasPrimaryFocus) {
-    _ended = null;
-    FocusManager.instance.removeListener(_onKeyboardMoved);
-    _leavePage(page);
-  }
+  final left = [
+    for (final MapEntry(key: page, value: field) in _ended.entries)
+      if (page.focusedChild != field) page,
+  ];
+  // Out of the map first: a page left moves the keyboard, which is heard here.
+  left.forEach(_ended.remove);
+  if (_ended.isEmpty) FocusManager.instance.removeListener(_onKeyboardMoved);
+  left.forEach(_leavePage);
 }
 
 /// Hands over the keyboard that a field has left to [page]. A control of the

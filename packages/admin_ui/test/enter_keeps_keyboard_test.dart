@@ -663,17 +663,38 @@ void main() {
         ),
       ),
     };
-    for (final (over, place, field, wait) in [
+    // What the app awaits before it takes the field away.
+    final asks = <String, Future<void> Function(BuildContext context)>{
+      'at once': (context) async {},
+      'after a wait': (context) =>
+          Future<void>.delayed(const Duration(milliseconds: 300)),
+      'once a dialog has asked': (context) => showConfirmDialog(
+        context,
+        title: 'Rename it?',
+        message: 'Its links change.',
+        confirmLabel: 'Go on',
+      ),
+      'once a field of a dialog has asked': (context) => showDialog<void>(
+        context: context,
+        builder: (context) => Dialog(
+          child: InputField(
+            label: 'Reason',
+            autofocus: true,
+            onSubmitted: (_) => Navigator.pop(context),
+          ),
+        ),
+      ),
+    };
+    for (final (over, place, field, ask) in [
       for (final over in overs.keys)
         for (final place in places.keys)
           // A page pushed on the navigator in the page is not over the button
           // before it.
           if (over == 'a dialog' || !place.contains('navigator'))
             for (final field in ['taken away', 'disabled', 'in a popover'])
-              for (final wait in [false, true]) (over, place, field, wait),
+              for (final ask in asks.keys) (over, place, field, ask),
     ]) {
-      testWidgets('$over, the field $field${wait ? ' after a wait' : ''}'
-          '$place', (tester) async {
+      testWidgets('$over, the field $field $ask$place', (tester) async {
         var tops = 0;
         var editing = true;
         await _pump(
@@ -685,11 +706,7 @@ void main() {
                   label: 'Name',
                   enabled: editing,
                   onSubmitted: (_) async {
-                    if (wait) {
-                      await Future<void>.delayed(
-                        const Duration(milliseconds: 300),
-                      );
-                    }
+                    await asks[ask]!(context);
                     ends();
                     if (context.mounted) overs[over]!(context);
                   },
@@ -721,6 +738,13 @@ void main() {
         );
         await tester.pump();
         await _enter(tester);
+        await tester.pumpAndSettle();
+        if (find.text('Go on').evaluate().isNotEmpty) {
+          await tester.tap(find.text('Go on'), kind: PointerDeviceKind.mouse);
+        } else if (ask == 'once a field of a dialog has asked') {
+          expect(find.byType(EditableText), findsNWidgets(2));
+          await _enter(tester);
+        }
         await tester.pumpAndSettle();
         expect(
           FocusManager.instance.primaryFocus,
