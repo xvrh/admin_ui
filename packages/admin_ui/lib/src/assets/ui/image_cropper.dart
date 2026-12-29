@@ -177,7 +177,9 @@ class const AspectPreset(
 
 /// Resizes [rect] by dragging [handle] through [deltaNorm] (normalized). When
 /// [lockRatio] is set (normalized width / height to preserve) only corner drags
-/// apply and the opposite corner stays anchored; otherwise edges move freely.
+/// apply and the opposite corner stays anchored: the corner goes as far as the
+/// larger of the sideways and the vertical movement outward takes it, so the
+/// pointer stays on one of its two edges. Otherwise edges move freely.
 /// The result stays within the unit square and within the size limits — at
 /// least [minNorm] per side, or the per-axis [minNormW]/[minNormH] and at most
 /// [maxNormW]/[maxNormH] when given (derived from a pixel min/max by the host).
@@ -292,8 +294,10 @@ Rect _resizeLocked(
       return rect;
   }
 
+  // The larger movement outward, a vertical one as the width it comes with.
+  final outward = math.max(delta.dx * dirX, delta.dy * dirY * ratio);
   // Under zero past the anchor, where the crop stays at its smallest.
-  var width = (cornerX + delta.dx - anchorX) * dirX;
+  var width = (cornerX - anchorX) * dirX + outward;
   final maxByX = dirX > 0 ? 1 - anchorX : anchorX;
   final maxByY = dirY > 0 ? 1 - anchorY : anchorY;
   final minWidth = math.max(minW, minH * ratio);

@@ -41,6 +41,7 @@ const _desktops = TargetPlatformVariant({
 /// A cropper over an image of 400 by 200 that fills the stage's width, whose
 /// app hands each value back with its next build.
 class const _Cropper({
+  super.key,
   required final CropValue initial,
   final CropMode mode = CropMode.region,
   final double? lockedAspect,
@@ -94,6 +95,19 @@ Future<TestGesture> _press(
   if (kind == PointerDeviceKind.mouse) addTearDown(gesture.removePointer);
   return gesture;
 }
+
+const _corners = [
+  CropHandle.topLeft,
+  CropHandle.topRight,
+  CropHandle.bottomLeft,
+  CropHandle.bottomRight,
+];
+
+/// The way out of the crop from [corner], across and down.
+(double, double) _outward(CropHandle corner) => (
+  corner == CropHandle.topLeft || corner == CropHandle.bottomLeft ? -1 : 1,
+  corner == CropHandle.topLeft || corner == CropHandle.topRight ? -1 : 1,
+);
 
 void main() {
   group('cropResize — freeform', () {
@@ -215,21 +229,69 @@ void main() {
       expect(r.width, greaterThan(rect.width));
     });
 
+    test('a corner goes by the larger movement outward, up and down too', () {
+      // Twice as wide as high: 0.1 up or down is 0.2 across.
+      const rect = Rect.fromLTRB(0.4, 0.45, 0.6, 0.55);
+      for (final handle in _corners) {
+        final (x, y) = _outward(handle);
+        for (final (across, along, width) in const [
+          (0.0, 0.1, 0.4),
+          (0.1, 0.0, 0.3),
+          (0.1, 0.1, 0.4),
+          (0.3, 0.1, 0.5),
+          (0.1, -0.05, 0.3),
+          (-0.1, 0.1, 0.4),
+          (0.0, -0.05, 0.2),
+          (-0.05, 0.0, 0.2),
+          (-0.1, -0.02, 0.16),
+          (-0.05, -0.05, 0.15),
+        ]) {
+          final r = cropResize(
+            rect: rect,
+            handle: handle,
+            deltaNorm: Offset(across * x, along * y),
+            lockRatio: 2,
+          );
+          final reason = '$handle by $across, $along';
+          expect(r.width, closeTo(width, 1e-9), reason: reason);
+          expect(r.height, closeTo(width / 2, 1e-9), reason: reason);
+          // The opposite corner stays.
+          expect(
+            x > 0 ? r.left : r.right,
+            closeTo(x > 0 ? rect.left : rect.right, 1e-9),
+            reason: reason,
+          );
+          expect(
+            y > 0 ? r.top : r.bottom,
+            closeTo(y > 0 ? rect.top : rect.bottom, 1e-9),
+            reason: reason,
+          );
+        }
+      }
+    });
+
+    test('a corner taken up or down stops at the size limits', () {
+      Rect resize(double down) => cropResize(
+        rect: rect,
+        handle: CropHandle.bottomRight,
+        deltaNorm: Offset(-0.3, down),
+        lockRatio: 2,
+        minNormH: 0.15,
+        maxNormH: 0.25,
+      );
+      // As wide as 0.4 at first, and 0.2 more for each 0.1 down.
+      expect(resize(0.02).width, closeTo(0.44, 1e-9));
+      expect(resize(0.3).height, closeTo(0.25, 1e-9));
+      expect(resize(-0.3).height, closeTo(0.15, 1e-9));
+    });
+
     test('a corner taken past the opposite one stays at the minimum', () {
-      for (final handle in [
-        CropHandle.topLeft,
-        CropHandle.topRight,
-        CropHandle.bottomLeft,
-        CropHandle.bottomRight,
-      ]) {
-        final inward =
-            handle == CropHandle.topLeft || handle == CropHandle.bottomLeft
-            ? 1.0
-            : -1.0;
+      for (final handle in _corners) {
+        final (x, y) = _outward(handle);
         final r = cropResize(
           rect: rect,
           handle: handle,
-          deltaNorm: Offset(inward, 0),
+          deltaNorm: Offset(-x, -y),
           lockRatio: 1,
           minNorm: 0.1,
         );
@@ -719,23 +781,60 @@ void main() {
       await crop.up();
     }, variant: _desktops);
 
-    testWidgets('a corner that keeps its ratio, taken past the opposite one', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        _host(const _Cropper(initial: middle, lockedAspect: 2)),
-      );
-      final mouse = await _press(tester, 300, 150);
-      for (var x = 300.0; x > 20; x -= 20) {
-        await mouse.moveBy(const Offset(-20, 0));
-        await tester.pump();
+    testWidgets('on one edge of a corner that keeps its ratio', (tester) async {
+      // A square of 60 in the middle, with room for 70 more up and down.
+      const square = CropValue(rect: Rect.fromLTRB(0.425, 0.35, 0.575, 0.65));
+      for (final corner in _corners) {
+        await tester.pumpWidget(
+          _host(
+            _Cropper(key: ValueKey(corner), initial: square, lockedAspect: 1),
+          ),
+        );
+        expect(_cropped(tester), _rect(170, 70, 230, 130));
+        final (x, y) = _outward(corner);
+        final mouse = await _press(tester, 200 + 30 * x, 100 + 30 * y);
+        // Where the mouse is outward of where it pressed, and the crop's side.
+        var last = Offset.zero;
+        for (final (across, along, side) in const [
+          // Straight up or down, straight sideways, then both.
+          (0.0, 20.0, 80.0),
+          (25.0, 0.0, 85.0),
+          (30.0, 40.0, 100.0),
+          (30.0, -10.0, 90.0),
+          (-20.0, 10.0, 70.0),
+          (-20.0, -10.0, 50.0),
+          // Along an edge of the crop, which the mouse stays on.
+          (0.0, -20.0, 60.0),
+          (-20.0, 0.0, 60.0),
+          // Past the opposite corner, at the smallest, and back.
+          (-90.0, -80.0, 24.0),
+          (-50.0, -45.0, 24.0),
+          (-30.0, -25.0, 35.0),
+          // Past the image's edge, and back.
+          (10.0, 120.0, 130.0),
+          (150.0, 90.0, 130.0),
+          (20.0, 50.0, 110.0),
+          (0.0, 0.0, 60.0),
+        ]) {
+          final to = Offset(across * x, along * y);
+          await mouse.moveBy(to - last);
+          last = to;
+          await tester.pump();
+          final opposite = Offset(200 - 30 * x, 100 - 30 * y);
+          expect(
+            _cropped(tester),
+            within(
+              distance: 0.01,
+              from: Rect.fromPoints(
+                opposite,
+                opposite + Offset(side * x, side * y),
+              ),
+            ),
+            reason: '$corner by $across, $along',
+          );
+        }
+        await mouse.up();
       }
-      // At its smallest, 6% of the image.
-      expect(_cropped(tester), _rect(100, 50, 124, 62));
-      await mouse.moveBy(const Offset(280, 0));
-      await tester.pump();
-      expect(_cropped(tester), _rect(100, 50, 300, 150));
-      await mouse.up();
     }, variant: _desktops);
 
     testWidgets('with the image under a fixed frame', (tester) async {
@@ -863,7 +962,7 @@ void main() {
           kind: PointerDeviceKind.touch,
         );
         for (var i = 0; i < 10; i++) {
-          await finger.moveBy(const Offset(8, 2));
+          await finger.moveBy(const Offset(8, 4));
           await tester.pump(const Duration(milliseconds: 16));
         }
         await finger.up();
@@ -873,7 +972,7 @@ void main() {
       // The crop's top left corner, then the image under the frame, where a
       // pixel is half one of the image.
       expect(await drag(CropMode.region), _rect(180, 90, 300, 150));
-      expect(await drag(CropMode.frame), _rect(60, 40, 260, 140));
+      expect(await drag(CropMode.frame), _rect(60, 30, 260, 130));
     });
   });
 }
