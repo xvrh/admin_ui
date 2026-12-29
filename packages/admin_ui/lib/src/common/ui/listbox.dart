@@ -1083,7 +1083,7 @@ class _ListboxMenuState extends State<ListboxMenu> {
                     skipTraversal: true,
                     onKeyEvent: _onFilterKey,
                     child: KeptSelection(
-                      builder: (context, selectAllOnFocus) => TextField(
+                      builder: (context, _) => TextField(
                         controller: widget.filterController ?? _ownFilter,
                         focusNode: _filterNode,
                         onChanged: widget.onFilterChanged,
@@ -1097,7 +1097,10 @@ class _ListboxMenuState extends State<ListboxMenu> {
                           leadingIcon: context.icons.search,
                           suffix: widget.filterSuffix,
                         ),
-                        selectAllOnFocus: selectAllOnFocus,
+                        // The box opens on what was typed on the trigger, or
+                        // on the name a creation failed on: the next letter
+                        // follows it.
+                        selectAllOnFocus: false,
                       ),
                     ),
                   ),

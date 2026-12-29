@@ -116,7 +116,10 @@ void main() {
       await tester.pumpAndSettle();
       final box = tester.widget<TextField>(_filter);
       expect(box.controller!.text, 'ch', reason: 'no letter is lost');
-      expect(box.controller!.selection.baseOffset, 2);
+      expect(
+        box.controller!.selection,
+        const TextSelection.collapsed(offset: 2),
+      );
       expect(box.focusNode!.hasPrimaryFocus, isTrue);
       expect(find.byType(ListboxOption), findsOneWidget);
 
@@ -125,7 +128,38 @@ void main() {
       expect(picked(), 'c');
       expect(find.byType(ListboxOption), findsNothing);
       expect(_onButton(), isTrue);
-    });
+    }, variant: TargetPlatformVariant.all());
+
+    testWidgets('each letter follows the one before, on a desktop too', (
+      tester,
+    ) async {
+      final picked = await pump(tester, searchable: true);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyC, character: 'c');
+      await tester.pumpAndSettle();
+      final box = tester.state<EditableTextState>(
+        find.descendant(of: _filter, matching: find.byType(EditableText)),
+      );
+      expect(box.widget.focusNode.hasPrimaryFocus, isTrue);
+      expect(
+        box.textEditingValue,
+        const TextEditingValue(
+          text: 'c',
+          selection: TextSelection.collapsed(offset: 1),
+        ),
+        reason: 'selected, the next letter would replace it',
+      );
+
+      // As the engine does: the letter goes in place of the selection.
+      final before = box.textEditingValue;
+      tester.testTextInput.updateEditingValue(
+        before.replaced(before.selection, 'h'),
+      );
+      await tester.pumpAndSettle();
+      expect(box.textEditingValue.text, 'ch');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(picked(), 'c');
+    }, variant: TargetPlatformVariant.all());
 
     testWidgets('without a filter box, jumps to the option it starts', (
       tester,

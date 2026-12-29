@@ -283,6 +283,61 @@
   Every text field of the kit does this, a table's cell editor and the
   search boxes included; a `TextField` of the app's own does as Flutter has
   it.
+- A letter typed on a closed `Select` with a search box stays in the box, and
+  the next ones follow it. In a browser and on a desktop the second letter
+  replaced the first: typing "ch" searched for "h". The search box of a menu
+  did the same with a letter typed on one of its rows, and so did a `Select` or
+  a `MultiSelectBody` reopened on the name of an option it could not create.
+- A letter pressed by mistake over a selected number changes nothing. It
+  emptied the field, and an optional number was saved as none; a word pasted
+  there, or a space in a language that writes "1 234", did the same. Within a
+  number, a letter no longer moves the cursor to the end. A masked text, a date
+  and a one-time code keep what is selected in them the same way.
+- A number field takes the digits, the separators and the minus that an input
+  method types in full width, and Arabic digits and separators, whatever the
+  app's language: １２．５０ is 12.50, －５ is -5, and ٣٫٥ is 3.5 in English. It
+  dropped them.
+- Two numbers pasted in a number field are no longer joined into a third:
+  "12 of 15" became 1215, "12:30" 1230, "1e5" 15, and two cells of a
+  spreadsheet, 3 and 12.50, became 312.50. No number is reported for such a
+  text now, but two numbers on two lines are still joined. A space, an
+  apostrophe or a comma is read within a number only where it groups
+  thousands.
+- The dot of "Rs. 500", "Fr. 50" or "S/.500", pasted in a number field, is no
+  decimal point: all were read as 0.5.
+- A number pasted with a dash for its minus, "–12.50", is negative; the field
+  dropped the dash. A dash or a hyphen within a word is no minus: "T-shirt 25"
+  became -25. A number in parentheses, "(1,234.50)", one after a word and a
+  dash, "Total – 5", and one with a fraction, "1½", are refused: the field read
+  1234.50, 5 and 1.
+- A color pasted in the hex box of a `ColorField` replaces what the box holds,
+  wherever the cursor is: `#5B5BD6`, `#5B5`, `rgb(91, 91, 214)` or
+  `rgba(91, 91, 214, 0.5)`, alone or in a line of CSS, without its
+  transparency. `rgb(91, 91, 214)` became a red, and a color pasted after a
+  click in the box was dropped without a word. A code without its `#` still
+  goes in where it is pasted when its digits fit in the box, and replaces a
+  full one. Text that says no color, or several, leaves the box as it was, and
+  a message says what it takes; the box kept the letters from A to F of any
+  word.
+- A letter that is no hex digit, pressed over the selected digits of that box,
+  changes nothing. It emptied the box.
+- Undo in a masked field gives back the selection with the text, and the
+  separator an `eager` mask shows. It left the cursor at the end, and a debug
+  build reported a failed assertion.
+- In a `MaskedDateField`, undo brings back what Backspace took, however much
+  that was. Past a separator it could do nothing, or give another time: 04:35
+  for 14:35. Taking back a pasted date still does nothing when only part of
+  another was there before, or reads a year of two digits as a whole one.
+- Part of a date pasted over the same part in a `MaskedDateField`, 07/04 over
+  the 06/18 of 06/18/2026, goes in its place. It was refused.
+- In an `eager` `MaskedBody` driven by `value`, kept as formatted or as bare
+  digits, Backspace or undo to the end of a group no longer selects the whole
+  text, which the next digit replaced. Backspace leaves the separator already
+  there: "12:3" becomes "12:", not "12".
+- In a `MaskedBody` driven by `value`, typing goes on after the text when a key
+  changes the `mask`, as in a tax number of 11 or 14 digits, or when the app
+  keeps the text another way, such as in upper case. All of it was selected on
+  the web and the desktop, and the next key replaced it.
 - A date pasted into a date field is the date it says, or is refused. The
   field kept the digits alone and guessed: over 9 March 2026, in the
   default editor, `6/18/2026` and `Jun 18, 2026` became 9 June, `2026-6-8`

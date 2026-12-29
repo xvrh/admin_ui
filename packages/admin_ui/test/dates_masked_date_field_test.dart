@@ -137,6 +137,59 @@ void main() {
     expect(_captured, DateTime(2026, 6, 18));
   });
 
+  for (final (granularity, start, end, pasted, shown, Object captured) in [
+    (DateGranularity.date, 0, 5, '07/04', '07/04/2026', DateTime(2026, 7, 4)),
+    (
+      DateGranularity.date,
+      3,
+      10,
+      '19/2027',
+      '06/19/2027',
+      DateTime(2027, 6, 19),
+    ),
+    (DateGranularity.time, 2, 5, ':15', '14:15', DateTime(2026, 6, 18, 14, 15)),
+    // No month of the calendar.
+    (DateGranularity.date, 0, 5, '99/04', '06/18/2026', #unset),
+  ]) {
+    testWidgets('"$pasted" pasted from $start to $end of a ${granularity.name} '
+        'gives $shown', (tester) async {
+      await tester.pumpWidget(
+        _host(granularity: granularity, initial: DateTime(2026, 6, 18, 14, 35)),
+      );
+      final field = find.byType(EditableText);
+      await tester.showKeyboard(field);
+      final controller = tester.widget<EditableText>(field).controller;
+      final text = controller.text;
+      tester.testTextInput.updateEditingValue(
+        TextEditingValue(
+          text: text,
+          selection: TextSelection(baseOffset: start, extentOffset: end),
+        ),
+      );
+      tester.testTextInput.updateEditingValue(
+        TextEditingValue(
+          text: text.replaceRange(start, end, pasted),
+          selection: TextSelection.collapsed(offset: start + pasted.length),
+        ),
+      );
+      await tester.pump();
+      expect(controller.text, shown);
+      expect(_captured, captured);
+    });
+  }
+
+  testWidgets('a paste that is no date leaves an empty field empty', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_host());
+    await _type(tester, '02/30/2026');
+    expect(
+      tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+      isEmpty,
+    );
+    expect(_captured, #unset);
+  });
+
   testWidgets('the masked text reseeds from an external value', (tester) async {
     await tester.pumpWidget(
       _host(locale: 'en_US', initial: DateTime(2026, 6, 18)),

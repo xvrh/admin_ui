@@ -211,7 +211,8 @@ const _groupSeparator = '-';
 ///
 /// The caret stays after the same character of the code. A code already
 /// whole takes no more characters, as a [LengthLimitingTextInputFormatter]
-/// does; a longer paste into the field is cut to [length]. Deleting a dash
+/// does; a longer paste into the field is cut to [length]. Characters that
+/// are none of the code's leave what is selected as it was. Deleting a dash
 /// deletes the character beside it, so that backspace and delete move
 /// through the end of a group rather than stopping at its dash.
 @internal
@@ -254,6 +255,14 @@ class CodeFormatter extends TextInputFormatter {
     final caret = _caret(newValue);
     var (code, before) = _read(newValue.text, caret);
     final (oldCode, _) = _read(oldValue.text, 0);
+    final TextSelection(:start, :end, :isValid, :isCollapsed) =
+        oldValue.selection;
+    if (isValid && !isCollapsed) {
+      final rest = oldValue.text.replaceRange(start, end, '');
+      if (newValue.text.length > rest.length && code == _read(rest, 0).$1) {
+        return oldValue;
+      }
+    }
     if (code.length > length) {
       if (oldCode.length == length && oldValue.selection.isCollapsed) {
         return oldValue;
