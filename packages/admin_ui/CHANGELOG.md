@@ -2343,13 +2343,6 @@
 
 ### Looks
 
-- The picker of a `ReferenceField` or a `SingleReferenceField` opens with a row
-  highlighted, in the colour a row has under the pointer: the first result, or
-  the one already linked. No row was until the pointer was on one. Its "Load
-  more" has that colour too, under the pointer and from the keys; it had the
-  page's background, hardly to be told from the picker's own.
-- A button that is loading, or was just turned off, shows its focus ring while
-  it has the keyboard.
 - A field's comments popover is at most 360 tall, as other menus are, and the
   quote over the messages scrolls with them. The messages alone scrolled, in
   240, under a quote of any height.
@@ -2581,6 +2574,13 @@
   - Fluent: a 4px corner (was 2) and 12 by 6 of padding.
   - Carbon: a 2px corner (was square) and 16 of padding all round, around
     text at the body's 14/20 (was the caption's 12/16).
+- The picker of a `ReferenceField` or a `SingleReferenceField` opens with a row
+  highlighted, in the colour a row has under the pointer: the first result, or
+  the one already linked. No row was until the pointer was on one. Its "Load
+  more" has that colour too, under the pointer and from the keys; it had the
+  page's background, hardly to be told from the picker's own.
+- A button that is loading, or was just turned off, shows its focus ring while
+  it has the keyboard.
 - A `CollectionTable`'s header and rules follow each reference theme, where
   every theme drew a `surfaceMuted` header under muted labels, over a
   `border` rule, with `borderSubtle` between the rows. Iris and Material
