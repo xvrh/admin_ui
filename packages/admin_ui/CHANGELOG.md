@@ -76,6 +76,52 @@
 - A `CollectionToolbar` goes back to one line when a filter set from
   `FilterBar.more` is cleared with its own menu open. It kept the lines the
   filter had needed until another menu opened and closed.
+- On a `KanbanBoard`, Alt and an arrow pressed again moves the same card on.
+  The keyboard fell on another card after the first press, and the second one
+  moved that card. It now stays on the card, with its ring, and the board
+  scrolls to where the card lands: in a long column, once the page has saved
+  the move, in another column than the one asked for, or back where it was
+  when the save fails. If the page then sorts the card within its column, it
+  may go out of sight, and the keys still move it. If another window is in
+  front as the page makes the move, the keyboard is still lost.
+- A move picked from a card's ⋯ menu leaves the keyboard on that card too.
+  From a menu opened with the mouse or a finger, it scrolls nothing, as a drop
+  does not.
+- A card of a `KanbanBoard` keeps the keyboard and its open menu as other
+  cards come and go above it, or a column is added before its own, which
+  keeps its scroll. The menu closed, and the keyboard went to another card.
+- The keyboard stays on a `KanbanBoard` when the card it is on goes from it.
+  Alt and an arrow then move nothing, where they moved another card, which
+  the keyboard had fallen on. Tab or an arrow goes to the card now in its
+  place, Shift+Tab or the up arrow to the one before. From a column left
+  empty they go to the first card of the next column that has one, or of the
+  one before.
+- A card held near a side of a `KanbanBoard`, or anywhere past it at the
+  board's height, over a panel beside the board too, scrolls the board. Near
+  the top or the bottom of a column's cards, or over the column's header, it
+  scrolls that column. Both start slowly. A column out of sight could be
+  reached only with the wheel. A card picked up beside an edge scrolls nothing
+  until it has come 8 px nearer to that edge.
+- A card drops on the column that is under the pointer when it is let go. After
+  the wheel scrolled the board under a still pointer, it dropped on the column
+  that was there before.
+- Escape puts back a dragged card of a `KanbanBoard`, or a dragged row of a
+  `Tree`, with nothing moved. In a dialog, it closed the dialog instead and
+  left the card in the air.
+- "Drop here" goes from the empty columns of a `KanbanBoard` whenever a drag
+  ends. It stayed when a refresh or a scroll had taken the dragged card out of
+  its column. A card dragged as its board goes from the page goes with it; it
+  hung over the next page until the button was let go.
+- One card is dragged at a time on a `KanbanBoard`. A second finger picked up
+  a second card.
+- Every column of a `KanbanBoard` needs an `id` of its own: two with the same
+  one now throw in a debug build, on a board that only shows its cards too.
+  They were drawn, and a card moved to either was reported with the same `to`.
+- A `Tree`'s rows start to scroll slowly when a dragged row is held at an edge,
+  where they went at full speed at once, and a row picked up beside an edge
+  scrolls nothing until it has come 8 px nearer to that edge.
+- A `Tree` lets a dragged row go when a refresh takes it out of `roots`, or
+  when a folder closes over it. The tree failed to draw.
 - A long pop-up stays on the screen and scrolls in it. A field's history, from
   about 15 versions, ran past the bottom of the window, its oldest ones out of
   reach; a help text, a thread's quote over its messages and a `LanguagePill`
@@ -2266,6 +2312,10 @@
 
 ### Looks
 
+- A card picked up on a `KanbanBoard`, with the mouse or a finger, stays under
+  the pointer where it was taken, tips around that point and is as wide as it
+  was in its column. It jumped to hang from its top left corner, as wide as
+  the column lets a card be.
 - A field's comments popover is at most 360 tall, as other menus are, and the
   quote over the messages scrolls with them. The messages alone scrolled, in
   240, under a quote of any height.
