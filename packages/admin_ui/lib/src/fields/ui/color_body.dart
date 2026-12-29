@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/ui/button.dart';
+import '../../common/ui/enter_keeps_focus.dart';
 import '../../common/ui/field_chrome.dart';
 import '../../common/ui/icon_action.dart';
 import '../../common/ui/input_decoration.dart';
@@ -164,27 +165,40 @@ class _PickerState extends State<_Picker> {
     controller.close();
   }
 
-  void _submitHex(PopoverController controller) {
-    if (normalizeHex(_hexController.text) == null) {
+  /// Closes the picker around [menu] with the colour that was typed.
+  void _submitHex(BuildContext menu) {
+    final hex = normalizeHex(_hexController.text);
+    if (hex == null) {
       setState(() => _hexError = context.adminL10n.fields.hexDigitsError);
       return;
     }
-    _pick(_hexController.text, controller);
+    // The page has forgotten the trigger if Enter was pressed in the box. It is
+    // given the keyboard first: the app can then ask it for another control.
+    Popover.dismiss(menu);
+    widget.onChanged?.call(hex);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Popover(
-      side: PopoverSide.bottom,
-      align: PopoverAlign.start,
-      autofocus: false,
-      closeOnFocusOut: true,
-      anchor: (context, controller) {
-        _syncOpen(controller.isOpen);
-        return _trigger(controller);
-      },
-      content: (context, controller) =>
-          Focus(focusNode: _content, child: _menu(controller)),
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      includeSemantics: false,
+      // Enter held down picks a colour and no more: the keyboard goes from the
+      // picker to the trigger, which would open it again.
+      onKeyEvent: dropHeldEnter,
+      child: Popover(
+        side: PopoverSide.bottom,
+        align: PopoverAlign.start,
+        autofocus: false,
+        closeOnFocusOut: true,
+        anchor: (context, controller) {
+          _syncOpen(controller.isOpen);
+          return _trigger(controller);
+        },
+        content: (context, controller) =>
+            Focus(focusNode: _content, child: _menu(context, controller)),
+      ),
     );
   }
 
@@ -240,7 +254,7 @@ class _PickerState extends State<_Picker> {
     );
   }
 
-  Widget _menu(PopoverController controller) {
+  Widget _menu(BuildContext menu, PopoverController controller) {
     return PopoverMenuSurface(
       width: 248,
       child: Padding(
@@ -261,7 +275,7 @@ class _PickerState extends State<_Picker> {
               const Gap(AdminSpacing.lg),
               Divider(height: 1, color: context.colors.borderSubtle),
               const Gap(AdminSpacing.lg),
-              _hexInput(controller),
+              _hexInput(menu),
             ],
           ],
         ),
@@ -302,7 +316,7 @@ class _PickerState extends State<_Picker> {
     );
   }
 
-  Widget _hexInput(PopoverController controller) {
+  Widget _hexInput(BuildContext menu) {
     final error = _hexError;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -322,7 +336,8 @@ class _PickerState extends State<_Picker> {
                       onChanged: (_) {
                         if (_hexError != null) setState(() => _hexError = null);
                       },
-                      onSubmitted: (_) => _submitHex(controller),
+                      onEditingComplete: enterKeepsFocus(_hexController),
+                      onSubmitted: (_) => _submitHex(menu),
                       style: fieldTextStyle(context).copyWith(
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
@@ -344,7 +359,7 @@ class _PickerState extends State<_Picker> {
             Button(
               context.adminL10n.fields.setColor,
               variant: ButtonVariant.primary,
-              onPressed: () => _submitHex(controller),
+              onPressed: () => _submitHex(menu),
             ),
           ],
         ),

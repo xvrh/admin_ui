@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../common/ui/enter_keeps_focus.dart';
 import '../../common/ui/field_chrome.dart';
 import '../../common/ui/input_decoration.dart';
 import '../../common/ui/kept_selection.dart';
@@ -373,6 +374,7 @@ class _MaskedBodyState extends State<MaskedBody> {
         focusNode: _focusNode,
         readOnly: FieldStateScope.of(context).readOnly,
         onChanged: widget.onChanged,
+        onEditingComplete: enterKeepsFocus(_controller),
         keyboardType: widget.keyboardType,
         inputFormatters: [_formatter],
         style: _textStyle(context),

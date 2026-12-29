@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../common/text_metrics.dart';
 import '../../common/ui/avatar.dart';
+import '../../common/ui/enter_keeps_focus.dart';
 import '../../common/ui/field_chrome.dart';
 import '../../common/ui/input_decoration.dart';
 import '../../common/ui/kept_selection.dart';
@@ -60,6 +61,10 @@ class const MentionField({
   required final List<MentionCandidate> candidates,
 
   /// Sends the body, mentions tokenized; see [MentionField]. The text stays.
+  ///
+  /// So does the keyboard, on Enter in a one-line field. One you take away as it
+  /// is sent leaves it on the page, not on the button that showed the field:
+  /// ask for that one, or close a popover with [Popover.dismiss].
   final ValueChanged<String>? onSubmit,
 
   /// Label above the field; null renders the bare field.
@@ -394,6 +399,8 @@ class _MentionFieldState extends State<MentionField> {
       }
       return KeyEventResult.ignored;
     }
+    // The keys are an input method's while it composes a word.
+    if (_controller.value.isComposingRangeValid) return KeyEventResult.ignored;
     if (keyboard.isControlPressed ||
         keyboard.isMetaPressed ||
         keyboard.isAltPressed) {
@@ -492,7 +499,7 @@ class _MentionFieldState extends State<MentionField> {
             : (_) {
                 if (!_acceptHighlighted()) _submit();
               },
-        onEditingComplete: _multiline ? null : () {},
+        onEditingComplete: _multiline ? null : () => endEditing(_controller),
         style: fieldTextStyle(context, size: widget.size),
         decoration: fieldInputDecoration(
           context,

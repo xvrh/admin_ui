@@ -12,6 +12,7 @@ import '../../theme/sizes.dart';
 import '../../theme/spacing.dart';
 import '../../theme/tokens.dart';
 import '../text_metrics.dart';
+import 'enter_keeps_focus.dart';
 import 'field_chrome.dart';
 import 'input_decoration.dart';
 import 'kept_selection.dart';
@@ -43,6 +44,18 @@ class const InputField({
   super.key,
   final String value = '',
   final ValueChanged<String>? onChanged,
+
+  /// Called with the text on Enter, once however long the key is held. The
+  /// cursor stays in the field, as in a browser's; on a phone or a tablet the
+  /// key closes the on-screen keyboard. With a [textInputAction] of
+  /// [TextInputAction.next] it goes to the next field.
+  ///
+  /// A field you save as it is left has to be saved here too: Enter does not
+  /// leave it.
+  ///
+  /// Another press calls it again, even while what the first one asked for
+  /// still runs: one that creates something disables the field meanwhile, or
+  /// ignores the call.
   final ValueChanged<String>? onSubmitted,
 
   /// Label above the input. Null renders the bare control, for a caller that
@@ -186,6 +199,10 @@ class _InputFieldState extends State<InputField> {
           obscureText: widget.obscureText,
           onChanged: widget.onChanged,
           onSubmitted: widget.onSubmitted,
+          onEditingComplete: enterKeepsFocus(
+            _controller,
+            action: widget.textInputAction,
+          ),
           maxLines: widget.maxLines,
           minLines: widget.minLines,
           maxLength: widget.maxLength,

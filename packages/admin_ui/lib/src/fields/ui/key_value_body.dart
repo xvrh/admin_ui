@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart' show Bidi;
 import 'package:material_ui/material_ui.dart';
 
+import '../../common/ui/enter_keeps_focus.dart';
 import '../../common/ui/field_chrome.dart';
 import '../../common/ui/icon_action.dart';
 import '../../common/ui/input_decoration.dart';
@@ -216,6 +217,7 @@ class const _RowEditor({
               focusNode: row.keyFocus,
               readOnly: state.readOnly,
               onChanged: (_) => onChanged(),
+              onEditingComplete: enterKeepsFocus(row.key),
               // Physical: a key is an identifier, read left to right.
               textDirection: TextDirection.ltr,
               style: style.copyWith(
@@ -246,6 +248,7 @@ class const _RowEditor({
               controller: row.value,
               readOnly: state.readOnly,
               onChanged: (_) => onChanged(),
+              onEditingComplete: enterKeepsFocus(row.value),
               textDirection: valueDirection,
               style: style,
               decoration: fieldInputDecoration(

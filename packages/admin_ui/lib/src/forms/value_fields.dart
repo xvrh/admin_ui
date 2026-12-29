@@ -12,6 +12,7 @@ import '../assets/ui/asset_drop_target.dart' show AssetAccept;
 import '../comments/comment_anchors.dart'
     show CommentAnnotationRegistry, CommentSelectionAnchor;
 import '../comments/ui/comment_field_button.dart';
+import '../common/ui/enter_keeps_focus.dart';
 import '../common/ui/field_chrome.dart';
 import '../common/ui/input_decoration.dart';
 import '../common/ui/kept_selection.dart';
@@ -706,6 +707,7 @@ class _TextCellBodyState extends State<TextCellBody> {
             textDirection: direction,
           ),
           contextMenuBuilder: menu,
+          onEditingComplete: enterKeepsFocus(controller),
           selectAllOnFocus: selectAllOnFocus,
         ),
       ),

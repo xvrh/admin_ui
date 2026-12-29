@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../common/text_metrics.dart';
 import '../../common/ui/avatar.dart';
 import '../../common/ui/button.dart';
+import '../../common/ui/enter_keeps_focus.dart';
 import '../../common/ui/icon_action.dart';
 import '../../common/ui/input_decoration.dart';
 import '../../common/ui/kept_selection.dart';
@@ -336,6 +337,7 @@ class _ThreadState extends State<_Thread> {
               builder: (context, selectAllOnFocus) => TextField(
                 controller: _reply,
                 style: fieldTextStyle(context),
+                onEditingComplete: enterKeepsFocus(_reply),
                 onSubmitted: (_) => _send(),
                 decoration: fieldInputDecoration(
                   context,
