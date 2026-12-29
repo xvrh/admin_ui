@@ -136,10 +136,8 @@ class _TextSelectionAreaState extends State<TextSelectionArea> {
     final selects = _texts.value.status != .none;
     if (selects == _selects) return;
     _selects = selects;
-    if (selects) _regionsAround(context).forEach(_letGo);
+    if (selects) _letGoAround(context);
   }
-
-  static void _letGo(SelectableRegionState region) => region.clearSelection();
 
   /// Builds the region again for the browser's menu, if a text field held it
   /// off the last time: the browser would find no word to copy.
@@ -207,8 +205,14 @@ class _TextSelectionAreaState extends State<TextSelectionArea> {
       child: SelectionContainer(
         key: _content,
         delegate: _texts,
-        child: _LineKeys(
-          child: adjustTouchTargetsInside(context, widget.child),
+        // In a browser the region lays its hidden element under the texts,
+        // which keeps a press it takes until the release: a drag that starts
+        // beside a text, or between two, would wait for it to the end.
+        child: MetaData(
+          behavior: browserMenu ? .opaque : .deferToChild,
+          child: _LineKeys(
+            child: adjustTouchTargetsInside(context, widget.child),
+          ),
         ),
       ),
     );
@@ -349,6 +353,13 @@ class _AreaTexts({
   }
 }
 
+/// Lets go of what is selected in every region around [context].
+void _letGoAround(BuildContext context) {
+  for (final region in _regionsAround(context)) {
+    region.clearSelection();
+  }
+}
+
 /// The selection regions around [context], the nearest one first.
 Iterable<SelectableRegionState> _regionsAround(BuildContext context) sync* {
   var region = context.findAncestorStateOfType<SelectableRegionState>();
@@ -409,7 +420,7 @@ class _PatientRegionState extends SelectableRegionState {
     final gestures = _gesturesIn(region);
     final drag = gestures?.remove(TapAndPanGestureRecognizer);
     if (drag != null) {
-      gestures![_PatientPan] = _PatientDrag(drag, _press, this);
+      gestures![_PatientPan] = _PatientDrag(drag, _mousePress, this);
     }
     final finger = gestures?[TapAndHorizontalDragGestureRecognizer];
     if (finger != null && finger is! _FingerTap) {
@@ -420,7 +431,11 @@ class _PatientRegionState extends SelectableRegionState {
     }
     final rightClick = gestures?.remove(TapGestureRecognizer);
     if (rightClick != null) {
-      gestures![_PatientTap] = _PatientRightClick(rightClick, _press, this);
+      gestures![_PatientTap] = _PatientRightClick(
+        rightClick,
+        _mousePress,
+        this,
+      );
     }
     return region;
   }
@@ -448,6 +463,15 @@ class _PatientRegionState extends SelectableRegionState {
         _isUnder(position, holder)) {
       holder.requestFocus();
     }
+  }
+
+  /// A press of the mouse, which lets go of what is selected around this
+  /// region also where it selects nothing here, as below the last line of a
+  /// log: the region has the keyboard then, and nothing would be copied. A
+  /// finger's may be the start of a scroll, which keeps it.
+  void _mousePress(Offset position, VoidCallback flutters) {
+    _press(position, flutters);
+    _letGoAround(context);
   }
 
   /// Whether [node]'s widget is under [position], in this region, or what
@@ -485,13 +509,15 @@ mixin _InnermostPress on GestureRecognizer {
       super.isPointerAllowed(event as PointerDownEvent);
 
   @override
-  void addAllowedPointer(PointerDownEvent event) {
+  void addPointer(PointerDownEvent event) {
+    // Also a press this gesture is not free for, as while a double-click may
+    // still come of the one before: it is no more the page's for that.
     for (final around in _regionsAround(region.context)) {
       if (around is _PatientRegionState) {
         around._inside = event.original ?? event;
       }
     }
-    super.addAllowedPointer(event);
+    super.addPointer(event);
   }
 }
 

@@ -209,12 +209,16 @@
 - The text of a `LogView`, of a `JsonView` and of recovery codes can be
   selected with the mouse on a page under an `AdminScope`, as in any
   `TextSelectionArea` inside another: a drag selected nothing there, so there
-  was nothing to copy. The press is the inner area's alone, and its menu opens
-  as a right-click is pressed, as elsewhere on the page. Selecting text there
-  lets go of what was selected on the page around it, so the text that looks
-  selected is the one that is copied.
-- A drag across the lines of a `JsonView` selects them all. Each line let go
-  of its text as the mouse left it, and only the last one was copied.
+  was nothing to copy. A press there is the inner area's alone, and the menu
+  of a right-click opens as it is pressed, as elsewhere on the page. It lets go
+  of what was selected on the page around it, so the text that looks selected
+  is the one that is copied.
+- In a browser, a drag that starts beside a text, or between two, selects in
+  every `TextSelectionArea`, as in a desktop app. In a dialog, in a side sheet
+  and between two recovery codes it selected nothing.
+- A drag across the lines of a `JsonView` keeps each line it has passed. Most
+  drags copied only the last one. A line that a click folds, opens or wraps is
+  still left out, as every tap target is.
 - Text copied from a page under an `AdminScope`, or from any
   `TextSelectionArea`, keeps the lines and the columns it has on the screen.
   An address came out as `Ada Lovelace12 High StreetLondon`, and the rows of a

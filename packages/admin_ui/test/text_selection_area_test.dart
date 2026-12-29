@@ -347,8 +347,9 @@ void main() {
     ]) {
       testWidgets('selects its text $name', (tester) async {
         await pump(tester, between: between);
+        await drag(tester, page);
         await drag(tester, log);
-        expect(_selected(tester), [isNotEmpty]);
+        expect(_selected(tester), [said['inner']]);
         expect(await copy(tester), said['inner']);
         expect(said['inner'], isNotEmpty);
       }, variant: desktop);
@@ -381,6 +382,65 @@ void main() {
       await tester.pumpAndSettle();
       expect(_selected(tester), isEmpty);
       expect(said['outer'], isNull);
+    }, variant: desktop);
+
+    testWidgets('lets go of the page\'s selection at a right-click beside its '
+        'text', (tester) async {
+      await pump(tester);
+      await drag(tester, page);
+      final beside =
+          tester.getCenter(find.byType(Button)) - const Offset(0, 28);
+      expect(tester.getRect(find.text(log)).contains(beside), isFalse);
+      await tester.tapAt(beside, kind: .mouse, buttons: kSecondaryMouseButton);
+      await tester.pumpAndSettle();
+      expect(_selected(tester), isEmpty);
+      expect(said['outer'], isNull);
+    }, variant: desktop);
+
+    testWidgets('keeps the page\'s selection under a finger that scrolls it', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        between: (child) =>
+            SizedBox(height: 60, child: SingleChildScrollView(child: child)),
+      );
+      await tester.longPressAt(tester.getCenter(find.text(page)));
+      await tester.pumpAndSettle();
+      final selected = _selected(tester);
+      expect(selected, [isNotEmpty]);
+
+      final finger = await tester.startGesture(
+        tester.getCenter(find.text(log)),
+      );
+      await tester.pump(const Duration(milliseconds: 150));
+      await finger.moveBy(const Offset(0, -40));
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(_selected(tester), selected);
+    }, variant: const TargetPlatformVariant({.android, .iOS}));
+
+    testWidgets('keeps a press that a double-click before it delays', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        between: (child) => GestureDetector(onDoubleTap: () {}, child: child),
+      );
+      final from = tester.getCenter(find.text(log));
+      await tester.tapAt(from, kind: .mouse);
+      await tester.pump(const Duration(milliseconds: 100));
+      final mouse = await tester.startGesture(from, kind: .mouse);
+      final to = tester.getTopLeft(find.text(page));
+      for (var step = 1; step <= 20; step++) {
+        await mouse.moveTo(Offset.lerp(from, to, step / 20)!);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await mouse.up();
+      await tester.pumpAndSettle();
+      expect(said['outer'], isNull);
+      expect(find.text(page), findsOneWidget);
+      expect(_selected(tester), isNot(contains(startsWith('Order'))));
     }, variant: desktop);
 
     testWidgets('presses its button in a click that slides 10 pixels', (

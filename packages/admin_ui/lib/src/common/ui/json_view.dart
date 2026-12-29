@@ -214,8 +214,9 @@ JsonSearchResult jsonSearch(JsonNode root, String query) {
 /// buttons at its end, from the keyboard with the platform's copy shortcut
 /// (Shift added for the path), and to a screen reader as two actions of the
 /// line. A line too long for the view ends in an ellipsis, and a click or
-/// Enter on it wraps it to show the whole value. The text of every line is
-/// selectable.
+/// Enter on it wraps it to show the whole value. The text of a line can be
+/// selected, but for one that a click folds, opens or wraps: it is a tap
+/// target, and its button copies the whole of it.
 ///
 /// The toolbar follows the reading direction; the tree itself is code, and
 /// reads left to right in every locale.
