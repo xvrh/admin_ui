@@ -47,6 +47,18 @@ class AppRouterDelegate extends RouterDelegate<AppRoute>
     return true;
   }
 
+  /// Puts what the list on the page [R] shows in the address, for its
+  /// `CollectionAddress.onChanged`. In place, so the browser's back button
+  /// leaves the list and does not take back one filter at a time; and only
+  /// while that page is the one shown.
+  void amendList<R extends ListRoute>(Map<String, String> list) {
+    final context = frameKey.currentContext;
+    if (context == null) return;
+    if (_route case final R route) {
+      Router.neglect(context, () => _show(route.withList(list)));
+    }
+  }
+
   /// Signs out, once the leave guards let the page go: a dirty form asks
   /// first, as it does for any other way out. Resolves false when the user
   /// chose to stay.

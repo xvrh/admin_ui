@@ -600,6 +600,120 @@ Future<void> go(BuildContext context, String route) async {
 }
 ```
 
+### A list in its address
+
+A `CollectionAddress` keeps what a list shows in its page's address: the
+filters, the sort, the search, the page, the rows per page and the saved
+view. A reload and the browser's back button find the list as it was, and a
+copied link opens it for a colleague.
+
+```text
+/orders?status.in=paid~packed&total.min=50&sort=-placedAt&page=2
+```
+
+It knows no router. The page hands it the query parameters of its address,
+as it opens and whenever they change, and writes there what `onChanged`
+gives back:
+
+```dart
+class const OrdersPage({
+  super.key,
+  required final CollectionFetcher<Order> fetcher,
+
+  /// The query parameters of the page's address.
+  required final Map<String, String> parameters,
+
+  /// Puts these in the address, over the browser's current entry.
+  required final ValueChanged<Map<String, String>> onParameters,
+}) extends StatefulWidget {
+  @override
+  State<OrdersPage> createState() => _OrdersPageState();
+}
+
+class _OrdersPageState extends State<OrdersPage> {
+  late final CollectionController<Order> _orders;
+  late final CollectionAddress<Order> _address;
+
+  @override
+  void initState() {
+    super.initState();
+    _orders = CollectionController(
+      // Read once, when the address has said what to read.
+      autoLoad: false,
+      fetcher: widget.fetcher,
+      initialQuery: const CollectionQuery(sortKey: 'number', ascending: false),
+    );
+    _address = CollectionAddress(
+      collection: _orders,
+      parameters: widget.parameters,
+      onChanged: (parameters) => widget.onParameters(parameters),
+      fields: const {'number', 'total'},
+    );
+  }
+
+  @override
+  void didUpdateWidget(OrdersPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // The browser's back button, or a link to this page.
+    _address.follow(widget.parameters);
+  }
+
+  @override
+  void dispose() {
+    _address.dispose();
+    _orders.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => PageScaffold(
+    title: 'Orders',
+    scrollable: false,
+    body: Collection<Order>(
+      controller: _orders,
+      columns: [
+        TableColumn(
+          label: 'Order',
+          sortKey: 'number',
+          cell: (order) => Text('#${order.number}'),
+        ),
+        TableColumn(
+          label: 'Total',
+          sortKey: 'total',
+          cell: (order) => Text('${order.total}'),
+        ),
+      ],
+    ),
+  );
+}
+```
+
+- Replace the browser's entry rather than add one, so that the back button
+  leaves the list and does not take back one filter at a time. With
+  `router_outlet`:
+
+```dart
+    '': (path) => OrdersPage(
+      fetcher: fetcher,
+      parameters: path.queryParameters,
+      onParameters: (parameters) =>
+          context.go('${Uri(queryParameters: parameters)}', replace: true),
+    ),
+```
+
+- With a `RouterDelegate` of your own, change the route and notify inside
+  `Router.neglect(context, () { … })`, and only while the list's page is
+  the one shown.
+- Only what differs from how the list opens is written: `/orders` stays
+  `/orders` until something is changed. Parameters of the page's own, such
+  as `view=board`, are left alone; write them back beside the list's.
+- `CollectionAddress.parametersOf(query)` gives the parameters of a link to
+  a filtered list, for a tile that counts the unpaid orders.
+- `fields` names the fields the list has. A link that filters by another one,
+  from before a field was renamed, opens the list without that filter.
+- What is typed in the search is in the address, and so in the browser's
+  history. `CollectionQuery.advanced` is not.
+
 ### Leave guards on back and deep links
 
 A `RouterDelegate` of your own sees every change of route, the browser's
@@ -792,7 +906,7 @@ Import `package:admin_ui/admin_ui.dart` for everything, or a narrower barrel:
 | `l10n.dart` | `AdminLanguages`, the kit in English (`adminEn`), `AdminLocalizations`, formats, shortcut labels; each other language is a library of its own, such as `l10n/es.dart` |
 | `fields.dart` | Field bodies, the pure views over a typed `Cell`; the language lanes and their model (`LocaleInfo`, `LocaleStatus`, `LangScope`); `SourceTargetPair`; `ChangeScope`; `FormGrid` |
 | `forms.dart` | Cells, `bind()` and its `FieldBinder` hook, field presets, `ValueFormController` and `ValueForm`, `Validators`, `FormWizard`, `FormSaveBar`, `AssetDetailView` |
-| `collection.dart` | `CollectionController`, `CollectionTable`, cards, kanban, toolbar, saved views and `showSaveViewDialog`; `AsyncValueController` and `AsyncValueBuilder` for one value outside a table |
+| `collection.dart` | `CollectionController`, `CollectionTable`, cards, kanban, toolbar, saved views and `showSaveViewDialog`, `CollectionAddress`; `AsyncValueController` and `AsyncValueBuilder` for one value outside a table |
 | `assets.dart` | `AssetSource`, the asset library, its `AssetLibraryController` and the picker, `AssetBody`, the image cropper |
 | `files.dart` | Files dropped on, picked for, uploaded from or saved from the app, in a browser and in a macOS app: `FileDropRegion`, `pickFiles`, `pickFolder`, `uploadFile`, `saveFile`, `WebFile` (see [Files](#files)) |
 | `clipboard.dart` | The clipboard: in a macOS app the system's pasteboard, text and HTML copied together, text, HTML and files read; elsewhere text alone: `writeClipboard`, `readClipboard`, `ClipboardContent` (see [Clipboard](#clipboard)) |
@@ -2355,6 +2469,11 @@ read once on open: it waits for the views, showing as loading, and the
 default view reads the rows. When no view is the default, or the views
 could not be read, it is read as their load ends. A controller that
 reads as it is made asks for its rows, then again for the default view's.
+
+To keep the active view in the page's address, give the controller to the
+list's `CollectionAddress` as `savedViews`
+([A list in its address](#a-list-in-its-address)). `/orders?saved=to-ship`
+opens the list on that view.
 
 Below the medium breakpoint (600, `context.breakpoints.medium`) the bar
 is the active view's name over a menu of every view and the active

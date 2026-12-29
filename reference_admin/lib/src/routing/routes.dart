@@ -69,19 +69,29 @@ class const Setup() extends AppRoute {
   Permission get permission => Permission.manageShop;
 }
 
+/// The page of a list, whose address says what the list shows.
+sealed class const ListRoute() extends AppRoute {
+  /// The list's part of the address, as `CollectionAddress` writes it.
+  Map<String, String> get list;
+
+  /// The same page with its list on [list].
+  AppRoute withList(Map<String, String> list);
+}
+
 enum OrdersView { list, board }
 
 class const Orders({
   final OrdersView view = OrdersView.list,
 
-  /// A saved view's id.
-  final String? savedView,
-}) extends AppRoute {
+  @override final Map<String, String> list = const {},
+}) extends ListRoute {
   @override
   Uri get uri => AppRoute._uri('/orders', {
     'view': view == OrdersView.board ? 'board' : null,
-    'saved': savedView,
+    ...list,
   });
+  @override
+  Orders withList(Map<String, String> list) => Orders(view: view, list: list);
   @override
   Nav get nav => Nav.orders;
 }
@@ -96,16 +106,24 @@ class const OrderDetail(final int number) extends AppRoute {
 class const Customers({
   /// The customer whose quick view is open.
   final String? selected,
-}) extends AppRoute {
+
+  @override final Map<String, String> list = const {},
+}) extends ListRoute {
   @override
-  Uri get uri => AppRoute._uri('/customers', {'selected': selected});
+  Uri get uri => AppRoute._uri('/customers', {'selected': selected, ...list});
+  @override
+  Customers withList(Map<String, String> list) =>
+      Customers(selected: selected, list: list);
   @override
   Nav get nav => Nav.customers;
 }
 
-class const Products({final String? savedView}) extends AppRoute {
+class const Products({@override final Map<String, String> list = const {}})
+    extends ListRoute {
   @override
-  Uri get uri => AppRoute._uri('/products', {'saved': savedView});
+  Uri get uri => AppRoute._uri('/products', list);
+  @override
+  Products withList(Map<String, String> list) => Products(list: list);
   @override
   Nav get nav => Nav.products;
 }

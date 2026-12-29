@@ -110,8 +110,22 @@ class const FilterBar({
   /// empty.
   final List<BoolFilterField> more = const [],
 }) extends StatelessWidget {
-  FilterCondition? _conditionFor(FieldId key) =>
-      active.where((c) => c.field == key).firstOrNull;
+  /// What [field] is set to. A condition of another kind, as an address
+  /// typed by hand or a view saved before the field changed may hold, is
+  /// none of its own.
+  FilterCondition? _conditionFor(FilterField field) => active
+      .where(
+        (c) =>
+            c.field == field.key &&
+            switch (field) {
+              OptionsFilterField() => c is OptionsFilter,
+              NumberRangeFilterField() => c is NumberRangeFilter,
+              DateRangeFilterField() => c is DateRangeFilter,
+              BoolFilterField() => c is BoolFilter,
+              TextFilterField() => c is TextFilter,
+            },
+      )
+      .firstOrNull;
 
   void _set(FieldId key, FilterCondition? condition) {
     final next = active.where((c) => c.field != key).toList();
@@ -126,7 +140,7 @@ class const FilterBar({
       key: ValueKey(f.key),
       child: _FieldButton(
         field: f,
-        condition: _conditionFor(f.key),
+        condition: _conditionFor(f),
         onChanged: (c) => _set(f.key, c),
       ),
     );
@@ -148,7 +162,7 @@ class const FilterBar({
           // After the button, which its open panel is anchored to: setting a
           // filter there moves neither.
           for (final f in more)
-            if (_conditionFor(f.key)?.isActive ?? false) pill(f),
+            if (_conditionFor(f)?.isActive ?? false) pill(f),
         ],
         if (anyActive) _ClearAll(onTap: () => onChanged(const [])),
       ],
@@ -433,7 +447,7 @@ class const _Pill({
 class const _MoreButton({
   super.key,
   required final List<BoolFilterField> fields,
-  required final FilterCondition? Function(FieldId) conditionFor,
+  required final FilterCondition? Function(FilterField) conditionFor,
   required final void Function(FieldId, FilterCondition?) onChanged,
 }) extends StatelessWidget {
   @override
@@ -464,7 +478,7 @@ class const _MoreButton({
               for (final f in fields)
                 _MoreRow(
                   field: f,
-                  value: switch (conditionFor(f.key)) {
+                  value: switch (conditionFor(f)) {
                     BoolFilter(:final value) => value,
                     _ => null,
                   },

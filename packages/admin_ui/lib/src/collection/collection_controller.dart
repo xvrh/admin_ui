@@ -1,15 +1,18 @@
 /// @docImport 'collection.dart';
+/// @docImport 'collection_address.dart';
 /// @docImport 'ui/bulk_action_bar.dart';
 library;
 
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'collection_position.dart';
 import 'filter.dart';
 import 'latest_load.dart';
+import 'saved_view.dart';
 
 /// The query a [CollectionController] issues to its fetcher. Three independent
 /// filter channels, all interpreted only by the fetcher (this layer stays free
@@ -540,6 +543,53 @@ class CollectionController<T> extends ChangeNotifier with LatestLoad {
       ),
     );
   }
+
+  /// Replaces the whole query at once: the filters and the sort, the search,
+  /// past its debounce, the page and its size. For a list that goes back to
+  /// a query it had, or opens on one it was given, such as an address's
+  /// ([CollectionAddress]).
+  ///
+  /// Reads the rows unless it is the query they were read with. The
+  /// selection is dropped when the filters, the search or the advanced query
+  /// change.
+  void setQuery(CollectionQuery query) {
+    final before = _query;
+    _replaceQuery(query);
+    if (awaitingFirstLoad || !_same(before, query)) load();
+  }
+
+  /// [setQuery] for a controller [awaitingFirstLoad] that goes on waiting:
+  /// the toolbar shows the query it will be read with.
+  @internal
+  void expectQuery(CollectionQuery query) {
+    _replaceQuery(query);
+    notifyListeners();
+  }
+
+  void _replaceQuery(CollectionQuery query) {
+    _debounce?.cancel();
+    _debounce = null;
+    final before = _query;
+    _query = query;
+    // Equal to the applied search, so the box's listener schedules nothing.
+    if (searchController.text != query.search) {
+      searchController.text = query.search;
+    }
+    if (!_matchSame(before, query)) _dropSelection();
+    if (!_same(before, query)) position = null;
+  }
+
+  /// Whether [a] and [b] match the same rows, in whatever order and page.
+  static bool _matchSame(CollectionQuery a, CollectionQuery b) =>
+      a.search == b.search &&
+      a.advanced == b.advanced &&
+      ViewState(filters: a.filters)
+          .matchesQuery(CollectionQuery(filters: b.filters));
+
+  static bool _same(CollectionQuery a, CollectionQuery b) =>
+      _matchSame(a, b) &&
+      a.pageIndex == b.pageIndex &&
+      ViewState.from(a).matchesQuery(b);
 
   /// Sets the search text, applied after [searchDebounce] — the same path as
   /// typing into [searchController], which it updates.

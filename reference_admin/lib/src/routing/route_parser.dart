@@ -40,14 +40,17 @@ class const AppRouteParser() extends RouteInformationParser<AppRoute> {
       ['setup'] => const Setup(),
       ['orders'] => Orders(
         view: query['view'] == 'board' ? OrdersView.board : OrdersView.list,
-        savedView: query['saved'],
+        list: {...query}..remove('view'),
       ),
       ['orders', final number] => switch (int.tryParse(number)) {
         final n? => OrderDetail(n),
         null => notFound,
       },
-      ['customers'] => Customers(selected: query['selected']),
-      ['products'] => Products(savedView: query['saved']),
+      ['customers'] => Customers(
+        selected: query['selected'],
+        list: {...query}..remove('selected'),
+      ),
+      ['products'] => Products(list: query),
       ['products', 'new'] => const NewProduct(),
       ['products', final id] => ProductDetail(
         id,

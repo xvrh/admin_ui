@@ -49,6 +49,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
   late final SavedViewsController<Order> _views;
 
+  late final CollectionAddress<Order> _address;
+
   late final CollectionRealtime<Order> _realtime;
 
   static const _initial = ColumnLayout();
@@ -67,6 +69,13 @@ class _OrdersScreenState extends State<OrdersScreen> {
       writeColumns: (layout) => setState(() => _layout = layout ?? _initial),
       nameForCopy: (name) => context.adminL10n.collection.copyOf(name),
     );
+    _address = CollectionAddress(
+      collection: _list,
+      savedViews: _views,
+      parameters: widget.route.list,
+      onChanged: _services.router.amendList<Orders>,
+      fields: OrderFields.all,
+    );
     _realtime = CollectionRealtime.bind(
       _list,
       onChanged: _api.events.where(
@@ -77,25 +86,18 @@ class _OrdersScreenState extends State<OrdersScreen> {
       // before the rows.
       savedViews: _views,
     );
-    if (widget.route.savedView case final id?) _selectOnLoad(id);
   }
 
-  /// Opens the view [id] names once the views have loaded: a deep link to a
-  /// saved view.
-  void _selectOnLoad(String id) {
-    void pick() {
-      if (_views.loading || _views.views.isEmpty) return;
-      _views.removeListener(pick);
-      final view = _views.views.where((v) => v.id == id).firstOrNull;
-      if (view != null && view.id != _views.activeId) _views.select(view);
-    }
-
-    _views.addListener(pick);
+  @override
+  void didUpdateWidget(OrdersScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _address.follow(widget.route.list);
   }
 
   @override
   void dispose() {
     _realtime.dispose();
+    _address.dispose();
     _views.dispose();
     _list.dispose();
     super.dispose();
@@ -109,7 +111,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
   void _open(Order order) => context.go(OrderDetail(order.number));
 
   void _showView(OrdersView view) =>
-      context.go(Orders(view: view, savedView: widget.route.savedView));
+      context.go(Orders(view: view, list: widget.route.list));
 
   /// Moves the selected orders to [status] at once, and asks the shop only
   /// once the undo toast has gone without its Undo pressed.

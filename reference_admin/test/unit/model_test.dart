@@ -161,9 +161,9 @@ void main() {
         SignIn(),
         SignIn(next: OrderDetail(1042)),
         SetPassword('invite-7'),
-        Orders(savedView: 'orders-to-ship'),
+        Orders(list: {'saved': 'orders-to-ship'}),
         Customers(selected: 'c-007'),
-        Products(savedView: 'products-low-stock'),
+        Products(list: {'saved': 'products-low-stock'}),
       ];
       for (final route in routes) {
         expect(AppRouteParser.parse(route.uri), route, reason: '${route.uri}');

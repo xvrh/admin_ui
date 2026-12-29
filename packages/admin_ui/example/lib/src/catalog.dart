@@ -7,6 +7,7 @@ import 'ui/assets/file_drop_region.dart';
 import 'ui/assets/image_cropper.dart';
 import 'ui/auth/auth.dart';
 import 'ui/collection/async_value.dart';
+import 'ui/collection/collection_address.dart';
 import 'ui/collection/collection_advanced.dart';
 import 'ui/collection/collection_cards.dart';
 import 'ui/collection/collection_connected.dart';
@@ -354,6 +355,7 @@ Map<String, dynamic> genericCatalog() => {
       'Menu (open)': const SavedViewsMenuDemo(),
     },
     'Connected (controller + fetcher)': const CollectionConnectedDemo(),
+    'List in its address': const CollectionAddressDemo(),
     'One value (controller + builder)': const AsyncValueDemo(),
     'Card / grid view': const CollectionCardsDemo(),
     'Kanban board': const KanbanDemo(),
