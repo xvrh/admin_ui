@@ -30,6 +30,8 @@
   `bindAsset`: a translation lens shows the picture's alternative text in the
   form, where the field edits it in a dialog. It answers null by default,
   which keeps the field as it was.
+- A `FieldBinder` can do the same to a gallery, an `AssetListField`, with the
+  new `bindAssetList`, which gets the gallery's pictures in order.
 - A divider of a `SplitView` with sizes (`initialSizes`, `firstSize` or
   `secondSize`) stays under the pointer. It fell behind when several moves came
   in one frame, as from a fast mouse: only the last one counted.
