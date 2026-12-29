@@ -402,6 +402,41 @@ void main() {
     expect(_done, isEmpty);
   });
 
+  _test('a right-click on a row that is a link opens the browser\'s menu, '
+      'unless the row has one', (tester) async {
+    final view = web.document.querySelector('flutter-view')!;
+    bool opens(Offset at) {
+      final box = view.getBoundingClientRect();
+      web.window.dispatchEvent(web.PointerEvent('pointerdown'));
+      return view.dispatchEvent(
+        web.PointerEvent(
+          'contextmenu',
+          web.PointerEventInit(
+            bubbles: true,
+            cancelable: true,
+            pointerType: 'mouse',
+            clientX: (box.left + at.dx).round(),
+            clientY: (box.top + at.dy).round(),
+          ),
+        ),
+      );
+    }
+
+    await _pump(tester, _table());
+    final at = tester.getCenter(order);
+    final mouse = await _hover(tester, order);
+    expect(_element, findsOneWidget);
+    expect(opens(at), isTrue);
+
+    await _pump(
+      tester,
+      _table(rowMenu: (_) => [MenuItem('Archive', onSelect: () {})]),
+    );
+    await _moveTo(tester, mouse, at + const Offset(1, 0));
+    expect(_element, findsOneWidget);
+    expect(opens(at), isFalse);
+  });
+
   // With the browser's accessibility tree on, a node with a `linkUrl` is an
   // `<a>` over the page, and one it holds is an element inside it.
   _test('the link of a semantics node leaves a plain click to Flutter', (

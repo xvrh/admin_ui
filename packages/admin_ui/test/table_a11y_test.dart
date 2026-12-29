@@ -233,5 +233,35 @@ void main() {
       expect(focused(find.text('Cedar Throw Blanket')), isTrue);
       handle.dispose();
     });
+
+    testWidgets('a table that comes to lie deeper keeps its cells in place', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      tester.view.physicalSize = const Size(900, 500);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final key = GlobalKey();
+      for (final deeper in [false, true]) {
+        Widget table = KeyedSubtree(
+          key: key,
+          child: Builder(builder: _exhibits['rows']!),
+        );
+        if (deeper) table = Center(child: table);
+        await tester.pumpWidget(MaterialApp(home: Scaffold(body: table)));
+        await tester.pumpAndSettle();
+        for (final text in ['Price', 'Aurora Wool Coat', r'$18.00']) {
+          final cell = cellOf(tester, find.text(text));
+          var place = cell.rect;
+          for (SemanticsNode? node = cell; node != null; node = node.parent) {
+            if (node.transform case final transform?) {
+              place = MatrixUtils.transformRect(transform, place);
+            }
+          }
+          expect(place.contains(tester.getCenter(find.text(text))), isTrue);
+        }
+      }
+      handle.dispose();
+    });
   });
 }

@@ -26,6 +26,7 @@ List<MenuEntry> _menuOf(_Row row) => [
   MenuItem('Archive', onSelect: () => _chosen.add('archive ${row.id}')),
 ];
 
+const _desktop = TargetPlatformVariant({.macOS, .windows});
 const _origin = Offset(40, 30);
 const _size = Size(600, 400);
 
@@ -327,6 +328,31 @@ void main() {
       await _rightClick(tester, tester.getCenter(find.text('Moss')));
       expect(find.text('Open Moss'), findsOneWidget);
     });
+
+    testWidgets('for a row it gives no entry, whose text has its own', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          AdminScope(
+            child: _table(rowMenu: (r) => r.id == 2 ? const [] : _menuOf(r)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final textMenu = find.byType(AdaptiveTextSelectionToolbar);
+      await _rightClick(tester, tester.getCenter(find.text('Ivy')));
+      expect(textMenu, findsOneWidget);
+      expect(_menu, findsNothing);
+
+      // Past the end of the text's menu, which lies over the row below.
+      await _rightClick(
+        tester,
+        Offset(_origin.dx + 440, _rowY(tester, 'Moss')),
+      );
+      expect(textMenu, findsNothing);
+      expect(find.text('Open Moss'), findsOneWidget);
+    }, variant: _desktop);
 
     testWidgets('for rows dimmed under a reload', (tester) async {
       await tester.pumpWidget(_host(_table(loading: true)));

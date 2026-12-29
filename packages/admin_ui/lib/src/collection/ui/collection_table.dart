@@ -13,10 +13,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:two_dimensional_scrollables/two_dimensional_scrollables.dart';
 
 import '../../common/browser_link.dart';
+import '../../common/browser_menu.dart';
 import '../../common/pointer.dart';
 import '../../common/text_metrics.dart';
 import '../../common/ui/browser_link.dart';
-import '../../common/ui/browser_menu_hold.dart';
 import '../../common/ui/checkbox.dart';
 import '../../common/ui/copy_button.dart';
 import '../../common/ui/delayed_loading.dart';
@@ -24,6 +24,7 @@ import '../../common/ui/empty_state.dart';
 import '../../common/ui/focus_ring.dart';
 import '../../common/ui/icon_action.dart';
 import '../../common/ui/menu.dart';
+import '../../common/ui/menu_press.dart';
 import '../../common/ui/popover.dart';
 import '../../common/ui/press_focus.dart';
 import '../../common/ui/selected_text.dart';
@@ -373,9 +374,16 @@ class const TableSort(final FieldId key, {final bool ascending = true});
 /// **Row menu.** With [rowMenu], a right-click anywhere on a row opens its
 /// menu at the pointer, as a long press does under a finger, and Shift+F10
 /// or the context-menu key opens it under the focused cell, on its first
-/// item. The row is tinted as a selected one while its menu is open, and
-/// Escape or a choice hands focus back to the table. On the web the
-/// browser's own menu is off over the rows.
+/// item. On a Mac, Control and a click is a right-click too. The row is tinted
+/// as a selected one while its menu is open, and Escape or a choice hands
+/// focus back to the table. On the web it opens in place of the browser's own
+/// menu, which still opens on the header and on a row with no menu.
+///
+/// A text field in a cell keeps its own menu, and so does text with a selection
+/// area of its own, such as a `LogView`'s: the browser's, on the web. In a
+/// field that is being typed in, that one has Paste over the line of text, and
+/// is the page's in the room around it, as in any other field. A field that is
+/// not being typed in has Flutter's Cut, Copy and Paste.
 ///
 /// **Links.** With [rowUri], a row that opens is a link to its page, and a
 /// browser does with it what it does with any: ⌘ or Ctrl and a click, a
@@ -1194,8 +1202,6 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
   Object? _menuKey;
   bool _menuOpen = false;
 
-  final _browserMenu = BrowserMenuHold();
-
   /// Live-drag width layer, keyed by column key. Sits over
   /// [CollectionTable.columnWidths]
   /// so a resize is responsive without requiring the parent to rebuild, and
@@ -1348,7 +1354,6 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
     final session = _session;
     _session = null;
     session?.cancel();
-    _browserMenu.over = false;
     _grid.removeListener(_onGridFocus);
     _grid.dispose();
     _vertical.dispose();
@@ -1440,19 +1445,20 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
     ];
   }
 
+  /// Whether data row [index] has a menu to open now.
+  bool _hasRowMenu(int index) =>
+      _rowMenu != null &&
+      widget.rowMenu != null &&
+      !_stale &&
+      index < _rowCount &&
+      _entriesOf(widget.rows[index]).isNotEmpty;
+
   /// Opens the menu of data row [index] at [position], or under [cell] when
   /// the keyboard asked; false when the row has none to open.
   bool _openRowMenu(int index, {Offset? position, _Cell? cell}) {
-    final menu = _rowMenu;
-    if (menu == null ||
-        widget.rowMenu == null ||
-        _stale ||
-        index >= _rowCount) {
-      return false;
-    }
-    final row = widget.rows[index];
-    if (_entriesOf(row).isEmpty) return false;
-    _menuKey = _keyOf(row);
+    if (!_hasRowMenu(index)) return false;
+    final menu = _rowMenu!;
+    _menuKey = _keyOf(widget.rows[index]);
     if (position == null && cell != null) {
       final box = _bodyCells[cell]?.context.findRenderObject();
       if (box is RenderBox && box.attached && box.hasSize) {
@@ -1466,6 +1472,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
       }
     }
     position == null ? menu.open() : menu.openAt(position & Size.zero);
+    browserMenuReplaced();
     return true;
   }
 
@@ -2590,19 +2597,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
     Widget table = _table(context, bodyRows, skeleton: skeleton, fits: fits);
     if (skeleton) table = SkeletonGroup(child: table);
     final hasRowMenu = widget.rowMenu != null;
-    if (!hasRowMenu) {
-      _rowMenu = null;
-      _browserMenu.over = false;
-    } else {
-      // On the web, the rows' menu stands in for the browser's. An opaque
-      // region: one that is not answers no hit test, and the table's own
-      // pointer listener above it would see no pointer land.
-      table = MouseRegion(
-        onEnter: (_) => _browserMenu.over = true,
-        onExit: (_) => _browserMenu.over = false,
-        child: table,
-      );
-    }
+    if (!hasRowMenu) _rowMenu = null;
 
     table = NotificationListener<Notification>(
       onNotification: _onScrollNotification,
@@ -2903,6 +2898,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
         onContextMenu: widget.rowMenu == null
             ? null
             : (position) => _openRowMenu(index, position: position),
+        hasContextMenu: () => _hasRowMenu(index),
         onTap: onTap,
         uri: selectionColumn ? null : _uriOf(row),
         // With a row tap, only when asked for: the tap then waits out a
@@ -3373,6 +3369,9 @@ class const _BodyCell({
   /// Opens the row's context menu at a global position: a right-click, or
   /// a finger's long press.
   required final ValueChanged<Offset>? onContextMenu,
+
+  /// Whether the row has a menu for [onContextMenu] to open now.
+  required final ValueGetter<bool> hasContextMenu,
   required final VoidCallback? onTap,
   required final VoidCallback? onDoubleTap,
 
@@ -3537,25 +3536,11 @@ class _BodyCellState extends State<_BodyCell> with _CursorWatch<_BodyCell> {
         );
       }
     }
-    final onContextMenu = widget.onContextMenu;
-    if (onContextMenu != null) {
-      child = GestureDetector(
-        behavior: HitTestBehavior.translucent,
-        excludeFromSemantics: true,
-        onSecondaryTapUp: (details) => onContextMenu(details.globalPosition),
-        child: GestureDetector(
-          behavior: HitTestBehavior.translucent,
-          excludeFromSemantics: true,
-          // A mouse's long press is a slow click; its menu is the right
-          // button's.
-          supportedDevices: const {
-            PointerDeviceKind.touch,
-            PointerDeviceKind.stylus,
-            PointerDeviceKind.invertedStylus,
-          },
-          onLongPressStart: (details) => onContextMenu(details.globalPosition),
-          child: child,
-        ),
+    if (widget.onContextMenu != null) {
+      child = MenuPress(
+        onOpen: widget.onContextMenu,
+        opens: widget.hasContextMenu,
+        child: child,
       );
     }
     if (widget.tapSemantics) {
@@ -4779,6 +4764,11 @@ class _RenderGridViewport({
     if (identical(_extents?.viewport, this)) _extents?.viewport = null;
     super.detach();
   }
+
+  /// Flutter's leaves the cells at their old depth when the table comes to lie
+  /// deeper, and the accessibility tree is then built wrong.
+  @override
+  void redepthChildren() => visitChildren(redepthChild);
 
   @override
   bool get sizedByParent => _extents == null;

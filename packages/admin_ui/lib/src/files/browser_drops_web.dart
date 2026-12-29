@@ -1,5 +1,6 @@
 import 'dart:js_interop';
 import 'dart:ui' show Offset;
+import 'dart:ui_web' as ui_web;
 
 import 'package:web/web.dart' as web;
 
@@ -16,7 +17,8 @@ var _listening = false;
 /// [wanted] on. Only drags carrying files are looked at, so text or a link
 /// dragged within the page behaves as before. Over the app, a file is never
 /// left to the browser, which would open it in place of the app; it is
-/// dropped on the region under the pointer, or nowhere.
+/// dropped on the region under the pointer, or nowhere. Over the view of
+/// another Flutter app on the page, it is that app's to take.
 void followBrowserDrops(FileDrops drops, {required bool wanted}) {
   if (!wanted || _listening) return;
   _listening = true;
@@ -46,10 +48,12 @@ void followBrowserDrops(FileDrops drops, {required bool wanted}) {
     ((web.DragEvent event) {
       if (!_carriesFiles(event)) return;
       event.preventDefault();
-      final at = _inView(event);
+      final view = _viewUnder(event);
+      final at = _inView(event, view);
       final taken =
           at != null && drops.over(at.$1, _types(event), viewId: at.$2);
       if (!taken) drops.leave();
+      if (view != null && at == null) return;
       event.dataTransfer?.dropEffect = taken ? 'copy' : 'none';
     }).toJS,
   );
@@ -59,7 +63,7 @@ void followBrowserDrops(FileDrops drops, {required bool wanted}) {
       if (!_carriesFiles(event)) return;
       event.preventDefault();
       depth = 0;
-      final at = _inView(event);
+      final at = _inView(event, _viewUnder(event));
       if (at == null) {
         drops.leave();
         return;
@@ -107,14 +111,20 @@ List<WebFile> _files(web.DragEvent event) {
   ];
 }
 
-/// The pointer in the coordinates of the Flutter view it is over, and that
-/// view's id; null outside every view.
-(Offset, int)? _inView(web.DragEvent event) {
+/// The Flutter view the pointer is over; null outside every view.
+web.Element? _viewUnder(web.DragEvent event) {
   final target = event.target;
   if (target == null || !target.isA<web.Element>()) return null;
-  final host = (target as web.Element).closest('flutter-view');
-  if (host == null) return null;
-  final id = int.tryParse(host.getAttribute('flt-view-id') ?? '');
-  final box = host.getBoundingClientRect();
-  return (Offset(event.clientX - box.left, event.clientY - box.top), id ?? 0);
+  return (target as web.Element).closest('flutter-view');
+}
+
+/// The pointer in the coordinates of [view], and that view's id; null where
+/// it is not one of this app's. Another app on the page numbers its views
+/// alike.
+(Offset, int)? _inView(web.DragEvent event, web.Element? view) {
+  if (view == null) return null;
+  final id = int.tryParse(view.getAttribute('flt-view-id') ?? '') ?? 0;
+  if (view.parentElement != ui_web.views.getHostElement(id)) return null;
+  final box = view.getBoundingClientRect();
+  return (Offset(event.clientX - box.left, event.clientY - box.top), id);
 }

@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../browser_copy.dart';
+import 'browser_menu_hold.dart';
 import 'hidden_html.dart';
 import 'selected_text.dart';
 import 'touch_target_adjustment.dart';
@@ -83,17 +84,47 @@ class _TextSelectionAreaState extends State<TextSelectionArea> {
 
   late final _texts = _AreaTexts(isOverText: _isOverText);
 
+  /// Keeps the content, with what is typed in it, when the region is a new one.
+  final _content = GlobalKey();
+
+  /// Counts the regions: the next number makes a new one.
+  var _region = 0;
+
+  /// Whether the browser's own menu was on as the region was last built.
+  bool? _browserMenu;
+
+  /// Whether the region keeps its content when the browser's menu has come or
+  /// gone since it was built: Flutter gives the content a key for that. In
+  /// Flutter 3.47 it has none, and the region would build a second one before
+  /// the first goes, which breaks both. The area takes a new region there,
+  /// where Shift and a click no longer extends an earlier selection.
+  bool get _regionKeepsContent =>
+      _content.currentContext
+              ?.getInheritedWidgetOfExactType<
+                SelectableRegionSelectionStatusScope
+              >()
+              ?.key
+          is GlobalKey;
+
   @override
   void initState() {
     super.initState();
     keepTabsInBrowserCopy();
+    browserMenuBackOn.addListener(_onBrowserMenuBack);
   }
 
   @override
   void dispose() {
+    browserMenuBackOn.removeListener(_onBrowserMenuBack);
     _ownFocus.dispose();
     _texts.dispose();
     super.dispose();
+  }
+
+  /// Builds the region again for the browser's menu, if a text field held it
+  /// off the last time: the browser would find no word to copy.
+  void _onBrowserMenuBack() {
+    if (_browserMenu == false) setState(() {});
   }
 
   /// Whether selectable text is drawn at [position], or for a finger, which
@@ -132,7 +163,11 @@ class _TextSelectionAreaState extends State<TextSelectionArea> {
   @override
   Widget build(BuildContext context) {
     _texts.direction = Directionality.of(context);
+    final browserMenu = kIsWeb && BrowserContextMenu.enabled;
+    if (browserMenu != _browserMenu && !_regionKeepsContent) _region++;
+    _browserMenu = browserMenu;
     return _PatientRegion(
+      key: ValueKey(_region),
       selectionControls:
           widget.selectionControls ??
           switch (Theme.of(context).platform) {
@@ -150,6 +185,7 @@ class _TextSelectionAreaState extends State<TextSelectionArea> {
       // The area takes a finger's tap too, to clear the selection: a near
       // miss goes to its control before the area sees it.
       child: SelectionContainer(
+        key: _content,
         delegate: _texts,
         child: _LineKeys(
           child: adjustTouchTargetsInside(context, widget.child),
@@ -300,6 +336,7 @@ Widget _adaptiveContextMenu(
     AdaptiveTextSelectionToolbar.selectableRegion(selectableRegionState: state);
 
 class const _PatientRegion({
+  super.key,
   required super.selectionControls,
   super.focusNode,
   super.contextMenuBuilder,

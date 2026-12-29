@@ -223,6 +223,64 @@
   your own, put a `TextSelectionArea` around text worth copying.
 - A copy of the page leaves out what is open over it: a popover, a sidebar
   opened from its rail, the card that says why a table's cell refused a draft.
+- On the web, the page opened by a click on a table's row offers Copy again on
+  a right-click, and so does a dialog opened from a text field with a menu of
+  its own. With a `rowMenu`, or in a `ContextMenuRegion`, the browser's own menu
+  was turned off for the whole page while the pointer was over the rows, and a
+  page built meanwhile gave it no word to copy, however long after. The
+  browser's menu now stays closed only where the kit opens one: it opens on a
+  table's header and on a row with no menu, where nothing did, or only
+  "Select all".
+- On the web with Flutter 3.47, a page built again while the pointer is over a
+  row with a menu, or a text field with a menu of its own, keeps its content and
+  its selection. It turned red in debug, and in release its text could no longer
+  be copied, or the whole page went grey.
+- Assistive technology finds the rows and cells of a `CollectionTable` where
+  they are drawn after the table has come to lie deeper in the widget tree, as
+  when, on the web, a page opened by a click on a row with a menu is built
+  again. They were all placed at the table's corner, and a debug build logged
+  errors.
+- On the web, a right-click on text with a selection area of its own (a
+  `SelectionArea`, a `TextSelectionArea`, a `LogView`, a `JsonView`) in a
+  `ContextMenuRegion`, or in a row with a menu, opens the browser's own menu,
+  as it does elsewhere on a page. Flutter's Copy and "Select all" opened there.
+- On the web, a right-click on a tab with a `menu` opens that menu alone. The
+  browser's own opened on top of it.
+- A tab whose `menu` is an empty list is a tab with none: it has no caret, and
+  a right-click is left to its text and to the browser. An empty box opened.
+- On the web, a menu opened with the context-menu key is no longer covered by
+  the browser's own, on a table's row, a tab or a `ContextMenuRegion`.
+- On the web, a right-click on an entry of an open menu no longer opens the
+  browser's own on top of it, but for an entry that is a link (`MenuItem.uri`).
+- On a Mac, Control and a click opens the menu that a right-click does, on a
+  table's row, a tab or a `ContextMenuRegion`, and nothing else. It opened the
+  row, switched to the tab or pressed the button instead. A row with no menu
+  keeps the click, and so do a text field and text with a selection area of its
+  own in a row or a region: there a browser opens its own menu, where none
+  opened.
+- On the web, a right-click in a text field that is being typed in opens the
+  browser's own menu in a table with a `rowMenu` and in a `ContextMenuRegion`
+  too, as it does in any other field: with Paste over the line of text, and the
+  page's menu in the room around it. Flutter's Cut, Copy and Paste opened over
+  the whole field, and still do in one that does not have the keyboard.
+- On the web, a right-click on an `HtmlElementView` in a `ContextMenuRegion`,
+  or in a row with a menu, opens the browser's own menu. Nothing opened.
+- A `ContextMenuRegion` whose `entries` gives none opens no menu, and leaves a
+  right-click to its child and to the browser. An empty box opened. To know, it
+  now calls `entries` at the right-click and at the menu key as well, outside
+  any build: a lookup that only a build may make no longer belongs there.
+- In a desktop app, a right-click on a row for which `rowMenu` gives no entry
+  opens the menu of its text, as in a table with no `rowMenu`. Nothing opened.
+- A right-click that opens a row's menu closes the one that a text had left
+  open. Both stayed on the screen.
+- A click on a `ContextMenuRegion` reaches the widget that holds it, such as a
+  row with an `onTap`. It went to what was behind that row.
+- An app that turns the browser's menu off itself, with `BrowserContextMenu`,
+  keeps it off. The pointer leaving a table with a `rowMenu`, a
+  `ContextMenuRegion` or a field with a menu of its own turned it back on.
+- With two Flutter apps on one web page, a file dropped on one no longer goes
+  to a `FileDropRegion` that the other has at the same place, and the other no
+  longer refuses it.
 - Ticking a row no longer moves the list where a `CollectionHeader`'s toolbar
   is on two lines or more, as filters are in a narrow window. The bar that
   takes the toolbar's place was one line, so the rows jumped up under the
