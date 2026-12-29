@@ -1,6 +1,7 @@
 import 'dart:io';
 
-import 'package:admin_ui/ui.dart';
+import 'package:admin_ui/admin_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -203,6 +204,324 @@ void main() {
         const Duration(milliseconds: 300),
       );
       expect(_selected(tester), isNotEmpty);
+    }, variant: desktop);
+  });
+
+  group('an area inside another', () {
+    const desktop = TargetPlatformVariant({.macOS, .windows});
+    const page = 'Order 1042 shipped on Monday';
+    const log = 'Parcel left the depot at noon';
+
+    /// What each area last said is selected in it.
+    final said = <String, String?>{};
+    var presses = 0;
+
+    TextSelectionArea area(String name, Widget child) => TextSelectionArea(
+      onSelectionChanged: (content) => said[name] = content?.plainText,
+      child: child,
+    );
+
+    /// A page's text over an area of its own with a text and a button, with
+    /// [between] around that area.
+    Future<void> pump(
+      WidgetTester tester, {
+      Widget Function(Widget child)? between,
+      bool alone = false,
+    }) async {
+      // As in an app that runs: a region that loses the keyboard lets go of
+      // its selection only then.
+      tester.binding.handleAppLifecycleStateChanged(.resumed);
+      said.clear();
+      presses = 0;
+      final inner = area(
+        'inner',
+        Column(
+          mainAxisSize: .min,
+          children: [
+            const Text(log),
+            const SizedBox(height: 24),
+            SizedBox(
+              width: 120,
+              child: Button('Open', onPressed: () => presses++),
+            ),
+          ],
+        ),
+      );
+      final content = Material(
+        child: Center(
+          child: Column(
+            mainAxisSize: .min,
+            children: [
+              const Text(page),
+              const SizedBox(height: 40),
+              between?.call(inner) ?? inner,
+            ],
+          ),
+        ),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildAppTheme(defaultTokens),
+          home: alone ? content : area('outer', content),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    /// Drags a mouse over [text], from its start, once it was held [hold].
+    Future<void> drag(
+      WidgetTester tester,
+      String text, {
+      double distance = 100,
+      Duration hold = Duration.zero,
+    }) async {
+      final from = tester.getTopLeft(find.text(text)) + const Offset(1, 8);
+      final mouse = await tester.startGesture(from, kind: .mouse);
+      await tester.pump(hold);
+      for (var moved = 0; moved < distance; moved += 4) {
+        await mouse.moveBy(const Offset(4, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await mouse.up();
+      await tester.pump(kDoubleTapTimeout);
+      await tester.pumpAndSettle();
+    }
+
+    /// What Ctrl+C or ⌘C copies.
+    Future<String?> copy(WidgetTester tester) async {
+      String? copied;
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      final modifier = defaultTargetPlatform == .macOS
+          ? LogicalKeyboardKey.metaLeft
+          : LogicalKeyboardKey.controlLeft;
+      await tester.sendKeyDownEvent(modifier);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
+      await tester.sendKeyUpEvent(modifier);
+      await tester.pump();
+      return copied;
+    }
+
+    for (final milliseconds in [0, 300]) {
+      testWidgets('selects its text in a drag, held $milliseconds ms, as it '
+          'does alone', (tester) async {
+        final hold = Duration(milliseconds: milliseconds);
+        await pump(tester, alone: true);
+        await drag(tester, log, hold: hold);
+        final alone = _selected(tester);
+        expect(alone, [isNotEmpty]);
+
+        await pump(tester);
+        await drag(tester, log, hold: hold);
+        expect(_selected(tester), alone);
+        expect(said['inner'], alone.single);
+        expect(await copy(tester), alone.single);
+      }, variant: desktop);
+    }
+
+    for (final (name, between) in <(String, Widget Function(Widget))>[
+      ('in an area between them', (child) => area('between', child)),
+      (
+        'in an AdminScope',
+        (child) => SizedBox(height: 200, child: AdminScope(child: child)),
+      ),
+      (
+        'on a page of its own',
+        (child) => SizedBox(
+          height: 200,
+          child: Navigator(
+            onGenerateRoute: (_) => PageRouteBuilder<void>(
+              pageBuilder: (_, _, _) => Material(child: child),
+            ),
+          ),
+        ),
+      ),
+    ]) {
+      testWidgets('selects its text $name', (tester) async {
+        await pump(tester, between: between);
+        await drag(tester, page);
+        await drag(tester, log);
+        expect(_selected(tester), [said['inner']]);
+        expect(await copy(tester), said['inner']);
+        expect(said['inner'], isNotEmpty);
+      }, variant: desktop);
+    }
+
+    testWidgets('takes the selection from the page, and gives it back', (
+      tester,
+    ) async {
+      await pump(tester);
+      await drag(tester, page);
+      expect(said['outer'], isNotEmpty);
+
+      await drag(tester, log);
+      expect(said['outer'], isNull);
+      expect(said['inner'], isNotEmpty);
+      expect(_selected(tester), [said['inner']]);
+
+      await drag(tester, page);
+      expect(said['inner'], isNull);
+      expect(_selected(tester), [said['outer']]);
+      expect(await copy(tester), said['outer']);
+    }, variant: desktop);
+
+    testWidgets('lets go of the page\'s selection at a click in it', (
+      tester,
+    ) async {
+      await pump(tester);
+      await drag(tester, page);
+      await tester.tapAt(tester.getCenter(find.text(log)), kind: .mouse);
+      await tester.pumpAndSettle();
+      expect(_selected(tester), isEmpty);
+      expect(said['outer'], isNull);
+    }, variant: desktop);
+
+    testWidgets('lets go of the page\'s selection at a right-click beside its '
+        'text', (tester) async {
+      await pump(tester);
+      await drag(tester, page);
+      final beside =
+          tester.getCenter(find.byType(Button)) - const Offset(0, 28);
+      expect(tester.getRect(find.text(log)).contains(beside), isFalse);
+      await tester.tapAt(beside, kind: .mouse, buttons: kSecondaryMouseButton);
+      await tester.pumpAndSettle();
+      expect(_selected(tester), isEmpty);
+      expect(said['outer'], isNull);
+    }, variant: desktop);
+
+    testWidgets('keeps the page\'s selection under a finger that scrolls it', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        between: (child) =>
+            SizedBox(height: 60, child: SingleChildScrollView(child: child)),
+      );
+      await tester.longPressAt(tester.getCenter(find.text(page)));
+      await tester.pumpAndSettle();
+      final selected = _selected(tester);
+      expect(selected, [isNotEmpty]);
+
+      final finger = await tester.startGesture(
+        tester.getCenter(find.text(log)),
+      );
+      await tester.pump(const Duration(milliseconds: 150));
+      await finger.moveBy(const Offset(0, -40));
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(_selected(tester), selected);
+    }, variant: const TargetPlatformVariant({.android, .iOS}));
+
+    testWidgets('keeps a press that a double-click before it delays', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        between: (child) => GestureDetector(onDoubleTap: () {}, child: child),
+      );
+      final from = tester.getCenter(find.text(log));
+      await tester.tapAt(from, kind: .mouse);
+      await tester.pump(const Duration(milliseconds: 100));
+      final mouse = await tester.startGesture(from, kind: .mouse);
+      final to = tester.getTopLeft(find.text(page));
+      for (var step = 1; step <= 20; step++) {
+        await mouse.moveTo(Offset.lerp(from, to, step / 20)!);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await mouse.up();
+      await tester.pumpAndSettle();
+      expect(said['outer'], isNull);
+      expect(find.text(page), findsOneWidget);
+      expect(_selected(tester), isNot(contains(startsWith('Order'))));
+    }, variant: desktop);
+
+    testWidgets('presses its button in a click that slides 10 pixels', (
+      tester,
+    ) async {
+      await pump(tester);
+      await _slide(tester, _leftOfCentre(tester, find.byType(Button), 10), 10);
+      expect(presses, 1);
+      expect(_selected(tester), isEmpty);
+    }, variant: desktop);
+
+    testWidgets('selects from its button to its text', (tester) async {
+      await pump(tester);
+      final from = tester.getCenter(find.byType(Button));
+      final to = tester.getTopLeft(find.text(log)) + const Offset(30, 8);
+      final mouse = await tester.startGesture(from, kind: .mouse);
+      for (var step = 1; step <= 60; step++) {
+        await mouse.moveTo(Offset.lerp(from, to, step / 60)!);
+      }
+      await mouse.up();
+      await tester.pumpAndSettle();
+      expect(presses, 0);
+      expect(_selected(tester), [isNotEmpty]);
+      expect(said['outer'], isNull);
+    }, variant: desktop);
+
+    testWidgets('grows its selection with Shift and a click', (tester) async {
+      await pump(tester);
+      final text = tester.getRect(find.text(log));
+      Future<void> click(Offset at) async {
+        await tester.tapAt(at, kind: .mouse);
+        await tester.pump(kDoubleTapTimeout);
+        await tester.pumpAndSettle();
+      }
+
+      await click(text.centerLeft + const Offset(1, 0));
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await click(text.centerRight - const Offset(1, 0));
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      expect(_selected(tester), [log]);
+      expect(said['inner'], log);
+    }, variant: desktop);
+
+    testWidgets('offers Copy as a right-click on what is selected is pressed', (
+      tester,
+    ) async {
+      await pump(tester);
+      await drag(tester, log);
+      final mouse = await tester.startGesture(
+        tester.getTopLeft(find.text(log)) + const Offset(20, 8),
+        kind: .mouse,
+        buttons: kSecondaryMouseButton,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Copy'), findsOneWidget);
+      expect(_selected(tester), [said['inner']]);
+      expect(said['inner'], isNotEmpty);
+      await mouse.up();
+      await tester.pumpAndSettle();
+      expect(find.text('Copy'), findsOneWidget);
+    }, variant: desktop);
+
+    testWidgets('leaves the presses beside it to the page', (tester) async {
+      await pump(tester);
+      // The same pointer again: what the inner area took was that press alone.
+      for (final (text, name) in [
+        (log, 'inner'),
+        (page, 'outer'),
+        (log, 'inner'),
+        (page, 'outer'),
+      ]) {
+        final from = tester.getTopLeft(find.text(text)) + const Offset(1, 8);
+        final mouse = await tester.startGesture(from, pointer: 7, kind: .mouse);
+        for (var moved = 0; moved < 25; moved++) {
+          await mouse.moveBy(const Offset(4, 0));
+        }
+        await mouse.up();
+        await tester.pump(kDoubleTapTimeout);
+        await tester.pumpAndSettle();
+        expect(_selected(tester), [said[name]]);
+      }
     }, variant: desktop);
   });
 
