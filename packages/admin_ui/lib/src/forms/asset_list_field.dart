@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../assets/ui/asset_drop_target.dart' show AssetAccept;
 import 'asset_media_canvas.dart';
 import 'cell.dart';
+import 'field_binder.dart';
 import 'value_fields.dart' show foldWhenHidden;
 import 'value_form.dart';
 
@@ -16,6 +17,9 @@ import 'value_form.dart';
 /// anchor is (see `showAssetEditor`). In a [ValueForm] it follows the rules
 /// for the list's id, as a bound field does: required, its message, or folded
 /// away while hidden; `ListRules` count its items.
+///
+/// A [FieldBinder] above takes the field over, or adds to it, with its
+/// [FieldBinder.bindAssetList].
 class const AssetListField<H>(
   final RecordListCell<H> cell, {
   super.key,
@@ -35,7 +39,7 @@ class const AssetListField<H>(
       listenable: cell,
       builder: (context, _) {
         final cells = [for (final e in cell.elements) image(e)];
-        return AssetMediaCanvas(
+        final field = AssetMediaCanvas(
           label: label,
           fieldId: cell.id,
           help: help,
@@ -52,6 +56,9 @@ class const AssetListField<H>(
           onRemoveAt: cell.removeAt,
           onReorder: cell.move,
         );
+        return FieldBinderScope.maybeOf(context)
+                ?.bindAssetList(context, cells, label: label, field: field) ??
+            field;
       },
     );
     return foldWhenHidden(context, cell.id, field);

@@ -38,7 +38,7 @@ class _LabelReader extends FieldBinder {
 }
 
 /// Puts a picture's French alternative text under it, and leaves one with no
-/// picture to the kit.
+/// picture to the kit; a gallery's the same.
 class const _AltBinder() extends FieldBinder {
   @override
   Widget? bindAsset(
@@ -49,6 +49,22 @@ class const _AltBinder() extends FieldBinder {
   }) => cell.assetId.value == null
       ? null
       : Column(children: [field, Text('$label: ${cell.alt.lane('fr').value}')]);
+
+  @override
+  Widget? bindAssetList(
+    BuildContext context,
+    List<AssetRefCell> cells, {
+    required String label,
+    required Widget field,
+  }) => cells.isEmpty
+      ? null
+      : Column(
+          children: [
+            field,
+            for (final cell in cells)
+              Text('$label: ${cell.alt.lane('fr').value}'),
+          ],
+        );
 }
 
 enum _Size { small, large }
@@ -119,6 +135,52 @@ void main() {
     expect(find.byType(AssetMediaCanvas), findsNWidgets(2));
     expect(find.text('Cover: Un banc'), findsOneWidget);
     expect(find.textContaining('Logo:'), findsNothing);
+  });
+
+  testWidgets('a gallery goes through the binder, again as its items change', (
+    tester,
+  ) async {
+    final scope = LocalScope();
+    addTearDown(scope.dispose);
+    RecordListCell<AssetRefCell> gallery(String id) =>
+        scope.recordList(id, build: (record) => record.assetRef('image'));
+    final photos = gallery('photos');
+    void add(String text) {
+      photos.add();
+      photos.elements.last
+        ..assetId.set('7')
+        ..alt.lane('fr').set(text);
+    }
+
+    add('Un banc');
+    await tester.pumpWidget(
+      _host(
+        binder: const _AltBinder(),
+        Column(
+          children: [
+            AssetListField(photos, label: 'Photos', image: (cell) => cell),
+            AssetListField(
+              gallery('logos'),
+              label: 'Logos',
+              image: (cell) => cell,
+            ),
+          ],
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(AssetMediaCanvas), findsNWidgets(2));
+    expect(find.text('Photos: Un banc'), findsOneWidget);
+    expect(find.textContaining('Logos:'), findsNothing);
+
+    add('Une lampe');
+    await tester.pump();
+    expect(find.text('Photos: Une lampe'), findsOneWidget);
+    photos.removeAt(0);
+    await tester.pump();
+    expect(find.text('Photos: Un banc'), findsNothing);
+    expect(find.byType(AssetMediaCanvas), findsNWidgets(2));
   });
 
   testWidgets('a choice tells the binder the label of each value it offers', (
