@@ -195,6 +195,83 @@
   `ZoomView` pressed as long keeps its keys too. Text is selected by a drag
   and copied as before, in a table too, and Shift with an arrow still grows
   what is selected there.
+- A button that starts loading keeps the keyboard. It went back to the control
+  used just before, so a second Enter, or one held down, pressed that instead:
+  on a page with Refund beside Send, pressing Enter twice on Send pressed
+  Refund, and from a form's save bar the keyboard went back into the last field
+  with its text selected. A loading button is a Tab stop, one first built
+  loading too, and Enter, Space and a click do nothing on it. A key held past
+  the end of the load does not press it again. In a row or a card that opens on
+  a click, a click on it no longer opens that.
+- A button that goes as its press opens a dialog, such as a Send that becomes
+  "Sent", leaves the keyboard to the dialog. The control used before the button
+  had it, under the dialog: Enter pressed that, and Escape did not close the
+  dialog.
+- A button that is turned off while it has the keyboard keeps it until it moves
+  on, under a dialog and while another window has the keyboard too: Save once
+  all is saved, the caret of a split button, the pager's arrow on the last
+  page. So do a `Toggle`, a `Check`, a `Segmented` and your own `Tappable`,
+  which is then read as a disabled button. The next Enter pressed something
+  else on the page.
+- Enter in a one-line field leaves the cursor in it, on a desktop and in a
+  desktop browser, as a browser's own fields do. The keyboard was let go of:
+  what was typed next went nowhere, and Tab started again from the top of the
+  page. A field you save as it is left, such as an inline rename, has to be
+  saved in `onSubmitted` too: Enter no longer leaves it. On a phone or a tablet
+  the key still closes the on-screen keyboard, and `TextInputAction.next` still
+  goes to the next field.
+- So `onSubmitted` is called again by a second Enter, even while what the first
+  one asked for still runs; a key held down calls it once. The first Enter used
+  to end the typing, and a second did nothing. Where `onSubmitted` creates
+  something, disable the field until it is done, or ignore the calls that come
+  meanwhile.
+- A field that its Enter disables or takes away leaves the keyboard on the page,
+  as before, or on the control you give it to: the code field after the email's,
+  or the button of an inline rename. So does a one-line `MentionField`, which
+  gave it to the control used before. If you close it as it is sent, ask for the
+  button that showed it, or close its popover with `Popover.dismiss(context)`.
+- The keyboard works when the window comes back after the control that had it
+  was disabled, or taken from the page, while another window was in front.
+  Neither Tab nor the app's shortcuts did anything until a click. `AdminScope`
+  gives it to the control used before that one, as Flutter does with the window
+  in front, or to the page after an Enter.
+- Enter on a colour typed in the picker of a `ColorField` leaves the keyboard on
+  the field as the picker closes, unless `onChanged` gives it to something else.
+  It was on nothing.
+- Tags can be typed one after the other: Enter in a `TagsField` adds the tag
+  and leaves the cursor for the next one. On a phone the on-screen keyboard
+  stays up too, until Enter is pressed with nothing typed.
+- A tag typed and not entered is added when the field is left, with Tab or a
+  click elsewhere on the page, on Save too. It stayed in the box, and the form
+  was saved without it. Under a dialog or a menu, or while another window has
+  the keyboard, it waits as it was typed. Saving with Ctrl+S or ⌘S, or with a
+  tap on Save in a phone or tablet app, does not leave the field: the form is
+  still saved without that word, which stays in the box.
+- A list pasted in a `TagsField` becomes a tag for each of its lines, and for
+  each part between commas or tabs. It was one tag, its lines run together. A
+  comma that is typed is still part of the tag.
+- Removing a tag with the mouse leaves the cursor, and what was being typed, in
+  the box.
+- In the picker that links a record, up and down move a highlight through the
+  results from the search box, and Enter picks the highlighted one. No key did:
+  a result could only be reached with Tab. "Load more" and the row that creates
+  a record are reached the same way. Up, down and Enter do nothing until the
+  results of what was typed are in. A click on a row leaves the keyboard in the
+  box, where it was lost, and the box has it as the mouse opens the picker,
+  whatever had it before.
+- A pick that closes that picker leaves the keyboard on the field, unless
+  `onChanged` gives it to something else: on Replace for a single reference,
+  also when the app shows the pick only once it is saved; on the button that
+  adds another for a list; or on the last row when the list is full, where Enter
+  does nothing and Tab goes to the row's Remove. It went to the control used
+  before the field, which the next Enter pressed. If you disable the field while
+  the pick is saved and the picker was opened with the mouse, the keyboard is on
+  the page.
+- Up, down and Enter are left to an input method while it composes a word, in
+  Japanese, Chinese or Korean, in the search box of a `Select`, a
+  `MultiSelectBody`, a filter or a `Menu`, in the `InsertPicker` and the
+  `CommandPalette`, and in a `MentionField` that lists names. The Enter that
+  takes the word picked the highlighted row.
 - On the web and the desktop, a one-line field gets the keyboard back from
   what opened over it with the cursor and the selection it had: from a
   dialog, a sheet, a `ModalAnchor` pop-up, a popover, a menu or a page. All
@@ -2266,6 +2343,13 @@
 
 ### Looks
 
+- The picker of a `ReferenceField` or a `SingleReferenceField` opens with a row
+  highlighted, in the colour a row has under the pointer: the first result, or
+  the one already linked. No row was until the pointer was on one. Its "Load
+  more" has that colour too, under the pointer and from the keys; it had the
+  page's background, hardly to be told from the picker's own.
+- A button that is loading, or was just turned off, shows its focus ring while
+  it has the keyboard.
 - A field's comments popover is at most 360 tall, as other menus are, and the
   quote over the messages scrolls with them. The messages alone scrolled, in
   240, under a quote of any height.
