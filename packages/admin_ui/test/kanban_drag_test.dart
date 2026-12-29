@@ -302,13 +302,8 @@ void main() {
       expect(further, greaterThan(0));
       expect(further, lessThan(later / 2));
 
-      // Just beside the board, too.
-      await mouse.moveTo(const Offset(1020, 300));
-      await tester.pump();
-      expect(await moved(6), greaterThan(0));
-
-      // Away from the edge, and off the board.
-      for (final away in const [Offset(900, 300), Offset(1200, 300)]) {
+      // Away from the edge, and beside it but below the board.
+      for (final away in const [Offset(900, 300), Offset(1200, 700)]) {
         await mouse.moveTo(const Offset(998, 300));
         expect(await moved(6), greaterThan(0));
         await mouse.moveTo(away);
@@ -318,6 +313,27 @@ void main() {
       await mouse.up();
       await tester.pumpAndSettle();
     }, variant: _desktops);
+
+    for (final direction in TextDirection.values) {
+      testWidgets('a card pushed far past a side goes on scrolling the board, '
+          '${direction.name}', (tester) async {
+        await _pump(tester, _Page(columns), direction: direction);
+        final board = _scroll(tester, Axis.horizontal);
+        final mouse = await _pickUp(tester, 0);
+        final rtl = direction == TextDirection.rtl;
+        for (final (x, end) in [
+          (1500.0, rtl ? 0.0 : board.maxScrollExtent),
+          (-500.0, rtl ? board.maxScrollExtent : 0.0),
+          (1500.0, rtl ? 0.0 : board.maxScrollExtent),
+        ]) {
+          await mouse.moveTo(Offset(x, 300));
+          await tester.pumpAndSettle();
+          expect(board.pixels, end, reason: 'at $x');
+        }
+        await mouse.up();
+        await tester.pumpAndSettle();
+      }, variant: _desktops);
+    }
 
     testWidgets('the board stops as the drag ends', (tester) async {
       await _pump(tester, _Page(columns));
@@ -353,17 +369,25 @@ void main() {
       expect(cards('c1').pixels, cards('c1').maxScrollExtent);
       expect(cards('c1').maxScrollExtent, greaterThan(0));
 
-      // Over the header it stays: the cards end below it.
-      await mouse.moveTo(tester.getCenter(find.text('Column c1')));
-      await tester.pumpAndSettle();
-      expect(cards('c1').pixels, cards('c1').maxScrollExtent);
-
+      // Below the board it stays: no column is under the pointer.
       final top = tester.getRect(
         find.descendant(of: _column('c1'), matching: find.byType(Scrollable)),
       );
-      await mouse.moveTo(top.topCenter + const Offset(0, 6));
+      cards('c1').jumpTo(300);
+      await mouse.moveTo(const Offset(450, 700));
       await tester.pumpAndSettle();
-      expect(cards('c1').pixels, 0);
+      expect(cards('c1').pixels, 300);
+
+      // Near the top of its cards, and past it, over its header.
+      for (final up in [
+        top.topCenter + const Offset(0, 6),
+        tester.getCenter(find.text('Column c1')),
+      ]) {
+        cards('c1').jumpTo(300);
+        await mouse.moveTo(up);
+        await tester.pumpAndSettle();
+        expect(cards('c1').pixels, 0, reason: 'at $up');
+      }
       for (final other in ['c0', 'c2']) {
         expect(cards(other).pixels, 0, reason: other);
       }

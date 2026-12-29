@@ -21,7 +21,7 @@ class EdgeScroller {
   final VoidCallback? onScrolled;
 
   /// How near an edge the pointer has to be.
-  static const band = 48.0;
+  static const _band = 48.0;
 
   /// The speed at the edge itself, in pixels a second.
   static const _fastest = 875.0;
@@ -139,7 +139,7 @@ class EdgeScroller {
       ),
     };
     // Something small keeps a middle that does not scroll.
-    final near = math.min(band, extent / 3);
+    final near = math.min(_band, extent / 3);
     var pull = 0.0;
     if (at < near && back >= _approach) {
       pull = math.max(0.0, at / near) - 1;

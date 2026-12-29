@@ -58,9 +58,10 @@ class const KanbanColumn<T>({
 /// a 1px border.
 ///
 /// **Moving a card.** Without [onMove] the cards don't drag. With it a card
-/// is dragged to another column. Held near a side of the board it scrolls the
-/// board, and near the top or the bottom of a column's cards, that column.
-/// Escape puts it back, with nothing moved. A drag is never the only way:
+/// is dragged to another column. Held near a side of the board, or past it,
+/// it scrolls the board, and near the top or the bottom of a column's cards,
+/// or over its header, that column. Escape puts it back, with nothing moved.
+/// A drag is never the only way:
 ///
 /// - every card is a Tab stop, whether or not it opens, and Alt+← / Alt+→
 ///   move the focused card a column over, the way the arrow points. The
@@ -325,32 +326,23 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>>
   Iterable<ScrollableState> _scrollablesAt(Offset pointer) sync* {
     final row = _row.currentContext;
     if (row == null) return;
-    // From just beside the board, too: it often ends short of the window's
-    // edge, which is as far as a card is pushed.
-    final board = Scrollable.maybeOf(row, axis: Axis.horizontal);
-    if (board != null && _holds(board, pointer, beside: EdgeScroller.band)) {
-      yield board;
+    // However far past its side the card is pushed, as long as it is level
+    // with the board.
+    if (Scrollable.maybeOf(row, axis: Axis.horizontal) case final board?) {
+      final box = board.context.findRenderObject()! as RenderBox;
+      final y = box.globalToLocal(pointer).dy;
+      if (y >= 0 && y < box.size.height) yield board;
     }
-    // Any card of the column says what it scrolls in.
+    // Any card of the column says what it scrolls in. Over the column's
+    // header, too, which is past the top of its cards.
     for (final MapEntry(key: place, value: card) in _cards.entries) {
       if (place.column != _drag?.over) continue;
-      final cards = Scrollable.maybeOf(card.context, axis: Axis.vertical);
-      if (cards != null && _holds(cards, pointer)) yield cards;
+      if (Scrollable.maybeOf(card.context, axis: Axis.vertical)
+          case final cards?) {
+        yield cards;
+      }
       return;
     }
-  }
-
-  /// Whether [pointer] is over [scrollable], or as near as [beside] to its
-  /// left or its right.
-  static bool _holds(
-    ScrollableState scrollable,
-    Offset pointer, {
-    double beside = 0,
-  }) {
-    final box = scrollable.context.findRenderObject()! as RenderBox;
-    return EdgeInsets.symmetric(horizontal: beside)
-        .inflateRect(Offset.zero & box.size)
-        .contains(box.globalToLocal(pointer));
   }
 
   void _onDragEnd() {
