@@ -229,7 +229,7 @@ void main() {
       expect(r.width, greaterThan(rect.width));
     });
 
-    test('a corner goes by the larger movement outward, up and down too', () {
+    test('a corner goes by the larger movement, up and down too', () {
       // Twice as wide as high: 0.1 up or down is 0.2 across.
       const rect = Rect.fromLTRB(0.4, 0.45, 0.6, 0.55);
       for (final handle in _corners) {
@@ -239,12 +239,13 @@ void main() {
           (0.1, 0.0, 0.3),
           (0.1, 0.1, 0.4),
           (0.3, 0.1, 0.5),
-          (0.1, -0.05, 0.3),
-          (-0.1, 0.1, 0.4),
-          (0.0, -0.05, 0.2),
-          (-0.05, 0.0, 0.2),
-          (-0.1, -0.02, 0.16),
-          (-0.05, -0.05, 0.15),
+          (0.0, -0.02, 0.16),
+          (-0.05, 0.0, 0.15),
+          (-0.06, -0.02, 0.14),
+          (-0.02, -0.02, 0.16),
+          // One outward and the other inward.
+          (0.1, -0.05, 0.2),
+          (-0.1, 0.1, 0.3),
         ]) {
           final r = cropResize(
             rect: rect,
@@ -274,7 +275,7 @@ void main() {
       Rect resize(double down) => cropResize(
         rect: rect,
         handle: CropHandle.bottomRight,
-        deltaNorm: Offset(-0.3, down),
+        deltaNorm: Offset(0, down),
         lockRatio: 2,
         minNormH: 0.15,
         maxNormH: 0.25,
@@ -781,7 +782,7 @@ void main() {
       await crop.up();
     }, variant: _desktops);
 
-    testWidgets('on one edge of a corner that keeps its ratio', (tester) async {
+    testWidgets('with a corner that keeps its ratio', (tester) async {
       // A square of 60 in the middle, with room for 70 more up and down.
       const square = CropValue(rect: Rect.fromLTRB(0.425, 0.35, 0.575, 0.65));
       for (final corner in _corners) {
@@ -800,16 +801,17 @@ void main() {
           (0.0, 20.0, 80.0),
           (25.0, 0.0, 85.0),
           (30.0, 40.0, 100.0),
-          (30.0, -10.0, 90.0),
-          (-20.0, 10.0, 70.0),
-          (-20.0, -10.0, 50.0),
-          // Along an edge of the crop, which the mouse stays on.
-          (0.0, -20.0, 60.0),
-          (-20.0, 0.0, 60.0),
+          // Inward: straight up or down, straight sideways, then both.
+          (0.0, -20.0, 40.0),
+          (-20.0, 0.0, 40.0),
+          (-20.0, -10.0, 40.0),
+          // One outward and the other inward.
+          (30.0, -10.0, 80.0),
+          (-20.0, 10.0, 50.0),
           // Past the opposite corner, at the smallest, and back.
           (-90.0, -80.0, 24.0),
           (-50.0, -45.0, 24.0),
-          (-30.0, -25.0, 35.0),
+          (-30.0, -25.0, 30.0),
           // Past the image's edge, and back.
           (10.0, 120.0, 130.0),
           (150.0, 90.0, 130.0),
