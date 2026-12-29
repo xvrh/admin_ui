@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/button_style.dart';
@@ -9,6 +10,7 @@ import '../../theme/sizes.dart';
 import '../../theme/spacing.dart';
 import '../../theme/tokens.dart';
 import '../text_metrics.dart';
+import 'enter_keeps_focus.dart';
 import 'focus_ring.dart';
 import 'menu.dart';
 import 'popover.dart';
@@ -52,6 +54,13 @@ enum ButtonVariant {
 /// [onPressed] renders the disabled look the theme's
 /// [AdminButtonStyle.disabled] names.
 ///
+/// A button never lets go of the keyboard by itself. While [loading] it stays
+/// a Tab stop, whether or not [onPressed] is null by then, and Enter and Space
+/// do nothing, nor once it has loaded if they are still held down. One that is
+/// disabled while it has the keyboard, such as a Save with nothing left to save,
+/// keeps it until it moves elsewhere. Otherwise it would go back to the control
+/// used before, and the next Enter press that.
+///
 /// Colours and type come from the theme tokens, the corner from
 /// `AdminRadii.button`, and the height from the theme's control height at
 /// [size]; the padding, label alignment, glyph placement, minimum width and
@@ -87,7 +96,8 @@ class Button extends StatefulWidget {
   /// button keeps its own.
   final Color? iconColor;
 
-  /// Shows a spinner and blocks the tap, at the button's resting width.
+  /// Shows a spinner and blocks the tap, at the button's resting width. The
+  /// button keeps the keyboard, as [Button] says.
   final bool loading;
 
   /// Stretches to the full width of a bounded parent.
@@ -112,7 +122,8 @@ class Button extends StatefulWidget {
   /// Reports, and can seed, the button's interaction states (hovered,
   /// pressed, focused), like the Material buttons' `statesController` — e.g.
   /// to show a state in a catalog without a pointer or keyboard. The button
-  /// keeps [WidgetState.disabled] in sync. Created internally when null.
+  /// keeps [WidgetState.disabled] in sync, set while it takes no press: while
+  /// [loading], or with no [onPressed]. Created internally when null.
   final WidgetStatesController? statesController;
 
   final FocusNode? focusNode;
@@ -398,9 +409,55 @@ class _ButtonState extends State<Button> {
   WidgetStatesController get _states =>
       widget.statesController ?? (_own ??= WidgetStatesController());
 
+  late var _ink = _InkStates(_states);
+
+  FocusNode? _ownFocus;
+
+  /// The state's own, where the app gives none, as the ink is another one once
+  /// what is around it comes or goes: the disabled look's opacity, a tooltip
+  /// that says why it is disabled. The focus of a node of the ink would go
+  /// with it.
+  FocusNode get _focus => widget.focusNode ?? (_ownFocus ??= FocusNode());
+
   /// Tinted by its tone but not tappable while loading; greyed out when there's
   /// no callback at all.
   bool get _interactable => widget.onPressed != null && !widget.loading;
+
+  /// Whether the button was disabled while the keyboard was its own. It is a
+  /// Tab stop until the keyboard moves on.
+  bool _held = false;
+
+  /// Whether the button has the keyboard, or gets it back from what is over
+  /// its page: a dialog, another window.
+  bool get _hasKeyboard => _focus.enclosingScope?.focusedChild == _focus;
+
+  /// Whether it had the keyboard as the menu it opens did, which hands it back
+  /// as it closes.
+  bool _lent = false;
+
+  /// Whether the button can have the keyboard: wider than [_interactable], as
+  /// Flutter takes the focus off a control that no longer can and gives it to
+  /// the one that had it before.
+  bool get _focusable => widget.onPressed != null || widget.loading || _held;
+
+  void _onFocusChange(bool focused) {
+    if (!focused && _held && !_hasKeyboard) setState(() => _held = false);
+  }
+
+  /// Whether the button has loaded since a key was last pressed on it. That key
+  /// can still be held once the load ends, and presses nothing more.
+  bool _spent = false;
+
+  KeyEventResult _onKeyEvent(FocusNode _, KeyEvent event) {
+    if (event is KeyDownEvent) _spent = widget.loading;
+    if (!_spent || event is! KeyRepeatEvent) return KeyEventResult.ignored;
+    return switch (event.logicalKey) {
+      LogicalKeyboardKey.enter ||
+      LogicalKeyboardKey.numpadEnter ||
+      LogicalKeyboardKey.space => KeyEventResult.handled,
+      _ => KeyEventResult.ignored,
+    };
+  }
 
   @override
   void initState() {
@@ -424,13 +481,40 @@ class _ButtonState extends State<Button> {
       for (final state in carried) {
         if (state != WidgetState.disabled) _states.update(state, true);
       }
+      _ink.dispose();
+      _ink = _InkStates(_states);
+    }
+    if (widget.loading && !oldWidget.loading) _spent = true;
+    final wasOpen = oldWidget.expanded == true;
+    if (widget.expanded == true && !wasOpen) _lent = _hasKeyboard;
+    _held =
+        widget.onPressed == null &&
+        !widget.loading &&
+        (_held || oldWidget.onPressed != null || oldWidget.loading) &&
+        (_hasKeyboard || wasOpen && _lent);
+    // The ink under the pointer is another one from here on, and says so
+    // itself if it is: the one that goes does not say that it was left.
+    if (_interactable != (oldWidget.onPressed != null && !oldWidget.loading)) {
+      _states.update(WidgetState.hovered, false);
     }
     _syncDisabled();
   }
 
+  /// A button often goes as the dialog it asked for opens: Send, once it is
+  /// sent. The keyboard it had is then the dialog's.
+  @override
+  void deactivate() {
+    if (_focus.enclosingScope case final page? when _hasKeyboard) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => handOver(page));
+    }
+    super.deactivate();
+  }
+
   @override
   void dispose() {
+    _ink.dispose();
     _own?.dispose();
+    _ownFocus?.dispose();
     super.dispose();
   }
 
@@ -497,9 +581,20 @@ class _ButtonState extends State<Button> {
           // The fill carries every state, so the InkWell paints no ink of its
           // own.
           final ink = InkWell(
-            onTap: _interactable ? widget.onPressed : null,
-            statesController: _states,
-            focusNode: widget.focusNode,
+            // Another one as the button starts and stops taking presses, so
+            // that one under way as it does counts for nothing.
+            key: ValueKey(_interactable),
+            // An InkWell with nothing to call takes no focus.
+            onTap: _interactable
+                ? widget.onPressed
+                : _focusable
+                ? _ignorePress
+                : null,
+            enableFeedback: _interactable,
+            excludeFromSemantics: !_interactable,
+            onFocusChange: _onFocusChange,
+            statesController: _ink,
+            focusNode: _focus,
             autofocus: widget.autofocus,
             overlayColor: const WidgetStatePropertyAll(Colors.transparent),
             splashFactory: NoSplash.splashFactory,
@@ -559,7 +654,16 @@ class _ButtonState extends State<Button> {
     // A node of its own, its tooltip in it: otherwise the button's flags and
     // its tap merge into the node above, which then reads as one button with
     // every text around it.
-    return Semantics(container: true, child: button);
+    return Semantics(
+      container: true,
+      child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        includeSemantics: false,
+        onKeyEvent: _onKeyEvent,
+        child: button,
+      ),
+    );
   }
 
   /// The glyph's colour: [iconColor] while enabled, else the label's.
@@ -717,6 +821,25 @@ class _ButtonState extends State<Button> {
       );
     }
     return box;
+  }
+}
+
+void _ignorePress() {}
+
+/// What a [Button]'s [InkWell] reports its states to: the [_button]'s own,
+/// except that whether it is disabled is the button's to say. The InkWell of
+/// one that loads has a tap that does nothing, so it takes itself for enabled.
+class _InkStates(final WidgetStatesController _button)
+    extends WidgetStatesController {
+  @override
+  Set<WidgetState> get value => _button.value;
+
+  @override
+  void update(WidgetState state, bool add) {
+    if (state == WidgetState.disabled) return;
+    final disabled = _button.value.contains(WidgetState.disabled);
+    if (state == WidgetState.pressed && add && disabled) return;
+    _button.update(state, add);
   }
 }
 

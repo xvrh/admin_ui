@@ -670,6 +670,10 @@ class _CommandPaletteState extends State<CommandPalette> {
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
       return KeyEventResult.ignored;
     }
+    // The keys are an input method's while it composes a word.
+    if (_textController.value.isComposingRangeValid) {
+      return KeyEventResult.ignored;
+    }
     switch (event.logicalKey) {
       case LogicalKeyboardKey.arrowDown:
         _controller.moveSelection(1);

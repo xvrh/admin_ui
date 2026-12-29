@@ -1,6 +1,8 @@
 import 'package:admin_ui/admin_ui.dart';
 import 'package:admin_ui/src/common/ui/tree.dart'
     show excludeSubtree, flattenTree, projectTreeDrop;
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -173,6 +175,60 @@ void main() {
       await tester.pumpAndSettle();
     });
 
+    testWidgets(
+      'Escape puts a dragged row back, and closes no dialog around it',
+      (tester) async {
+        final moved = <String>[];
+        await tester.pumpWidget(host(const SizedBox()));
+        showDialog<void>(
+          context: tester.element(find.byType(Scaffold)),
+          builder: (_) => Dialog(
+            child: Tree(
+              roots: _tree,
+              rowHeight: 44,
+              onMove: (id, _, _) => moved.add(id),
+              itemBuilder: (_, id, _) => Text(id),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final tops = [
+          for (final id in ['m1', 'm2', 'm3']) tester.getTopLeft(find.text(id)),
+        ];
+
+        final handle = find.byIcon(Icons.drag_indicator_rounded).first;
+        final mouse = await tester.startGesture(
+          tester.getCenter(handle),
+          kind: PointerDeviceKind.mouse,
+        );
+        await mouse.moveBy(const Offset(0, 10));
+        await tester.pump();
+        await mouse.moveBy(const Offset(0, 120));
+        await tester.pumpAndSettle();
+        expect(tester.getTopLeft(find.text('m1')), isNot(tops.first));
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        // The button is still down: moving on and letting go do nothing.
+        await mouse.moveBy(const Offset(0, -30));
+        await tester.pumpAndSettle();
+        expect([
+          for (final id in ['m1', 'm2', 'm3']) tester.getTopLeft(find.text(id)),
+        ], tops);
+        await mouse.up();
+        await tester.pumpAndSettle();
+        expect(moved, isEmpty);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(find.byType(Tree), findsNothing);
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.macOS,
+        TargetPlatform.windows,
+      }),
+    );
+
     testWidgets('the lifted row casts a palette shadow, not an ink glow', (
       tester,
     ) async {
@@ -333,6 +389,233 @@ void main() {
         await tester.pumpAndSettle();
       },
     );
+
+    const desktops = TargetPlatformVariant({
+      TargetPlatform.macOS,
+      TargetPlatform.windows,
+    });
+
+    /// The rows that are lifted for a drag.
+    Iterable<Material> lifted(WidgetTester tester) => tester
+        .widgetList<Material>(
+          find.descendant(
+            of: find.byType(Tree),
+            matching: find.byType(Material),
+          ),
+        )
+        .where((material) => material.elevation > 0);
+
+    group('a row held at the bottom edge', () {
+      /// Picks up the first row, and holds it near the bottom of the tree.
+      Future<TestGesture> hold(WidgetTester tester) async {
+        final mouse = await tester.startGesture(
+          tester.getCenter(find.byIcon(Icons.drag_indicator_rounded).first),
+          kind: PointerDeviceKind.mouse,
+        );
+        await mouse.moveBy(const Offset(0, 10));
+        await tester.pump();
+        await mouse.moveTo(const Offset(30, 185));
+        await tester.pump();
+        return mouse;
+      }
+
+      Widget tree(
+        List<TreeNode> roots, {
+        Set<String> collapsed = const {},
+        bool movable = true,
+      }) => host(
+        Align(
+          alignment: Alignment.topLeft,
+          child: Tree(
+            roots: roots,
+            rowHeight: 30,
+            maxHeight: 220,
+            initiallyCollapsed: collapsed,
+            onMove: movable ? (_, _, _) {} : null,
+            itemBuilder: (_, id, _) => Text(id),
+          ),
+        ),
+      );
+
+      final rows = [for (var i = 0; i < 30; i++) TreeNode(id: 'r$i')];
+
+      testWidgets('goes on to the rows of the last one, which opens under it', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          tree(
+            [
+              ...rows.take(20),
+              TreeNode(id: 'last', children: rows.skip(20).toList()),
+            ],
+            collapsed: {'last'},
+          ),
+        );
+        final mouse = await hold(tester);
+        final scroll = tester
+            .state<ScrollableState>(find.byType(Scrollable))
+            .position;
+        final end = scroll.maxScrollExtent;
+        await tester.pumpAndSettle();
+        expect(scroll.pixels, end);
+        // Long enough for it to open.
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pumpAndSettle();
+        expect(find.text('r20'), findsOneWidget);
+        expect(scroll.pixels, greaterThan(end + 100));
+        await mouse.up();
+        await tester.pumpAndSettle();
+      }, variant: desktops);
+
+      testWidgets('goes on to the rows that a refresh adds', (tester) async {
+        await tester.pumpWidget(tree(rows.take(12).toList()));
+        final mouse = await hold(tester);
+        final scroll = tester
+            .state<ScrollableState>(find.byType(Scrollable))
+            .position;
+        await tester.pumpAndSettle();
+        final end = scroll.maxScrollExtent;
+        expect(scroll.pixels, end);
+        await tester.pumpWidget(tree(rows));
+        await tester.pumpAndSettle();
+        expect(scroll.pixels, greaterThan(end + 100));
+        await mouse.up();
+        await tester.pumpAndSettle();
+      }, variant: desktops);
+
+      testWidgets('is let go as a refresh takes it, or every row, or the '
+          'right to move', (tester) async {
+        for (final (after, movable) in [
+          (rows.skip(1).toList(), true),
+          (<TreeNode>[], true),
+          (rows, false),
+        ]) {
+          await tester.pumpWidget(tree(rows));
+          final mouse = await hold(tester);
+          await tester.pump(const Duration(milliseconds: 100));
+          expect(tester.binding.hasScheduledFrame, isTrue);
+
+          await tester.pumpWidget(tree(after, movable: movable));
+          await tester.pumpAndSettle();
+          expect(
+            find.text('r5'),
+            after.isEmpty ? findsNothing : findsOneWidget,
+          );
+          await mouse.moveBy(const Offset(0, -5));
+          await mouse.up();
+          // All there again, and none of them lifted.
+          await tester.pumpWidget(tree(rows));
+          await tester.pumpAndSettle();
+          expect(find.text('r0'), findsOneWidget);
+          expect(lifted(tester), isEmpty);
+          await tester.pumpWidget(const SizedBox());
+        }
+      }, variant: desktops);
+    });
+
+    group('a dragged row is let go, with nothing moved,', () {
+      final moves = <String>[];
+      setUp(moves.clear);
+
+      Widget tree(List<TreeNode> roots) => host(
+        Tree(
+          roots: roots,
+          initiallyCollapsed: const {'shut'},
+          onMove: (id, _, _) => moves.add(id),
+          itemBuilder: (_, id, _) => Text(id),
+        ),
+      );
+
+      Future<TestGesture> drag(
+        WidgetTester tester,
+        String id, {
+        PointerDeviceKind kind = PointerDeviceKind.mouse,
+      }) async {
+        final row = find.byKey(ValueKey('tree-row-$id'));
+        final pointer = await tester.startGesture(
+          tester.getCenter(
+            find.descendant(
+              of: row,
+              matching: find.byIcon(Icons.drag_indicator_rounded),
+            ),
+          ),
+          kind: kind,
+        );
+        await pointer.moveBy(const Offset(0, 10));
+        await pointer.moveBy(const Offset(0, 30));
+        await tester.pump();
+        expect(lifted(tester), hasLength(1));
+        return pointer;
+      }
+
+      Future<void> letGo(WidgetTester tester, TestGesture pointer) async {
+        await tester.pumpAndSettle();
+        expect(lifted(tester), isEmpty);
+        await pointer.moveBy(const Offset(0, 5));
+        await pointer.up();
+        await tester.pumpAndSettle();
+        expect(moves, isEmpty);
+        // Escape is the page's again.
+        expect(await tester.sendKeyEvent(LogicalKeyboardKey.escape), isFalse);
+      }
+
+      const open = [
+        TreeNode(
+          id: 'open',
+          children: [TreeNode(id: 'in')],
+        ),
+        TreeNode(id: 'z'),
+      ];
+
+      for (final keys in [true, false]) {
+        testWidgets('as its folder closes, by '
+            '${keys ? 'the keyboard' : 'a second finger'}', (tester) async {
+          await tester.pumpWidget(tree(open));
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          final pointer = await drag(
+            tester,
+            'in',
+            kind: keys ? PointerDeviceKind.mouse : PointerDeviceKind.touch,
+          );
+          if (keys) {
+            await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          } else {
+            await tester.tap(
+              find.byIcon(Icons.chevron_right_rounded),
+              pointer: 9,
+            );
+          }
+          await letGo(tester, pointer);
+          expect(find.text('in'), findsNothing);
+          expect(find.text('z'), findsOneWidget);
+          // There again, and not lifted, as the folder opens.
+          await tester.tap(find.byIcon(Icons.chevron_right_rounded));
+          await tester.pumpAndSettle();
+          expect(find.text('in'), findsOneWidget);
+          expect(lifted(tester), isEmpty);
+        }, variant: desktops);
+      }
+
+      testWidgets(
+        'as the page moves it into a closed folder of the same list',
+        (tester) async {
+          final shut = [const TreeNode(id: 'in')];
+          final roots = [
+            const TreeNode(id: 'r'),
+            TreeNode(id: 'shut', children: shut),
+            const TreeNode(id: 'z'),
+          ];
+          await tester.pumpWidget(tree(roots));
+          final pointer = await drag(tester, 'r');
+          shut.add(roots.removeAt(0));
+          await tester.pumpWidget(tree(roots));
+          await letGo(tester, pointer);
+          expect(find.text('r'), findsNothing);
+          expect(find.text('z'), findsOneWidget);
+        },
+        variant: desktops,
+      );
+    });
 
     testWidgets(
       'expands a variable-height panel beneath one row, pushing rows down',

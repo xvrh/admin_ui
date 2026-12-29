@@ -85,6 +85,38 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('a target disabled while it has the keyboard is a disabled '
+      'button until it moves on', (tester) async {
+    final handle = tester.ensureSemantics();
+    Widget at(VoidCallback? onTap) => _host(
+      Column(
+        children: [
+          Tappable(onTap: onTap, child: const Text('Archive')),
+          Button('After', onPressed: () {}),
+        ],
+      ),
+    );
+    await tester.pumpWidget(at(() {}));
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpWidget(at(null));
+    await tester.pump();
+    expect(
+      _node(tester),
+      isSemantics(
+        label: 'Archive',
+        isButton: true,
+        hasEnabledState: true,
+        isEnabled: false,
+        isFocused: true,
+        hasTapAction: false,
+      ),
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(_node(tester), isSemantics(isButton: false));
+    handle.dispose();
+  }, variant: TargetPlatformVariant.desktop());
+
   testWidgets('a decorative target emits no node of its own', (tester) async {
     final handle = tester.ensureSemantics();
     await tester.pumpWidget(

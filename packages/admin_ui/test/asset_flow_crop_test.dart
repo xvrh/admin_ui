@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:admin_ui/admin_ui.dart';
+import 'package:admin_ui/src/assets/ui/image_cropper.dart' show cropToPixels;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -29,6 +32,11 @@ double _pixelAspect(CropValue crop, double imageAspect) =>
     crop.rect.width / crop.rect.height * imageAspect;
 
 const _imageAspect = 4 / 3;
+
+const _desktops = TargetPlatformVariant({
+  TargetPlatform.macOS,
+  TargetPlatform.windows,
+});
 
 /// Opens the crop dialog at [initial]; the getter reads what it resolved.
 Future<CropValue? Function()> _open(
@@ -132,6 +140,60 @@ void main() {
     await tester.pumpAndSettle();
     expect(_cropper(tester).value.rect.size, before.size);
   });
+
+  for (final (preset, ratio, button) in [
+    ('1:1', 1.0, 'Reset'),
+    ('2:3', 2 / 3, 'Reset'),
+    ('2:3', 2 / 3, 'Rotate right'),
+  ]) {
+    testWidgets('$preset then $button: a corner answers from the first move', (
+      tester,
+    ) async {
+      await _open(tester);
+      await tester.tap(find.text(preset));
+      await tester.pumpAndSettle();
+      // The crop is now outside the ratio, which stays locked.
+      await tester.tap(find.bySemanticsLabel(button));
+      await tester.pumpAndSettle();
+      expect(_cropper(tester).lockedAspect, ratio);
+
+      final stage = tester.getRect(
+        find
+            .descendant(
+              of: find.byType(ImageCropper),
+              matching: find.byType(CustomPaint),
+            )
+            .last,
+      );
+      final turned = _cropper(tester).value.quarterTurns.isOdd;
+      final fitted = applyBoxFit(
+        BoxFit.contain,
+        turned ? const Size(3, 4) : const Size(4, 3),
+        stage.size,
+      );
+      final display = Alignment.center.inscribe(fitted.destination, stage);
+      Rect crop() => cropToPixels(_cropper(tester).value.rect, display);
+
+      // The largest crop of that ratio from the same top left corner.
+      final pressed = crop();
+      final largest = math.min(
+        pressed.width,
+        (display.bottom - pressed.top) * ratio,
+      );
+      final mouse = await tester.startGesture(
+        pressed.bottomRight - const Offset(1, 1),
+        kind: PointerDeviceKind.mouse,
+      );
+      addTearDown(mouse.removePointer);
+      for (var i = 1; i <= 4; i++) {
+        await mouse.moveBy(Offset(-20, -20 / ratio));
+        await tester.pump();
+        expect(crop().width, closeTo(largest - i * 20, 0.01));
+        expect(crop().width / crop().height, closeTo(ratio, 1e-6));
+      }
+      await mouse.up();
+    }, variant: _desktops);
+  }
 
   testWidgets('a crop saved at a preset opens with that preset chosen', (
     tester,

@@ -946,6 +946,7 @@ double listboxFilterInset(BuildContext context) => PopoverMenuSurface.insetFor(
 
 class _ListboxMenuState extends State<ListboxMenu> {
   final _ownFilter = TextEditingController();
+  TextEditingController get _filter => widget.filterController ?? _ownFilter;
   final _filterNode = FocusNode(debugLabel: 'Listbox filter');
   final _listNode = FocusNode(debugLabel: 'Listbox', skipTraversal: true);
 
@@ -1037,6 +1038,8 @@ class _ListboxMenuState extends State<ListboxMenu> {
   KeyEventResult _onFilterKey(FocusNode node, KeyEvent event) {
     final tab = _onTab(event);
     if (tab != KeyEventResult.ignored) return tab;
+    // The keys are an input method's while it composes a word.
+    if (_filter.value.isComposingRangeValid) return KeyEventResult.ignored;
     final own = widget.onKeyEvent?.call(node, event);
     if (own != null && own != KeyEventResult.ignored) return own;
     final result = widget.controller.handleKey(event, textInput: true);
@@ -1083,8 +1086,8 @@ class _ListboxMenuState extends State<ListboxMenu> {
                     skipTraversal: true,
                     onKeyEvent: _onFilterKey,
                     child: KeptSelection(
-                      builder: (context, selectAllOnFocus) => TextField(
-                        controller: widget.filterController ?? _ownFilter,
+                      builder: (context, _) => TextField(
+                        controller: _filter,
                         focusNode: _filterNode,
                         onChanged: widget.onFilterChanged,
                         style: fieldTextStyle(context),
@@ -1097,7 +1100,10 @@ class _ListboxMenuState extends State<ListboxMenu> {
                           leadingIcon: context.icons.search,
                           suffix: widget.filterSuffix,
                         ),
-                        selectAllOnFocus: selectAllOnFocus,
+                        // The box opens on what was typed on the trigger, or
+                        // on the name a creation failed on: the next letter
+                        // follows it.
+                        selectAllOnFocus: false,
                       ),
                     ),
                   ),

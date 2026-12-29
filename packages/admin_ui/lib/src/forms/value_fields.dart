@@ -1,6 +1,8 @@
 /// @docImport 'value_form_controller.dart';
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart' show internal, mapEquals;
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +12,7 @@ import '../assets/ui/asset_drop_target.dart' show AssetAccept;
 import '../comments/comment_anchors.dart'
     show CommentAnnotationRegistry, CommentSelectionAnchor;
 import '../comments/ui/comment_field_button.dart';
+import '../common/ui/enter_keeps_focus.dart';
 import '../common/ui/field_chrome.dart';
 import '../common/ui/input_decoration.dart';
 import '../common/ui/kept_selection.dart';
@@ -616,7 +619,6 @@ class const TextCellBody(
 
 class _TextCellBodyState extends State<TextCellBody> {
   TextEditingController? _owned;
-  bool _applyingRemote = false;
 
   TextEditingController get _controller {
     final cell = widget.cell;
@@ -625,20 +627,28 @@ class _TextCellBodyState extends State<TextCellBody> {
       ..addListener(_onLocal));
   }
 
+  /// Writes what was typed. A change that came from the cell itself, through
+  /// [_onRemote], finds the two equal and writes nothing.
   void _onLocal() {
-    if (_applyingRemote) return;
     if (widget.cell.value != _owned!.text) widget.cell.set(_owned!.text);
   }
 
+  /// Shows the value the cell was given: a discard, a restored version, or the
+  /// next record of a list. The caret and the selection stay where they were,
+  /// cut to the new text: a controller refuses a selection that runs past it.
   void _onRemote() {
-    if (_owned == null) return;
-    final v = widget.cell.value;
-    if (_owned!.text == v) return;
-    _applyingRemote = true;
-    final sel = _owned!.selection;
-    _owned!.text = v;
-    if (sel.isValid && sel.baseOffset <= v.length) _owned!.selection = sel;
-    _applyingRemote = false;
+    final controller = _owned;
+    if (controller == null) return;
+    final text = widget.cell.value;
+    if (controller.text == text) return;
+    final selection = controller.selection;
+    controller.value = TextEditingValue(
+      text: text,
+      selection: selection.copyWith(
+        baseOffset: math.min(selection.baseOffset, text.length),
+        extentOffset: math.min(selection.extentOffset, text.length),
+      ),
+    );
   }
 
   @override
@@ -697,6 +707,7 @@ class _TextCellBodyState extends State<TextCellBody> {
             textDirection: direction,
           ),
           contextMenuBuilder: menu,
+          onEditingComplete: enterKeepsFocus(controller),
           selectAllOnFocus: selectAllOnFocus,
         ),
       ),

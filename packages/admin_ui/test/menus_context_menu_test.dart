@@ -229,6 +229,30 @@ void main() {
     expect(_hasFocus(tester, 'Status'), isTrue);
   });
 
+  testWidgets('a region with no entries leaves the text under it its menu', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AdminScope(
+          child: Center(
+            child: ContextMenuRegion(
+              entries: (_) => const [],
+              child: TextButton(onPressed: () {}, child: const Text('Status')),
+            ),
+          ),
+        ),
+      ),
+    );
+    await _focusStatus(tester);
+    await _press(tester, LogicalKeyboardKey.contextMenu);
+    expect(find.byType(PopoverMenuSurface), findsNothing);
+
+    await _rightClick(tester, tester.getCenter(find.text('Status')));
+    expect(find.byType(PopoverMenuSurface), findsNothing);
+    expect(find.byType(AdaptiveTextSelectionToolbar), findsOneWidget);
+  }, variant: const TargetPlatformVariant({.macOS, .windows}));
+
   testWidgets('a disabled region opens nothing', (tester) async {
     await tester.pumpWidget(_host(enabled: false));
     await _rightClick(tester, const Offset(180, 112));

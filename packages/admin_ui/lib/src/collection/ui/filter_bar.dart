@@ -12,6 +12,7 @@ import '../../common/text_metrics.dart';
 import '../../common/ui/button.dart';
 import '../../common/ui/calendar.dart';
 import '../../common/ui/checkbox.dart';
+import '../../common/ui/enter_keeps_focus.dart';
 import '../../common/ui/field_chrome.dart' show filterTriggerChrome;
 import '../../common/ui/icon_action.dart';
 import '../../common/ui/input_decoration.dart';
@@ -728,6 +729,7 @@ class _RangeEditorState extends State<_RangeEditor> {
     builder: (context, selectAllOnFocus) => TextField(
       controller: c,
       keyboardType: TextInputType.number,
+      onEditingComplete: enterKeepsFocus(c),
       decoration: _compactDecoration(context, hint, invalid: invalid),
       selectAllOnFocus: selectAllOnFocus,
     ),
@@ -994,6 +996,7 @@ class _TextEditorState extends State<_TextEditor> {
             builder: (context, selectAllOnFocus) => TextField(
               controller: _controller,
               autofocus: true,
+              onEditingComplete: enterKeepsFocus(_controller),
               onSubmitted: (_) => _apply(),
               decoration: _compactDecoration(
                 context,

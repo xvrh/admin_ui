@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../common/ui/enter_keeps_focus.dart';
 import '../../common/ui/field_chrome.dart';
 import '../../common/ui/input_decoration.dart';
 import '../../common/ui/kept_selection.dart';
@@ -29,12 +31,13 @@ abstract final class Masks {
 /// token with `\` to use it as a literal (e.g. `\#` for a hash). Characters that
 /// don't fit the next slot are dropped, so pasting a raw `+15551234567` into
 /// `(###) ###-####` lands `(155) 512-3456` and the caret follows the edit
-/// wherever it happens — middle, paste, or selection-replace.
+/// wherever it happens — middle, paste, or selection-replace. Typed or pasted
+/// over a selection, characters that all are dropped leave it as it was.
 ///
 /// [eager] reveals a separator the moment its group is complete — `15` over
 /// `##:##` shows `15:` — rather than waiting for the next character. It stays
 /// deletable: a separator only auto-appears while typing/pasting, never while
-/// deleting, so backspace peels it off instead of resurrecting it.
+/// deleting, and backspace on one takes the character before it along.
 class MaskFormatter extends TextInputFormatter {
   final String mask;
   final bool eager;
@@ -80,6 +83,18 @@ class MaskFormatter extends TextInputFormatter {
     return (chars: chars, beforeCursor: beforeCursor);
   }
 
+  /// Whether [text] has something in place of what [oldValue] has selected,
+  /// and no slot takes any of it: a letter pressed by mistake over a phone
+  /// number.
+  bool _dropsAllPutIn(TextEditingValue oldValue, String text) {
+    final TextSelection(:start, :end, :isValid, :isCollapsed) =
+        oldValue.selection;
+    if (!isValid || isCollapsed) return false;
+    final rest = oldValue.text.replaceRange(start, end, '');
+    return text.length > rest.length &&
+        listEquals(_extract(text, 0).chars, _extract(rest, 0).chars);
+  }
+
   @override
   TextEditingValue formatEditUpdate(
     TextEditingValue oldValue,
@@ -87,6 +102,7 @@ class MaskFormatter extends TextInputFormatter {
   ) {
     var text = newValue.text;
     var cursor = newValue.selection.end.clamp(0, text.length);
+    if (_dropsAllPutIn(oldValue, text)) return oldValue;
 
     // Backspace landing on a literal separator: the separator isn't
     // independently deletable (we'd just re-insert it and trap the caret on it).
@@ -141,23 +157,26 @@ class MaskFormatter extends TextInputFormatter {
     var caret = cursorOut ?? result.length;
 
     // Eager: once the payload fills a group, reveal the separator(s) up to the
-    // next placeholder — but only while growing the text, so deleting peels the
-    // separator off cleanly instead of the caret sticking on it.
-    if (eager &&
-        pi >= payload.length &&
-        newValue.text.length >= oldValue.text.length) {
+    // next placeholder — but only while growing the text, or where a shorter
+    // one still has them, so deleting never puts back the one it took.
+    if (eager && pi >= payload.length) {
       final tail = StringBuffer();
       for (var si = stop; si < _slots.length; si++) {
         if (_slots[si].placeholder) break;
         tail.write(_slots[si].literal);
       }
-      if (tail.isNotEmpty) {
+      if (tail.isNotEmpty &&
+          (newValue.text.length >= oldValue.text.length ||
+              newValue.text == '$result$tail')) {
         final atEnd = caret == result.length;
         result += tail.toString();
         if (atEnd) caret = result.length;
       }
     }
 
+    // Already as the mask writes it: what an undo puts back keeps the
+    // selection it had.
+    if (result == newValue.text) return newValue;
     return TextEditingValue(
       text: result,
       selection: TextSelection.collapsed(offset: caret.clamp(0, result.length)),
@@ -313,16 +332,24 @@ class _MaskedBodyState extends State<MaskedBody> {
   @override
   void didUpdateWidget(covariant MaskedBody old) {
     super.didUpdateWidget(old);
+    final before = _formatter;
     if (widget.formatter != old.formatter ||
         widget.mask != old.mask ||
         widget.eager != old.eager) {
       _formatter = _formatterOf(widget);
     }
-    if (widget.controller == null &&
-        widget.value != null &&
-        _seed != _controller.text) {
-      _controller.text = _seed;
-    }
+    if (widget.controller != null || widget.value == null) return;
+    // A value that says what the field shows leaves the text, cursor included:
+    // an eager seed would add the separator just deleted. Under another mask
+    // it is written anew, the cursor after it: a desktop field left with none
+    // selects all of its text, which the next key replaces.
+    final text = _controller.text;
+    final seed = _seed;
+    if (seed == text || seed == before.format(text)) return;
+    _controller.value = TextEditingValue(
+      text: seed,
+      selection: TextSelection.collapsed(offset: seed.length),
+    );
   }
 
   @override
@@ -347,6 +374,7 @@ class _MaskedBodyState extends State<MaskedBody> {
         focusNode: _focusNode,
         readOnly: FieldStateScope.of(context).readOnly,
         onChanged: widget.onChanged,
+        onEditingComplete: enterKeepsFocus(_controller),
         keyboardType: widget.keyboardType,
         inputFormatters: [_formatter],
         style: _textStyle(context),

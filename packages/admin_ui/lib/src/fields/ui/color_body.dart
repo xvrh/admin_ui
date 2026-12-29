@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/ui/button.dart';
+import '../../common/ui/enter_keeps_focus.dart';
 import '../../common/ui/field_chrome.dart';
 import '../../common/ui/icon_action.dart';
 import '../../common/ui/input_decoration.dart';
@@ -12,6 +13,7 @@ import '../../common/ui/popover_menu.dart';
 import '../../l10n/admin_ui_localizations.dart';
 import '../../theme/spacing.dart';
 import '../../theme/tokens.dart';
+import 'date_reader.dart' show insertedBy;
 import 'field_primitives.dart';
 
 /// A small default palette. Editors usually pick from a brand set; custom hex is
@@ -36,6 +38,15 @@ const _swatch = 32.0;
 /// preset palette and (optionally) a hex input. No label or capability chrome,
 /// so it sits inside a [FieldShell] or one lane of a translatable field. The
 /// value is an uppercase `#RRGGBB` string.
+///
+/// **Pasting.** Hex digits alone go in where they are pasted when there is
+/// room for them, up to 6 in all. Any other colour pasted into the hex input
+/// replaces what it holds, wherever the cursor is. It is read out of the text
+/// around it, a line of CSS say, as a hex code of 3 or 6 digits after a `#`,
+/// or as `rgb(91, 91, 214)`, with commas or spaces; digits alone need no `#`.
+/// The field's colours are opaque: the transparency at the end of `#5B5BD680`
+/// or of `rgba(91, 91, 214, 0.5)` is left out. Text that says no colour this
+/// way, or several, changes nothing, and a message says what the input takes.
 ///
 /// A null [onChanged] renders the control read-only: the value at full
 /// contrast, focusable, no chevron, nothing opens (see [FieldState]).
@@ -107,8 +118,14 @@ class _PickerState extends State<_Picker> {
   final _hexController = TextEditingController();
   bool _wasOpen = false;
 
-  /// Why the typed hex was refused, until it is edited.
+  /// Why the hex typed, or the last paste, was refused, until it is edited.
   String? _hexError;
+
+  late final _hexFormatter = _HexFormatter(
+    onPaste: ({required read}) => setState(
+      () => _hexError = read ? null : context.adminL10n.fields.hexDigitsError,
+    ),
+  );
 
   /// The popover's content, whose first stop a keyboard open focuses.
   final _content = FocusNode(canRequestFocus: false, skipTraversal: true);
@@ -148,27 +165,40 @@ class _PickerState extends State<_Picker> {
     controller.close();
   }
 
-  void _submitHex(PopoverController controller) {
-    if (normalizeHex(_hexController.text) == null) {
+  /// Closes the picker around [menu] with the colour that was typed.
+  void _submitHex(BuildContext menu) {
+    final hex = normalizeHex(_hexController.text);
+    if (hex == null) {
       setState(() => _hexError = context.adminL10n.fields.hexDigitsError);
       return;
     }
-    _pick(_hexController.text, controller);
+    // The page has forgotten the trigger if Enter was pressed in the box. It is
+    // given the keyboard first: the app can then ask it for another control.
+    Popover.dismiss(menu);
+    widget.onChanged?.call(hex);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Popover(
-      side: PopoverSide.bottom,
-      align: PopoverAlign.start,
-      autofocus: false,
-      closeOnFocusOut: true,
-      anchor: (context, controller) {
-        _syncOpen(controller.isOpen);
-        return _trigger(controller);
-      },
-      content: (context, controller) =>
-          Focus(focusNode: _content, child: _menu(controller)),
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      includeSemantics: false,
+      // Enter held down picks a colour and no more: the keyboard goes from the
+      // picker to the trigger, which would open it again.
+      onKeyEvent: dropHeldEnter,
+      child: Popover(
+        side: PopoverSide.bottom,
+        align: PopoverAlign.start,
+        autofocus: false,
+        closeOnFocusOut: true,
+        anchor: (context, controller) {
+          _syncOpen(controller.isOpen);
+          return _trigger(controller);
+        },
+        content: (context, controller) =>
+            Focus(focusNode: _content, child: _menu(context, controller)),
+      ),
     );
   }
 
@@ -224,7 +254,7 @@ class _PickerState extends State<_Picker> {
     );
   }
 
-  Widget _menu(PopoverController controller) {
+  Widget _menu(BuildContext menu, PopoverController controller) {
     return PopoverMenuSurface(
       width: 248,
       child: Padding(
@@ -245,7 +275,7 @@ class _PickerState extends State<_Picker> {
               const Gap(AdminSpacing.lg),
               Divider(height: 1, color: context.colors.borderSubtle),
               const Gap(AdminSpacing.lg),
-              _hexInput(controller),
+              _hexInput(menu),
             ],
           ],
         ),
@@ -286,7 +316,7 @@ class _PickerState extends State<_Picker> {
     );
   }
 
-  Widget _hexInput(PopoverController controller) {
+  Widget _hexInput(BuildContext menu) {
     final error = _hexError;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -302,11 +332,12 @@ class _PickerState extends State<_Picker> {
                     builder: (context, selectAllOnFocus) => TextField(
                       controller: _hexController,
                       autofocus: false,
-                      inputFormatters: const [_HexFormatter()],
+                      inputFormatters: [_hexFormatter],
                       onChanged: (_) {
                         if (_hexError != null) setState(() => _hexError = null);
                       },
-                      onSubmitted: (_) => _submitHex(controller),
+                      onEditingComplete: enterKeepsFocus(_hexController),
+                      onSubmitted: (_) => _submitHex(menu),
                       style: fieldTextStyle(context).copyWith(
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
@@ -328,7 +359,7 @@ class _PickerState extends State<_Picker> {
             Button(
               context.adminL10n.fields.setColor,
               variant: ButtonVariant.primary,
-              onPressed: () => _submitHex(controller),
+              onPressed: () => _submitHex(menu),
             ),
           ],
         ),
@@ -342,16 +373,39 @@ class _PickerState extends State<_Picker> {
   }
 }
 
-/// Keeps the hex digits of what is typed or pasted — a leading '#' and
-/// anything else dropped — uppercase, at most six.
-class const _HexFormatter() extends TextInputFormatter {
+/// Keeps the hex digits of what is typed, uppercase, at most six; any other
+/// key changes nothing, whatever is selected. A paste is read as [ColorBody]
+/// says.
+class _HexFormatter({
+  /// Called with whether a paste was read.
+  required final void Function({required bool read}) onPaste,
+}) extends TextInputFormatter {
+  static final _digits = RegExp(r'^[0-9a-f]+$', caseSensitive: false);
+  static final _others = RegExp('[^0-9a-f]', caseSensitive: false);
+
   @override
   TextEditingValue formatEditUpdate(
     TextEditingValue oldValue,
     TextEditingValue newValue,
   ) {
-    var text = newValue.text.replaceAll(RegExp('[^0-9a-fA-F]'), '');
-    text = text.toUpperCase();
+    var text = newValue.text.replaceAll(_others, '').toUpperCase();
+    final (text: put, :typed) = insertedBy(oldValue, newValue);
+    if (!typed) {
+      // Digits there is room for go in where they are pasted. The text an
+      // undo puts back is such, and must be left as it is.
+      final fits = text.length <= 6 && _digits.hasMatch(put.trim());
+      final color = fits ? null : _colorIn(put);
+      onPaste(read: fits || color != null);
+      if (color != null) {
+        return TextEditingValue(
+          text: color,
+          selection: TextSelection.collapsed(offset: color.length),
+        );
+      }
+      if (!fits) return oldValue;
+    } else if (put.isNotEmpty && !_digits.hasMatch(put)) {
+      return oldValue;
+    }
     if (text.length > 6) text = text.substring(0, 6);
     if (text == newValue.text) return newValue;
     final removed = newValue.text.length - text.length;
@@ -361,6 +415,46 @@ class const _HexFormatter() extends TextInputFormatter {
       selection: TextSelection.collapsed(offset: caret),
     );
   }
+
+  /// A code after a '#', which may follow another code directly: the line
+  /// break between two is gone from what a one-line field is given.
+  static final _codes = RegExp(
+    r'(?<=^|[^\w&#]|#[0-9a-f]+)#([0-9a-f]+)(?![\w-])',
+    caseSensitive: false,
+  );
+
+  static final _rgbs = RegExp(
+    r'\brgba?\(\s*(\d{1,3})(?:\s*,\s*|\s+)(\d{1,3})(?:\s*,\s*|\s+)(\d{1,3})'
+    r'\s*(?:[,/]\s*[\d.]+%?\s*)?\)',
+    caseSensitive: false,
+  );
+
+  /// The digits of the one colour [text] says, or null when it says none for
+  /// certain, or several.
+  static String? _colorIn(String text) {
+    final whole = text.trim();
+    final colors = {
+      if (_digits.hasMatch(whole)) _opaque(whole),
+      for (final code in _codes.allMatches(text)) _opaque(code[1]!),
+      for (final rgb in _rgbs.allMatches(text))
+        _hexOf([for (var i = 1; i <= 3; i++) int.parse(rgb[i]!)]),
+    };
+    return colors.length == 1 ? colors.single : null;
+  }
+
+  /// The three or six [digits] of a colour, without those of its transparency,
+  /// which CSS writes last; null for any other number of them.
+  static String? _opaque(String digits) => switch (digits.length) {
+    3 || 4 => digits.substring(0, 3),
+    6 || 8 => digits.substring(0, 6),
+    _ => null,
+  }?.toUpperCase();
+
+  static String? _hexOf(List<int> channels) => channels.any((c) => c > 255)
+      ? null
+      : [for (final c in channels) c.toRadixString(16).padLeft(2, '0')]
+            .join()
+            .toUpperCase();
 }
 
 class const _Swatch({required final Color? color, required final double size})

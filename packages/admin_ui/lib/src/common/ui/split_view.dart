@@ -22,10 +22,11 @@ enum SplitAxis { horizontal, vertical }
 ///
 /// Pane sizes are kept internally as weights that sum to 1, so they survive a
 /// container resize proportionally. Drag a divider to grow one pane at its
-/// neighbour's expense, clamped by each pane's [minSizes]. Pass [initialWeights]
-/// to seed the split and [onWeightsChanged] to persist it. Side by side, the
-/// first pane is at the start: on the right, right to left, where a divider
-/// dragged leftward grows the pane before it.
+/// neighbour's expense, clamped by each pane's [minSizes], where the divider
+/// waits for the pointer to come back. Pass [initialWeights] to seed the split
+/// and [onWeightsChanged] to persist it. Side by side, the first pane is at the
+/// start: on the right, right to left, where a divider dragged leftward grows
+/// the pane before it.
 ///
 /// [initialSizes] keeps panes at a size of their own instead, in logical
 /// pixels, as a desktop app keeps its sidebar and inspector: one pane, the
@@ -143,8 +144,8 @@ class _SplitViewState extends State<SplitView> {
   /// weighted.
   List<double?>? _sizes;
 
-  /// The sizes laid out last, which a drag starts from. With [_sizes], a
-  /// move updates them too, so that the moves of one frame add up.
+  /// The sizes laid out last, which a drag starts from. A move updates them
+  /// too, so that the moves of one frame add up.
   List<double> _laid = const [];
 
   /// The extent the panes shared as they were laid out last, the dividers
@@ -155,6 +156,12 @@ class _SplitViewState extends State<SplitView> {
   /// restores. Forgotten once the pane is resized any other way, by this
   /// divider or by the one on its other side.
   final _collapsedFrom = <int, double>{};
+
+  /// By divider, how far past its start edge the pointer dragging it took
+  /// hold of it. A move goes by that, not by how far the pointer went since
+  /// the last one: the part of it that a min size held back would be lost,
+  /// and the divider off the pointer by as much until the release.
+  final _grips = <int, double>{};
 
   /// How far an arrow key, a screen reader's increase or decrease, or a
   /// step from the divider's menu moves a divider, in logical pixels.
@@ -182,6 +189,8 @@ class _SplitViewState extends State<SplitView> {
       'Exactly one pane, the free one, has no size',
     );
     _collapsedFrom.clear();
+    // A divider may part other panes now: a drag goes on from where it is.
+    _grips.clear();
     _weights = _normalized(widget.initialWeights, widget.children.length);
     _sizes = switch (widget.initialSizes) {
       final sizes? => List.of(sizes),
@@ -232,6 +241,8 @@ class _SplitViewState extends State<SplitView> {
     setState(() {
       _weights[i] += clamped;
       _weights[j] -= clamped;
+      _laid[i] += clamped * paneExtent;
+      _laid[j] -= clamped * paneExtent;
     });
     return true;
   }
@@ -261,9 +272,28 @@ class _SplitViewState extends State<SplitView> {
     return true;
   }
 
-  /// A pointer drag of the divider after pane [divider], [deltaPx] toward
-  /// the end edge.
-  void _dragBy(int divider, double deltaPx) {
+  /// How far a pointer at [global] is past the start edge of the divider
+  /// after pane [divider], toward the end edge.
+  double _past(int divider, Offset global) {
+    final box = context.findRenderObject()! as RenderBox;
+    final local = box.globalToLocal(global);
+    final along = switch (widget.axis) {
+      SplitAxis.vertical => local.dy,
+      SplitAxis.horizontal => switch (Directionality.of(context)) {
+        TextDirection.ltr => local.dx,
+        TextDirection.rtl => box.size.width - local.dx,
+      },
+    };
+    final before = _laid.take(divider + 1).fold(0.0, (a, b) => a + b);
+    return along - before - widget.dividerThickness * divider;
+  }
+
+  /// A pointer drag of the divider after pane [divider], which takes it to
+  /// the pointer, now at [global].
+  void _dragTo(int divider, Offset global) {
+    if (_laid.length != widget.children.length) return;
+    final past = _past(divider, global);
+    final deltaPx = past - (_grips[divider] ??= past);
     final moved = switch (_sizes) {
       final sizes? => _dragSized(sizes, divider, deltaPx),
       null => _drag(divider, deltaPx, _paneExtent),
@@ -386,10 +416,6 @@ class _SplitViewState extends State<SplitView> {
     final horizontal = widget.axis == SplitAxis.horizontal;
     final count = widget.children.length;
     final dividerCount = count - 1;
-    // A drag toward the end edge grows the pane before the divider.
-    final sign = horizontal && Directionality.of(context) == TextDirection.rtl
-        ? -1.0
-        : 1.0;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -431,9 +457,11 @@ class _SplitViewState extends State<SplitView> {
                 step: _step,
                 slack: _slack,
                 collapsed: _collapsedFrom.containsKey(i),
-                onDrag: (d) => _dragBy(i, sign * d),
+                onGrab: (global) => _grips[i] = _past(i, global),
+                onDrag: (global) => _dragTo(i, global),
                 onEnd: _commit,
                 onResize: (size) => _resizeTo(i, size),
+                onResizeBy: (delta) => _resizeTo(i, _laid[pane] + delta),
                 onToggleCollapsed: () => _toggleCollapsed(i),
               ),
             );
@@ -477,11 +505,17 @@ class const _Divider({
 
   /// Whether Enter collapsed the pane, and restores it next.
   required final bool collapsed,
-  required final ValueChanged<double> onDrag,
+
+  /// A drag, by where its pointer is on the screen: as it takes hold of the
+  /// divider, then at each move.
+  required final ValueChanged<Offset> onGrab,
+  required final ValueChanged<Offset> onDrag,
   required final VoidCallback onEnd,
 
-  /// Takes the pane to a size, which the view keeps within its limits.
+  /// Takes the pane to a size, or by so much from the one it has now, which
+  /// the view keeps within its limits.
   required final ValueChanged<double> onResize,
+  required final ValueChanged<double> onResizeBy,
   required final VoidCallback onToggleCollapsed,
 }) extends StatefulWidget {
   @override
@@ -519,9 +553,9 @@ class _DividerState extends State<_Divider> {
 
   bool get _canToggle => widget.collapsed || _canShrink;
 
-  void _grow() => widget.onResize(widget.size + widget.step);
+  void _grow() => widget.onResizeBy(widget.step);
 
-  void _shrink() => widget.onResize(widget.size - widget.step);
+  void _shrink() => widget.onResizeBy(-widget.step);
 
   /// Whether a step toward the end edge grows the pane: it does for the pane
   /// before the divider.
@@ -534,11 +568,15 @@ class _DividerState extends State<_Divider> {
     return grows ? _grow : _shrink;
   }
 
-  void _startDrag() {
+  void _startDrag(DragStartDetails details) {
     // A divider that was dragged takes the keys next, as a slider does.
     _focusNode.requestFocus();
     setState(() => _active = true);
+    widget.onGrab(details.globalPosition);
   }
+
+  void _drag(DragUpdateDetails details) =>
+      widget.onDrag(details.globalPosition);
 
   void _endDrag() {
     setState(() => _active = false);
@@ -616,15 +654,11 @@ class _DividerState extends State<_Divider> {
         // A finger's drag has to outrun the long press that opens the menu;
         // the pane then catches up with the finger rather than trail it.
         dragStartBehavior: DragStartBehavior.down,
-        onHorizontalDragStart: horizontal ? (_) => _startDrag() : null,
-        onHorizontalDragUpdate: horizontal
-            ? (d) => widget.onDrag(d.delta.dx)
-            : null,
+        onHorizontalDragStart: horizontal ? _startDrag : null,
+        onHorizontalDragUpdate: horizontal ? _drag : null,
         onHorizontalDragEnd: horizontal ? (_) => _endDrag() : null,
-        onVerticalDragStart: horizontal ? null : (_) => _startDrag(),
-        onVerticalDragUpdate: horizontal
-            ? null
-            : (d) => widget.onDrag(d.delta.dy),
+        onVerticalDragStart: horizontal ? null : _startDrag,
+        onVerticalDragUpdate: horizontal ? null : _drag,
         onVerticalDragEnd: horizontal ? null : (_) => _endDrag(),
         child: SizedBox(
           width: horizontal ? widget.thickness : null,

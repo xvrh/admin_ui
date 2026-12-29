@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/theme.dart';
@@ -66,6 +69,11 @@ import 'touch_target_adjustment.dart';
 ///
 /// Each of those scopes stays public, for an app that mounts them where it
 /// wants them.
+///
+/// It also gives the keyboard back to the page when the window comes back after
+/// the control that had it was disabled, or went, while another window was in
+/// front. Flutter leaves it above the page then, where neither Tab nor the
+/// app's shortcuts are heard, until a control is clicked.
 class const AdminScope({
   super.key,
 
@@ -117,6 +125,41 @@ class _AdminScopeState extends State<AdminScope> {
   CommandRegistry get _commands =>
       widget.commands ?? (_ownCommands ??= CommandRegistry());
 
+  late final AppLifecycleListener _window;
+
+  /// Whether the page had the keyboard as the window was left. If not, what is
+  /// beside the app may have it.
+  bool _taken = false;
+
+  static FocusManager get _focus => FocusManager.instance;
+
+  static bool get _nothingFocused => _focus.primaryFocus == _focus.rootScope;
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(_onFocus);
+    _window = AppLifecycleListener(onResume: _onReturn);
+  }
+
+  /// Flutter takes the keyboard from the page while the window is left.
+  void _onFocus() {
+    final state = SchedulerBinding.instance.lifecycleState;
+    if (state == null || state == AppLifecycleState.resumed) return;
+    if (_nothingFocused) _taken = true;
+  }
+
+  /// Flutter gives it back to the control that had it, unless that is disabled
+  /// or gone by now. The page then has it, or the last of its controls that
+  /// had it before.
+  void _onReturn() {
+    if (!_taken) return;
+    _taken = false;
+    scheduleMicrotask(() {
+      if (_nothingFocused) _focus.rootScope.requestFocus();
+    });
+  }
+
   @override
   void didUpdateWidget(AdminScope oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -132,6 +175,8 @@ class _AdminScopeState extends State<AdminScope> {
 
   @override
   void dispose() {
+    _focus.removeListener(_onFocus);
+    _window.dispose();
     _ownCommands?.dispose();
     _ownLeaveGuards?.dispose();
     super.dispose();

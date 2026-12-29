@@ -27,6 +27,11 @@
 - A `rowMenu` over rows that are links starts with "Open in new tab" and "Copy
   link" in a browser, whose own menu it covers
   (`CollectionMessages.openInNewTab` and `copyLink`, new in every language).
+- A form's text field saves what is typed again after its text was replaced
+  while all of it was selected, by Discard for instance. Where the new text was
+  shorter, the field showed what was typed next and the form never got it, with
+  Save still disabled. Removing a row of a `RecordListField` that way could put
+  an error in place of the next row's field.
 - `SelectOption` takes `enabled`. False greys the option out and refuses it, in
   a `Select` and in a `MultiSelectBody`, whichever way they are drawn: a choice
   that exists but can't be made now, with its `description` to say why. The
@@ -72,6 +77,27 @@
 - The keyboard on a row's open detail stays on it as rows come and go above,
   and goes back to its row as the detail closes. It stayed at the same height
   in the table, on another record's row.
+- A `SplitView` divider dragged past a pane's smallest size waits there until
+  the pointer is back on it. It left at once, and stayed off the pointer by as
+  much until the release.
+- Two quick presses of an arrow key on a `SplitView` divider beside a pane with
+  a size of its own, or of Alt and an arrow on a table's header, count as two.
+  Where the screen was slow to redraw, only one did.
+- The crop of an `ImageCropper` no longer falls behind the mouse in a quick
+  drag, nor stays off it after one past the image's edge. Nor does the image
+  under a fixed frame.
+- A corner of an `ImageCropper` that keeps its ratio follows the mouse up and
+  down too: only sideways counted. Past the opposite corner the crop stays at
+  its smallest; it grew again.
+- An `ImageCropper` that your app makes read-only while its crop is dragged, as
+  during a save, leaves the crop as it is, and brings it back under the mouse
+  once it can change again. Each move of the mouse threw an error. One that
+  your app turns or flips during a drag goes on from the new crop.
+- A finger takes the corner of an `ImageCropper` it lands on, in a page or a
+  dialog that scrolls. The corner had to be under it 36 pixels later, so
+  dragging one inward moved the whole crop.
+- A table's column dragged wider and back in one quick movement ends where the
+  mouse left it. It could keep the wider width, and report it.
 - Back from the detail of a `ListDetail`, the focus is on the row it was
   opened from. Where the detail covers the list, it was in the search box if
   that had been used before the row.
@@ -81,6 +107,52 @@
 - A `CollectionToolbar` goes back to one line when a filter set from
   `FilterBar.more` is cleared with its own menu open. It kept the lines the
   filter had needed until another menu opened and closed.
+- On a `KanbanBoard`, Alt and an arrow pressed again moves the same card on.
+  The keyboard fell on another card after the first press, and the second one
+  moved that card. It now stays on the card, with its ring, and the board
+  scrolls to where the card lands: in a long column, once the page has saved
+  the move, in another column than the one asked for, or back where it was
+  when the save fails. If the page then sorts the card within its column, it
+  may go out of sight, and the keys still move it. If another window is in
+  front as the page makes the move, the keyboard is still lost.
+- A move picked from a card's ⋯ menu leaves the keyboard on that card too.
+  From a menu opened with the mouse or a finger, it scrolls nothing, as a drop
+  does not.
+- A card of a `KanbanBoard` keeps the keyboard and its open menu as other
+  cards come and go above it, or a column is added before its own, which
+  keeps its scroll. The menu closed, and the keyboard went to another card.
+- The keyboard stays on a `KanbanBoard` when the card it is on goes from it.
+  Alt and an arrow then move nothing, where they moved another card, which
+  the keyboard had fallen on. Tab or an arrow goes to the card now in its
+  place, Shift+Tab or the up arrow to the one before. From a column left
+  empty they go to the first card of the next column that has one, or of the
+  one before.
+- A card held near a side of a `KanbanBoard`, or anywhere past it at the
+  board's height, over a panel beside the board too, scrolls the board. Near
+  the top or the bottom of a column's cards, or over the column's header, it
+  scrolls that column. Both start slowly. A column out of sight could be
+  reached only with the wheel. A card picked up beside an edge scrolls nothing
+  until it has come 8 px nearer to that edge.
+- A card drops on the column that is under the pointer when it is let go. After
+  the wheel scrolled the board under a still pointer, it dropped on the column
+  that was there before.
+- Escape puts back a dragged card of a `KanbanBoard`, or a dragged row of a
+  `Tree`, with nothing moved. In a dialog, it closed the dialog instead and
+  left the card in the air.
+- "Drop here" goes from the empty columns of a `KanbanBoard` whenever a drag
+  ends. It stayed when a refresh or a scroll had taken the dragged card out of
+  its column. A card dragged as its board goes from the page goes with it; it
+  hung over the next page until the button was let go.
+- One card is dragged at a time on a `KanbanBoard`. A second finger picked up
+  a second card.
+- Every column of a `KanbanBoard` needs an `id` of its own: two with the same
+  one now throw in a debug build, on a board that only shows its cards too.
+  They were drawn, and a card moved to either was reported with the same `to`.
+- A `Tree`'s rows start to scroll slowly when a dragged row is held at an edge,
+  where they went at full speed at once, and a row picked up beside an edge
+  scrolls nothing until it has come 8 px nearer to that edge.
+- A `Tree` lets a dragged row go when a refresh takes it out of `roots`, or
+  when a folder closes over it. The tree failed to draw.
 - A long pop-up stays on the screen and scrolls in it. A field's history, from
   about 15 versions, ran past the bottom of the window, its oldest ones out of
   reach; a help text, a thread's quote over its messages and a `LanguagePill`
@@ -118,6 +190,13 @@
   name, not of changes.
 - `OptionalDateField` takes `clearable`, as the `DateBody` in it does: false
   leaves the × out, for a date that may start unset and then only changes.
+- ↑ and ↓ move the caret in a text field, and select with Shift, in an app
+  that does not run in a browser. Under an `AdminScope`, or in any
+  `TextSelectionArea`, the caret stayed where it was and each press logged an
+  error: in a note of several lines it could not go from one line to the next.
+  Nor did it with Ctrl+P and Ctrl+N on macOS. In a browser the caret did move;
+  the error that Shift with either arrow logged there, and each arrow alone in
+  a `MentionField`, is gone.
 - Text copied from a page under an `AdminScope`, or from any
   `TextSelectionArea`, keeps the lines and the columns it has on the screen.
   An address came out as `Ada Lovelace12 High StreetLondon`, and the rows of a
@@ -149,6 +228,64 @@
   your own, put a `TextSelectionArea` around text worth copying.
 - A copy of the page leaves out what is open over it: a popover, a sidebar
   opened from its rail, the card that says why a table's cell refused a draft.
+- On the web, the page opened by a click on a table's row offers Copy again on
+  a right-click, and so does a dialog opened from a text field with a menu of
+  its own. With a `rowMenu`, or in a `ContextMenuRegion`, the browser's own menu
+  was turned off for the whole page while the pointer was over the rows, and a
+  page built meanwhile gave it no word to copy, however long after. The
+  browser's menu now stays closed only where the kit opens one: it opens on a
+  table's header and on a row with no menu, where nothing did, or only
+  "Select all".
+- On the web with Flutter 3.47, a page built again while the pointer is over a
+  row with a menu, or a text field with a menu of its own, keeps its content and
+  its selection. It turned red in debug, and in release its text could no longer
+  be copied, or the whole page went grey.
+- Assistive technology finds the rows and cells of a `CollectionTable` where
+  they are drawn after the table has come to lie deeper in the widget tree, as
+  when, on the web, a page opened by a click on a row with a menu is built
+  again. They were all placed at the table's corner, and a debug build logged
+  errors.
+- On the web, a right-click on text with a selection area of its own (a
+  `SelectionArea`, a `TextSelectionArea`, a `LogView`, a `JsonView`) in a
+  `ContextMenuRegion`, or in a row with a menu, opens the browser's own menu,
+  as it does elsewhere on a page. Flutter's Copy and "Select all" opened there.
+- On the web, a right-click on a tab with a `menu` opens that menu alone. The
+  browser's own opened on top of it.
+- A tab whose `menu` is an empty list is a tab with none: it has no caret, and
+  a right-click is left to its text and to the browser. An empty box opened.
+- On the web, a menu opened with the context-menu key is no longer covered by
+  the browser's own, on a table's row, a tab or a `ContextMenuRegion`.
+- On the web, a right-click on an entry of an open menu no longer opens the
+  browser's own on top of it, but for an entry that is a link (`MenuItem.uri`).
+- On a Mac, Control and a click opens the menu that a right-click does, on a
+  table's row, a tab or a `ContextMenuRegion`, and nothing else. It opened the
+  row, switched to the tab or pressed the button instead. A row with no menu
+  keeps the click, and so do a text field and text with a selection area of its
+  own in a row or a region: there a browser opens its own menu, where none
+  opened.
+- On the web, a right-click in a text field that is being typed in opens the
+  browser's own menu in a table with a `rowMenu` and in a `ContextMenuRegion`
+  too, as it does in any other field: with Paste over the line of text, and the
+  page's menu in the room around it. Flutter's Cut, Copy and Paste opened over
+  the whole field, and still do in one that does not have the keyboard.
+- On the web, a right-click on an `HtmlElementView` in a `ContextMenuRegion`,
+  or in a row with a menu, opens the browser's own menu. Nothing opened.
+- A `ContextMenuRegion` whose `entries` gives none opens no menu, and leaves a
+  right-click to its child and to the browser. An empty box opened. To know, it
+  now calls `entries` at the right-click and at the menu key as well, outside
+  any build: a lookup that only a build may make no longer belongs there.
+- In a desktop app, a right-click on a row for which `rowMenu` gives no entry
+  opens the menu of its text, as in a table with no `rowMenu`. Nothing opened.
+- A right-click that opens a row's menu closes the one that a text had left
+  open. Both stayed on the screen.
+- A click on a `ContextMenuRegion` reaches the widget that holds it, such as a
+  row with an `onTap`. It went to what was behind that row.
+- An app that turns the browser's menu off itself, with `BrowserContextMenu`,
+  keeps it off. The pointer leaving a table with a `rowMenu`, a
+  `ContextMenuRegion` or a field with a menu of its own turned it back on.
+- With two Flutter apps on one web page, a file dropped on one no longer goes
+  to a `FileDropRegion` that the other has at the same place, and the other no
+  longer refuses it.
 - Ticking a row no longer moves the list where a `CollectionHeader`'s toolbar
   is on two lines or more, as filters are in a narrow window. The bar that
   takes the toolbar's place was one line, so the rows jumped up under the
@@ -200,6 +337,83 @@
   `ZoomView` pressed as long keeps its keys too. Text is selected by a drag
   and copied as before, in a table too, and Shift with an arrow still grows
   what is selected there.
+- A button that starts loading keeps the keyboard. It went back to the control
+  used just before, so a second Enter, or one held down, pressed that instead:
+  on a page with Refund beside Send, pressing Enter twice on Send pressed
+  Refund, and from a form's save bar the keyboard went back into the last field
+  with its text selected. A loading button is a Tab stop, one first built
+  loading too, and Enter, Space and a click do nothing on it. A key held past
+  the end of the load does not press it again. In a row or a card that opens on
+  a click, a click on it no longer opens that.
+- A button that goes as its press opens a dialog, such as a Send that becomes
+  "Sent", leaves the keyboard to the dialog. The control used before the button
+  had it, under the dialog: Enter pressed that, and Escape did not close the
+  dialog.
+- A button that is turned off while it has the keyboard keeps it until it moves
+  on, under a dialog and while another window has the keyboard too: Save once
+  all is saved, the caret of a split button, the pager's arrow on the last
+  page. So do a `Toggle`, a `Check`, a `Segmented` and your own `Tappable`,
+  which is then read as a disabled button. The next Enter pressed something
+  else on the page.
+- Enter in a one-line field leaves the cursor in it, on a desktop and in a
+  desktop browser, as a browser's own fields do. The keyboard was let go of:
+  what was typed next went nowhere, and Tab started again from the top of the
+  page. A field you save as it is left, such as an inline rename, has to be
+  saved in `onSubmitted` too: Enter no longer leaves it. On a phone or a tablet
+  the key still closes the on-screen keyboard, and `TextInputAction.next` still
+  goes to the next field.
+- So `onSubmitted` is called again by a second Enter, even while what the first
+  one asked for still runs; a key held down calls it once. The first Enter used
+  to end the typing, and a second did nothing. Where `onSubmitted` creates
+  something, disable the field until it is done, or ignore the calls that come
+  meanwhile.
+- A field that its Enter disables or takes away leaves the keyboard on the page,
+  as before, or on the control you give it to: the code field after the email's,
+  or the button of an inline rename. So does a one-line `MentionField`, which
+  gave it to the control used before. If you close it as it is sent, ask for the
+  button that showed it, or close its popover with `Popover.dismiss(context)`.
+- The keyboard works when the window comes back after the control that had it
+  was disabled, or taken from the page, while another window was in front.
+  Neither Tab nor the app's shortcuts did anything until a click. `AdminScope`
+  gives it to the control used before that one, as Flutter does with the window
+  in front, or to the page after an Enter.
+- Enter on a colour typed in the picker of a `ColorField` leaves the keyboard on
+  the field as the picker closes, unless `onChanged` gives it to something else.
+  It was on nothing.
+- Tags can be typed one after the other: Enter in a `TagsField` adds the tag
+  and leaves the cursor for the next one. On a phone the on-screen keyboard
+  stays up too, until Enter is pressed with nothing typed.
+- A tag typed and not entered is added when the field is left, with Tab or a
+  click elsewhere on the page, on Save too. It stayed in the box, and the form
+  was saved without it. Under a dialog or a menu, or while another window has
+  the keyboard, it waits as it was typed. Saving with Ctrl+S or ⌘S, or with a
+  tap on Save in a phone or tablet app, does not leave the field: the form is
+  still saved without that word, which stays in the box.
+- A list pasted in a `TagsField` becomes a tag for each of its lines, and for
+  each part between commas or tabs. It was one tag, its lines run together. A
+  comma that is typed is still part of the tag.
+- Removing a tag with the mouse leaves the cursor, and what was being typed, in
+  the box.
+- In the picker that links a record, up and down move a highlight through the
+  results from the search box, and Enter picks the highlighted one. No key did:
+  a result could only be reached with Tab. "Load more" and the row that creates
+  a record are reached the same way. Up, down and Enter do nothing until the
+  results of what was typed are in. A click on a row leaves the keyboard in the
+  box, where it was lost, and the box has it as the mouse opens the picker,
+  whatever had it before.
+- A pick that closes that picker leaves the keyboard on the field, unless
+  `onChanged` gives it to something else: on Replace for a single reference,
+  also when the app shows the pick only once it is saved; on the button that
+  adds another for a list; or on the last row when the list is full, where Enter
+  does nothing and Tab goes to the row's Remove. It went to the control used
+  before the field, which the next Enter pressed. If you disable the field while
+  the pick is saved and the picker was opened with the mouse, the keyboard is on
+  the page.
+- Up, down and Enter are left to an input method while it composes a word, in
+  Japanese, Chinese or Korean, in the search box of a `Select`, a
+  `MultiSelectBody`, a filter or a `Menu`, in the `InsertPicker` and the
+  `CommandPalette`, and in a `MentionField` that lists names. The Enter that
+  takes the word picked the highlighted row.
 - On the web and the desktop, a one-line field gets the keyboard back from
   what opened over it with the cursor and the selection it had: from a
   dialog, a sheet, a `ModalAnchor` pop-up, a popover, a menu or a page. All
@@ -209,6 +423,61 @@
   Every text field of the kit does this, a table's cell editor and the
   search boxes included; a `TextField` of the app's own does as Flutter has
   it.
+- A letter typed on a closed `Select` with a search box stays in the box, and
+  the next ones follow it. In a browser and on a desktop the second letter
+  replaced the first: typing "ch" searched for "h". The search box of a menu
+  did the same with a letter typed on one of its rows, and so did a `Select` or
+  a `MultiSelectBody` reopened on the name of an option it could not create.
+- A letter pressed by mistake over a selected number changes nothing. It
+  emptied the field, and an optional number was saved as none; a word pasted
+  there, or a space in a language that writes "1 234", did the same. Within a
+  number, a letter no longer moves the cursor to the end. A masked text, a date
+  and a one-time code keep what is selected in them the same way.
+- A number field takes the digits, the separators and the minus that an input
+  method types in full width, and Arabic digits and separators, whatever the
+  app's language: １２．５０ is 12.50, －５ is -5, and ٣٫٥ is 3.5 in English. It
+  dropped them.
+- Two numbers pasted in a number field are no longer joined into a third:
+  "12 of 15" became 1215, "12:30" 1230, "1e5" 15, and two cells of a
+  spreadsheet, 3 and 12.50, became 312.50. No number is reported for such a
+  text now, but two numbers on two lines are still joined. A space, an
+  apostrophe or a comma is read within a number only where it groups
+  thousands.
+- The dot of "Rs. 500", "Fr. 50" or "S/.500", pasted in a number field, is no
+  decimal point: all were read as 0.5.
+- A number pasted with a dash for its minus, "–12.50", is negative; the field
+  dropped the dash. A dash or a hyphen within a word is no minus: "T-shirt 25"
+  became -25. A number in parentheses, "(1,234.50)", one after a word and a
+  dash, "Total – 5", and one with a fraction, "1½", are refused: the field read
+  1234.50, 5 and 1.
+- A color pasted in the hex box of a `ColorField` replaces what the box holds,
+  wherever the cursor is: `#5B5BD6`, `#5B5`, `rgb(91, 91, 214)` or
+  `rgba(91, 91, 214, 0.5)`, alone or in a line of CSS, without its
+  transparency. `rgb(91, 91, 214)` became a red, and a color pasted after a
+  click in the box was dropped without a word. A code without its `#` still
+  goes in where it is pasted when its digits fit in the box, and replaces a
+  full one. Text that says no color, or several, leaves the box as it was, and
+  a message says what it takes; the box kept the letters from A to F of any
+  word.
+- A letter that is no hex digit, pressed over the selected digits of that box,
+  changes nothing. It emptied the box.
+- Undo in a masked field gives back the selection with the text, and the
+  separator an `eager` mask shows. It left the cursor at the end, and a debug
+  build reported a failed assertion.
+- In a `MaskedDateField`, undo brings back what Backspace took, however much
+  that was. Past a separator it could do nothing, or give another time: 04:35
+  for 14:35. Taking back a pasted date still does nothing when only part of
+  another was there before, or reads a year of two digits as a whole one.
+- Part of a date pasted over the same part in a `MaskedDateField`, 07/04 over
+  the 06/18 of 06/18/2026, goes in its place. It was refused.
+- In an `eager` `MaskedBody` driven by `value`, kept as formatted or as bare
+  digits, Backspace or undo to the end of a group no longer selects the whole
+  text, which the next digit replaced. Backspace leaves the separator already
+  there: "12:3" becomes "12:", not "12".
+- In a `MaskedBody` driven by `value`, typing goes on after the text when a key
+  changes the `mask`, as in a tax number of 11 or 14 digits, or when the app
+  keeps the text another way, such as in upper case. All of it was selected on
+  the web and the desktop, and the next key replaced it.
 - A date pasted into a date field is the date it says, or is refused. The
   field kept the digits alone and guessed: over 9 March 2026, in the
   default editor, `6/18/2026` and `Jun 18, 2026` became 9 June, `2026-6-8`
@@ -2271,6 +2540,10 @@
 
 ### Looks
 
+- A card picked up on a `KanbanBoard`, with the mouse or a finger, stays under
+  the pointer where it was taken, tips around that point and is as wide as it
+  was in its column. It jumped to hang from its top left corner, as wide as
+  the column lets a card be.
 - A field's comments popover is at most 360 tall, as other menus are, and the
   quote over the messages scrolls with them. The messages alone scrolled, in
   240, under a quote of any height.
@@ -2502,6 +2775,13 @@
   - Fluent: a 4px corner (was 2) and 12 by 6 of padding.
   - Carbon: a 2px corner (was square) and 16 of padding all round, around
     text at the body's 14/20 (was the caption's 12/16).
+- The picker of a `ReferenceField` or a `SingleReferenceField` opens with a row
+  highlighted, in the colour a row has under the pointer: the first result, or
+  the one already linked. No row was until the pointer was on one. Its "Load
+  more" has that colour too, under the pointer and from the keys; it had the
+  page's background, hardly to be told from the picker's own.
+- A button that is loading, or was just turned off, shows its focus ring while
+  it has the keyboard.
 - A `CollectionTable`'s header and rules follow each reference theme, where
   every theme drew a `surfaceMuted` header under muted labels, over a
   `border` rule, with `borderSubtle` between the rows. Iris and Material

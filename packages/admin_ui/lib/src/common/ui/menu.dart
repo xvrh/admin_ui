@@ -20,6 +20,7 @@ import '../fuzzy.dart';
 import 'input_decoration.dart';
 import 'kept_selection.dart';
 import 'listbox.dart';
+import 'menu_press.dart';
 import 'popover.dart';
 import 'popover_menu.dart';
 import 'tappable.dart';
@@ -967,6 +968,8 @@ class _MenuPanelState extends State<_MenuPanel> {
       }
       return KeyEventResult.handled;
     }
+    // The keys are an input method's while it composes a word.
+    if (_searchText!.value.isComposingRangeValid) return KeyEventResult.ignored;
     // The text's, as in any field.
     if (key == LogicalKeyboardKey.home || key == LogicalKeyboardKey.end) {
       return KeyEventResult.ignored;
@@ -1315,7 +1318,7 @@ class _MenuPanelState extends State<_MenuPanel> {
         skipTraversal: true,
         onKeyEvent: _onSearchKey,
         child: KeptSelection(
-          builder: (context, selectAllOnFocus) => TextField(
+          builder: (context, _) => TextField(
             controller: _searchText,
             focusNode: _searchNode,
             style: fieldTextStyle(context),
@@ -1327,7 +1330,9 @@ class _MenuPanelState extends State<_MenuPanel> {
               hint: widget.search?.hint ?? context.adminL10n.searchPlaceholder,
               leadingIcon: context.icons.search,
             ),
-            selectAllOnFocus: selectAllOnFocus,
+            // A letter typed on a row comes to the box, and the keyboard
+            // after it: the next letter follows it.
+            selectAllOnFocus: false,
           ),
         ),
       ),
@@ -1454,6 +1459,10 @@ class _MenuRowState extends State<_MenuRow> {
       );
     } else {
       child = _row(context, onTap: _select);
+    }
+    // A link's row keeps the browser's menu, with its Copy link.
+    if (entry is! MenuItem || entry.uri == null) {
+      child = MenuPlace(child: child);
     }
 
     if (widget.onPointerMove != null) {

@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../common/pointer.dart';
 import '../../common/ui/calendar.dart';
 import '../../common/ui/clear_button.dart';
+import '../../common/ui/enter_keeps_focus.dart';
 import '../../common/ui/field_chrome.dart';
 import '../../common/ui/input_decoration.dart';
 import '../../common/ui/labeled_field.dart';
@@ -730,11 +731,19 @@ class _SegState extends State<_Seg> {
   /// Selects the digits a click has put the caret among: the first key typed
   /// is a new value, not one more digit of the old.
   void _onTap() {
-    if (_edited) return;
-    _controller.selection = TextSelection(
-      baseOffset: 0,
-      extentOffset: _controller.text.length,
-    );
+    if (!_edited) _selectAll();
+  }
+
+  void _selectAll() => _controller.selection = TextSelection(
+    baseOffset: 0,
+    extentOffset: _controller.text.length,
+  );
+
+  /// Enter finishes the cell as leaving it does. The next key is then a new
+  /// value, as when the keyboard came to it.
+  void _submit(String _) {
+    _commit();
+    _selectAll();
   }
 
   void _set(String t) => _controller.value = TextEditingValue(
@@ -843,6 +852,8 @@ class _SegState extends State<_Seg> {
             keyboardType: TextInputType.number,
             selectAllOnFocus: true,
             onTap: _onTap,
+            onEditingComplete: enterKeepsFocus(_controller),
+            onSubmitted: _submit,
             inputFormatters: [_formatter],
             onChanged: _onChanged,
             style: style,
@@ -889,6 +900,8 @@ class _SegFormatter({
       return oldValue;
     }
     onTyped(typed ? text : digits);
+    // A letter, or a separator, over the cell's digits deletes none of them.
+    if (text.isNotEmpty && !_digits.hasMatch(digits)) return oldValue;
     return FilteringTextInputFormatter.digitsOnly.formatEditUpdate(
       oldValue,
       newValue.copyWith(text: asciiDigits(newValue.text)),
@@ -1104,10 +1117,13 @@ int _partValue(DatePart p, DateTime d) => switch (p) {
 /// null once it is emptied. Text left unfinished or that is no date, 02/30,
 /// stays as typed: the field turns red, [onInvalid] says what it takes, and
 /// [value] is kept. A year left at two digits is the near one, 2026 for 26.
+/// Enter reads the text as leaving the field does, and leaves the cursor in.
 ///
 /// **Pasting.** A paste is read as [DateBody] says, whatever its notation,
 /// and written in the mask's. One that says no date is refused whole: the
-/// text stays, and the field turns red until it is next edited.
+/// text stays, and the field turns red until it is next edited. Part of a date
+/// goes in where the mask would write it so: 07/04 over the day and the month,
+/// or 06/ in an empty field.
 class const MaskedDateField({
   super.key,
   final DateTime? value,
@@ -1235,6 +1251,18 @@ class _MaskedDateFieldState extends State<MaskedDateField> {
     if (!_focus.hasFocus) _commit();
   }
 
+  /// Enter finishes the text as leaving the field does, and leaves the
+  /// keyboard in it. One that ends what an input method composes is its own.
+  KeyEventResult _onKey(FocusNode _, KeyEvent event) {
+    if (event is KeyDownEvent &&
+        (event.logicalKey == LogicalKeyboardKey.enter ||
+            event.logicalKey == LogicalKeyboardKey.numpadEnter) &&
+        !_controller.value.isComposingRangeValid) {
+      _commit();
+    }
+    return KeyEventResult.ignored;
+  }
+
   void _onText() {
     if (_suppress || _controller.text == _text) return;
     _text = _controller.text;
@@ -1346,16 +1374,22 @@ class _MaskedDateFieldState extends State<MaskedDateField> {
   Widget build(BuildContext context) {
     return FieldBodyScope(
       invalid: _invalid != null,
-      builder: (context) => MaskedBody(
-        controller: _controller,
-        focusNode: _focus,
-        mask: _shape!.mask,
-        formatter: _formatter,
-        ghostMask: true,
-        ghostTemplate: _shape!.label,
-        eager: true,
-        readOnly: _disabled,
-        keyboardType: TextInputType.number,
+      builder: (context) => Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        includeSemantics: false,
+        onKeyEvent: _onKey,
+        child: MaskedBody(
+          controller: _controller,
+          focusNode: _focus,
+          mask: _shape!.mask,
+          formatter: _formatter,
+          ghostMask: true,
+          ghostTemplate: _shape!.label,
+          eager: true,
+          readOnly: _disabled,
+          keyboardType: TextInputType.number,
+        ),
       ),
     );
   }
@@ -1462,8 +1496,8 @@ class DateMaskFormatter(
   required final List<(int, int)> bounds,
 
   /// The digits a pasted text fills the mask with, or null to refuse it. Not
-  /// asked about digits that fill only part of the mask, a year pasted over
-  /// another: they go in where they are pasted.
+  /// asked about what fills only part of the mask, a year pasted over another
+  /// or '07/04' over '06/18': it goes in where it is pasted.
   required final String? Function(String text) onPaste,
   super.eager,
 }) extends MaskFormatter {
@@ -1499,17 +1533,31 @@ class DateMaskFormatter(
   ) {
     final (:text, :typed) = insertedBy(oldValue, newValue);
     if (!typed) {
+      // An undo, or a part pasted over the same part, leaves a text as the
+      // mask writes it: there is no paste to read.
+      final written = identical(
+        _clamp(super.formatEditUpdate(TextEditingValue.empty, newValue)),
+        newValue,
+      );
+      if (written && text != newValue.text) return newValue;
       final digits = asciiDigits(text).trim();
       if (digits.length >= length || !_digits.hasMatch(digits)) {
         final whole = onPaste(text);
-        if (whole == null) return oldValue;
-        return super.formatEditUpdate(
+        if (whole == null) {
+          // A date typed in part goes back in the field it was deleted from.
+          return written && oldValue.text.isEmpty && !complete(text)
+              ? newValue
+              : oldValue;
+        }
+        final result = super.formatEditUpdate(
           TextEditingValue.empty,
           TextEditingValue(
             text: whole,
             selection: TextSelection.collapsed(offset: whole.length),
           ),
         );
+        // A date an undo puts back keeps the selection it had.
+        return result.text == newValue.text ? newValue : result;
       }
     }
     final result = super.formatEditUpdate(

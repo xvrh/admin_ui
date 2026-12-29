@@ -223,6 +223,34 @@ void main() {
     expect(rows(tester), ['Quote', 'Turn into']);
   });
 
+  testWidgets('the letters after it follow it, on a desktop too', (
+    tester,
+  ) async {
+    await open(tester);
+    await key(tester, LogicalKeyboardKey.arrowDown);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyD, character: 'd');
+    await tester.pumpAndSettle();
+    expect(boxFocused(tester), isTrue);
+    TextEditingValue shown() =>
+        tester.state<EditableTextState>(box()).textEditingValue;
+    expect(
+      shown(),
+      const TextEditingValue(
+        text: 'd',
+        selection: TextSelection.collapsed(offset: 1),
+      ),
+      reason: 'selected, the next letter would replace it',
+    );
+
+    // As the engine does: the letter goes in place of the selection.
+    tester.testTextInput.updateEditingValue(
+      shown().replaced(shown().selection, 'e'),
+    );
+    await tester.pumpAndSettle();
+    expect(shown().text, 'de');
+    expect(rows(tester).first, 'Delete');
+  }, variant: TargetPlatformVariant.all());
+
   testWidgets('a letter typed in a submenu goes to the box, and closes it', (
     tester,
   ) async {

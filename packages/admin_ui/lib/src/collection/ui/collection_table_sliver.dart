@@ -114,10 +114,7 @@ extension _SliverTable<T> on _CollectionTableState<T> {
       ),
     );
 
-    if (widget.rowMenu == null) {
-      _rowMenu = null;
-      _browserMenu.over = false;
-    }
+    if (widget.rowMenu == null) _rowMenu = null;
     final pinnedRoom = width - (_pinnedCount == 0 ? 0 : pinnedWidth);
     final sideways = math.max(0.0, _widths.fold(0.0, (a, w) => a + w) - width);
     return SliverMainAxisGroup(
@@ -348,12 +345,10 @@ extension _SliverTable<T> on _CollectionTableState<T> {
         onEnter: (hovered) {
           if (!mounted) return;
           _signals.hoveredRow = hovered;
-          if (widget.rowMenu != null) _browserMenu.over = true;
         },
         onExit: (hovered) {
           if (!mounted) return;
           if (_signals.hoveredRow == hovered) _signals.hoveredRow = null;
-          _browserMenu.over = false;
         },
         child: child,
       );

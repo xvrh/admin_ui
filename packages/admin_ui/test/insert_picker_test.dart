@@ -305,5 +305,5 @@ void main() {
 
     await tester.testTextInput.receiveAction(TextInputAction.done);
     expect(picked?.id, 'prose');
-  });
+  }, variant: TargetPlatformVariant.all());
 }

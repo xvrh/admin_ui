@@ -15,6 +15,8 @@ import '../../l10n/formats.dart';
 import '../../l10n/shortcut_label.dart';
 import '../../theme/spacing.dart';
 import '../../theme/tokens.dart';
+import '../drag_escape.dart';
+import '../edge_scroll.dart';
 import 'focus_ring.dart';
 import 'icon_action.dart';
 import 'menu.dart';
@@ -189,7 +191,7 @@ typedef TreeRowBuilder = Widget Function(
 /// fixed [rowHeight]; their content is drawn by [itemBuilder], keyed by node id.
 /// The tree owns no data — it emits [onMove] (`id → newParentId @ index`);
 /// collapse state is internal. A null [onMove] makes it read-only (no drag
-/// handles).
+/// handles). Escape puts a dragged row back, with nothing moved.
 ///
 /// Right to left the tree mirrors: rows indent from the right, the guide
 /// rails run down the right-hand gutter, and a drag toward the left nests.
@@ -270,9 +272,8 @@ class const Tree({
   State<Tree> createState() => _TreeState();
 }
 
-class _TreeState extends State<Tree> {
+class _TreeState extends State<Tree> with SingleTickerProviderStateMixin {
   final _stackKey = GlobalKey();
-  final _viewportKey = GlobalKey();
   final _scroll = ScrollController();
   late final Set<String> _collapsed = {...widget.initiallyCollapsed};
 
@@ -289,10 +290,11 @@ class _TreeState extends State<Tree> {
 
   String? _expandCandidate;
   Timer? _expandTimer;
-  Timer? _scrollTimer;
-  // The scrollable auto-scroll drives during a drag: the internal viewport when
-  // height-capped, otherwise the nearest enclosing vertical scrollable.
-  ScrollableState? _outerScrollable;
+  late final _escape = DragEscape(_cancelDrag);
+
+  /// Scrolls the rows during a drag held at an edge: the tree's own viewport
+  /// when height-capped, otherwise the nearest vertical scroll around it.
+  late final EdgeScroller _edges;
 
   /// The focus node of each row on screen, by node id, which each row
   /// registers while it is mounted; with [Tree.rowControls].
@@ -316,13 +318,27 @@ class _TreeState extends State<Tree> {
   static final _caretWidth = IconActionSize.inline.box;
   static final _handleWidth = IconActionSize.inline.box;
   static const _autoExpandDelay = Duration(milliseconds: 600);
-  // Edge band that triggers auto-scroll, and the max pixels nudged per tick.
-  static const _autoScrollBand = 48.0;
-  static const _autoScrollMaxStep = 14.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _edges = EdgeScroller(
+      vsync: this,
+      scrollablesAt: (_) => [
+        ?Scrollable.maybeOf(_stackKey.currentContext!, axis: Axis.vertical),
+      ],
+      // The drop keeps to the row that slid under the pointer.
+      onScrolled: () {
+        setState(() => _pointerY = _toLocal(_pointerGlobal).dy);
+        _armAutoExpand();
+      },
+    );
+  }
 
   @override
   void didUpdateWidget(Tree oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (_dragId != null) _followAfterFrame();
     if (identical(oldWidget.roots, widget.roots) || _collapsed.isEmpty) return;
     // A row on screen stays on screen when a move — a drop, a keyboard
     // indent — puts it under a collapsed parent: that parent opens.
@@ -346,7 +362,8 @@ class _TreeState extends State<Tree> {
   @override
   void dispose() {
     _expandTimer?.cancel();
-    _scrollTimer?.cancel();
+    _escape.dispose();
+    _edges.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -573,71 +590,21 @@ class _TreeState extends State<Tree> {
       _pointerY = local.dy;
       _pointerGlobal = d.globalPosition;
     });
-    _outerScrollable = widget.maxHeight == null
-        ? Scrollable.maybeOf(context, axis: Axis.vertical)
-        : null;
-    if (widget.maxHeight != null || _outerScrollable != null) {
-      _scrollTimer = Timer.periodic(
-        const Duration(milliseconds: 16),
-        (_) => _autoScrollTick(),
-      );
-    }
+    _escape.start();
+    _edges.follow(d.globalPosition);
   }
 
   void _onDragUpdate(DragUpdateDetails d) {
+    // Escape called the drag off, with the pointer still down.
+    if (_dragId == null) return;
     final local = _toLocal(d.globalPosition);
     setState(() {
       _pointerX = local.dx;
       _pointerY = local.dy;
       _pointerGlobal = d.globalPosition;
     });
+    _edges.follow(d.globalPosition);
     _armAutoExpand();
-  }
-
-  /// While dragging, a pointer parked near the top or bottom edge of the active
-  /// scrollable (the internal viewport when height-capped, else the enclosing
-  /// page scrollable) scrolls it; the pointer's stack-local Y is re-read so the
-  /// drop keeps tracking the row sliding under it.
-  void _autoScrollTick() {
-    if (_dragId == null) return;
-    final (position, box) = _autoScrollTarget();
-    if (position == null || box == null || !position.hasContentDimensions) {
-      return;
-    }
-    final y = box.globalToLocal(_pointerGlobal).dy;
-    final h = box.size.height;
-
-    double delta = 0;
-    if (y < _autoScrollBand) {
-      delta = -_autoScrollMaxStep * (1 - (y / _autoScrollBand).clamp(0.0, 1.0));
-    } else if (y > h - _autoScrollBand) {
-      delta =
-          _autoScrollMaxStep *
-          (1 - ((h - y) / _autoScrollBand).clamp(0.0, 1.0));
-    }
-    if (delta == 0) return;
-
-    final target = (position.pixels + delta).clamp(
-      0.0,
-      position.maxScrollExtent,
-    );
-    if (target == position.pixels) return;
-    position.jumpTo(target);
-    setState(() => _pointerY = _toLocal(_pointerGlobal).dy);
-    _armAutoExpand();
-  }
-
-  (ScrollPosition?, RenderBox?) _autoScrollTarget() {
-    if (widget.maxHeight != null) {
-      if (!_scroll.hasClients) return (null, null);
-      return (
-        _scroll.position,
-        _viewportKey.currentContext?.findRenderObject() as RenderBox?,
-      );
-    }
-    final s = _outerScrollable;
-    if (s == null) return (null, null);
-    return (s.position, s.context.findRenderObject() as RenderBox?);
   }
 
   /// While dragging, dwelling over a collapsed parent expands it so its children
@@ -663,8 +630,14 @@ class _TreeState extends State<Tree> {
       if (_dragId == null || _expandCandidate != candidate) return;
       setState(() => _collapsed.remove(candidate));
       _expandCandidate = null;
+      _followAfterFrame();
     });
   }
+
+  /// There may be new rows to scroll to, where there were none.
+  void _followAfterFrame() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted && _dragId != null) _edges.follow(_pointerGlobal);
+  });
 
   void _stopAutoExpand() {
     _expandTimer?.cancel();
@@ -672,10 +645,9 @@ class _TreeState extends State<Tree> {
   }
 
   void _endDrag() {
+    _escape.end();
+    _edges.stop();
     _stopAutoExpand();
-    _scrollTimer?.cancel();
-    _scrollTimer = null;
-    _outerScrollable = null;
   }
 
   void _onDragEnd(List<TreeFlatNode> working) {
@@ -720,6 +692,13 @@ class _TreeState extends State<Tree> {
     _places = null;
     _keyLabels = null;
     final all = flattenTree(widget.roots, collapsed: _collapsed);
+    // A refresh took the dragged row, a folder closed over it, or its handle
+    // went: no end of its drag will come.
+    if (_dragId != null &&
+        (widget.onMove == null || !all.any((row) => row.id == _dragId))) {
+      _endDrag();
+      _dragId = null;
+    }
     if (all.isEmpty) {
       return SizedBox(
         height: widget.rowHeight * 2,
@@ -816,7 +795,6 @@ class _TreeState extends State<Tree> {
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: widget.maxHeight!),
       child: SingleChildScrollView(
-        key: _viewportKey,
         controller: _scroll,
         // A drag lives outside the scrollable's gesture arena, but a parked
         // pointer shouldn't let the list fling — auto-scroll drives it instead.

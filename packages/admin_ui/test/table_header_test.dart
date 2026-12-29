@@ -82,6 +82,11 @@ Opacity _trigger(WidgetTester tester, String label) => tester.widget<Opacity>(
 
 final _desktop = TargetPlatformVariant.only(TargetPlatform.macOS);
 
+const _desktops = TargetPlatformVariant({
+  TargetPlatform.macOS,
+  TargetPlatform.windows,
+});
+
 void main() {
   testWidgets('a numeric header ends where its values end', (tester) async {
     for (final tokens in [
@@ -360,6 +365,34 @@ void main() {
     await tester.pump(kDoubleTapTimeout);
     expect(ends, [650, 690]);
   });
+
+  testWidgets('a drag out and back in one frame leaves the column as it was', (
+    tester,
+  ) async {
+    final live = <double>[];
+    final ends = <double>[];
+    await _pump(
+      tester,
+      onColumnResize: (_, w) => live.add(w),
+      onColumnResizeEnd: (_, w) => ends.add(w),
+    );
+    // On the edge of Price's right-hand end, at 800.
+    final mouse = await tester.startGesture(
+      const Offset(798, 22),
+      kind: PointerDeviceKind.mouse,
+    );
+    addTearDown(mouse.removePointer);
+    await mouse.moveBy(const Offset(-10, 0));
+    await tester.pump();
+    expect(live, [100]);
+
+    await mouse.moveBy(const Offset(30, 0));
+    await mouse.moveBy(const Offset(-30, 0));
+    await mouse.up();
+    await tester.pump(kDoubleTapTimeout);
+    expect(live, [100, 130, 100]);
+    expect(ends, [100]);
+  }, variant: _desktops);
 
   testWidgets('pinned columns must lead', (tester) async {
     await _pump(

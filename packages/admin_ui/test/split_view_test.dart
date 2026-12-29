@@ -23,14 +23,17 @@ Widget _host(
   ),
 );
 
-/// Two weighted panes keyed a and b, in 400: 390 to share, half each.
+/// Two weighted panes keyed a and b, in 400: 390 to share, half each. With
+/// [firstSize], a is sized and b free.
 SplitView _two({
   SplitAxis axis = SplitAxis.horizontal,
+  double? firstSize,
   double minFirst = 80,
   double minSecond = 80,
   ValueChanged<List<double>>? onWeightsChanged,
 }) => SplitView.two(
   axis: axis,
+  firstSize: firstSize,
   minFirst: minFirst,
   minSecond: minSecond,
   onWeightsChanged: onWeightsChanged,
@@ -115,6 +118,21 @@ Future<void> _dragInOneFrame(
   }
   await gesture.up();
   await tester.pump();
+}
+
+const _desktops = TargetPlatformVariant({
+  TargetPlatform.macOS,
+  TargetPlatform.windows,
+});
+
+/// Presses a mouse on [divider], 2 pixels off its line.
+Future<TestGesture> _grab(WidgetTester tester, Finder divider) async {
+  final mouse = await tester.startGesture(
+    tester.getCenter(divider) + const Offset(2, 2),
+    kind: PointerDeviceKind.mouse,
+  );
+  addTearDown(mouse.removePointer);
+  return mouse;
 }
 
 double _width(WidgetTester tester, Key key) =>
@@ -387,6 +405,141 @@ void main() {
     });
   });
 
+  group('a divider dragged past a limit waits there for the pointer', () {
+    for (final (kind, firstSize) in [('weighted', null), ('sized', 250.0)]) {
+      for (final (way, axis, direction, towardEnd) in const [
+        ('', SplitAxis.horizontal, TextDirection.ltr, Offset(1, 0)),
+        (
+          ' right to left',
+          SplitAxis.horizontal,
+          TextDirection.rtl,
+          Offset(-1, 0),
+        ),
+        (' stacked', SplitAxis.vertical, TextDirection.ltr, Offset(0, 1)),
+      ]) {
+        testWidgets('beside a $kind pane$way', (tester) async {
+          await tester.pumpWidget(
+            _host(
+              _two(
+                axis: axis,
+                firstSize: firstSize,
+                minFirst: 100,
+                minSecond: 150,
+              ),
+              width: 510,
+              height: 510,
+              direction: direction,
+            ),
+          );
+          final mouse = await _grab(tester, _dividers);
+          // The size of the first of the two panes after [moves], all of one
+          // frame.
+          Future<double> after(List<double> moves) async {
+            for (final move in moves) {
+              await mouse.moveBy(towardEnd * move);
+            }
+            await tester.pump();
+            final size = tester.getSize(find.byKey(const Key('a')));
+            return axis == SplitAxis.horizontal ? size.width : size.height;
+          }
+
+          // The pointer has the divider at 10, then on its way back.
+          expect(await after([-200, -40]), closeTo(100, 0.01));
+          expect(await after([60]), closeTo(100, 0.01));
+          expect(await after([25, 25]), closeTo(120, 0.01));
+          // At 430, past the other limit, and back.
+          expect(await after([300, 10]), closeTo(350, 0.01));
+          expect(await after([-70]), closeTo(350, 0.01));
+          expect(await after([-15, -15]), closeTo(330, 0.01));
+          // Both limits in one frame.
+          expect(await after([-300, 500, -280]), closeTo(250, 0.01));
+          await mouse.up();
+        }, variant: _desktops);
+      }
+
+      testWidgets('beside a $kind pane, as the view moves and shrinks', (
+        tester,
+      ) async {
+        Widget build(double start) => _host(
+          Padding(
+            padding: EdgeInsets.only(left: start),
+            child: _two(firstSize: firstSize),
+          ),
+          width: 510,
+        );
+        await tester.pumpWidget(build(0));
+        final mouse = await _grab(tester, _dividers);
+        await mouse.moveBy(const Offset(-200, 0));
+        await tester.pumpWidget(build(40));
+        await mouse.moveBy(const Offset(190, 0));
+        await tester.pump();
+        expect(_width(tester, const Key('a')), closeTo(200, 0.01));
+        expect(_width(tester, const Key('b')), closeTo(260, 0.01));
+        await mouse.up();
+      }, variant: _desktops);
+    }
+
+    testWidgets('with a finger on each of two dividers', (tester) async {
+      await tester.pumpWidget(
+        _host(_sized(sizes: const [200, 200, null]), width: 620),
+      );
+      final first = await tester.startGesture(
+        tester.getCenter(_dividers.first),
+      );
+      final second = await tester.startGesture(
+        tester.getCenter(_dividers.last),
+        pointer: 2,
+      );
+      Future<List<double>> after(double dx1, double dx2) async {
+        await first.moveBy(Offset(dx1, 0));
+        await second.moveBy(Offset(dx2, 0));
+        await tester.pump();
+        return _widths(tester);
+      }
+
+      // The second pane stops the first finger's divider at 320, then takes
+      // room from the third, which stops the other divider at 520.
+      expect(await after(150, 150), [320, 200, 80]);
+      expect(await after(10, -100), [360, 90, 150]);
+      expect(await after(-30, 5), [330, 125, 145]);
+      await first.up();
+      await second.up();
+    });
+  });
+
+  testWidgets('a pane that opens before the panes a dragged divider parts '
+      'does not take a jump to the pointer', (tester) async {
+    Widget build({required bool nav}) => _host(
+      SplitView(
+        initialSizes: [if (nav) 100, 150, null],
+        children: [
+          for (final key in [if (nav) 'a', 'b', 'c']) Container(key: Key(key)),
+        ],
+      ),
+      width: 620,
+    );
+    await tester.pumpWidget(build(nav: false));
+    final mouse = await _grab(tester, _dividers);
+    await mouse.moveBy(const Offset(50, 0));
+    await tester.pump();
+    expect(_width(tester, const Key('b')), 200);
+
+    // The divider in its place goes on from where it is.
+    await tester.pumpWidget(build(nav: true));
+    expect(_widths(tester), [100, 150, 350]);
+    await mouse.moveBy(const Offset(1, 0));
+    await mouse.moveBy(const Offset(10, 0));
+    await tester.pump();
+    expect(_widths(tester), [110, 140, 350]);
+
+    await tester.pumpWidget(build(nav: false));
+    await mouse.moveBy(const Offset(1, 0));
+    await mouse.moveBy(const Offset(10, 0));
+    await tester.pump();
+    expect(_width(tester, const Key('b')), 160);
+    await mouse.up();
+  }, variant: _desktops);
+
   group('a divider, from the keyboard', () {
     testWidgets('is a Tab stop, a slider that says the share its pane takes', (
       tester,
@@ -438,6 +591,20 @@ void main() {
       expect(_width(tester, const Key('a')), closeTo(179, 0.01));
       expect(reported, hasLength(3));
     });
+
+    testWidgets('moves once for each press, those of one frame included', (
+      tester,
+    ) async {
+      for (final firstSize in [null, 195.0]) {
+        await tester.pumpWidget(_host(_two(firstSize: firstSize)));
+        await _press(tester, LogicalKeyboardKey.tab);
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        await _press(tester, LogicalKeyboardKey.arrowRight);
+        expect(_width(tester, const Key('a')), closeTo(243, 0.01));
+        await tester.pumpWidget(const SizedBox());
+      }
+    }, variant: _desktops);
 
     testWidgets('right to left, → still moves the divider right: the start '
         'pane, on the right, gives way', (tester) async {
