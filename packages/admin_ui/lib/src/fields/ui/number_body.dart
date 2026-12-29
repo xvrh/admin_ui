@@ -835,10 +835,11 @@ class _NumberTextFormatter extends TextInputFormatter {
   /// What a paste may carry besides the number: a currency sign, a letter.
   final RegExp _stray;
 
-  /// The dot that ends a word, 'Rs. 500', and a dot or a comma with a space
-  /// after it: they are no part of the number.
+  /// The dot that ends a word, 'Rs. 500' or 'S/.500', a dot or a comma with a
+  /// space after it, and a dash between two letters: they are no part of the
+  /// number.
   static final _punctuation = RegExp(
-    r'[\p{L}\p{M}]\.|[.,](?=\s)',
+    r'[\p{L}\p{M}]/?\.|[.,](?=\s)|(?<=[\p{L}\p{M}])[-\u2212](?=\p{L})',
     unicode: true,
   );
 
