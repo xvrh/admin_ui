@@ -151,8 +151,80 @@ class _TextSelectionAreaState extends State<TextSelectionArea> {
       // miss goes to its control before the area sees it.
       child: SelectionContainer(
         delegate: _texts,
-        child: adjustTouchTargetsInside(context, widget.child),
+        child: _LineKeys(
+          child: adjustTouchTargetsInside(context, widget.child),
+        ),
       ),
+    );
+  }
+}
+
+/// Gives ↑ and ↓, with Shift or without, back to the text field they are
+/// pressed in.
+///
+/// A field inside Flutter's region asks the region about each key that moves
+/// its caret, and the region hands the key back. For a move to the next line
+/// it reads the field's action as one of another type, and throws: in an app
+/// that does not run in a browser, the caret stayed where it was
+/// (https://github.com/flutter/flutter/issues/192844).
+///
+/// This can go once the oldest Flutter the kit admits has mended it, which
+/// `test/text_field_arrows_test.dart` tells.
+class const _LineKeys({required final Widget child}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Actions(
+    actions: {
+      ExtendSelectionVerticallyToAdjacentLineIntent: _LineAction(context),
+    },
+    child: child,
+  );
+}
+
+/// Passes a move to the next line on to the region, with the action of the
+/// field that asks in the type the region reads.
+///
+/// The region looks for an app's own action above it before it hands the key
+/// back, so one set there still counts, as for every other key.
+///
+/// Typed as the field's action is, which moves by a line and by a page: with
+/// the type of the one intent it is registered under, it would throw as the
+/// region does.
+class _LineAction(
+  /// Just inside the region, whose action is the nearest from here.
+  final BuildContext inRegion,
+) extends ContextAction<DirectionalCaretMovementIntent> {
+  Action<Intent> _region(DirectionalCaretMovementIntent intent) =>
+      Actions.find<Intent>(inRegion, intent: intent);
+
+  @override
+  bool isEnabled(
+    DirectionalCaretMovementIntent intent, [
+    BuildContext? context,
+  ]) =>
+      (callingAction?.isEnabled(intent) ?? true) &&
+      _region(intent).isEnabled(intent);
+
+  @override
+  bool consumesKey(DirectionalCaretMovementIntent intent) =>
+      _region(intent).consumesKey(intent);
+
+  @override
+  Object? invoke(
+    DirectionalCaretMovementIntent intent, [
+    BuildContext? context,
+  ]) {
+    final action = switch (callingAction) {
+      null => _region(intent),
+      final field =>
+        Action<ExtendSelectionVerticallyToAdjacentLineIntent>.overridable(
+          context: inRegion,
+          defaultAction: CallbackAction(onInvoke: field.invoke),
+        ),
+    };
+    return const ActionDispatcher().invokeAction(
+      action,
+      intent,
+      context ?? inRegion,
     );
   }
 }
