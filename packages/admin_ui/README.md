@@ -490,6 +490,14 @@ the callback, so it goes through your router and the leave guards. The
 address is the one your router reads, `/orders/42`: the kit writes it as the
 app's `UrlStrategy` does, after a `#` by default.
 
+The browser's tab is named after the page, "Order 42 · My admin", and so are
+the entries of its history and a bookmark: a `PageScaffold` gives it its
+`title`, and the `title` of your `MaterialApp` follows. `browserTitle` gives
+the tab another name, for a page that greets the user. Wrap a page that is
+in no `PageScaffold`, or a side sheet that has an address of its own, in a
+`BrowserTitle`. The tab is left alone in an app whose `MaterialApp` has no
+`title`, and in one that names it itself.
+
 ### With router_outlet
 
 `package:flutterware/router_outlet.dart` maps the URL onto nested
@@ -522,6 +530,7 @@ class const MyAdmin({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => RouterOutlet.root(
     child: MaterialApp(
+      title: 'My admin',
       theme: buildAppTheme(irisTheme.tokens),
       localizationsDelegates: languages.delegates,
       supportedLocales: languages.locales,
@@ -758,6 +767,7 @@ class _MyAdminState extends State<MyAdmin> {
 
   @override
   Widget build(BuildContext context) => MaterialApp.router(
+    title: 'My admin',
     theme: buildAppTheme(irisTheme.tokens),
     localizationsDelegates: languages.delegates,
     supportedLocales: languages.locales,

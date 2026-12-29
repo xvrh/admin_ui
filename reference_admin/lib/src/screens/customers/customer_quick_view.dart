@@ -144,10 +144,14 @@ class _CustomerQuickViewState extends State<CustomerQuickView> {
         ],
       );
     }
-    return SideSheet(
-      title: strings.customer,
-      onDismiss: () => Navigator.of(context).maybePop(),
-      child: body,
+    // The sheet has an address of its own, so a tab may be open on it.
+    return BrowserTitle(
+      title: customer?.name,
+      child: SideSheet(
+        title: strings.customer,
+        onDismiss: () => Navigator.of(context).maybePop(),
+        child: body,
+      ),
     );
   }
 }

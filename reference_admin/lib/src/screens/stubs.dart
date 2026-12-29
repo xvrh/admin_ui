@@ -37,8 +37,9 @@ class const NotFoundPage(final NotFound route, {super.key})
   Widget build(BuildContext context) {
     final strings = context.strings.shell;
     // No page header: there is no page, and the state says so once.
-    return KeyedSubtree(
+    return BrowserTitle(
       key: ShellKeys.notFound,
+      title: strings.notFoundTitle,
       child: EmptyState(
         icon: Icons.travel_explore_outlined,
         title: strings.notFoundTitle,

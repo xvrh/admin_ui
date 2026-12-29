@@ -61,29 +61,35 @@ class SignInDemo extends StatelessWidget {
     void snack(String m) =>
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
-    final screen = AuthScaffold(
-      logo: const _Brand(),
-      align: alignStart ? CrossAxisAlignment.start : CrossAxisAlignment.center,
-      framed: framed,
-      title: 'Sign in to Acme Admin',
-      subtitle: 'Use your admin account to continue.',
-      footer: const Text('Trouble signing in? Ask a developer for access.'),
-      child: SignInForm(
-        onSignIn: ssoOnly
-            ? null
-            : (email, password) => snack('Sign in: $email'),
-        submitting: submitting,
-        errorText: error ? 'Could not reach the server.' : null,
-        emailErrorText: email ? 'This account is locked.' : null,
-        passwordErrorText: password ? 'Wrong password.' : null,
-        onForgotPassword: forgot ? () => snack('Forgot password') : null,
-        providerButtons: [
-          if (google)
-            ProviderButton.google(
-              onPressed: () => snack('Google'),
-              loading: redirecting,
-            ),
-        ],
+    // The browser's tab: the page is in no `PageScaffold` to name it.
+    final screen = BrowserTitle(
+      title: 'Sign in',
+      child: AuthScaffold(
+        logo: const _Brand(),
+        align: alignStart
+            ? CrossAxisAlignment.start
+            : CrossAxisAlignment.center,
+        framed: framed,
+        title: 'Sign in to Acme Admin',
+        subtitle: 'Use your admin account to continue.',
+        footer: const Text('Trouble signing in? Ask a developer for access.'),
+        child: SignInForm(
+          onSignIn: ssoOnly
+              ? null
+              : (email, password) => snack('Sign in: $email'),
+          submitting: submitting,
+          errorText: error ? 'Could not reach the server.' : null,
+          emailErrorText: email ? 'This account is locked.' : null,
+          passwordErrorText: password ? 'Wrong password.' : null,
+          onForgotPassword: forgot ? () => snack('Forgot password') : null,
+          providerButtons: [
+            if (google)
+              ProviderButton.google(
+                onPressed: () => snack('Google'),
+                loading: redirecting,
+              ),
+          ],
+        ),
       ),
     );
     if (!withPageFooter) return screen;
