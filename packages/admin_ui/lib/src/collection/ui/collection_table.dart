@@ -4758,6 +4758,11 @@ class _RenderGridViewport({
     super.detach();
   }
 
+  /// Flutter's leaves the cells at their old depth when the table comes to lie
+  /// deeper, and the accessibility tree is then built wrong.
+  @override
+  void redepthChildren() => visitChildren(redepthChild);
+
   @override
   bool get sizedByParent => _extents == null;
 

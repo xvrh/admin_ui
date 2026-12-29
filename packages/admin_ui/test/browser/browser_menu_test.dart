@@ -876,6 +876,48 @@ void main() {
     await mouse.removePointer();
   }, variant: _desktop);
 
+  testWidgets(
+    'a table in a dialog that a field with a menu of its own opens '
+    'has its accessibility tree',
+    semanticsEnabled: true,
+    (tester) async {
+      await _pump(
+        tester,
+        AdminScope(
+          child: Scaffold(
+            body: Builder(
+              builder: (context) => InputField(
+                value: 'Birch',
+                contextMenuBuilder: (context, state) => const SizedBox(),
+                onSubmitted: (_) => showModal<void>(
+                  context,
+                  builder: (_) => Modal(
+                    title: 'Parcels',
+                    body: SizedBox(height: 200, child: _table(open: (_) {})),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final field = tester.getCenter(find.text('Birch'));
+      final mouse = await _mouseAt(tester, field);
+      await mouse.down(field);
+      await mouse.up();
+      await tester.pumpAndSettle();
+      expect(BrowserContextMenu.enabled, isFalse);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(BrowserContextMenu.enabled, isTrue);
+      // Flutter checks the accessibility tree as it builds it.
+      expect(tester.takeException(), isNull);
+      expect(find.text('Note on Ivy'), findsOneWidget);
+      await mouse.removePointer();
+    },
+    variant: _desktop,
+  );
+
   testWidgets('a selection stays in a page built again under a mouse that '
       'rests on a field with a menu of its own', (tester) async {
     final rows = ValueNotifier(3);
