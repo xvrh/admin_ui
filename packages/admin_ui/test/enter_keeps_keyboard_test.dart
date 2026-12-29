@@ -105,6 +105,25 @@ class _AsksState extends State<_Asks> {
   Widget build(BuildContext context) => const SizedBox();
 }
 
+/// A focus manager that counts what listens to it.
+class _Counted extends FocusManager {
+  final _listeners = <VoidCallback>[];
+
+  int get count => _listeners.length;
+
+  @override
+  void addListener(VoidCallback listener) {
+    _listeners.add(listener);
+    super.addListener(listener);
+  }
+
+  @override
+  void removeListener(VoidCallback listener) {
+    _listeners.remove(listener);
+    super.removeListener(listener);
+  }
+}
+
 /// Whether the button [label] has the keyboard.
 bool _on(WidgetTester tester, String label) =>
     Focus.of(tester.element(find.text(label))).hasPrimaryFocus;
@@ -625,24 +644,54 @@ void main() {
         MaterialPageRoute<void>(builder: (_) => const Text('Over')),
       ),
     };
-    for (final MapEntry(key: over, value: open) in overs.entries) {
-      for (final field in ['taken away', 'disabled', 'in a popover']) {
-        // A dialog is over the navigator the page is in, too.
-        for (final nested in [false, if (over == 'a dialog') true]) {
-          testWidgets('$over, the field $field'
-              '${nested ? ', in a navigator of the page' : ''}', (
-            tester,
-          ) async {
-            var tops = 0;
-            var editing = true;
-            Widget page(BuildContext context) => StatefulBuilder(
+    // The page, and what is in it with a focus scope of its own: a dialog is
+    // over these too.
+    final places = <String, Widget Function(WidgetBuilder page)>{
+      '': (page) => Builder(builder: page),
+      ', in a navigator of the page': (page) => SizedBox(
+        height: 200,
+        child: Navigator(
+          onGenerateRoute: (_) => MaterialPageRoute<void>(builder: page),
+        ),
+      ),
+      ', in a side sheet of the page': (page) => Builder(
+        builder: (context) => Button(
+          'Open',
+          onPressed: () => ModalAnchor.of(context).showSheet<void>(
+            builder: (context) => Material(child: page(context)),
+          ),
+        ),
+      ),
+    };
+    for (final (over, place, field, wait) in [
+      for (final over in overs.keys)
+        for (final place in places.keys)
+          // A page pushed on the navigator in the page is not over the button
+          // before it.
+          if (over == 'a dialog' || !place.contains('navigator'))
+            for (final field in ['taken away', 'disabled', 'in a popover'])
+              for (final wait in [false, true]) (over, place, field, wait),
+    ]) {
+      testWidgets('$over, the field $field${wait ? ' after a wait' : ''}'
+          '$place', (tester) async {
+        var tops = 0;
+        var editing = true;
+        await _pump(
+          tester,
+          places[place]!(
+            (context) => StatefulBuilder(
               builder: (context, setState) {
                 Widget input(VoidCallback ends) => InputField(
                   label: 'Name',
                   enabled: editing,
-                  onSubmitted: (_) {
+                  onSubmitted: (_) async {
+                    if (wait) {
+                      await Future<void>.delayed(
+                        const Duration(milliseconds: 300),
+                      );
+                    }
                     ends();
-                    open(context);
+                    if (context.mounted) overs[over]!(context);
                   },
                 );
                 return switch (field) {
@@ -656,49 +705,95 @@ void main() {
                   _ => input(() => setState(() => editing = false)),
                 };
               },
-            );
-            await _pump(
-              tester,
-              nested
-                  ? SizedBox(
-                      height: 200,
-                      child: Navigator(
-                        onGenerateRoute: (_) =>
-                            MaterialPageRoute<void>(builder: page),
-                      ),
-                    )
-                  : Builder(builder: page),
-              onTop: () => tops++,
-            );
-            await _key(tester, LogicalKeyboardKey.tab);
-            if (field == 'in a popover') {
-              await tester.tap(
-                find.text('Rename'),
-                kind: PointerDeviceKind.mouse,
-              );
-              await tester.pumpAndSettle();
-            }
-            await tester.tap(
-              find.byType(EditableText),
-              kind: PointerDeviceKind.mouse,
-            );
-            await tester.pump();
-            await _enter(tester);
-            expect(
-              FocusManager.instance.primaryFocus,
-              FocusScope.of(tester.element(find.text('Over'))),
-            );
-            if (over == 'a dialog') {
-              await _key(tester, LogicalKeyboardKey.escape);
-              expect(find.text('Over'), findsNothing);
-            }
-            await _key(tester, LogicalKeyboardKey.enter);
-            expect(tops, 0);
-          }, variant: _desktop);
+            ),
+          ),
+          onTop: () => tops++,
+        );
+        await _key(tester, LogicalKeyboardKey.tab);
+        for (final button in ['Open', 'Rename']) {
+          if (find.text(button).evaluate().isEmpty) continue;
+          await tester.tap(find.text(button), kind: PointerDeviceKind.mouse);
+          await tester.pumpAndSettle();
         }
-      }
+        await tester.tap(
+          find.byType(EditableText),
+          kind: PointerDeviceKind.mouse,
+        );
+        await tester.pump();
+        await _enter(tester);
+        await tester.pumpAndSettle();
+        expect(
+          FocusManager.instance.primaryFocus,
+          FocusScope.of(tester.element(find.text('Over'))),
+        );
+        await _key(tester, LogicalKeyboardKey.enter);
+        if (over == 'a dialog') {
+          await _key(tester, LogicalKeyboardKey.escape);
+          expect(find.text('Over'), findsNothing);
+          await _key(tester, LogicalKeyboardKey.enter);
+        }
+        expect(tops, 0);
+      }, variant: _desktop);
     }
   });
+
+  testWidgets('a route that opens on Enter without taking the keyboard leaves '
+      'it in the field', (tester) async {
+    await _pump(
+      tester,
+      Builder(
+        builder: (context) => InputField(
+          label: 'Name',
+          onSubmitted: (_) => Navigator.push(
+            context,
+            DialogRoute<void>(
+              context: context,
+              requestFocus: false,
+              builder: (_) => const Dialog(child: Text('Over')),
+            ),
+          ),
+        ),
+      ),
+    );
+    final name = find.byType(EditableText);
+    await tester.tap(name, kind: PointerDeviceKind.mouse);
+    await tester.pump();
+    await _enter(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('Over'), findsOneWidget);
+    expect(_node(tester, name).hasPrimaryFocus, isTrue);
+  }, variant: _desktop);
+
+  testWidgets('where the keyboard goes after an Enter is listened to once, and '
+      'only while it is in the field', (tester) async {
+    final owner = tester.binding.buildOwner!..focusManager.dispose();
+    final manager = _Counted()..registerGlobalHandlers();
+    owner.focusManager = manager;
+    await _pump(
+      tester,
+      const Column(
+        children: [
+          InputField(label: 'Name'),
+          InputField(label: 'Next'),
+        ],
+      ),
+    );
+    final name = find.byType(EditableText).first;
+    await tester.tap(name, kind: PointerDeviceKind.mouse);
+    await tester.pumpAndSettle();
+    final before = manager.count;
+    for (var i = 0; i < 3; i++) {
+      await _enter(tester);
+      expect(_node(tester, name).hasPrimaryFocus, isTrue);
+      expect(manager.count, before + 1);
+    }
+    await tester.tap(
+      find.byType(EditableText).last,
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pumpAndSettle();
+    expect(manager.count, before);
+  }, variant: _desktop);
 
   testWidgets('what the app asks for after the frame, on Enter, comes with the '
       'next frame', (tester) async {
@@ -1219,12 +1314,14 @@ void main() {
   }, variant: _desktop);
 
   group('a colour typed', () {
-    /// Types one in the picker of a field, and submits it with [submit].
+    /// Types one in the picker of a field, and submits it with [submit]. The
+    /// field is gone with it if it [goes].
     Future<List<String>> typed(
       WidgetTester tester, {
       required Future<void> Function() submit,
       void Function(BuildContext context)? onPick,
       FocusNode? next,
+      bool goes = false,
     }) async {
       final picked = <String>[];
       await _pump(
@@ -1232,13 +1329,15 @@ void main() {
         Column(
           children: [
             StatefulBuilder(
-              builder: (context, setState) => ColorBody(
-                value: picked.lastOrNull,
-                onChanged: (v) {
-                  setState(() => picked.add(v));
-                  onPick?.call(context);
-                },
-              ),
+              builder: (context, setState) => goes && picked.isNotEmpty
+                  ? Text(picked.last)
+                  : ColorBody(
+                      value: picked.lastOrNull,
+                      onChanged: (v) {
+                        setState(() => picked.add(v));
+                        onPick?.call(context);
+                      },
+                    ),
             ),
             InputField(label: 'Next', focusNode: next),
           ],
@@ -1296,21 +1395,24 @@ void main() {
         expect(next.hasPrimaryFocus, isTrue);
       }, variant: _desktop);
 
-      testWidgets('with $how leaves the keyboard to the dialog the app opens', (
-        tester,
-      ) async {
-        await typed(
-          tester,
-          submit: () => submit(tester),
-          onPick: (context) => showDialog<void>(
-            context: context,
-            builder: (_) => const Dialog(child: Text('Over')),
-          ),
-        );
-        expect(find.text('Over'), findsOneWidget);
-        await _key(tester, LogicalKeyboardKey.escape);
-        expect(find.text('Over'), findsNothing);
-      }, variant: _desktop);
+      // With Set, a field that goes still leaves the keyboard to the page.
+      for (final goes in [false, if (how == 'Enter') true]) {
+        testWidgets('with $how leaves the keyboard to the dialog the app opens'
+            '${goes ? ' as the field goes' : ''}', (tester) async {
+          await typed(
+            tester,
+            goes: goes,
+            submit: () => submit(tester),
+            onPick: (context) => showDialog<void>(
+              context: context,
+              builder: (_) => const Dialog(child: Text('Over')),
+            ),
+          );
+          expect(find.text('Over'), findsOneWidget);
+          await _key(tester, LogicalKeyboardKey.escape);
+          expect(find.text('Over'), findsNothing);
+        }, variant: _desktop);
+      }
     }
   });
 

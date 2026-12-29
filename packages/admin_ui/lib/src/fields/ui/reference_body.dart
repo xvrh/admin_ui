@@ -335,11 +335,15 @@ class _ReferenceBodyState<T, K extends Object>
   /// Has the page forget which of its controls had the keyboard before the
   /// picker, ahead of a pick. The button that opened the picker can be gone with
   /// the pick, and Flutter would hand the keyboard to the control used before
-  /// the field, for the next Enter to press.
+  /// the field, for the next Enter to press. That button has the keyboard again
+  /// if the picker is closed before the record it creates has come.
   void _beforePick() {
     final focused = FocusManager.instance.primaryFocus;
     final at = focused?.context;
-    if (at != null && isInPopoverOver(at, context)) focusAnew(focused!);
+    if (at == null) return;
+    if (_addFocus.hasPrimaryFocus || isInPopoverOver(at, context)) {
+      focusAnew(focused!);
+    }
   }
 
   /// Gives the keyboard to a control of the field once a pick has taken the
@@ -351,7 +355,7 @@ class _ReferenceBodyState<T, K extends Object>
       if (!mounted) return;
       // Still open: a list takes several.
       if ((picker?.isOpen ?? false) && _isShown(_searchFocus)) return;
-      if (!pageHasKeyboard(page)) return;
+      if (!pageHasKeyboard(page) || handOver(page)) return;
       final control = _atCap ? _rowFocus : _addFocus;
       // Not in a field the pick has disabled.
       if (_isShown(control)) control.requestFocus();

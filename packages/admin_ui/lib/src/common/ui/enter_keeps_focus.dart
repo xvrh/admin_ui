@@ -34,23 +34,47 @@ VoidCallback? enterKeepsFocus(
 /// Ends the editing of the text field over [controller], which has the
 /// keyboard and keeps it.
 ///
-/// What a field submits often disables it or takes it away: the keyboard is
-/// then on the page, as [focusAnew] says, or in the dialog that opens as the
-/// field goes, as [pageHasKeyboard] says.
+/// What a field submits often disables it or takes it away, at once or when a
+/// server has answered: the keyboard is then on the page, as [focusAnew] says,
+/// or in the dialog that opens as the field goes, as [handOver] says.
 @internal
 void endEditing(TextEditingController controller) {
   controller.clearComposing();
-  final field = FocusManager.instance.primaryFocus;
+  final focus = FocusManager.instance;
+  final field = focus.primaryFocus;
   if (field == null) return;
   focusAnew(field);
-  final page = field.enclosingScope;
-  SchedulerBinding.instance
-    ..addPostFrameCallback((_) {
-      if (page != null) pageHasKeyboard(page);
-    })
-    // Nothing moves on the screen, and what the app asks for after the frame
-    // is not to wait for the cursor to blink.
-    ..ensureVisualUpdate();
+  if (field.enclosingScope case final page?) {
+    _ended = (field: field, page: page);
+    focus
+      // Another Enter in the field does not add a second one.
+      ..removeListener(_onKeyboardMoved)
+      ..addListener(_onKeyboardMoved);
+    SchedulerBinding.instance.addPostFrameCallback((_) => _leavePage(page));
+  }
+  // Nothing moves on the screen, and what the app asks for after the frame
+  // is not to wait for the cursor to blink.
+  SchedulerBinding.instance.ensureVisualUpdate();
+}
+
+/// The field whose editing ended last and the page it is in, for as long as the
+/// field has the keyboard.
+({FocusNode field, FocusScopeNode page})? _ended;
+
+/// Listens to where the keyboard is, until it leaves the field of [_ended]: the
+/// app can wait for its server before it takes the field away.
+void _onKeyboardMoved() {
+  if (_ended case (:final field, :final page)? when !field.hasPrimaryFocus) {
+    _ended = null;
+    FocusManager.instance.removeListener(_onKeyboardMoved);
+    _leavePage(page);
+  }
+}
+
+/// Hands over the keyboard that a field has left to [page]. A control of the
+/// page that the app gave it to keeps it.
+void _leavePage(FocusScopeNode page) {
+  if (pageHasKeyboard(page)) handOver(page);
 }
 
 /// Gives [node] the keyboard, or leaves it there, and has the page forget which
@@ -71,23 +95,36 @@ void focusAnew(FocusNode node) => node
 /// Whether [page] itself has the keyboard, and none of its controls nor
 /// anything over it. To be asked after the frame that took the control that had
 /// it from the page, or disabled it.
-///
-/// A dialog or a page that opens in that same frame asks for the keyboard
-/// before the control goes, and Flutter then gives it to the page under it,
-/// where Escape does not close the dialog. This gives it back.
 @internal
 bool pageHasKeyboard(FocusScopeNode page) {
   final focus = FocusManager.instance..applyFocusChangesIfNeeded();
-  if (focus.primaryFocus != page) return false;
-  // What is over the page can be over the navigator it is in.
+  return focus.primaryFocus == page;
+}
+
+/// Gives the keyboard to what is over [page], a dialog or another page, if
+/// [page] or one of its controls has it. Returns whether it did. To be called
+/// after the frame that took the control that had it from the page, or disabled
+/// it.
+///
+/// A dialog or a page that opens in that same frame asks for the keyboard
+/// before the control goes, and Flutter then gives it to the page under it,
+/// where Escape does not close the dialog and Enter can press another control.
+@internal
+bool handOver(FocusScopeNode page) {
+  FocusManager.instance.applyFocusChangesIfNeeded();
+  if (!page.hasFocus) return false;
+  // The outermost scope that is covered lets go, or the keyboard would stay
+  // under the dialog: a side sheet has a scope of its own in the page's, and
+  // what is over the page can be over the navigator it is in.
+  FocusScopeNode? covered;
   for (FocusScopeNode? at = page; at != null; at = at.enclosingScope) {
     final context = at.context;
     if (context != null && ModalRoute.isCurrentOf(context) == false) {
-      at.unfocus(disposition: UnfocusDisposition.previouslyFocusedChild);
-      return false;
+      covered = at;
     }
   }
-  return true;
+  covered?.unfocus(disposition: UnfocusDisposition.previouslyFocusedChild);
+  return covered != null;
 }
 
 /// An `onKeyEvent` that takes the repeats of an Enter held down, for a field

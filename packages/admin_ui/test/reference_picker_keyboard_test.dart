@@ -34,6 +34,7 @@ class _Picker {
     this.onCreate,
     this.late = false,
     this.onPick,
+    this.inSheet = false,
   }) {
     addTearDown(next.dispose);
   }
@@ -52,6 +53,9 @@ class _Picker {
 
   /// What the host does as it takes a pick, beside storing it.
   final void Function(_Picker picker, BuildContext context)? onPick;
+
+  /// Whether the field is in a side sheet over the button before it.
+  final bool inSheet;
 
   /// The field after the picker's, there with an [onPick].
   final next = FocusNode();
@@ -84,42 +88,56 @@ class _Picker {
 
   /// Opens it from the keyboard, or with the [mouse].
   Future<void> open({bool mouse = false}) async {
+    final field = StatefulBuilder(
+      builder: (context, setState) {
+        update = setState;
+        return ReferenceBody<String, String>(
+          enabled: enabled,
+          value: linked,
+          maxItems: maxItems,
+          idOf: (name) => name,
+          resolve: (ids) async => [...ids],
+          search: _search,
+          tile: (context, name) => Text(name),
+          onCreate: onCreate,
+          onChanged: (v) {
+            setState(() {
+              asked = v;
+              if (!late) linked = v;
+              enabled = !saves;
+            });
+            onPick?.call(this, context);
+          },
+        );
+      },
+    );
     await tester.pumpWidget(
       MaterialApp(
         theme: buildAppTheme(defaultTokens),
-        home: Scaffold(
-          body: Align(
-            alignment: AlignmentDirectional.topStart,
-            child: SizedBox(
-              width: 480,
-              child: Column(
-                children: [
-                  Button('Top', onPressed: () => tops++),
-                  StatefulBuilder(
-                    builder: (context, setState) {
-                      update = setState;
-                      return ReferenceBody<String, String>(
-                        enabled: enabled,
-                        value: linked,
-                        maxItems: maxItems,
-                        idOf: (name) => name,
-                        resolve: (ids) async => [...ids],
-                        search: _search,
-                        tile: (context, name) => Text(name),
-                        onCreate: onCreate,
-                        onChanged: (v) {
-                          setState(() {
-                            asked = v;
-                            if (!late) linked = v;
-                            enabled = !saves;
-                          });
-                          onPick?.call(this, context);
-                        },
-                      );
-                    },
-                  ),
-                  if (onPick != null) InputField(focusNode: next),
-                ],
+        home: ModalAnchor(
+          child: Scaffold(
+            body: Align(
+              alignment: AlignmentDirectional.topStart,
+              child: SizedBox(
+                width: 480,
+                child: Column(
+                  children: [
+                    Button('Top', onPressed: () => tops++),
+                    if (inSheet)
+                      Builder(
+                        builder: (context) => Button(
+                          'Open',
+                          onPressed: () => ModalAnchor.of(context)
+                              .showSheet<void>(
+                                builder: (_) => Material(child: field),
+                              ),
+                        ),
+                      )
+                    else
+                      field,
+                    if (onPick != null) InputField(focusNode: next),
+                  ],
+                ),
               ),
             ),
           ),
@@ -129,6 +147,10 @@ class _Picker {
     await tester.pumpAndSettle();
     Focus.of(tester.element(find.text('Top'))).requestFocus();
     await tester.pump();
+    if (inSheet) {
+      await tester.tap(find.text('Open'), kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+    }
     // Its one row's button to replace it, or the button after the rows.
     final trigger = maxItems == 1 && linked.isNotEmpty
         // The first is the button, the other its tooltip.
@@ -430,14 +452,16 @@ void main() {
 
           Future<_Picker> picked(
             WidgetTester tester,
-            void Function(_Picker picker, BuildContext context) onPick,
-          ) async {
+            void Function(_Picker picker, BuildContext context) onPick, {
+            bool inSheet = false,
+          }) async {
             final picker = _Picker(
               tester,
               linked: [if (maxItems > 1) 'Delta'],
               maxItems: maxItems,
               onCreate: (text) async => text,
               onPick: onPick,
+              inSheet: inSheet,
             );
             await picker.open(mouse: way.endsWith('mouse'));
             await pick(picker);
@@ -447,18 +471,26 @@ void main() {
           }
 
           for (final MapEntry(key: over, value: open) in overs.entries) {
-            testWidgets('$over, $how', (tester) async {
-              final picker = await picked(tester, (_, page) => open(page));
-              expectOver(tester);
-              await picker.key(LogicalKeyboardKey.enter);
-              expect(picker.isOpen, isFalse);
-              if (over == 'a dialog') {
-                await picker.key(LogicalKeyboardKey.escape);
-                await tester.pumpAndSettle();
-                expect(find.text('Over'), findsNothing);
-              }
-              expect(picker.tops, 0);
-            }, variant: _desktop);
+            for (final inSheet in [false, true]) {
+              testWidgets('$over, $how${inSheet ? ', in a side sheet' : ''}', (
+                tester,
+              ) async {
+                final picker = await picked(
+                  tester,
+                  (_, page) => open(page),
+                  inSheet: inSheet,
+                );
+                expectOver(tester);
+                await picker.key(LogicalKeyboardKey.enter);
+                expect(picker.isOpen, isFalse);
+                if (over == 'a dialog') {
+                  await picker.key(LogicalKeyboardKey.escape);
+                  await tester.pumpAndSettle();
+                  expect(find.text('Over'), findsNothing);
+                }
+                expect(picker.tops, 0);
+              }, variant: _desktop);
+            }
           }
 
           testWidgets('the next field, $how', (tester) async {
@@ -566,6 +598,32 @@ void main() {
     expect(Focus.of(tester.element(find.text('Link…'))).hasFocus, isTrue);
     expect(picker.tops, 0);
   }, variant: _desktop);
+
+  for (final mouse in [false, true]) {
+    testWidgets('a record that comes once the picker was closed with Escape, '
+        'opened with the ${mouse ? 'mouse' : 'keys'}, leaves the keyboard on '
+        'Replace', (tester) async {
+      final made = Completer<String?>();
+      final picker = _Picker(tester, maxItems: 1, onCreate: (_) => made.future);
+      await picker.open(mouse: mouse);
+      await picker.search('new');
+      await picker.enter();
+      await picker.key(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(picker.isOpen, isFalse);
+      made.complete('new');
+      await tester.pumpAndSettle();
+      expect(picker.linked, ['new']);
+      expect(
+        FocusManager.instance.primaryFocus!.rect,
+        tester.getRect(find.bySemanticsLabel('Replace').first),
+      );
+      await picker.enter();
+      await tester.pumpAndSettle();
+      expect(picker.typing, isTrue, reason: 'it opens the picker again');
+      expect(picker.tops, 0);
+    }, variant: _desktop);
+  }
 
   testWidgets('Enter with nothing found stays in the box', (tester) async {
     final picker = _Picker(tester, maxItems: 1);
