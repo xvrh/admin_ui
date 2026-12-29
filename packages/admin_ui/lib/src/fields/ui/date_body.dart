@@ -1505,13 +1505,15 @@ class DateMaskFormatter(
       if (digits.length >= length || !_digits.hasMatch(digits)) {
         final whole = onPaste(text);
         if (whole == null) return oldValue;
-        return super.formatEditUpdate(
+        final result = super.formatEditUpdate(
           TextEditingValue.empty,
           TextEditingValue(
             text: whole,
             selection: TextSelection.collapsed(offset: whole.length),
           ),
         );
+        // A date an undo puts back keeps the selection it had.
+        return result.text == newValue.text ? newValue : result;
       }
     }
     final result = super.formatEditUpdate(

@@ -24,6 +24,39 @@ TextEditingValue _edit(
   );
 }
 
+const _desktops = TargetPlatformVariant({
+  TargetPlatform.macOS,
+  TargetPlatform.windows,
+});
+
+TextEditingValue _value(WidgetTester tester) =>
+    tester.state<EditableTextState>(find.byType(EditableText)).textEditingValue;
+
+/// Puts [text] in place of what is selected, as the engine does with a key,
+/// and waits for the undo history, which takes a new entry every half second.
+Future<void> _type(WidgetTester tester, String text) async {
+  for (final character in text.split('')) {
+    final TextEditingValue(:text, :selection) = _value(tester);
+    tester.testTextInput.updateEditingValue(
+      TextEditingValue(
+        text: text.replaceRange(selection.start, selection.end, character),
+        selection: TextSelection.collapsed(offset: selection.start + 1),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+  }
+}
+
+Future<void> _undo(WidgetTester tester) async {
+  final command = defaultTargetPlatform == TargetPlatform.macOS
+      ? LogicalKeyboardKey.metaLeft
+      : LogicalKeyboardKey.controlLeft;
+  await tester.sendKeyDownEvent(command);
+  await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+  await tester.sendKeyUpEvent(command);
+  await tester.pump(const Duration(seconds: 1));
+}
+
 void main() {
   group('apply / unmask', () {
     test('formats a raw payload through the mask', () {
@@ -125,48 +158,143 @@ void main() {
     });
   });
 
-  testWidgets(
-    'an undo puts the text and its selection back',
-    (tester) async {
+  group('on a desktop', () {
+    /// Enters [field] with Tab, which selects all it holds.
+    Future<TextEditingValue> enter(WidgetTester tester, Widget field) async {
       await tester.pumpWidget(
         MaterialApp(
           theme: buildAppTheme(defaultTokens),
-          home: Scaffold(
-            body: MaskedBody(
-              mask: Masks.phoneUS,
-              value: '(555) 123-4567',
-              onChanged: (_) {},
-            ),
-          ),
+          home: Scaffold(body: field),
         ),
       );
-      TextEditingValue value() => tester
-          .state<EditableTextState>(find.byType(EditableText))
-          .textEditingValue;
-      // Tab selects all the field holds. The history takes a new entry every
-      // half second.
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump(const Duration(seconds: 1));
-      final entered = value();
-      expect(entered.selection.textInside(entered.text), '(555) 123-4567');
-      await tester.enterText(find.byType(EditableText), '7');
-      await tester.pump(const Duration(seconds: 1));
-      expect(value().text, '(7');
+      final entered = _value(tester);
+      expect(entered.text, isNotEmpty);
+      expect(entered.selection.textInside(entered.text), entered.text);
+      return entered;
+    }
 
-      final command = defaultTargetPlatform == TargetPlatform.macOS
-          ? LogicalKeyboardKey.metaLeft
-          : LogicalKeyboardKey.controlLeft;
-      await tester.sendKeyDownEvent(command);
-      await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
-      await tester.sendKeyUpEvent(command);
+    /// An eager mask whose host keeps the value it is told.
+    Widget time() {
+      var value = '12:30';
+      return StatefulBuilder(
+        builder: (context, setState) => MaskedBody(
+          mask: Masks.time,
+          eager: true,
+          value: value,
+          onChanged: (v) => setState(() => value = v),
+        ),
+      );
+    }
+
+    for (final (name, field, typed) in [
+      (
+        'a mask',
+        () => MaskedBody(
+          mask: Masks.phoneUS,
+          value: '(555) 123-4567',
+          onChanged: (_) {},
+        ),
+        ['(7', '(75'],
+      ),
+      ('an eager mask', time, ['1', '14:', '14:3']),
+    ]) {
+      testWidgets('an undo in $name puts the text and its selection back', (
+        tester,
+      ) async {
+        final values = [await enter(tester, field())];
+        for (final text in typed) {
+          await _type(
+            tester,
+            text.replaceAll(RegExp(r'\D'), '').characters.last,
+          );
+          expect(_value(tester).text, text);
+          values.add(_value(tester));
+        }
+        for (final value in values.reversed.skip(1)) {
+          await _undo(tester);
+          expect(_value(tester), value);
+        }
+      }, variant: _desktops);
+    }
+
+    testWidgets('an undo in a date puts the text and its selection back', (
+      tester,
+    ) async {
+      await enter(
+        tester,
+        MaskedDateField(value: DateTime(2026, 6, 18), onChanged: (_) {}),
+      );
+      void select(int start, int end) {
+        tester
+            .state<EditableTextState>(find.byType(EditableText))
+            .userUpdateTextEditingValue(
+              _value(tester).copyWith(
+                selection: TextSelection(baseOffset: start, extentOffset: end),
+              ),
+              SelectionChangedCause.keyboard,
+            );
+      }
+
+      select(3, 4);
+      await _type(tester, '2');
+      final whole = _value(tester);
+      expect(whole.text, '06/28/2026');
+      expect(whole.selection, const TextSelection.collapsed(offset: 4));
+      select(0, 10);
+      await _type(tester, '07');
+      final part = _value(tester);
+      expect(part.text, '07/');
+      await _type(tester, '1');
+      expect(_value(tester).text, '07/1');
+
+      await _undo(tester);
+      expect(_value(tester), part);
+      await _undo(tester);
+      await _undo(tester);
+      expect(_value(tester), whole);
+    }, variant: _desktops);
+
+    testWidgets('Backspace to a separator that shows early leaves the cursor '
+        'after it', (tester) async {
+      await enter(tester, time());
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+      await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
       await tester.pump();
-      expect(value(), entered);
-    },
-    variant: const TargetPlatformVariant({
-      TargetPlatform.macOS,
-      TargetPlatform.windows,
-    }),
-  );
+      expect(
+        _value(tester),
+        const TextEditingValue(
+          text: '12:',
+          selection: TextSelection.collapsed(offset: 3),
+        ),
+      );
+      await _type(tester, '45');
+      expect(_value(tester).text, '12:45');
+    }, variant: _desktops);
+
+    testWidgets('a deleted separator stays deleted', (tester) async {
+      await enter(tester, time());
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      for (final text in ['12:3', '12:', '1']) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+        await tester.pump();
+        expect(_value(tester).text, text);
+      }
+      await _type(tester, '2');
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+      await tester.pump();
+      expect(
+        _value(tester),
+        const TextEditingValue(
+          text: '12',
+          selection: TextSelection.collapsed(offset: 2),
+        ),
+      );
+    }, variant: _desktops);
+  });
 
   group('eager separators', () {
     final time = MaskFormatter(Masks.time, eager: true);
@@ -197,6 +325,12 @@ void main() {
       final r = _edit(time, '15:', '15', 2);
       expect(r.text, '1');
       expect(r.selection.baseOffset, 1);
+    });
+
+    test('backspacing to the separator leaves it', () {
+      final r = _edit(time, '15:3', '15:', 3);
+      expect(r.text, '15:');
+      expect(r.selection.baseOffset, 3);
     });
 
     test('backspacing a separator mid-string deletes the digit before it', () {

@@ -36,7 +36,7 @@ abstract final class Masks {
 /// [eager] reveals a separator the moment its group is complete — `15` over
 /// `##:##` shows `15:` — rather than waiting for the next character. It stays
 /// deletable: a separator only auto-appears while typing/pasting, never while
-/// deleting, so backspace peels it off instead of resurrecting it.
+/// deleting, and backspace on one takes the character before it along.
 class MaskFormatter extends TextInputFormatter {
   final String mask;
   final bool eager;
@@ -156,17 +156,17 @@ class MaskFormatter extends TextInputFormatter {
     var caret = cursorOut ?? result.length;
 
     // Eager: once the payload fills a group, reveal the separator(s) up to the
-    // next placeholder — but only while growing the text, so deleting peels the
-    // separator off cleanly instead of the caret sticking on it.
-    if (eager &&
-        pi >= payload.length &&
-        newValue.text.length >= oldValue.text.length) {
+    // next placeholder — but only while growing the text, or where a shorter
+    // one still has them, so deleting never puts back the one it took.
+    if (eager && pi >= payload.length) {
       final tail = StringBuffer();
       for (var si = stop; si < _slots.length; si++) {
         if (_slots[si].placeholder) break;
         tail.write(_slots[si].literal);
       }
-      if (tail.isNotEmpty) {
+      if (tail.isNotEmpty &&
+          (newValue.text.length >= oldValue.text.length ||
+              newValue.text == '$result$tail')) {
         final atEnd = caret == result.length;
         result += tail.toString();
         if (atEnd) caret = result.length;
@@ -336,8 +336,11 @@ class _MaskedBodyState extends State<MaskedBody> {
         widget.eager != old.eager) {
       _formatter = _formatterOf(widget);
     }
+    // A value that is what the field shows stays so, cursor included: an eager
+    // seed would add the separator just deleted.
     if (widget.controller == null &&
         widget.value != null &&
+        widget.value != _controller.text &&
         _seed != _controller.text) {
       _controller.text = _seed;
     }
