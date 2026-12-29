@@ -175,7 +175,7 @@ demo of the catalog, or both. *Known gaps* is what is missing.
 <!-- status:begin -->
 | Component | Roles it sets | Keyboard | Name, role and state | Contrast | Targets | Known gaps |
 |---|---|---|---|---|---|---|
-| `Button` |  | `admin_scope_text_selection`, `auth`, `browser/browser_menu` and 41 more | `alert`, `auth`, `browser/hidden_html_browser` and 30 more | `alert`, `buttons_anatomy`, `controls_anatomy` and 7 more | exhibits, demos |  |
+| `Button` |  | `admin_scope_text_selection`, `auth`, `browser/browser_menu` and 42 more | `alert`, `auth`, `browser/hidden_html_browser` and 30 more | `alert`, `buttons_anatomy`, `controls_anatomy` and 7 more | exhibits, demos |  |
 | `IconAction` |  | `core_icon_action`, `tappable`, `toolbar_kanban` | `core_icon_action`, `tappable`, `toolbar_kanban` | `buttons_anatomy`, `shell_anatomy`, `sweep_a11y_guidelines` | exhibits, demos |  |
 | `TextLink` |  | `browser/links_browser`, `controls_text_link`, `links` | `controls_text_link`, `links` | none | demos | As tall as its line of text, 16 to 18px: under 24px where it is not in a sentence. |
 | `Toggle` |  | `controls_anatomy`, `controls_followups`, `controls_keyboard` and 2 more | `controls_anatomy`, `controls_followups`, `controls_semantics` and 1 more | `controls_anatomy`, `controls_followups`, `controls_on_colors` and 3 more | exhibits, demos | With no label, its target is its track, 18 to 22px tall in every theme but Material and Carbon. |
