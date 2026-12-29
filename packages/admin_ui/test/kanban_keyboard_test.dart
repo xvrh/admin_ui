@@ -652,8 +652,32 @@ void main() {
       expect(_scroll(tester, Axis.horizontal).pixels, 0);
     }, variant: _desktops);
 
-    testWidgets('as another person moves it on, the keyboard having been '
-        'off the board as it moved', (tester) async {
+    testWidgets('as another person moves it on and back', (tester) async {
+      final page = await _pump(
+        tester,
+        const _Page({...few, 'd': [], 'e': [], 'f': []}),
+      );
+      await _tabTo(tester, 2);
+      for (var i = 0; i < 4; i++) {
+        await _altRight(tester);
+        await tester.pumpAndSettle();
+      }
+      expect(page.columns['e'], [2]);
+      final board = _scroll(tester, Axis.horizontal);
+      expect(board.pixels, greaterThan(300));
+      board.jumpTo(0);
+      await tester.pumpAndSettle();
+      for (final to in ['f', 'e']) {
+        page.put(2, to);
+        await tester.pumpAndSettle();
+        expect(_focused(), 2);
+        expect(board.pixels, 0);
+      }
+    }, variant: _desktops);
+
+    // Moves card 2 from a to b, the keyboard on the button above the board as
+    // the page does it, and back on the card after.
+    Future<_PageState> moveFromOffTheBoard(WidgetTester tester) async {
       final page = await _pump(
         tester,
         const _Page({
@@ -662,11 +686,11 @@ void main() {
           'c': [],
           'd': [],
           'e': [],
+          'f': [],
         }, saves: _Saves.later),
       );
       await _tabTo(tester, 2);
       await _altRight(tester);
-      // The button above the board.
       await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
@@ -675,12 +699,47 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       await tester.pumpAndSettle();
       expect(page.columns['b'], [2]);
-
       await _tabTo(tester, 2);
+      return page;
+    }
+
+    testWidgets('as another person moves it on, the keyboard having been '
+        'off the board as it moved', (tester) async {
+      final page = await moveFromOffTheBoard(tester);
       page.put(2, 'e');
       await tester.pumpAndSettle();
       expect(_focused(), 2);
       expect(_scroll(tester, Axis.horizontal).pixels, 0);
+    }, variant: _desktops);
+
+    testWidgets('as the wheel leaves it, the keyboard having been off the '
+        'board as it moved', (tester) async {
+      final page = await moveFromOffTheBoard(tester);
+      page.change(
+        () => page.columns['b']!.addAll([for (var i = 100; i < 130; i++) i]),
+      );
+      await tester.pumpAndSettle();
+      final wheel = TestPointer(1, PointerDeviceKind.mouse);
+      await tester.sendEventToBinding(
+        wheel.hover(tester.getCenter(_card(103))),
+      );
+      await tester.sendEventToBinding(wheel.scroll(const Offset(0, 900)));
+      await tester.pumpAndSettle();
+      expect(_card(2), findsNothing);
+      expect(_scroll(tester, Axis.vertical, of: 'b').pixels, 900);
+    }, variant: _desktops);
+
+    testWidgets('as a refresh empties the columns, the keyboard having been '
+        'off the board as it moved', (tester) async {
+      final page = await moveFromOffTheBoard(tester);
+      final board = _scroll(tester, Axis.horizontal)..jumpTo(800);
+      await tester.pumpAndSettle();
+      page.change(() => page.columns['b']!.clear());
+      await tester.pump(const Duration(milliseconds: 300));
+      page.change(() => page.columns['b']!.add(2));
+      await tester.pumpAndSettle();
+      expect(_focused(), 2);
+      expect(board.pixels, 800);
     }, variant: _desktops);
 
     testWidgets('as a refresh empties the columns for a moment', (
@@ -900,6 +959,40 @@ void main() {
         await press(tester, key, shift: shift);
         _expectOn(tester, by > 0 ? 5 : 1);
       }, variant: _desktops);
+
+      for (final (gone, take, card) in [
+        (
+          'left empty',
+          (_PageState page) => page.columns['b']!.clear(),
+          by > 0 ? 300 : 200,
+        ),
+        // The board starts over from its first column.
+        ('gone too', (_PageState page) => page.columns.remove('b'), 200),
+      ]) {
+        testWidgets('$name goes to the first card of another column from far '
+            'down one $gone', (tester) async {
+          final page = await _pump(
+            tester,
+            _Page({
+              'a': [for (var i = 200; i < 260; i++) i],
+              'b': [for (var i = 100; i < 130; i++) i],
+              'c': [for (var i = 300; i < 360; i++) i],
+            }),
+          );
+          _scroll(tester, Axis.vertical, of: 'b').jumpTo(700);
+          await tester.pumpAndSettle();
+          Focus.of(tester.element(_card(113))).requestFocus();
+          await tester.pumpAndSettle();
+          expect(_focused(), 113);
+          page.change(() => take(page));
+          await tester.pumpAndSettle();
+          await press(tester, key, shift: shift);
+          _expectOn(tester, card);
+          for (final id in ['a', 'c']) {
+            expect(_scroll(tester, Axis.vertical, of: id).pixels, 0);
+          }
+        }, variant: _desktops);
+      }
     }
 
     testWidgets('Tab goes to the first column from the last left empty, and '

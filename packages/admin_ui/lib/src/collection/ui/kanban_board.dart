@@ -245,8 +245,8 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>>
   Object? _moving;
 
   /// The place it scrolled to last, or where the card lay as it was asked to
-  /// go. It scrolls to a place once: from there on the card is the user's to
-  /// scroll away.
+  /// go, or as the keyboard came back to it after it went. It scrolls to a
+  /// place once: from there on the card is the user's to scroll away.
   _Place? _shown;
 
   /// The column that builds all its cards, for as long as it takes to reach
@@ -378,8 +378,12 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>>
       _asked = const {};
       _moving = null;
     }
-    // It went while the keyboard was elsewhere.
-    if (place != _shown) _moving = null;
+    // It went while the keyboard was elsewhere: the board scrolls to it no
+    // more.
+    if (_moving != null && place != _shown) {
+      _moving = null;
+      _shown = place;
+    }
     final focused = FocusManager.instance.primaryFocus;
     // What is open over the card, its menu, hands the keyboard back itself.
     if (focused == null || focused.enclosingScope != _stand.enclosingScope) {
@@ -500,7 +504,11 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>>
             ? columns.take(own + 1).toList().reversed
             : columns.skip(own).followedBy(columns)) {
       if (items.isEmpty) continue;
-      final at = (back ? _heldAt - 1 : _heldAt).clamp(0, items.length - 1);
+      // The place in its column says nothing of another, which starts at its
+      // first card.
+      final at = id != held.column
+          ? 0
+          : (back ? _heldAt - 1 : _heldAt).clamp(0, items.length - 1);
       final next = (column: id, card: widget.itemKey(items[at]));
       _held = next;
       _asked = {next};
