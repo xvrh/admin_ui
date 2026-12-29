@@ -113,6 +113,13 @@
   name, not of changes.
 - `OptionalDateField` takes `clearable`, as the `DateBody` in it does: false
   leaves the × out, for a date that may start unset and then only changes.
+- ↑ and ↓ move the caret in a text field, and select with Shift, in an app
+  that does not run in a browser. Under an `AdminScope`, or in any
+  `TextSelectionArea`, the caret stayed where it was and each press logged an
+  error: in a note of several lines it could not go from one line to the next.
+  Nor did it with Ctrl+P and Ctrl+N on macOS. In a browser the caret did move;
+  the error that Shift with either arrow logged there, and each arrow alone in
+  a `MentionField`, is gone.
 - Text copied from a page under an `AdminScope`, or from any
   `TextSelectionArea`, keeps the lines and the columns it has on the screen.
   An address came out as `Ada Lovelace12 High StreetLondon`, and the rows of a
