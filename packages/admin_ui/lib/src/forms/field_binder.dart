@@ -4,9 +4,10 @@ import '../i18n/locale_status.dart' show LocaleInfo, LocaleStatus;
 import 'cell.dart';
 
 /// An ambient hook into `bind`, the one place every field preset renders
-/// through, and into `AssetRefField`: a host layer takes over how a cell is
-/// edited (a review or translation lens, say) and feeds the multi-lane body its
-/// per-lane status and actions, without the kit knowing its workflow.
+/// through, and into `AssetRefField` and `AssetListField`: a host layer takes
+/// over how a cell is edited (a review or translation lens, say) and feeds the
+/// multi-lane body its per-lane status and actions, without the kit knowing
+/// its workflow.
 ///
 /// Mount one with a [FieldBinderScope] above the form. Each method's default
 /// is the kit's own behaviour, so a binder overrides only what it changes,
@@ -34,6 +35,17 @@ abstract class const FieldBinder() {
   Widget? bindAsset(
     BuildContext context,
     AssetRefCell cell, {
+    required String label,
+    required Widget field,
+  }) => null;
+
+  /// The widget that edits a gallery, a list of assets, in place of the
+  /// kit's, or null for the kit's. [cells] are its assets as they stand, in
+  /// order, and [field] is the kit's own, labelled [label], as in
+  /// [bindAsset]. It is asked again when an item is added, removed or moved.
+  Widget? bindAssetList(
+    BuildContext context,
+    List<AssetRefCell> cells, {
     required String label,
     required Widget field,
   }) => null;
