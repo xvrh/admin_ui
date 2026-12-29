@@ -759,20 +759,23 @@ class _ImageCropperState extends State<ImageCropper> {
             .copyWith(rect: cropMove(from.rect, drag.moved), focal: from.focal)
             .withClampedFocal();
       default:
+        Rect resize(Rect rect, Offset by) => cropResize(
+          rect: rect,
+          handle: handle,
+          deltaNorm: by,
+          lockRatio: _lockRatio,
+          minNormW: _minNormW,
+          minNormH: _minNormH,
+          maxNormW: _maxNormW,
+          maxNormH: _maxNormH,
+        );
+        // The crop can start outside the ratio or the size limits, as the
+        // whole image does. It is brought inside them first and moves from
+        // there, or the pointer would have to make up that excess before the
+        // crop answered.
+        final start = resize(from.rect, Offset.zero);
         next = v
-            .copyWith(
-              focal: from.focal,
-              rect: cropResize(
-                rect: from.rect,
-                handle: handle,
-                deltaNorm: drag.moved,
-                lockRatio: _lockRatio,
-                minNormW: _minNormW,
-                minNormH: _minNormH,
-                maxNormW: _maxNormW,
-                maxNormH: _maxNormH,
-              ),
-            )
+            .copyWith(focal: from.focal, rect: resize(start, drag.moved))
             .withClampedFocal();
     }
     widget.onChanged!(next);

@@ -44,6 +44,7 @@ class const _Cropper({
   required final CropValue initial,
   final CropMode mode = CropMode.region,
   final double? lockedAspect,
+  final Size? maxSize,
 }) extends StatefulWidget {
   @override
   State<_Cropper> createState() => _CropperState();
@@ -62,6 +63,8 @@ class _CropperState extends State<_Cropper> {
     imageAspect: 2,
     mode: widget.mode,
     lockedAspect: widget.lockedAspect,
+    imageSize: const Size(4000, 2000),
+    maxSize: widget.maxSize,
     value: value,
     onChanged: readOnly ? null : (v) => setState(() => value = v),
   );
@@ -617,6 +620,49 @@ void main() {
       expect(out, isNotNull);
       expect(out!.rect.width, closeTo(initial.rect.width, 1e-9));
     });
+
+    testWidgets(
+      'a crop outside its limits answers a drag from its first move',
+      (tester) async {
+        // The whole image, of which each cropper allows a part 200 wide.
+        for (final (cropper, at, by, moved) in [
+          (
+            const _Cropper(initial: CropValue.full, lockedAspect: 1),
+            const Offset(399, 199),
+            const Offset(-20, -20),
+            [_rect(0, 0, 180, 180), _rect(0, 0, 160, 160)],
+          ),
+          (
+            const _Cropper(initial: CropValue.full, lockedAspect: 1),
+            Offset.zero,
+            const Offset(20, 20),
+            [_rect(220, 20, 400, 200), _rect(240, 40, 400, 200)],
+          ),
+          (
+            const _Cropper(initial: CropValue.full, maxSize: Size(2000, 2000)),
+            const Offset(399, 100),
+            const Offset(-20, 0),
+            [_rect(0, 0, 180, 200), _rect(0, 0, 160, 200)],
+          ),
+        ]) {
+          await tester.pumpWidget(
+            _host(KeyedSubtree(key: UniqueKey(), child: cropper)),
+          );
+          final mouse = await _press(tester, at.dx, at.dy);
+          for (final expected in moved) {
+            await mouse.moveBy(by);
+            await tester.pump();
+            expect(_cropped(tester), expected);
+          }
+          // Back to where it was pressed, it is as large as is allowed.
+          await mouse.moveBy(by * -2.0);
+          await tester.pump();
+          expect(_cropped(tester).width, closeTo(200, 0.01));
+          await mouse.up();
+        }
+      },
+      variant: _desktops,
+    );
   });
 
   group('a drag stays under the pointer', () {
