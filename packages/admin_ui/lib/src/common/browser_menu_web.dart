@@ -9,6 +9,12 @@ var _listening = false;
 /// Whether the last press, or the last key, opened a menu of the kit's.
 var _replaced = false;
 
+/// Whether the browser's last press was one with Control held. With the
+/// browser's accessibility tree on, Flutter tells of a press on a button or a
+/// link a moment later, when the key may be up again.
+bool get browserPressHasControl => _pressHasControl;
+var _pressHasControl = false;
+
 /// Keeps the browser's own menu closed where a right-click opens one of the
 /// kit's, as [where] says of a position in the view of that id. Everywhere
 /// else it opens.
@@ -25,6 +31,13 @@ void replaceBrowserMenu(bool Function(Offset position, int viewId) where) {
     'contextmenu',
     ((web.MouseEvent event) {
       if (_replaced || _isAt(event, where)) event.preventDefault();
+    }).toJS,
+    true.toJS,
+  );
+  web.window.addEventListener(
+    'pointerdown',
+    ((web.PointerEvent event) {
+      _pressHasControl = event.ctrlKey;
     }).toJS,
     true.toJS,
   );

@@ -768,6 +768,42 @@ void main() {
     }
   }, variant: const TargetPlatformVariant({.macOS}));
 
+  testWidgets('Control and a click opens the menu alone when Flutter tells of '
+      'it after Control was let go', (tester) async {
+    int? selected;
+    await _pump(
+      tester,
+      AdminScope(
+        child: Scaffold(
+          body: Tabs(
+            tabs: [
+              const TabItem('Beds'),
+              TabItem('Pots', menu: [MenuItem('Close', onSelect: () {})]),
+            ],
+            selected: 0,
+            onChanged: (tab) => selected = tab,
+          ),
+        ),
+      ),
+    );
+    final at = tester.getCenter(find.text('Pots'));
+    for (final control in [true, false]) {
+      // As with the browser's accessibility tree on, where a press on a tab
+      // comes a moment after the browser's own.
+      web.window.dispatchEvent(
+        web.PointerEvent('pointerdown', web.PointerEventInit(ctrlKey: control)),
+      );
+      if (control) expect(_browserOpens(at), isFalse);
+      await tester.tapAt(at, kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      expect(_menu, control ? findsOneWidget : findsNothing);
+      expect(selected, control ? isNull : 1);
+      if (!control) continue;
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+    }
+  }, variant: const TargetPlatformVariant({.macOS}));
+
   testWidgets('a page built while a field has its menu gets its Copy back', (
     tester,
   ) async {

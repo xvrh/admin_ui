@@ -174,7 +174,7 @@ class _RightClick extends TapGestureRecognizer {
   static bool _isControlClick(PointerDownEvent event) =>
       defaultTargetPlatform == TargetPlatform.macOS &&
       event.kind == PointerDeviceKind.mouse &&
-      HardwareKeyboard.instance.isControlPressed &&
+      (HardwareKeyboard.instance.isControlPressed || browserPressHasControl) &&
       _opensAt(event.position, event.viewId);
 }
 
