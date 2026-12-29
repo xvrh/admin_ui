@@ -66,15 +66,19 @@ Future<void> _dragOver(WidgetTester tester, String text) async {
   await _drag(tester, from, from + const Offset(60, 0));
 }
 
-Future<void> _pressCopyKeys(WidgetTester tester) async {
+/// Presses [key] with Ctrl, or ⌘ on macOS.
+Future<void> _shortcut(WidgetTester tester, LogicalKeyboardKey key) async {
   final modifier = defaultTargetPlatform == TargetPlatform.macOS
       ? LogicalKeyboardKey.metaLeft
       : LogicalKeyboardKey.controlLeft;
   await tester.sendKeyDownEvent(modifier);
-  await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
+  await tester.sendKeyEvent(key);
   await tester.sendKeyUpEvent(modifier);
   await tester.pump();
 }
+
+Future<void> _pressCopyKeys(WidgetTester tester) =>
+    _shortcut(tester, LogicalKeyboardKey.keyC);
 
 /// What the browser's own Copy has after a right-click on [text].
 Future<String> _browserCopies(WidgetTester tester, String text) async {
@@ -174,6 +178,37 @@ void main() {
       expect(browser, startsWith('Sown'));
     }, variant: _desktop);
   }
+
+  testWidgets('select-all in a log gives every line to the keys and to the '
+      "browser's menu", (tester) async {
+    await _pump(
+      tester,
+      SizedBox(
+        height: 200,
+        child: LogView(
+          lines: [for (var i = 0; i < 500; i++) LogLine('Row $i sown')],
+        ),
+      ),
+    );
+    await tester.tapAt(
+      tester.getCenter(find.text('Row 499 sown')),
+      kind: .mouse,
+    );
+    await tester.pumpAndSettle(kDoubleTapTimeout);
+    await _shortcut(tester, LogicalKeyboardKey.keyA);
+    await _pressCopyKeys(tester);
+    final all = [for (var i = 0; i < 500; i++) 'Row $i sown'].join('\n');
+    expect(_copied, all);
+
+    // From a line that was out of view as they were selected.
+    tester
+        .stateList<ScrollableState>(find.byType(Scrollable))
+        .first
+        .position
+        .jumpTo(0);
+    await tester.pumpAndSettle();
+    expect(await _browserCopies(tester, 'Row 2 sown'), all);
+  }, variant: _desktop);
 
   testWidgets('a drag from between two recovery codes selects the next', (
     tester,
