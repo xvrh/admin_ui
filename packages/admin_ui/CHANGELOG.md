@@ -228,6 +228,12 @@
   of a right-click opens as it is pressed, as elsewhere on the page. It lets go
   of what was selected on the page around it, so the text that looks selected
   is the one that is copied.
+- Ctrl+A or ⌘A in a `LogView`, or Select all in its menu, takes the whole log.
+  It took only the lines near the view, so a copy held a few dozen lines of a
+  log of thousands, with nothing to say so; after a click in a log and a scroll
+  it also logged an error. The lines the reader scrolls to show as selected,
+  and lines that arrive later join in. Shift with a click or an arrow then
+  leaves a long log selected as a whole.
 - In a browser, a drag that starts beside a text, or between two, selects in
   every `TextSelectionArea`, as in a desktop app. In a dialog, in a side sheet
   and between two recovery codes it selected nothing.
