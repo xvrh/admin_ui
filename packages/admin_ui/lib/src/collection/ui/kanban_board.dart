@@ -68,7 +68,8 @@ class const KanbanColumn<T>({
 ///   focus goes with the card, and the next press moves it on, whenever the
 ///   parent has made the move and wherever it put the card. The board scrolls
 ///   to the card as it lands, and as a move that failed puts it back, but not
-///   as the parent then moves it within its column;
+///   as the parent then moves it within its column. When the parent takes the
+///   card off the board, Tab goes on to the one now in its place;
 /// - a ⋯ in the card's top end corner opens a menu with a "Move to …" item
 ///   per other column. It shows while the pointer is over the card or focus
 ///   is on or in it, and for good where the pointer is a finger, which has
@@ -229,10 +230,14 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>>
   /// The card that had the keyboard last.
   _Place? _held;
 
+  /// How many cards were above it in its column as it was last built.
+  int _heldAt = 0;
+
   /// Where the board scrolls after a card moved with its keys: the places it
   /// was asked to go to, and those it left, for saves that fail. It scrolls
   /// after no card that a pointer moves, or that another person takes
-  /// elsewhere, nor once the keyboard is on another card.
+  /// elsewhere, nor once the keyboard is on another card. Also the card that
+  /// the keyboard goes on to from one that is gone.
   Set<_Place> _asked = const {};
 
   /// The card that is still to move as its keys last asked. The board scrolls
@@ -363,6 +368,7 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>>
   void _cardGone(_MovableCardState card) {
     final place = card.widget.place;
     if (_cards[place] == card) _cards.remove(place);
+    if (place == _held) _heldAt = card.widget.index;
   }
 
   /// The keyboard came to the card at [place], or to something in it.
@@ -372,6 +378,8 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>>
       _asked = const {};
       _moving = null;
     }
+    // It went while the keyboard was elsewhere.
+    if (place != _shown) _moving = null;
     final focused = FocusManager.instance.primaryFocus;
     // What is open over the card, its menu, hands the keyboard back itself.
     if (focused == null || focused.enclosingScope != _stand.enclosingScope) {
@@ -397,8 +405,8 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>>
     String? reaching;
     if (held != null && _stand.hasPrimaryFocus && widget.onMove != null) {
       final place = _placeNow(held);
-      // Gone, it may come back to the very column it left.
-      if (place == null) _shown = null;
+      // Gone as it is moved, it may come back to the very column it left.
+      if (place == null && held.card == _moving) _shown = null;
       final follow =
           place != null &&
           place != _shown &&
@@ -442,20 +450,65 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>>
     return null;
   }
 
-  /// Alt and an arrow while [_stand] has the keyboard: they move the card it
-  /// keeps it for, and no other.
+  /// The keys pressed while [_stand] has the keyboard. Alt and an arrow move
+  /// the card it keeps it for, and no other.
   KeyEventResult _onStandKey(FocusNode node, KeyEvent event) {
     if (!node.hasPrimaryFocus) return KeyEventResult.ignored;
     final left = _MovableCard.leftKey.accepts(event, HardwareKeyboard.instance);
     if (!left &&
         !_MovableCard.rightKey.accepts(event, HardwareKeyboard.instance)) {
-      return KeyEventResult.ignored;
+      return _goOn(event);
     }
     if (_held case final held?) {
       if (_placeNow(held) case final place?) _step(place, left: left);
     }
     // Handled with no card to move, too, or it would take a browser back.
     return KeyEventResult.handled;
+  }
+
+  static const _onKeys = [
+    SingleActivator(LogicalKeyboardKey.tab),
+    SingleActivator(LogicalKeyboardKey.arrowDown),
+    SingleActivator(LogicalKeyboardKey.arrowLeft),
+    SingleActivator(LogicalKeyboardKey.arrowRight),
+  ];
+  static const _backKeys = [
+    SingleActivator(LogicalKeyboardKey.tab, shift: true),
+    SingleActivator(LogicalKeyboardKey.arrowUp),
+  ];
+
+  /// Tab or an arrow once the card that had the keyboard is gone from the
+  /// board: they go on from where it was, to the card now in its place, or
+  /// back to the one before it. [_stand] is as large as the board: from there
+  /// Tab would start over, and an arrow go past the cards in sight.
+  KeyEventResult _goOn(KeyEvent event) {
+    bool pressed(SingleActivator key) =>
+        key.accepts(event, HardwareKeyboard.instance);
+    final back = _backKeys.any(pressed);
+    final held = _held;
+    if (!back && !_onKeys.any(pressed) ||
+        held == null ||
+        widget.onMove == null ||
+        _placeNow(held) != null) {
+      return KeyEventResult.ignored;
+    }
+    final columns = widget.columns;
+    final own = math.max(0, columns.indexWhere((c) => c.id == held.column));
+    // From a column left empty, to the nearest on that side that is not.
+    for (final KanbanColumn(:id, :items)
+        in back
+            ? columns.take(own + 1).toList().reversed
+            : columns.skip(own).followedBy(columns)) {
+      if (items.isEmpty) continue;
+      final at = (back ? _heldAt - 1 : _heldAt).clamp(0, items.length - 1);
+      final next = (column: id, card: widget.itemKey(items[at]));
+      _held = next;
+      _asked = {next};
+      _moving = _shown = null;
+      _returnKeyboard();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
   }
 
   /// The [Draggable.dragAnchorStrategy] of a card, which reads its [_grip].
@@ -712,8 +765,7 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>>
       padding: const EdgeInsetsDirectional.fromSTEB(_inset, 0, _inset, _inset),
       itemCount: column.items.length,
       separatorBuilder: (_, _) => const Gap(AdminSpacing.md),
-      itemBuilder: (context, i) =>
-          _card(context, index, column.items[i], keys[i]),
+      itemBuilder: (context, i) => _card(context, index, i, keys[i]),
       // A card keeps its focus and its open menu as others come and go above
       // it.
       findItemIndexCallback: (key) => places[key],
@@ -751,8 +803,10 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>>
     widget.onMove?.call(item, from.column, to);
   }
 
-  Widget _card(BuildContext context, int index, T item, Key key) {
+  /// The card [at] places down the column [index].
+  Widget _card(BuildContext context, int index, int at, Key key) {
     final column = widget.columns[index];
+    final item = column.items[at];
     final card = widget.cardBuilder(context, item);
     final onCardTap = (widget.canOpen?.call(item) ?? true)
         ? widget.onCardTap
@@ -778,6 +832,7 @@ class _KanbanBoardState<T> extends State<KanbanBoard<T>>
       key: key,
       board: this,
       place: place,
+      index: at,
       onOpen: open,
       uri: uri,
       moves: [
@@ -951,6 +1006,9 @@ class const _MovableCard({
   /// The board, which keeps the keyboard on the card.
   required final _KanbanBoardState<Object?> board,
   required final _Place place,
+
+  /// How many cards are above it in its column.
+  required final int index,
 
   /// Opens the card; null for one that does not open.
   required final VoidCallback? onOpen,

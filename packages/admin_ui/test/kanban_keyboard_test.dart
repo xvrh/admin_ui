@@ -61,6 +61,9 @@ class _PageState extends State<_Page> {
   /// Each move asked for: "1 a→b".
   final moves = <String>[];
 
+  /// Whether the board moves its cards.
+  bool movable = true;
+
   void change(VoidCallback change) => setState(change);
 
   /// Another person's move, or this page's.
@@ -105,7 +108,7 @@ class _PageState extends State<_Page> {
         child: KanbanBoard<int>(
           padding: EdgeInsets.zero,
           itemKey: (card) => card,
-          onMove: _move,
+          onMove: movable ? _move : null,
           onCardTap: (_) {},
           canOpen: widget.canOpen,
           cardBuilder: (_, card) => Container(
@@ -648,6 +651,74 @@ void main() {
       await tester.pumpAndSettle();
       expect(_scroll(tester, Axis.horizontal).pixels, 0);
     }, variant: _desktops);
+
+    testWidgets('as another person moves it on, the keyboard having been '
+        'off the board as it moved', (tester) async {
+      final page = await _pump(
+        tester,
+        const _Page({
+          'a': [2],
+          'b': [],
+          'c': [],
+          'd': [],
+          'e': [],
+        }, saves: _Saves.later),
+      );
+      await _tabTo(tester, 2);
+      await _altRight(tester);
+      // The button above the board.
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+      expect(_focused(), isNull);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(page.columns['b'], [2]);
+
+      await _tabTo(tester, 2);
+      page.put(2, 'e');
+      await tester.pumpAndSettle();
+      expect(_focused(), 2);
+      expect(_scroll(tester, Axis.horizontal).pixels, 0);
+    }, variant: _desktops);
+
+    testWidgets('as a refresh empties the columns for a moment', (
+      tester,
+    ) async {
+      final page = await _pump(
+        tester,
+        const _Page({...few, 'd': [], 'e': [], 'f': []}),
+      );
+      await _tabTo(tester, 2);
+      for (var i = 0; i < 4; i++) {
+        await _altRight(tester);
+        await tester.pumpAndSettle();
+      }
+      _expectOn(tester, 2);
+      final board = _scroll(tester, Axis.horizontal);
+      expect(board.pixels, greaterThan(300));
+
+      board.jumpTo(0);
+      await tester.pumpAndSettle();
+      for (final _ in ['once', 'and again']) {
+        final there = {
+          for (final MapEntry(key: id, value: cards) in page.columns.entries)
+            id: [...cards],
+        };
+        page.change(() {
+          for (final cards in page.columns.values) {
+            cards.clear();
+          }
+        });
+        await tester.pump(const Duration(milliseconds: 300));
+        page.change(() => page.columns.addAll(there));
+        await tester.pumpAndSettle();
+        expect(page.columns['e'], [2]);
+        expect(_focused(), 2);
+        expect(board.pixels, 0);
+      }
+    }, variant: _desktops);
   });
 
   testWidgets('a card that moves leaves the keyboard where it went since', (
@@ -719,10 +790,10 @@ void main() {
       await _altRight(tester);
       await tester.pumpAndSettle();
       expect(page.moves, isEmpty);
-      // Tab goes on from the board.
+      // Tab goes on from where it was.
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pumpAndSettle();
-      expect(_focused(), 1);
+      _expectOn(tester, 3);
     }, variant: _desktops);
 
     testWidgets('that adds a column leaves the others where they are', (
@@ -744,6 +815,152 @@ void main() {
       expect(_scroll(tester, Axis.vertical, of: 'b'), column);
       expect(column.pixels, 500);
       expect(_scroll(tester, Axis.vertical, of: 'new').pixels, 0);
+    }, variant: _desktops);
+  });
+
+  group('once the card is gone from the board', () {
+    // The key, with Shift or not, and how far it goes from the card's place.
+    const keys = [
+      (LogicalKeyboardKey.tab, false, 1),
+      (LogicalKeyboardKey.tab, true, -1),
+      (LogicalKeyboardKey.arrowDown, false, 1),
+      (LogicalKeyboardKey.arrowUp, false, -1),
+      (LogicalKeyboardKey.arrowLeft, false, 1),
+      (LogicalKeyboardKey.arrowRight, false, 1),
+    ];
+
+    Future<void> press(
+      WidgetTester tester,
+      LogicalKeyboardKey key, {
+      bool shift = false,
+    }) async {
+      if (shift) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(key);
+      if (shift) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+    }
+
+    for (final (key, shift, by) in keys) {
+      final name = '${shift ? 'Shift+' : ''}${key.keyLabel}';
+
+      testWidgets('$name goes on from its place in a long column', (
+        tester,
+      ) async {
+        final page = await _pump(
+          tester,
+          _Page({
+            'a': [for (var i = 1; i < 60; i++) i],
+            'b': [for (var i = 100; i < 160; i++) i],
+            'c': const [],
+          }),
+        );
+        // Both are scrolled, and the card is among those of the second.
+        _scroll(tester, Axis.vertical, of: 'a').jumpTo(3000);
+        final column = _scroll(tester, Axis.vertical, of: 'b')..jumpTo(1000);
+        await tester.pumpAndSettle();
+        await _tabTo(tester, 115);
+        final before = column.pixels;
+        page.change(() => page.columns['b']!.remove(115));
+        await tester.pumpAndSettle();
+        expect(_focused(), isNull);
+
+        await press(tester, key, shift: shift);
+        _expectOn(tester, 115 + by);
+        expect(column.pixels, closeTo(before, 100));
+        await _altRight(tester);
+        expect(page.moves, ['${115 + by} b→c']);
+      }, variant: _desktops);
+
+      testWidgets('$name goes to the last one left when it was the last', (
+        tester,
+      ) async {
+        final page = await _pump(tester, const _Page(few));
+        await _tabTo(tester, 3);
+        page.change(() => page.columns['a']!.remove(3));
+        await tester.pumpAndSettle();
+        await press(tester, key, shift: shift);
+        _expectOn(tester, 2);
+      }, variant: _desktops);
+
+      testWidgets('$name goes to the nearest column that has one when it was '
+          'the only one', (tester) async {
+        final page = await _pump(
+          tester,
+          const _Page({
+            'a': [1, 2, 3],
+            'b': [],
+            'c': [4],
+            'd': [],
+            'e': [5, 6],
+          }),
+        );
+        await _tabTo(tester, 4);
+        page.change(() => page.columns['c']!.remove(4));
+        await tester.pumpAndSettle();
+        await press(tester, key, shift: shift);
+        _expectOn(tester, by > 0 ? 5 : 1);
+      }, variant: _desktops);
+    }
+
+    testWidgets('Tab goes to the first column from the last left empty, and '
+        'out of a board left empty', (tester) async {
+      final page = await _pump(tester, const _Page(few));
+      await _tabTo(tester, 4);
+      page.change(() => page.columns['b']!.clear());
+      await tester.pumpAndSettle();
+      await press(tester, LogicalKeyboardKey.tab);
+      _expectOn(tester, 1);
+      page.change(() => page.columns['a']!.clear());
+      await tester.pumpAndSettle();
+      await press(tester, LogicalKeyboardKey.tab);
+      expect(Focus.of(tester.element(find.text('Elsewhere'))).hasFocus, isTrue);
+    }, variant: _desktops);
+
+    testWidgets('Tab goes to a card, though the board moves none from then '
+        'on', (tester) async {
+      final page = await _pump(tester, const _Page(few));
+      await _tabTo(tester, 2);
+      page.change(() {
+        page.columns['a']!.remove(2);
+        page.movable = false;
+      });
+      await tester.pumpAndSettle();
+      await press(tester, LogicalKeyboardKey.tab);
+      expect(_focused(), 1);
+    }, variant: _desktops);
+
+    testWidgets('Tab goes on from its place though it was scrolled out of '
+        'sight', (tester) async {
+      final page = await _pump(tester, _Page(long));
+      await _tabTo(tester, 103);
+      final column = _scroll(tester, Axis.vertical, of: 'b')..jumpTo(2500);
+      await tester.pumpAndSettle();
+      page.change(() => page.columns['b']!.remove(103));
+      await tester.pumpAndSettle();
+      expect(column.pixels, 2500);
+      await press(tester, LogicalKeyboardKey.tab);
+      _expectOn(tester, 104);
+    }, variant: _desktops);
+
+    testWidgets('Tab goes on from its place while its move is saved', (
+      tester,
+    ) async {
+      final page = await _pump(tester, _Page(long, saves: _Saves.inTwoSteps));
+      for (final card in [103, 104]) {
+        await _tabTo(tester, card);
+        await _altRight(tester);
+        await tester.pumpAndSettle();
+        expect(_card(card), findsNothing);
+        await press(tester, LogicalKeyboardKey.tab);
+        _expectOn(tester, card + 1);
+        // It lands, and leaves the keyboard where it went.
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pumpAndSettle();
+        expect(page.columns['c'], contains(card));
+        _expectOn(tester, card + 1);
+        await press(tester, LogicalKeyboardKey.tab, shift: true);
+      }
+      expect(page.moves, ['103 b→c', '104 b→c']);
     }, variant: _desktops);
   });
 
