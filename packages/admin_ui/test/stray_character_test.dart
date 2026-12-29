@@ -227,6 +227,29 @@ void main() {
       '12–15',
       '12€50',
       r'$12 and $15',
+      '3\t12.50',
+      '12.50\t3',
+      '1\t250',
+      '12 15',
+      '12, 500',
+      '12  500',
+      "5'10",
+      '10 20 30',
+      '1250 500',
+      '100 20 300',
+      '1.5 250',
+      '0 500',
+      '12. 50',
+      '1½',
+      '10²',
+      // Negative in accounts.
+      '(1,234.50)',
+      r'$ (5.00)',
+      '（5）',
+      // A minus, or a dash between a word and a number.
+      'Total – 12.50',
+      'Total - 12.50',
+      '—',
     ]) {
       testWidgets('selected, stays under a paste of "$words"', (tester) async {
         await enter(tester);
@@ -257,6 +280,76 @@ void main() {
       }, variant: _desktops);
     }
 
+    for (final (locale, pasted, shown, value) in [
+      // The dot of a word is no decimal point.
+      ('en', 'Rs. 500', '500', 500),
+      ('en', 'Rs.500', '500', 500),
+      ('en', 'रु. 1,250', '1,250', 1250),
+      ('en', 'U.S. 500', '500', 500),
+      ('en', 'approx. .5', '.5', .5),
+      ('en', r'$ 500.', '500.', 500),
+      ('en', '500 kr.', '500', 500),
+      ('en', '5.', '5.', 5),
+      ('fr', 'No. 5', '5', 5),
+      ('de', 'Nr. 5', '5', 5),
+      ('de_CH', 'Fr. 50', '50', 50),
+      // A dash in front of a number is a minus.
+      ('en', '–12.50', '-12.50', -12.5),
+      ('en', '—5', '-5', -5),
+      ('en', '– 5', '-5', -5),
+      ('en', r'–$5', '-5', -5),
+      ('en', r'$ – 5', '-5', -5),
+      ('en', 'Total: ‑5', '-5', -5),
+      ('ar_EG', '–٣٫٥', '-٣٫٥', -3.5),
+      ('de', '1.250,– €', '1.250,', 1250),
+      // Thousands grouped as other languages do.
+      ('en', '1 000 000', '1000000', 1000000),
+      ('en', '12 34 567.50', '1234567.50', 1234567.5),
+      ('en', '1\u2009234.50', '1234.50', 1234.5),
+      ('en', '1\u202F234.50', '1234.50', 1234.5),
+      ('en_IN', '₹12,34,567.50', '12,34,567.50', 1234567.5),
+      ('fr', '1\u2009234,50 €', '1\u2009234,50', 1234.5),
+      ('de_CH', '1,234.50', '1234.50', 1234.5),
+      ('en', 'Price (net) 5', '5', 5),
+      ('en', '5 m²', '5', 5),
+    ]) {
+      testWidgets('$locale: selected, gives way to a pasted "$pasted" as '
+          '$value', (tester) async {
+        await enter(tester, locale: locale);
+        await _paste(tester, pasted);
+        expect(_text(tester), shown);
+        expect(reported, [value]);
+      }, variant: _desktops);
+    }
+
+    for (final (locale, pasted) in [
+      ('fr', '100, 200'),
+      ('de', '12, 15'),
+      ('de', '1 234,50\t2'),
+      ('de_CH', '12,50'),
+      ('ar_EG', '٣,٥'),
+    ]) {
+      testWidgets('$locale: selected, stays under a paste of "$pasted"', (
+        tester,
+      ) async {
+        await enter(tester, locale: locale);
+        final before = _field(tester).textEditingValue;
+        await _paste(tester, pasted);
+        expect(_field(tester).textEditingValue, before);
+        expect(reported, isEmpty);
+      }, variant: _desktops);
+    }
+
+    testWidgets('keeps its decimals under a paste over the rest', (
+      tester,
+    ) async {
+      await enter(tester);
+      _select(tester, 0, 5);
+      await _paste(tester, '250 USD');
+      expect(_text(tester), '250.00');
+      expect(reported, [250]);
+    }, variant: _desktops);
+
     testWidgets('selected, gives way to a minus, a decimal separator of the '
         'locale and a digit', (tester) async {
       for (final (locale, typed, value) in [
@@ -280,6 +373,7 @@ void main() {
       await _type(tester, '-');
       await _type(tester, '.');
       await _paste(tester, '-5');
+      await _paste(tester, '–5');
       await _paste(tester, '12.50');
       expect(_text(tester), '1,499');
       expect(reported, isEmpty);

@@ -66,7 +66,9 @@ enum NumberAppearance {
 /// currency's sign or a unit, and the number is taken without it. One with no
 /// digit or with several numbers, or whose decimal separator or minus the
 /// field does not take, is refused whole: '12 of 15' is not 1215, nor is
-/// '12.50' 1250 to a field of whole numbers.
+/// '12.50' 1250 to a field of whole numbers. So is a number in parentheses,
+/// which accounts write for a negative one. The lines of a paste are joined
+/// before the field reads it, so two numbers on two lines can become one.
 ///
 /// **Keys.** ArrowUp and ArrowDown step by [step], with Shift or PageUp and
 /// PageDown by ten steps, clamped to the range.
@@ -731,7 +733,8 @@ final _bidiMarks = RegExp('[\u200E\u200F\u061C]');
 /// ones, its group separator, one decimal separator when [decimal], and a
 /// minus only in front when [negative]. The digits, the separators and the
 /// minus of another script, such as the full-width ones an input method
-/// types, become those the locale reads.
+/// types, become those the locale reads, and so does a dash written for a
+/// minus.
 ///
 /// Anything else leaves the text and its selection as they were, so that a
 /// letter pressed by mistake deletes nothing, but for a paste: the amount a
@@ -777,17 +780,41 @@ class _NumberTextFormatter extends TextInputFormatter {
       '\u066B': symbols.DECIMAL_SEP,
       '\u066C': symbols.GROUP_SEP,
     };
+    // The other dashes, from the hyphen to the horizontal bar, and the small
+    // ones.
+    const dashes = '\u2010\u2011\u2012\u2013\u2014\u2015\uFE58\uFE63';
+    final digit = '[$digits]';
+    // In front of a number: a minus is the first thing there, but for a
+    // currency's sign, or touches what follows it, and a parenthesis is
+    // closed.
+    final before =
+        '(?:[\\s\\p{Sc}]*[-\u2212])?(?:[^$digits(（\\-\u2212]|[-\u2212](?!\\s)|'
+        '[(（][^$digits)）]*[)）])*';
+    // A number with the locale's separators, or with thousands grouped as
+    // another language does: by three digits, or as India does by two and
+    // then three.
+    const group = "([ \u00A0\u2007\u2009\u202F\u3000'’,])";
+    final own = '$digit+(?:[${set({...groups, ...decimals})}]$digit+)*';
+    final other =
+        '(?![0${symbols.ZERO_DIGIT}])'
+        '(?:$digit{1,3}$group(?:$digit{3}\\1)*|'
+        '$digit{1,2}$group(?:$digit{2}\\2)+)$digit{3}'
+        '(?:[${set(decimals)}]$digit*)?';
     return _NumberTextFormatter._(
       (locale, decimal, negative),
       RegExp('^${negative ? '[-\u2212]?' : ''}$number$fraction\$'),
       RegExp('[^$digits${set(meaning)}]'),
-      RegExp('[$digits]'),
+      // No fraction follows: '1½' is not 1.
       RegExp(
-        "[$digits][^$digits]*[^$digits${set(meaning)}\\s'’,][^$digits]*"
-        '[$digits]',
+        '^$before(?:$own|$other)(?!\\s?\\p{No})[^$digits]*\$',
+        unicode: true,
       ),
-      RegExp('(?![$digits])\\p{Nd}|[${signs.keys.join()}]', unicode: true),
-      signs,
+      RegExp(
+        '(?!$digit)\\p{Nd}|[${signs.keys.join()}]|'
+        '[$dashes](?=[^\\p{Nd}$dashes]*\\p{Nd})',
+        unicode: true,
+      ),
+      {...signs, for (final dash in dashes.split('')) dash: '-'},
     );
   }
 
@@ -795,8 +822,7 @@ class _NumberTextFormatter extends TextInputFormatter {
     this.key,
     this._pattern,
     this._stray,
-    this._digit,
-    this._several,
+    this._oneNumber,
     this._foreign,
     this._signs,
   );
@@ -809,16 +835,20 @@ class _NumberTextFormatter extends TextInputFormatter {
   /// What a paste may carry besides the number: a currency sign, a letter.
   final RegExp _stray;
 
-  /// A digit the locale reads.
-  final RegExp _digit;
+  /// The dot that ends a word, 'Rs. 500', and a dot or a comma with a space
+  /// after it: they are no part of the number.
+  static final _punctuation = RegExp(
+    r'[\p{L}\p{M}]\.|[.,](?=\s)',
+    unicode: true,
+  );
 
-  /// Two digits with more between them than what groups thousands in some
-  /// language, a space, an apostrophe or a comma: '12 of 15', '1e5', '12:30'.
-  /// Without it they would read as one number.
-  final RegExp _several;
+  /// A text with one number in it, whose digits can be joined and whose sign
+  /// is known. '12 of 15', '1e5', '12:30' and '3 12.50' have several, and
+  /// '(5)' or 'Total - 5' may be negative or not.
+  final RegExp _oneNumber;
 
-  /// A digit or a sign of another script, and what the locale writes for the
-  /// signs.
+  /// A digit or a sign of another script, or a dash in front of a digit, and
+  /// what the locale writes for the signs.
   final RegExp _foreign;
   final Map<String, String> _signs;
 
@@ -837,16 +867,16 @@ class _NumberTextFormatter extends TextInputFormatter {
     // A space, where it groups thousands, would leave the field blank.
     if (put.isNotEmpty && value.text.trim().isEmpty) return oldValue;
     if (_pattern.hasMatch(value.text)) return value;
-    // With no digit in it, or several numbers, what went in is no number:
-    // what it replaced stays.
-    if (put.isNotEmpty && !_digit.hasMatch(put) || _several.hasMatch(put)) {
-      return oldValue;
-    }
+    // What went in is no number: what it replaced stays.
+    if (put.isNotEmpty && !_oneNumber.hasMatch(put)) return oldValue;
     // A paste with stray characters (a currency sign, a unit, the space
     // between them) keeps what fits, as long as that reads as a number. A
     // decimal separator or a minus this field does not take is refused with
     // the rest: dropped, '12.50' would read as 1250 and '-5' as 5.
-    final kept = value.text.replaceAll(_stray, '').trim();
+    final kept = value.text
+        .replaceFirst(put, put.replaceAll(_punctuation, ''))
+        .replaceAll(_stray, '')
+        .trim();
     if (kept != value.text && _pattern.hasMatch(kept)) {
       return TextEditingValue(
         text: kept,
