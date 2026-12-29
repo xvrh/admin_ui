@@ -319,7 +319,7 @@ void main() {
       expect(card.right, _near(column.right - 1 - AdminSpacing.md));
     });
 
-    testWidgets('a card in flight is as wide as the column it left', (
+    testWidgets('a card in flight is as wide as it lay in its column', (
       tester,
     ) async {
       await _pump(
@@ -335,14 +335,11 @@ void main() {
       final drag = await tester.startGesture(tester.getCenter(card));
       await drag.moveBy(const Offset(20, 0));
       await tester.pump();
-      // The card where it lay, dimmed, and the one under the pointer: the
-      // column's width less its inset, not the narrowest a column gets.
+      // The card where it lay, dimmed, and the one under the pointer: as
+      // wide as in its column, not as in the narrowest a column gets.
       expect(card, findsNWidgets(2));
       expect(tester.getSize(card.first).width, _near(lying));
-      expect(
-        tester.getSize(card.last).width,
-        _near(column - 2 * AdminSpacing.md),
-      );
+      expect(tester.getSize(card.last).width, _near(lying));
       await drag.up();
       await tester.pumpAndSettle();
     });
