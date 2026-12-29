@@ -329,6 +329,62 @@ void main() {
       expect(_width(tester, const Key('a')), 140);
       expect(changed, [null, 250]);
     });
+
+    group('squeezed by a small view, three panes', () {
+      // In 400, 380 to share: b keeps its 100, a and c show 140 of their 300.
+      Future<void> pump(
+        WidgetTester tester, {
+        double width = 400,
+        ValueChanged<List<double?>>? onSizesChanged,
+      }) => tester.pumpWidget(
+        _host(
+          _sized(
+            sizes: const [300, null, 300],
+            minSizes: const [50, 100, 50],
+            onSizesChanged: onSizesChanged,
+          ),
+          width: width,
+        ),
+      );
+
+      testWidgets('a drag moves its divider alone, and settles every pane at '
+          'the size it shows', (tester) async {
+        List<double?>? changed;
+        await pump(tester, onSizesChanged: (s) => changed = s);
+        expect(_widths(tester), [140, 100, 140]);
+
+        await _drag(tester, _dividers.first, -30);
+        expect(_widths(tester), [110, 130, 140]);
+        expect(changed, [110, null, 140]);
+        await _drag(tester, _dividers.last, 40);
+        expect(_widths(tester), [110, 170, 100]);
+        expect(changed, [110, null, 100]);
+
+        await pump(tester, width: 800);
+        expect(_widths(tester), [110, 570, 100]);
+      });
+
+      testWidgets('Enter collapses a pane and restores it, the far one '
+          'staying as it is', (tester) async {
+        await pump(tester);
+        await _press(tester, LogicalKeyboardKey.tab);
+        await _press(tester, LogicalKeyboardKey.enter);
+        expect(_widths(tester), [50, 190, 140]);
+        await _press(tester, LogicalKeyboardKey.enter);
+        expect(_widths(tester), [140, 100, 140]);
+      });
+
+      testWidgets('a divider that cannot move leaves the panes their sizes', (
+        tester,
+      ) async {
+        await pump(tester);
+        // b is at its min size.
+        await _drag(tester, _dividers.first, 30);
+        expect(_widths(tester), [140, 100, 140]);
+        await pump(tester, width: 800);
+        expect(_widths(tester), [300, 180, 300]);
+      });
+    });
   });
 
   group('a divider, from the keyboard', () {
