@@ -331,19 +331,19 @@ class _MaskedBodyState extends State<MaskedBody> {
   @override
   void didUpdateWidget(covariant MaskedBody old) {
     super.didUpdateWidget(old);
+    final before = _formatter;
     if (widget.formatter != old.formatter ||
         widget.mask != old.mask ||
         widget.eager != old.eager) {
       _formatter = _formatterOf(widget);
     }
-    // A value that is what the field shows stays so, cursor included: an eager
-    // seed would add the separator just deleted.
-    if (widget.controller == null &&
-        widget.value != null &&
-        widget.value != _controller.text &&
-        _seed != _controller.text) {
-      _controller.text = _seed;
-    }
+    if (widget.controller != null || widget.value == null) return;
+    // A value that says what the field shows leaves the text, cursor included:
+    // an eager seed would add the separator just deleted. Under another mask
+    // it is written anew.
+    final text = _controller.text;
+    final seed = _seed;
+    if (seed != text && seed != before.format(text)) _controller.text = seed;
   }
 
   @override

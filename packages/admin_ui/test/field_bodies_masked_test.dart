@@ -256,6 +256,59 @@ void main() {
       expect(_value(tester), whole);
     }, variant: _desktops);
 
+    for (final (granularity, digits) in [
+      (DateGranularity.time, 4),
+      (DateGranularity.date, 8),
+    ]) {
+      // The history keeps every state of slow presses, and some of fast ones.
+      for (final pace in [60, 100, 200, 400, 600]) {
+        testWidgets('undo in a ${granularity.name} puts back what Backspace '
+            'took, a press every $pace ms', (tester) async {
+          for (var presses = 1; presses <= digits; presses++) {
+            final start = DateTime(2026, 6, 18, 14, 35);
+            DateTime? value = start;
+            final entered = await enter(
+              tester,
+              StatefulBuilder(
+                key: ValueKey(presses),
+                builder: (context, setState) => MaskedDateField(
+                  value: value,
+                  granularity: granularity,
+                  onChanged: (v) => setState(() {
+                    value = v;
+                    // Emptied, or the date it showed, never another.
+                    if (v == null) return;
+                    if (granularity == DateGranularity.time) {
+                      expect((v.hour, v.minute), (start.hour, start.minute));
+                    } else {
+                      expect(v, DateUtils.dateOnly(start));
+                    }
+                  }),
+                ),
+              ),
+            );
+            await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+            for (var i = 0; i < presses; i++) {
+              await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+              await tester.pump(Duration(milliseconds: pace));
+            }
+            await tester.pump(const Duration(seconds: 1));
+            // Each undo puts something back, until all is.
+            var text = _value(tester).text;
+            expect(text, isNot(entered.text));
+            while (text != entered.text) {
+              await _undo(tester);
+              final before = text;
+              text = _value(tester).text;
+              expect(text.length, greaterThan(before.length));
+              expect(entered.text, startsWith(text));
+            }
+            expect(value, isNotNull);
+          }
+        }, variant: _desktops);
+      }
+    }
+
     testWidgets('Backspace to a separator that shows early leaves the cursor '
         'after it', (tester) async {
       await enter(tester, time());
@@ -294,6 +347,156 @@ void main() {
         ),
       );
     }, variant: _desktops);
+  });
+
+  group('driven by the value', () {
+    late StateSetter setState;
+    Future<void> pump(WidgetTester tester, Widget Function() field) =>
+        tester.pumpWidget(
+          MaterialApp(
+            theme: buildAppTheme(defaultTokens),
+            home: Scaffold(
+              body: StatefulBuilder(
+                builder: (context, set) {
+                  setState = set;
+                  return field();
+                },
+              ),
+            ),
+          ),
+        );
+
+    testWidgets('its text is written anew under another mask', (tester) async {
+      for (final (before, after, value, shown) in [
+        (
+          MaskFormatter('#### #### #### ####'),
+          MaskFormatter('#### ###### #####'),
+          '3782 8224 6310 005',
+          '3782 822463 10005',
+        ),
+        (
+          MaskFormatter(Masks.phoneUS),
+          MaskFormatter('## ## ## ## ##'),
+          '(555) 123-4567',
+          '55 51 23 45 67',
+        ),
+        (
+          MaskFormatter(Masks.time),
+          MaskFormatter(Masks.time, eager: true),
+          '12',
+          '12:',
+        ),
+        (
+          MaskFormatter(Masks.time, eager: true),
+          MaskFormatter(Masks.time),
+          '12:',
+          '12',
+        ),
+      ]) {
+        for (final custom in [false, true]) {
+          var formatter = before;
+          await pump(
+            tester,
+            () => MaskedBody(
+              key: ValueKey((after, custom)),
+              mask: formatter.mask,
+              eager: formatter.eager,
+              formatter: custom ? formatter : null,
+              value: value,
+              onChanged: (_) {},
+            ),
+          );
+          expect(_value(tester).text, value);
+          setState(() => formatter = after);
+          await tester.pump();
+          expect(_value(tester).text, shown, reason: 'custom: $custom');
+        }
+      }
+    });
+
+    testWidgets('its cursor stays under a mask that writes the same text', (
+      tester,
+    ) async {
+      var value = '12';
+      var eager = true;
+      await pump(
+        tester,
+        () => MaskedBody(
+          mask: Masks.time,
+          eager: eager,
+          value: value,
+          onChanged: (v) => setState(() => value = v),
+        ),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+      await tester.pump();
+      const shown = TextEditingValue(
+        text: '12',
+        selection: TextSelection.collapsed(offset: 2),
+      );
+      expect(_value(tester), shown);
+      setState(() => eager = false);
+      await tester.pump();
+      expect(_value(tester), shown);
+    }, variant: _desktops);
+
+    for (final (name, stored, formatter) in [
+      ('formatted', (String text) => text, () => null),
+      (
+        'formatted, under a formatter made at each build',
+        (String text) => text,
+        () => MaskFormatter(Masks.phoneUS, eager: true),
+      ),
+      (
+        'as bare digits',
+        (String text) => MaskFormatter.unmask(Masks.phoneUS, text),
+        () => null,
+      ),
+    ]) {
+      testWidgets('Backspace in an eager mask whose text is kept $name leaves '
+          'the cursor at the end', (tester) async {
+        var value = stored('(555) 1');
+        await pump(
+          tester,
+          () => MaskedBody(
+            mask: Masks.phoneUS,
+            eager: true,
+            formatter: formatter(),
+            value: value,
+            onChanged: (v) => setState(() => value = stored(v)),
+          ),
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        for (final text in ['(555) ', '(555', '(55']) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+          await tester.pump();
+          expect(
+            _value(tester),
+            TextEditingValue(
+              text: text,
+              selection: TextSelection.collapsed(offset: text.length),
+            ),
+          );
+        }
+        await _type(tester, '9');
+        expect(_value(tester).text, '(559) ');
+        // A separator that is deleted stays so.
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+        await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+        await tester.pump();
+        expect(
+          _value(tester),
+          const TextEditingValue(
+            text: '(559',
+            selection: TextSelection.collapsed(offset: 4),
+          ),
+        );
+      }, variant: _desktops);
+    }
   });
 
   group('eager separators', () {

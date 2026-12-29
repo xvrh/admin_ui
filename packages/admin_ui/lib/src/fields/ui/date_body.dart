@@ -1109,7 +1109,9 @@ int _partValue(DatePart p, DateTime d) => switch (p) {
 ///
 /// **Pasting.** A paste is read as [DateBody] says, whatever its notation,
 /// and written in the mask's. One that says no date is refused whole: the
-/// text stays, and the field turns red until it is next edited.
+/// text stays, and the field turns red until it is next edited. Part of a date
+/// goes in where the mask would write it so: 07/04 over the day and the month,
+/// or 06/ in an empty field.
 class const MaskedDateField({
   super.key,
   final DateTime? value,
@@ -1464,8 +1466,8 @@ class DateMaskFormatter(
   required final List<(int, int)> bounds,
 
   /// The digits a pasted text fills the mask with, or null to refuse it. Not
-  /// asked about digits that fill only part of the mask, a year pasted over
-  /// another: they go in where they are pasted.
+  /// asked about what fills only part of the mask, a year pasted over another
+  /// or '07/04' over '06/18': it goes in where it is pasted.
   required final String? Function(String text) onPaste,
   super.eager,
 }) extends MaskFormatter {
@@ -1501,10 +1503,22 @@ class DateMaskFormatter(
   ) {
     final (:text, :typed) = insertedBy(oldValue, newValue);
     if (!typed) {
+      // An undo, or a part pasted over the same part, leaves a text as the
+      // mask writes it: there is no paste to read.
+      final written = identical(
+        _clamp(super.formatEditUpdate(TextEditingValue.empty, newValue)),
+        newValue,
+      );
+      if (written && text != newValue.text) return newValue;
       final digits = asciiDigits(text).trim();
       if (digits.length >= length || !_digits.hasMatch(digits)) {
         final whole = onPaste(text);
-        if (whole == null) return oldValue;
+        if (whole == null) {
+          // A date typed in part goes back in the field it was deleted from.
+          return written && oldValue.text.isEmpty && !complete(text)
+              ? newValue
+              : oldValue;
+        }
         final result = super.formatEditUpdate(
           TextEditingValue.empty,
           TextEditingValue(
