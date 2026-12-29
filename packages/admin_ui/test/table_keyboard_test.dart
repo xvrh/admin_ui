@@ -305,6 +305,29 @@ void main() {
     expect(tester.getSize(find.text('Price').hitTestable()), isNotNull);
   });
 
+  testWidgets('Alt+→ resizes once for each press, two in one frame included', (
+    tester,
+  ) async {
+    final ends = <double>[];
+    await _pump(
+      tester,
+      _Harness(
+        rows: _items,
+        onColumnResize: (_, _) {},
+        onColumnResizeEnd: (_, w) => ends.add(w),
+      ),
+    );
+    await _tabIn(tester);
+    await _key(tester, LogicalKeyboardKey.arrowUp);
+    await _key(tester, LogicalKeyboardKey.end);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+    await tester.pump();
+    expect(ends, [136, 152]);
+  });
+
   testWidgets('Alt+↓ opens the column menu; Escape returns to the header', (
     tester,
   ) async {

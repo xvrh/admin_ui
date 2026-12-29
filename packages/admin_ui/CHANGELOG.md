@@ -72,6 +72,27 @@
 - The keyboard on a row's open detail stays on it as rows come and go above,
   and goes back to its row as the detail closes. It stayed at the same height
   in the table, on another record's row.
+- A `SplitView` divider dragged past a pane's smallest size waits there until
+  the pointer is back on it. It left at once, and stayed off the pointer by as
+  much until the release.
+- Two quick presses of an arrow key on a `SplitView` divider beside a pane with
+  a size of its own, or of Alt and an arrow on a table's header, count as two.
+  Where the screen was slow to redraw, only one did.
+- The crop of an `ImageCropper` no longer falls behind the mouse in a quick
+  drag, nor stays off it after one past the image's edge. Nor does the image
+  under a fixed frame.
+- A corner of an `ImageCropper` that keeps its ratio follows the mouse up and
+  down too: only sideways counted. Past the opposite corner the crop stays at
+  its smallest; it grew again.
+- An `ImageCropper` that your app makes read-only while its crop is dragged, as
+  during a save, leaves the crop as it is, and brings it back under the mouse
+  once it can change again. Each move of the mouse threw an error. One that
+  your app turns or flips during a drag goes on from the new crop.
+- A finger takes the corner of an `ImageCropper` it lands on, in a page or a
+  dialog that scrolls. The corner had to be under it 36 pixels later, so
+  dragging one inward moved the whole crop.
+- A table's column dragged wider and back in one quick movement ends where the
+  mouse left it. It could keep the wider width, and report it.
 - Back from the detail of a `ListDetail`, the focus is on the row it was
   opened from. Where the detail covers the list, it was in the search box if
   that had been used before the row.
