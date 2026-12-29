@@ -414,6 +414,60 @@ void main() {
       }
     });
 
+    for (final (name, typed, mask, stored, shown) in [
+      (
+        'the mask follows the digits typed',
+        '12345678000195',
+        (String text) => MaskFormatter.unmask('#' * 14, text).length > 11
+            ? '##.###.###/####-##'
+            : '###.###.###-###',
+        (String text) => text,
+        '12.345.678/0001-95',
+      ),
+      (
+        'the mask follows the bare digits the app keeps',
+        '12345678000195',
+        (String text) =>
+            text.length > 11 ? '##.###.###/####-##' : '###.###.###-###',
+        (String text) => text.replaceAll(RegExp('[^0-9]'), ''),
+        '12.345.678/0001-95',
+      ),
+      (
+        'the app keeps it in upper case',
+        'abc123',
+        (String text) => 'AAA-###',
+        (String text) => text.toUpperCase(),
+        'ABC-123',
+      ),
+    ]) {
+      testWidgets('typing goes on after its text as $name', (tester) async {
+        var value = '';
+        await pump(
+          tester,
+          () => MaskedBody(
+            mask: mask(value),
+            value: value,
+            onChanged: (v) => setState(() => value = stored(v)),
+          ),
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        for (final key in typed.split('')) {
+          await _type(tester, key);
+          await tester.pump();
+        }
+        expect(
+          _value(tester),
+          TextEditingValue(
+            text: shown,
+            selection: TextSelection.collapsed(offset: shown.length),
+          ),
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+        await tester.pump();
+        expect(_value(tester).text, shown.substring(0, shown.length - 1));
+      }, variant: _desktops);
+    }
+
     testWidgets('its cursor stays under a mask that writes the same text', (
       tester,
     ) async {

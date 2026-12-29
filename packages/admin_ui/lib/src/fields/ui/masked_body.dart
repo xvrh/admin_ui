@@ -340,10 +340,15 @@ class _MaskedBodyState extends State<MaskedBody> {
     if (widget.controller != null || widget.value == null) return;
     // A value that says what the field shows leaves the text, cursor included:
     // an eager seed would add the separator just deleted. Under another mask
-    // it is written anew.
+    // it is written anew, the cursor after it: a desktop field left with none
+    // selects all of its text, which the next key replaces.
     final text = _controller.text;
     final seed = _seed;
-    if (seed != text && seed != before.format(text)) _controller.text = seed;
+    if (seed == text || seed == before.format(text)) return;
+    _controller.value = TextEditingValue(
+      text: seed,
+      selection: TextSelection.collapsed(offset: seed.length),
+    );
   }
 
   @override
