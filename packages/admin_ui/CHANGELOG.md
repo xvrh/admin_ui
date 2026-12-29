@@ -206,6 +206,15 @@
   Nor did it with Ctrl+P and Ctrl+N on macOS. In a browser the caret did move;
   the error that Shift with either arrow logged there, and each arrow alone in
   a `MentionField`, is gone.
+- The text of a `LogView`, of a `JsonView` and of recovery codes can be
+  selected with the mouse on a page under an `AdminScope`, as in any
+  `TextSelectionArea` inside another: a drag selected nothing there, so there
+  was nothing to copy. The press is the inner area's alone, and its menu opens
+  as a right-click is pressed, as elsewhere on the page. Selecting text there
+  lets go of what was selected on the page around it, so the text that looks
+  selected is the one that is copied.
+- A drag across the lines of a `JsonView` selects them all. Each line let go
+  of its text as the mouse left it, and only the last one was copied.
 - Text copied from a page under an `AdminScope`, or from any
   `TextSelectionArea`, keeps the lines and the columns it has on the screen.
   An address came out as `Ada Lovelace12 High StreetLondon`, and the rows of a
