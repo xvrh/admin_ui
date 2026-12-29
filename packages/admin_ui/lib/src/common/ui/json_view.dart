@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,6 +20,7 @@ import 'icon_action.dart';
 import 'search_field.dart';
 import 'tappable.dart';
 import 'text_selection_area.dart';
+import 'whole_selection.dart';
 
 /// The structural class of a [JsonNode], used to pick its highlight colour and
 /// whether it folds.
@@ -216,7 +218,10 @@ JsonSearchResult jsonSearch(JsonNode root, String query) {
 /// line. A line too long for the view ends in an ellipsis, and a click or
 /// Enter on it wraps it to show the whole value. The text of a line can be
 /// selected, but for one that a click folds, opens or wraps: it is a tap
-/// target, and its button copies the whole of it.
+/// target, and its button copies the whole of it. Select-all takes every line,
+/// those too, and copies them as indented JSON, with all of what is folded, cut
+/// short or out of view. While a search hides some of the lines, it takes the
+/// others.
 ///
 /// The toolbar follows the reading direction; the tree itself is code, and
 /// reads left to right in every locale.
@@ -260,6 +265,26 @@ class JsonView extends StatefulWidget {
 
   @override
   State<JsonView> createState() => _JsonViewState();
+}
+
+/// How a value is copied.
+const _indented = JsonEncoder.withIndent('  ');
+
+/// What [node] holds of the lines that a search keeps, those in [keep]: all of
+/// it where none of what is in it is one, as its line is folded then.
+///
+/// Never its [JsonNode.raw], which the app may have changed since the lines
+/// were made of it.
+Object? _keptOf(JsonNode node, Set<String> keep) {
+  if (!node.isContainer) return jsonDecode(node.encoded);
+  var kept = [
+    for (final child in node.children)
+      if (keep.contains(child.path)) child,
+  ];
+  if (kept.isEmpty) kept = node.children;
+  return node.kind == JsonNodeKind.array
+      ? [for (final child in kept) _keptOf(child, keep)]
+      : {for (final child in kept) child.key!: _keptOf(child, keep)};
 }
 
 /// The search field's width in the toolbar.
@@ -308,6 +333,8 @@ class _JsonViewState extends State<JsonView> {
     skipTraversal: true,
   );
 
+  final _selection = WholeSelection();
+
   JsonNode? _root;
   String? _parseError;
 
@@ -331,6 +358,7 @@ class _JsonViewState extends State<JsonView> {
   @override
   void initState() {
     super.initState();
+    _selection.whole.addListener(_onWhole);
     _rebuild();
     _search.addListener(() {
       if (_search.text == _query) return;
@@ -359,11 +387,12 @@ class _JsonViewState extends State<JsonView> {
       } on FormatException catch (e) {
         _root = null;
         _parseError = e.message;
+        _selection.forget();
         return;
       }
     }
     _root = buildJsonTree(value);
-    _pretty = const JsonEncoder.withIndent('  ').convert(value);
+    _pretty = _indented.convert(value);
     _seedExpansion(_root!);
   }
 
@@ -399,7 +428,25 @@ class _JsonViewState extends State<JsonView> {
     _scroll.dispose();
     _search.dispose();
     _selectionFocus.dispose();
+    _selection.dispose();
     super.dispose();
+  }
+
+  /// Takes the keyboard from the line that has it as all is selected: the copy
+  /// shortcut would copy that line's value, and nothing once it has scrolled or
+  /// been folded away.
+  void _onWhole() {
+    if (_selection.whole.value && _selectionFocus.hasFocus) {
+      _selectionFocus.requestFocus();
+    }
+  }
+
+  /// Brings the keyboard to the view on a click on a line that folds or wraps,
+  /// as one on a text does: the click is the line's alone, and select-all would be the
+  /// page's.
+  void _takeKeyboard() {
+    if (textIsSelectedAround(context)) return;
+    _selectionFocus.requestFocus();
   }
 
   void _toggle(String path) {
@@ -466,8 +513,13 @@ class _JsonViewState extends State<JsonView> {
     final rows = flattenJson(root, expanded: _expanded, visible: search?.keep);
 
     if (rows.isEmpty) {
+      _selection.forget();
       return _hint(context, context.adminL10n.noMatches);
     }
+
+    late final text = search == null
+        ? _pretty
+        : _indented.convert(_keptOf(root, search.keep));
 
     final rowH = _rowHeight(context);
     return LayoutBuilder(
@@ -481,44 +533,54 @@ class _JsonViewState extends State<JsonView> {
         ];
         final contentH =
             extents.fold(0.0, (sum, h) => sum + h) + 2 * AdminSpacing.md;
+        _selection.update(length: rows.length, text: () => text);
 
         return SizedBox(
           height: math.min(contentH, widget.maxHeight),
           child: Directionality(
             // Physical: JSON is code, which reads left to right in any locale.
             textDirection: TextDirection.ltr,
-            child: TextSelectionArea(
-              focusNode: _selectionFocus,
-              child: Scrollbar(
-                controller: _scroll,
-                child: ListView.builder(
-                  controller: _scroll,
-                  itemExtentBuilder: (i, _) =>
-                      i < extents.length ? extents[i] : null,
-                  padding: const EdgeInsets.symmetric(
-                    vertical: AdminSpacing.md,
+            child: Actions(
+              actions: {ScrollIntent: _ScrollLines(_scroll, this.context)},
+              child: TextSelectionArea(
+                focusNode: _selectionFocus,
+                child: SelectionContainer(
+                  key: _selection.key,
+                  delegate: _selection,
+                  child: Scrollbar(
+                    controller: _scroll,
+                    child: ListView.builder(
+                      controller: _scroll,
+                      itemExtentBuilder: (i, _) =>
+                          i < extents.length ? extents[i] : null,
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AdminSpacing.md,
+                      ),
+                      itemCount: rows.length,
+                      itemBuilder: (context, i) {
+                        final row = rows[i];
+                        final path = row.node.path;
+                        final wrapped = !_isLeaf(row)
+                            ? null
+                            : _wrapped.contains(path)
+                            ? true
+                            : _overflows(context, row, width)
+                            ? false
+                            : null;
+                        return _JsonRowView(
+                          key: ValueKey(row.closing ? '$path/' : path),
+                          row: row,
+                          height: extents[i],
+                          matched: search?.matched.contains(path) ?? false,
+                          wrapped: wrapped,
+                          document: _selection,
+                          onClick: _takeKeyboard,
+                          onToggle: _toggle,
+                          onWrap: _toggleWrap,
+                        );
+                      },
+                    ),
                   ),
-                  itemCount: rows.length,
-                  itemBuilder: (context, i) {
-                    final row = rows[i];
-                    final path = row.node.path;
-                    final wrapped = !_isLeaf(row)
-                        ? null
-                        : _wrapped.contains(path)
-                        ? true
-                        : _overflows(context, row, width)
-                        ? false
-                        : null;
-                    return _JsonRowView(
-                      key: ValueKey(row.closing ? '$path/' : path),
-                      row: row,
-                      height: extents[i],
-                      matched: search?.matched.contains(path) ?? false,
-                      wrapped: wrapped,
-                      onToggle: _toggle,
-                      onWrap: _toggleWrap,
-                    );
-                  },
                 ),
               ),
             ),
@@ -697,6 +759,44 @@ class _JsonViewState extends State<JsonView> {
       };
 }
 
+/// Has the action [around] the view, Flutter's, the app's or a popover's, scroll
+/// the lines for a key pressed with the keyboard on the view, whose focus is
+/// around them. Where every line is in sight, it does as if this were not here.
+class _ScrollLines(final ScrollController lines, final BuildContext around)
+    extends ContextAction<ScrollIntent> {
+  BuildContext? _from(ScrollIntent intent, BuildContext? context) =>
+      lines.hasClients &&
+          lines.position.maxScrollExtent > 0 &&
+          axisDirectionToAxis(intent.direction) == lines.position.axis
+      ? lines.position.context.notificationContext
+      : context;
+
+  @override
+  bool isEnabled(ScrollIntent intent, [BuildContext? context]) =>
+      switch (Actions.maybeFind<Intent>(around, intent: intent)) {
+        final ContextAction<Intent> action => action.isEnabled(
+          intent,
+          _from(intent, context),
+        ),
+        final action => action?.isEnabled(intent) ?? false,
+      };
+
+  @override
+  Object? invoke(ScrollIntent intent, [BuildContext? context]) =>
+      Actions.of(around).invokeAction(
+        Actions.find<Intent>(around, intent: intent),
+        intent,
+        _from(intent, context),
+      );
+
+  @override
+  KeyEventResult toKeyEventResult(ScrollIntent intent, Object? result) =>
+      Actions.find<Intent>(
+        around,
+        intent: intent,
+      ).toKeyEventResult(intent, result);
+}
+
 /// A single line of the tree. Container open/collapsed/closing lines are tap
 /// targets that fold; a leaf line too long for the view is one that wraps
 /// it; other leaf lines take no tap. A container's opening line, and a long
@@ -717,6 +817,12 @@ class const _JsonRowView({
   /// For a leaf, whether its long value is wrapped over several lines; null
   /// for a line that fits, and for a container's.
   required final bool? wrapped,
+
+  /// The selection of the document this line is in.
+  required final WholeSelection document,
+
+  /// Called as a mouse clicks the line, but for the one with the keyboard.
+  required final VoidCallback onClick,
   required final ValueChanged<String> onToggle,
   required final ValueChanged<String> onWrap,
 }) extends StatefulWidget {
@@ -742,9 +848,7 @@ class _JsonRowViewState extends State<_JsonRowView> {
   /// indented JSON, a string as its text, any other value as JSON.
   String get _value => switch (_node.raw) {
     final String text => text,
-    _ when _node.isContainer => const JsonEncoder.withIndent(
-      '  ',
-    ).convert(_node.raw),
+    _ when _node.isContainer => _indented.convert(_node.raw),
     _ => _node.encoded,
   };
 
@@ -763,6 +867,17 @@ class _JsonRowViewState extends State<_JsonRowView> {
     _revert = Timer(const Duration(milliseconds: 1500), () {
       if (mounted) setState(() => _pathCopied = null);
     });
+  }
+
+  void _onFocus(bool focused) {
+    // Tab lets go of the whole document, so the copy shortcut is for the line
+    // again. In a log it does too, as it leaves the view.
+    if (focused && widget.document.whole.value) {
+      context
+          .findAncestorStateOfType<SelectableRegionState>()
+          ?.clearSelection();
+    }
+    setState(() => _focused = focused);
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
@@ -871,11 +986,22 @@ class _JsonRowViewState extends State<_JsonRowView> {
       child: Focus(
         canRequestFocus: false,
         skipTraversal: true,
-        onFocusChange: (focused) => setState(() => _focused = focused),
+        onFocusChange: _onFocus,
         onKeyEvent: _onKey,
         child: Stack(
           children: [
-            line,
+            Listener(
+              // Not a finger's, nor a screen reader's tap: either may leave the
+              // keyboard to a search. The line may have gone since the press.
+              onPointerUp: (event) {
+                if (mounted &&
+                    event.kind == PointerDeviceKind.mouse &&
+                    !_focused) {
+                  widget.onClick();
+                }
+              },
+              child: line,
+            ),
             if (actions)
               PositionedDirectional(
                 top: (_rowHeight(context) - IconActionSize.inline.box) / 2,
@@ -960,10 +1086,13 @@ class _JsonRowViewState extends State<_JsonRowView> {
             child: _disclosure(context),
           ),
           Expanded(
-            child: Text.rich(
-              _lineSpan(context, widget.row),
-              maxLines: wrapped ? null : 1,
-              overflow: wrapped ? TextOverflow.clip : TextOverflow.ellipsis,
+            child: WholeSelectionLine(
+              selection: widget.document,
+              child: Text.rich(
+                _lineSpan(context, widget.row),
+                maxLines: wrapped ? null : 1,
+                overflow: wrapped ? TextOverflow.clip : TextOverflow.ellipsis,
+              ),
             ),
           ),
         ],

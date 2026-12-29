@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'drawn_selection.dart';
+
 Widget _host(
   Widget child, {
   TextDirection direction = TextDirection.ltr,
@@ -49,118 +51,17 @@ void _expectAtEnd(WidgetTester tester, String last) {
   expect(_inView(tester, last), isTrue, reason: '"$last" in view');
 }
 
-/// Everything written to the clipboard while the test runs.
-List<String> _clipboard(WidgetTester tester) {
-  final written = <String>[];
-  final messenger = tester.binding.defaultBinaryMessenger;
-  messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
-    if (call.method == 'Clipboard.setData') {
-      written.add((call.arguments as Map)['text'] as String);
-    }
-    return null;
-  });
-  addTearDown(
-    () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
-  );
-  return written;
-}
-
-const _desktop = TargetPlatformVariant({.macOS, .windows});
-
-/// Clicks a log's line that shows [text], as a reader does before the keys.
-Future<void> _click(WidgetTester tester, String text) async {
-  await tester.tapAt(tester.getCenter(find.text(text)), kind: .mouse);
-  // Past a double-click, which the next click would be.
-  await tester.pump(kDoubleTapTimeout);
-  await tester.pumpAndSettle();
-}
-
-/// Drags a mouse over the log's lines that show [from] to [to], whole.
-Future<void> _drag(WidgetTester tester, String from, String to) async {
-  final mouse = await tester.startGesture(
-    tester.getTopLeft(find.text(from)) + const Offset(1, 4),
-    kind: .mouse,
-  );
-  await mouse.moveBy(const Offset(40, 0));
-  await mouse.moveTo(tester.getRect(find.text(to)).bottomRight);
-  await mouse.up();
-  await tester.pumpAndSettle();
-}
-
-/// Presses [key] with Ctrl, or ⌘ on macOS.
-Future<void> _shortcut(WidgetTester tester, LogicalKeyboardKey key) async {
-  final modifier =
-      defaultTargetPlatform == .macOS || defaultTargetPlatform == .iOS
-      ? LogicalKeyboardKey.metaLeft
-      : LogicalKeyboardKey.controlLeft;
-  await tester.sendKeyDownEvent(modifier);
-  await tester.sendKeyEvent(key);
-  await tester.sendKeyUpEvent(modifier);
-  await tester.pumpAndSettle();
-}
-
-Future<void> _withShift(
-  WidgetTester tester,
-  Future<void> Function() press,
-) async {
-  await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-  await press();
-  await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-  await tester.pumpAndSettle();
-}
-
 Future<void> _scrollTo(WidgetTester tester, double pixels) async {
   _position(tester).jumpTo(pixels);
   await tester.pumpAndSettle();
 }
 
-/// How much of a text is drawn as selected.
-enum _Drawn { all, part, none }
-
 /// The texts of the log that are built, each with how much of it is drawn as
 /// selected.
-Map<String, _Drawn> _shown(WidgetTester tester) => {
-  for (final text in tester.renderObjectList<RenderParagraph>(
-    find.descendant(of: find.byType(LogView), matching: find.byType(RichText)),
-  ))
-    text.text.toPlainText(): _drawn(text),
+Map<String, Drawn> _shown(WidgetTester tester) => {
+  for (final (text, drawn) in drawnTexts(tester, find.byType(LogView)))
+    text: drawn,
 };
-
-_Drawn _drawn(RenderParagraph text) {
-  // The list gives each line a boundary of its own.
-  var line = text.parent!;
-  while (line is! RenderRepaintBoundary) {
-    line = line.parent!;
-  }
-  final canvas = TestRecordingCanvas();
-  const at = Offset(8, 16);
-  line.paint(TestRecordingPaintingContext(canvas), at);
-  final highlights = [
-    for (final RecordedInvocation(:invocation) in canvas.invocations)
-      if (invocation.memberName == #drawRect)
-        if (invocation.positionalArguments
-            case [final Rect rect, Paint(:final color)]
-            when color.toARGB32() == text.selectionColor!.toARGB32())
-          rect,
-  ];
-
-  final toLine = text.getTransformTo(line);
-  final words = text.text.toPlainText();
-  final boxes = [
-    for (final box in text.getBoxesForSelection(
-      TextSelection(baseOffset: 0, extentOffset: words.length),
-    ))
-      MatrixUtils.transformRect(toLine, box.toRect()).shift(at),
-  ];
-  // Drawn twice, a box would be darker than the rest.
-  if (boxes.every((box) => highlights.where((it) => it == box).length == 1)) {
-    return .all;
-  }
-  final any = boxes.any(
-    (box) => highlights.any((rect) => rect.deflate(0.01).overlaps(box)),
-  );
-  return any ? .part : .none;
-}
 
 /// [lines] as they are copied.
 String _asText(List<LogLine> lines) => [
@@ -330,7 +231,7 @@ void main() {
   });
 
   testWidgets('a copy across lines keeps one line per line', (tester) async {
-    final clipboard = _clipboard(tester);
+    final written = clipboard(tester);
     await tester.pumpWidget(
       _host(
         const LogView(
@@ -353,7 +254,7 @@ void main() {
     Actions.invoke(line, CopySelectionTextIntent.copy);
     await tester.pump();
 
-    expect(clipboard, ['0.1 s\tCompiling\n\n12.4 s\tDone']);
+    expect(written, ['0.1 s\tCompiling\n\n12.4 s\tDone']);
   });
 
   testWidgets('right to left the prefix column leads on the right, and a '
@@ -384,7 +285,7 @@ void main() {
   });
 
   group('select-all', () {
-    late List<String> clipboard;
+    late List<String> written;
 
     /// Pumps a log of [lines] on a page whose text is selectable too.
     Future<void> pump(
@@ -394,7 +295,7 @@ void main() {
       TextDirection direction = .ltr,
     }) async {
       tester.binding.handleAppLifecycleStateChanged(.resumed);
-      clipboard = _clipboard(tester);
+      written = clipboard(tester);
       await tester.pumpWidget(
         _host(
           AdminScope(
@@ -407,9 +308,9 @@ void main() {
     }
 
     Future<String?> copy(WidgetTester tester) async {
-      clipboard.clear();
-      await _shortcut(tester, .keyC);
-      return clipboard.singleOrNull;
+      written.clear();
+      await shortcut(tester, .keyC);
+      return written.singleOrNull;
     }
 
     for (final direction in TextDirection.values) {
@@ -422,8 +323,8 @@ void main() {
           ..[501] = const LogLine('no prefix')
           ..[502] = const LogLine('no prefix either', prefix: '');
         await pump(tester, lines, direction: direction);
-        await _click(tester, 'step 999 done');
-        await _shortcut(tester, .keyA);
+        await click(tester, 'step 999 done');
+        await shortcut(tester, .keyA);
 
         final copied = (await copy(tester))!.split('\n');
         expect(copied, hasLength(1000));
@@ -437,7 +338,7 @@ void main() {
         ]);
         expect(copied[3], '');
         expect(copied.last, '99.9 s\tstep 999 done');
-      }, variant: _desktop);
+      }, variant: desktop);
     }
 
     /// A line as the last frame painted it.
@@ -461,18 +362,18 @@ void main() {
     testWidgets('and the click that lets go of it are on the screen a frame '
         'later', (tester) async {
       await pump(tester, _lines(5));
-      await _click(tester, 'step 4 done');
+      await click(tester, 'step 4 done');
       final before = await pixels(tester, 'step 2 done');
-      await _shortcut(tester, .keyA);
+      await shortcut(tester, .keyA);
       expect(await pixels(tester, 'step 2 done'), isNot(before));
-      await _click(tester, 'step 4 done');
+      await click(tester, 'step 4 done');
       expect(await pixels(tester, 'step 2 done'), before);
-    }, variant: _desktop);
+    }, variant: desktop);
 
     testWidgets('takes the colour of a new accent', (tester) async {
       await pump(tester, _lines(5));
-      await _click(tester, 'step 4 done');
-      await _shortcut(tester, .keyA);
+      await click(tester, 'step 4 done');
+      await shortcut(tester, .keyA);
       final before = await pixels(tester, 'step 2 done');
       await tester.pumpWidget(
         _host(
@@ -485,44 +386,44 @@ void main() {
       expect(after, isNot(before));
 
       // What it is when all is selected under that accent.
-      await _click(tester, 'step 4 done');
-      await _shortcut(tester, .keyA);
+      await click(tester, 'step 4 done');
+      await shortcut(tester, .keyA);
       expect(await pixels(tester, 'step 2 done'), after);
-    }, variant: _desktop);
+    }, variant: desktop);
 
     testWidgets('takes them after a click on a line now out of view', (
       tester,
     ) async {
       final lines = _lines(1000);
       await pump(tester, lines, follow: false);
-      await _click(tester, 'step 3 done');
+      await click(tester, 'step 3 done');
       await _scrollTo(tester, 5000);
-      await _shortcut(tester, .keyA);
-      expect(_shown(tester).values, everyElement(_Drawn.all));
+      await shortcut(tester, .keyA);
+      expect(_shown(tester).values, everyElement(Drawn.all));
       expect(await copy(tester), _asText(lines));
 
       // Again, over a few lines selected with the mouse, in view and not.
       for (final pixels in [0.0, 5000.0]) {
         await _scrollTo(tester, 0);
-        await _drag(tester, 'step 3 done', 'step 5 done');
+        await drag(tester, 'step 3 done', 'step 5 done');
         await _scrollTo(tester, pixels);
-        await _shortcut(tester, .keyA);
-        expect(_shown(tester).values, everyElement(_Drawn.all));
+        await shortcut(tester, .keyA);
+        expect(_shown(tester).values, everyElement(Drawn.all));
         expect(await copy(tester), _asText(lines));
       }
-    }, variant: _desktop);
+    }, variant: desktop);
 
     testWidgets('shows on the lines scrolled to, and a right-click on one '
         'copies the whole log', (tester) async {
       final lines = _lines(1000);
       await pump(tester, lines);
-      await _click(tester, 'step 999 done');
-      await _shortcut(tester, .keyA);
+      await click(tester, 'step 999 done');
+      await shortcut(tester, .keyA);
       _position(tester).jumpTo(5000);
       // The lines come in with their selection, not a frame after it.
       await tester.pump();
       expect(_shown(tester), isNot(contains('step 999 done')));
-      expect(_shown(tester).values, everyElement(_Drawn.all));
+      expect(_shown(tester).values, everyElement(Drawn.all));
 
       final line = _shown(tester).keys
           .where((text) => text.startsWith('step') && _inView(tester, text));
@@ -532,30 +433,30 @@ void main() {
         buttons: kSecondaryMouseButton,
       );
       await tester.pumpAndSettle();
-      expect(_shown(tester).values, everyElement(_Drawn.all));
+      expect(_shown(tester).values, everyElement(Drawn.all));
       await tester.tap(find.text('Copy'));
       await tester.pumpAndSettle();
-      expect(clipboard.single, _asText(lines));
-    }, variant: _desktop);
+      expect(written.single, _asText(lines));
+    }, variant: desktop);
 
     testWidgets('takes the lines that arrive after it, and lets go of those '
         'the app drops', (tester) async {
       final lines = _lines(200);
       await pump(tester, lines);
-      await _click(tester, 'step 199 done');
-      await _shortcut(tester, .keyA);
+      await click(tester, 'step 199 done');
+      await shortcut(tester, .keyA);
 
       lines.addAll(_lines(50, from: 200));
       await pump(tester, lines);
       expect(_shown(tester), contains('step 249 done'));
-      expect(_shown(tester).values, everyElement(_Drawn.all));
+      expect(_shown(tester).values, everyElement(Drawn.all));
       expect(await copy(tester), _asText(_lines(250)));
 
       lines.removeRange(0, 100);
       await pump(tester, lines);
-      expect(_shown(tester).values, everyElement(_Drawn.all));
+      expect(_shown(tester).values, everyElement(Drawn.all));
       expect(await copy(tester), _asText(_lines(150, from: 100)));
-    }, variant: _desktop);
+    }, variant: desktop);
 
     testWidgets('shows on the whole of a line whose words change', (
       tester,
@@ -567,17 +468,17 @@ void main() {
           LogLine('chunk $i${' sent' * (i * 7 % 9)}', prefix: '$i s'),
       ];
       await pump(tester, lines(0));
-      await _click(tester, lines(0).last.text);
-      await _shortcut(tester, .keyA);
+      await click(tester, lines(0).last.text);
+      await shortcut(tester, .keyA);
       for (var from = 1; from < 4; from++) {
         await tester.pumpWidget(
           _host(AdminScope(child: LogView(lines: lines(from)))),
         );
         expect(_shown(tester), contains(lines(from).last.text));
-        expect(_shown(tester).values, everyElement(_Drawn.all));
+        expect(_shown(tester).values, everyElement(Drawn.all));
       }
       expect(await copy(tester), _asText(lines(3)));
-    }, variant: _desktop);
+    }, variant: desktop);
 
     testWidgets('is still there for a right-click once the log grew', (
       tester,
@@ -585,10 +486,10 @@ void main() {
       // In lines, then in height: on the words, then where the log ended lower
       // before.
       await pump(tester, _lines(5));
-      await _click(tester, 'step 4 done');
-      await _shortcut(tester, .keyA);
+      await click(tester, 'step 4 done');
+      await shortcut(tester, .keyA);
       Future<void> rightClick(String text) async {
-        clipboard.clear();
+        written.clear();
         await tester.tapAt(
           tester.getTopLeft(find.text(text)) + const Offset(6, 8),
           kind: .mouse,
@@ -601,7 +502,7 @@ void main() {
       await pump(tester, _lines(6));
       await tester.tap(find.text('Copy'));
       await tester.pumpAndSettle();
-      expect(clipboard.single, _asText(_lines(6)));
+      expect(written.single, _asText(_lines(6)));
 
       Future<void> resize(double height) async {
         await tester.pumpWidget(
@@ -621,14 +522,14 @@ void main() {
       }
 
       await resize(60);
-      await _click(tester, 'step 5 done');
-      await _shortcut(tester, .keyA);
+      await click(tester, 'step 5 done');
+      await shortcut(tester, .keyA);
       await resize(200);
       await rightClick('step 5 done');
       await tester.tap(find.text('Copy'));
       await tester.pumpAndSettle();
-      expect(clipboard.single, _asText(_lines(6)));
-    }, variant: _desktop);
+      expect(written.single, _asText(_lines(6)));
+    }, variant: desktop);
 
     testWidgets('leaves the lines out of view to the list', (tester) async {
       await pump(tester, _lines(2000), follow: false);
@@ -642,36 +543,61 @@ void main() {
           .length;
       await _scrollTo(tester, 400);
       final before = built();
-      await _click(tester, _shown(tester).keys.elementAt(9));
-      await _shortcut(tester, .keyA);
+      await click(tester, _shown(tester).keys.elementAt(9));
+      await shortcut(tester, .keyA);
       for (var i = 0; i < 40; i++) {
         _position(tester).jumpTo(_position(tester).pixels + 200);
         await tester.pump();
       }
       await tester.pumpAndSettle();
       expect(built(), lessThan(before + 10));
-    }, variant: _desktop);
+    }, variant: desktop);
 
     testWidgets('goes at a click, from the lines out of view too', (
       tester,
     ) async {
       await pump(tester, _lines(1000));
-      await _click(tester, 'step 999 done');
-      await _shortcut(tester, .keyA);
+      await click(tester, 'step 999 done');
+      await shortcut(tester, .keyA);
       await _scrollTo(tester, _position(tester).pixels - 300);
       final line = _shown(tester).keys.firstWhere(
         (text) => text.startsWith('step') && _inView(tester, text),
       );
-      await _click(tester, line);
-      expect(_shown(tester).values, everyElement(_Drawn.none));
+      await click(tester, line);
+      expect(_shown(tester).values, everyElement(Drawn.none));
       await _scrollTo(tester, _position(tester).maxScrollExtent);
-      expect(_shown(tester).values, everyElement(_Drawn.none));
+      expect(_shown(tester).values, everyElement(Drawn.none));
 
       // And a drag after it selects what it passes, no more.
-      await _drag(tester, 'step 995 done', 'step 996 done');
+      await drag(tester, 'step 995 done', 'step 996 done');
       expect(await copy(tester), startsWith('step 995 done\n'));
       expect(await copy(tester), isNot(contains('step 997')));
-    }, variant: _desktop);
+    }, variant: desktop);
+
+    testWidgets('the place of a click is no selection while its line is out of '
+        'view, and is there again as it comes back', (tester) async {
+      await pump(tester, _lines(300));
+      await _scrollTo(tester, 0);
+      await click(tester, 'step 3 done');
+      await _scrollTo(tester, 1000);
+      await withShift(
+        tester,
+        () => tester.sendKeyEvent(LogicalKeyboardKey.arrowRight),
+      );
+      expect(tester.takeException(), isNull);
+      expect(_shown(tester).values, everyElement(Drawn.none));
+
+      await _scrollTo(tester, 0);
+      await withShift(
+        tester,
+        () => tester.tapAt(
+          tester.getTopLeft(find.text('step 6 done')) + const Offset(3, 8),
+          kind: .mouse,
+        ),
+      );
+      expect(_shown(tester)['step 4 done'], Drawn.all);
+      expect(_shown(tester)['step 5 done'], Drawn.all);
+    }, variant: desktop);
 
     testWidgets('stays whole at Shift and a click or an arrow, where lines '
         'are out of view', (tester) async {
@@ -682,37 +608,37 @@ void main() {
         await _scrollTo(tester, i / 200 * _position(tester).maxScrollExtent);
       }
       await _scrollTo(tester, _position(tester).maxScrollExtent);
-      await _click(tester, 'step 199 done');
-      await _shortcut(tester, .keyA);
-      await _withShift(tester, () => _click(tester, 'step 195 done'));
-      expect(_shown(tester).values, everyElement(_Drawn.all));
+      await click(tester, 'step 199 done');
+      await shortcut(tester, .keyA);
+      await withShift(tester, () => click(tester, 'step 195 done'));
+      expect(_shown(tester).values, everyElement(Drawn.all));
       expect(await copy(tester), _asText(lines));
       for (final key in [
         LogicalKeyboardKey.arrowDown,
         LogicalKeyboardKey.arrowUp,
         LogicalKeyboardKey.arrowLeft,
       ]) {
-        await _withShift(tester, () => tester.sendKeyEvent(key));
-        expect(_shown(tester).values, everyElement(_Drawn.all));
+        await withShift(tester, () => tester.sendKeyEvent(key));
+        expect(_shown(tester).values, everyElement(Drawn.all));
         expect(await copy(tester), _asText(lines));
       }
-    }, variant: _desktop);
+    }, variant: desktop);
 
     testWidgets('gives way to Shift and a click or an arrow in a short log', (
       tester,
     ) async {
       await pump(tester, _lines(5));
-      await _click(tester, 'step 4 done');
-      await _shortcut(tester, .keyA);
+      await click(tester, 'step 4 done');
+      await shortcut(tester, .keyA);
       // The first arrow says which edge moves.
-      await _withShift(tester, () async {
+      await withShift(tester, () async {
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
       });
       expect(await copy(tester), endsWith('\n0.4 s\tstep 4 don'));
 
       final line = tester.getRect(find.text('step 2 done'));
-      await _withShift(
+      await withShift(
         tester,
         () => tester.tapAt(line.centerRight - const Offset(1, 0), kind: .mouse),
       );
@@ -720,54 +646,54 @@ void main() {
       final copied = (await copy(tester))!;
       expect(copied, startsWith('0.0 s\tstep 0 done\n'));
       expect(copied, isNot(contains('step 3')));
-    }, variant: _desktop);
+    }, variant: desktop);
 
     testWidgets('gives way to Shift in a log rewritten as it was selected', (
       tester,
     ) async {
       await pump(tester, _lines(200));
-      await _click(tester, 'step 199 done');
+      await click(tester, 'step 199 done');
       // None of the lines built before is built now, and select-all comes
       // before the next frame.
       await tester.pumpWidget(
         _host(AdminScope(child: LogView(lines: _lines(3)))),
       );
-      await _shortcut(tester, .keyA);
-      await _withShift(
+      await shortcut(tester, .keyA);
+      await withShift(
         tester,
         () => tester.sendKeyEvent(LogicalKeyboardKey.arrowRight),
       );
       expect(await copy(tester), _asText(_lines(3)));
-    }, variant: _desktop);
+    }, variant: desktop);
 
     testWidgets('goes with the lines of a log that is emptied', (tester) async {
       await pump(tester, _lines(200));
-      await _click(tester, 'step 199 done');
-      await _shortcut(tester, .keyA);
+      await click(tester, 'step 199 done');
+      await shortcut(tester, .keyA);
       await pump(tester, const []);
       await pump(tester, _lines(200));
       expect(_shown(tester), contains('step 199 done'));
-      expect(_shown(tester).values, everyElement(_Drawn.none));
+      expect(_shown(tester).values, everyElement(Drawn.none));
       expect(await copy(tester), isNull);
-    }, variant: _desktop);
+    }, variant: desktop);
 
     testWidgets('and a drag leave nothing selected in the lines of the next '
         'run', (tester) async {
       await pump(tester, _lines(200));
-      await _drag(tester, 'step 193 done', 'step 196 done');
+      await drag(tester, 'step 193 done', 'step 196 done');
       expect(await copy(tester), startsWith('step 193 done\n'));
       await pump(tester, const []);
       await pump(tester, _lines(200, from: 200));
-      expect(_shown(tester).values, everyElement(_Drawn.none));
+      expect(_shown(tester).values, everyElement(Drawn.none));
       expect(await copy(tester), isNull);
-    }, variant: _desktop);
+    }, variant: desktop);
 
     testWidgets(
       'goes as a dialog opens in the frame of a last burst of lines',
       (tester) async {
         await pump(tester, _lines(200));
-        await _click(tester, 'step 199 done');
-        await _shortcut(tester, .keyA);
+        await click(tester, 'step 199 done');
+        await shortcut(tester, .keyA);
 
         final page = tester.element(find.byType(LogView));
         showDialog<void>(
@@ -776,13 +702,13 @@ void main() {
         ).ignore();
         // Enough of them that none of the lines built before is built now.
         await pump(tester, _lines(300));
-        expect(_shown(tester).values, everyElement(_Drawn.none));
+        expect(_shown(tester).values, everyElement(Drawn.none));
 
         Navigator.of(page).pop();
         await tester.pumpAndSettle();
         expect(await copy(tester), isNull);
       },
-      variant: _desktop,
+      variant: desktop,
     );
 
     testWidgets('takes a log clicked in the frame after a burst of lines', (
@@ -792,30 +718,30 @@ void main() {
       await tester.pumpWidget(
         _host(AdminScope(child: LogView(lines: _lines(300)))),
       );
-      await _click(tester, 'step 299 done');
-      await _shortcut(tester, .keyA);
+      await click(tester, 'step 299 done');
+      await shortcut(tester, .keyA);
       expect(await copy(tester), _asText(_lines(300)));
-    }, variant: _desktop);
+    }, variant: desktop);
 
     testWidgets('on a phone goes at a tap, and at a drag of a mouse', (
       tester,
     ) async {
       await pump(tester, _lines(1000));
-      await _click(tester, 'step 999 done');
-      await _shortcut(tester, .keyA);
-      expect(_shown(tester).values, everyElement(_Drawn.all));
-      await _drag(tester, 'step 995 done', 'step 996 done');
+      await click(tester, 'step 999 done');
+      await shortcut(tester, .keyA);
+      expect(_shown(tester).values, everyElement(Drawn.all));
+      await drag(tester, 'step 995 done', 'step 996 done');
       final copied = await copy(tester);
       expect(copied, startsWith('step 995 done\n'));
       expect(copied, isNot(contains('step 997')));
 
       // On iOS a tap on what is selected opens its menu.
       if (defaultTargetPlatform == .iOS) return;
-      await _shortcut(tester, .keyA);
-      expect(_shown(tester).values, everyElement(_Drawn.all));
+      await shortcut(tester, .keyA);
+      expect(_shown(tester).values, everyElement(Drawn.all));
       await tester.tap(find.text('step 995 done'));
       await tester.pumpAndSettle(kDoubleTapTimeout);
-      expect(_shown(tester).values, everyElement(_Drawn.none));
+      expect(_shown(tester).values, everyElement(Drawn.none));
     }, variant: const TargetPlatformVariant({.android, .iOS}));
 
     testWidgets('of the menu a long press opens takes every line', (
@@ -827,10 +753,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Select all'));
       await tester.pumpAndSettle();
-      expect(_shown(tester).values, everyElement(_Drawn.all));
+      expect(_shown(tester).values, everyElement(Drawn.all));
       await tester.tap(find.text('Copy'));
       await tester.pumpAndSettle();
-      expect(clipboard.single, _asText(lines));
+      expect(written.single, _asText(lines));
     }, variant: TargetPlatformVariant.only(.android));
   });
 }

@@ -1,8 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:intl/intl.dart' show Bidi;
 import 'package:material_ui/material_ui.dart';
 
@@ -12,6 +10,7 @@ import '../../theme/spacing.dart';
 import '../../theme/tokens.dart';
 import 'severity.dart';
 import 'text_selection_area.dart';
+import 'whole_selection.dart';
 
 /// One line of a [LogView]: its [text], with an optional [prefix] and
 /// [severity].
@@ -114,7 +113,7 @@ class _LogViewState extends State<LogView> {
 
   final _measure = _Measure();
 
-  final _selection = _LogSelection();
+  final _selection = WholeSelection();
 
   /// Whether the reader is at the end, as of their last scroll.
   var _atEnd = true;
@@ -220,13 +219,19 @@ class _LogViewState extends State<LogView> {
         builder: (context, constraints) {
           final lines = widget.lines;
           _measure.update(context, lines, constraints.maxWidth);
-          _selection.update(lines);
+          _selection.update(
+            length: lines.length,
+            text: () =>
+                [for (final line in lines) _copied(line.prefix, line.text)]
+                    .join('\n'),
+          );
           final extents = _measure.extents;
           final prefixWidth = _measure.prefixWidth;
           _slop = _measure.lineHeight / 2;
           return TextSelectionArea(
             focusNode: _selectionFocus,
             child: SelectionContainer(
+              key: _selection.key,
               delegate: _selection,
               child: Scrollbar(
                 controller: _scroll,
@@ -531,7 +536,7 @@ class const _LineView({
   required final bool breaks,
 
   /// The selection of the log this line is in.
-  required final _LogSelection log,
+  required final WholeSelection log,
 }) extends StatefulWidget {
   /// What sets a prefix apart from the text: figures of one width, so times
   /// and durations line up.
@@ -547,14 +552,7 @@ class _LineViewState extends State<_LineView> {
   final _selection = _LineSelection();
 
   @override
-  void initState() {
-    super.initState();
-    widget.log.built++;
-  }
-
-  @override
   void dispose() {
-    widget.log.built--;
     _selection.dispose();
     super.dispose();
   }
@@ -600,8 +598,8 @@ class _LineViewState extends State<_LineView> {
     return MergeSemantics(
       child: SelectionContainer(
         delegate: _selection,
-        child: _Highlight(
-          shown: widget.log.whole,
+        child: WholeSelectionLine(
+          selection: widget.log,
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: AdminSpacing.xxs),
             child: Row(
@@ -618,197 +616,6 @@ class _LineViewState extends State<_LineView> {
         ),
       ),
     );
-  }
-}
-
-/// The selection across the log's lines, and the log's own once it is of every
-/// line.
-///
-/// Flutter's selection is that of the lines that are built, those near the
-/// view. Select-all took them alone, a line scrolled to later was not selected,
-/// and a copy held a few dozen lines of a log of thousands with nothing to say
-/// so. Flutter also keeps a line it has selected built, wherever the reader
-/// scrolls: each one passed would slow the next, and with one out of view
-/// select-all throws.
-///
-/// So once all is selected none of the lines is for Flutter, which lets the
-/// list drop them as ever: each draws itself as selected, by [_Highlight], and
-/// the log reports, and copies, the whole.
-class _LogSelection extends StaticSelectionContainerDelegate {
-  /// How many lines are built.
-  int built = 0;
-
-  List<LogLine> _lines = const [];
-
-  /// Whether every line is selected.
-  ValueListenable<bool> get whole => _whole;
-  final _whole = ValueNotifier(false);
-
-  /// Takes the log's lines as it is built, in what may be another size.
-  void update(List<LogLine> lines) {
-    _lines = lines;
-    if (!_whole.value) return;
-    SchedulerBinding.instance.addPostFrameCallback((_) {
-      if (_whole.value) layoutDidChange();
-    });
-  }
-
-  /// Lets go of a selection whose lines have all gone, and their list with
-  /// them.
-  void forget() => _whole.value = false;
-
-  /// Forgets where a selection was dragged once the list has gone, or the next
-  /// one would show it at the same place.
-  @override
-  void remove(Selectable selectable) {
-    super.remove(selectable);
-    if (selectables.isEmpty) clearInternalSelectionState();
-  }
-
-  @override
-  void dispose() {
-    // False for the callback of an [update] in this very frame.
-    _whole
-      ..value = false
-      ..dispose();
-    super.dispose();
-  }
-
-  @override
-  SelectionResult dispatchSelectionEvent(SelectionEvent event) {
-    if (event is SelectAllSelectionEvent) {
-      _whole.value = true;
-      super.dispatchSelectionEvent(const ClearSelectionEvent());
-      return .none;
-    }
-    if (_whole.value) {
-      switch (event) {
-        // The second is a tap or a mouse's drag on a phone, which starts a new
-        // selection with no word that this one goes.
-        case ClearSelectionEvent() ||
-            SelectionEdgeUpdateEvent(type: .startEdgeUpdate):
-          _whole.value = false;
-        // A right-click on macOS, whose word is selected already.
-        case SelectWordSelectionEvent():
-          return .end;
-        // Shift with a click or an arrow, which moves an edge of the
-        // selection. Flutter moves it between the lines that are built, so
-        // with more of them the log stays selected.
-        default:
-          if (built < _lines.length) return .end;
-          _whole.value = false;
-          // The clear of select-all missed a list whose lines had all gone in
-          // that frame, and Flutter's selects all of a cleared one only.
-          super.dispatchSelectionEvent(const ClearSelectionEvent());
-          super.dispatchSelectionEvent(const SelectAllSelectionEvent());
-      }
-    }
-    return super.dispatchSelectionEvent(event);
-  }
-
-  @override
-  SelectionGeometry getSelectionGeometry() {
-    if (!_whole.value) {
-      // Also in the frame after a burst or a scroll past every line that was
-      // built, when the list has none to select yet: Flutter throws at a text
-      // that leaves its area as the area lets go of a selection.
-      return super.getSelectionGeometry().copyWith(hasContent: true);
-    }
-    final view = Offset.zero & containerSize;
-    return SelectionGeometry(
-      status: .uncollapsed,
-      hasContent: true,
-      selectionRects: [view],
-      startSelectionPoint: SelectionPoint(
-        localPosition: view.topLeft,
-        lineHeight: 0,
-        handleType: .left,
-      ),
-      endSelectionPoint: SelectionPoint(
-        localPosition: view.bottomRight,
-        lineHeight: 0,
-        handleType: .right,
-      ),
-    );
-  }
-
-  @override
-  SelectedContent? getSelectedContent() => _whole.value
-      ? SelectedContent(
-          plainText: [
-            for (final line in _lines) _copied(line.prefix, line.text),
-          ].join('\n'),
-        )
-      : super.getSelectedContent();
-}
-
-/// Draws the texts of a line as selected while [shown], in the boxes and the
-/// colour of Flutter's own selection.
-///
-/// Flutter would select a new line one frame after it is built, and would keep
-/// the old length of a line whose words change in place. The second happens to
-/// every line in view as a log full to its limit drops its oldest line for each
-/// new one. Drawn here, a line shows as selected, and whole, in the very frame
-/// that brings it.
-class const _Highlight({
-  required final ValueListenable<bool> shown,
-  required super.child,
-}) extends SingleChildRenderObjectWidget {
-  @override
-  _RenderHighlight createRenderObject(BuildContext context) =>
-      _RenderHighlight(shown, _colorOf(context));
-
-  // [shown] is the log's one, for as long as the line is in it.
-  @override
-  void updateRenderObject(BuildContext context, _RenderHighlight highlight) =>
-      highlight.color = _colorOf(context);
-
-  /// The colour a [Text] gives its own selection.
-  static Color _colorOf(BuildContext context) =>
-      DefaultSelectionStyle.of(context).selectionColor ??
-      DefaultSelectionStyle.defaultColor;
-}
-
-class _RenderHighlight(final ValueListenable<bool> shown, var Color _color)
-    extends RenderProxyBox {
-  set color(Color value) {
-    if (value == _color) return;
-    _color = value;
-    if (shown.value) markNeedsPaint();
-  }
-
-  @override
-  void attach(PipelineOwner owner) {
-    super.attach(owner);
-    shown.addListener(markNeedsPaint);
-  }
-
-  @override
-  void detach() {
-    shown.removeListener(markNeedsPaint);
-    super.detach();
-  }
-
-  @override
-  void paint(PaintingContext context, Offset offset) {
-    if (shown.value) visitChildren((child) => _draw(child, context, offset));
-    super.paint(context, offset);
-  }
-
-  void _draw(RenderObject under, PaintingContext context, Offset offset) {
-    if (under is! RenderParagraph) {
-      return under.visitChildren((child) => _draw(child, context, offset));
-    }
-    final paint = Paint()..color = _color;
-    final toLine = under.getTransformTo(this);
-    final all = TextSelection(
-      baseOffset: 0,
-      extentOffset: under.text.toPlainText().length,
-    );
-    for (final box in under.getBoxesForSelection(all)) {
-      final rect = MatrixUtils.transformRect(toLine, box.toRect());
-      context.canvas.drawRect(rect.shift(offset), paint);
-    }
   }
 }
 

@@ -234,6 +234,26 @@
   it also logged an error. The lines the reader scrolls to show as selected,
   and lines that arrive later join in. Shift with a click or an arrow then
   leaves a long log selected as a whole.
+- Ctrl+A or ⌘A in a `JsonView`, or Select all in its menu, takes the whole
+  document, and copies it as indented JSON. It took the lines near the view
+  alone, and of those only the ones a click does not fold, so what was copied
+  was not JSON; with the keyboard on a line, it was that line's value. What is
+  folded or cut short is copied in full. While a search hides some of the lines,
+  it takes the others. Tab to a line lets go of the selection.
+- A quick mouse click on a line of a `JsonView` that folds or wraps brings the
+  keyboard to the view, as a slower one does, and any click on another line, so
+  Ctrl+A after it is not the page's. With text selected on the page around the
+  view, a quick click on a line that folds or wraps leaves the keyboard, and that
+  text, as they are.
+- Page Down, and the other keys that scroll, move the lines of a `JsonView`
+  after a click in it. They moved the page. Where every line is in sight they
+  still do.
+- A `LogView` dragged to another place in a `Repeater`, or in another list that
+  is put in order by dragging, can be clicked and selected as before. Each click
+  in it logged an error from then on, as did select-all, and a right-click
+  opened no menu.
+- After a click in a `LogView` or a `JsonView` and a scroll past the line
+  clicked, Shift with an arrow no longer logs an error.
 - In a browser, a drag that starts beside a text, or between two, selects in
   every `TextSelectionArea`, as in a desktop app. In a dialog, in a side sheet
   and between two recovery codes it selected nothing.
