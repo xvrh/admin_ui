@@ -24,8 +24,11 @@ enum _Busy {
 
 /// Top, Refund, the button whose work takes a second, After: each press is
 /// logged under its button's name.
-class const _Row(final List<String> log, final _Busy busy)
-    extends StatefulWidget {
+class const _Row(
+  final List<String> log,
+  final _Busy busy, {
+  final Duration work = const Duration(seconds: 1),
+}) extends StatefulWidget {
   @override
   State<_Row> createState() => _RowState();
 }
@@ -36,7 +39,7 @@ class _RowState extends State<_Row> {
   Future<void> _run() async {
     widget.log.add('Send');
     setState(() => _loading = true);
-    await Future<void>.delayed(const Duration(seconds: 1));
+    await Future<void>.delayed(widget.work);
     if (mounted) setState(() => _loading = false);
   }
 
@@ -183,6 +186,57 @@ void main() {
     await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
     expect(log, ['Send']);
     await tester.pump(const Duration(seconds: 2));
+  }, variant: _desktop);
+
+  for (final key in [LogicalKeyboardKey.enter, LogicalKeyboardKey.space]) {
+    testWidgets(
+      'holding ${key.keyLabel.trim().isEmpty ? 'Space' : key.keyLabel}'
+      ' past the end of a short load presses the button once',
+      (tester) async {
+        final log = <String>[];
+        const work = Duration(milliseconds: 100);
+        await _pump(tester, _Row(log, _Busy.loading, work: work));
+        for (var i = 0; i < 3; i++) {
+          await _press(tester, LogicalKeyboardKey.tab);
+        }
+        await tester.sendKeyDownEvent(key);
+        await tester.pump();
+        for (var i = 0; i < 5; i++) {
+          await tester.sendKeyRepeatEvent(key);
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        expect(find.byType(Spinner), findsNothing);
+        await tester.sendKeyUpEvent(key);
+        expect(log, ['Send']);
+
+        await _press(tester, key);
+        expect(log, ['Send', 'Send'], reason: 'pressed again');
+        await tester.pump(const Duration(seconds: 1));
+
+        // A key that only comes by is not taken.
+        await tester.sendKeyRepeatEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        expect(_holder(), 'After');
+      },
+      variant: _desktop,
+    );
+  }
+
+  testWidgets('a key pressed on a button that has loaded presses it as long as '
+      'it is held, when that starts no load', (tester) async {
+    var presses = 0;
+    for (final loading in [false, true, false]) {
+      await _pump(
+        tester,
+        Button('Next', loading: loading, onPressed: () => presses++),
+      );
+    }
+    await _press(tester, LogicalKeyboardKey.tab);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
+    await tester.sendKeyRepeatEvent(LogicalKeyboardKey.enter);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(presses, 2);
   }, variant: _desktop);
 
   testWidgets('a split button whose menu started the loading keeps the '

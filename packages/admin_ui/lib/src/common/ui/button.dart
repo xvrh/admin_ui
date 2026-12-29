@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/button_style.dart';
@@ -54,9 +55,10 @@ enum ButtonVariant {
 ///
 /// A button never lets go of the keyboard by itself. While [loading] it stays
 /// a Tab stop, whether or not [onPressed] is null by then, and Enter and Space
-/// do nothing. One that is disabled while it has the keyboard, such as a Save
-/// with nothing left to save, keeps it until it moves elsewhere. Otherwise it
-/// would go back to the control used before, and the next Enter press that.
+/// do nothing, nor once it has loaded if they are still held down. One that is
+/// disabled while it has the keyboard, such as a Save with nothing left to save,
+/// keeps it until it moves elsewhere. Otherwise it would go back to the control
+/// used before, and the next Enter press that.
 ///
 /// Colours and type come from the theme tokens, the corner from
 /// `AdminRadii.button`, and the height from the theme's control height at
@@ -441,6 +443,21 @@ class _ButtonState extends State<Button> {
     if (!focused && _held && !_hasKeyboard) setState(() => _held = false);
   }
 
+  /// Whether the button has begun to load since a key was last pressed on it.
+  /// That key can still be held once the load ends, and presses nothing more.
+  bool _spent = false;
+
+  KeyEventResult _onKeyEvent(FocusNode _, KeyEvent event) {
+    if (event is KeyDownEvent) _spent = false;
+    if (!_spent || event is! KeyRepeatEvent) return KeyEventResult.ignored;
+    return switch (event.logicalKey) {
+      LogicalKeyboardKey.enter ||
+      LogicalKeyboardKey.numpadEnter ||
+      LogicalKeyboardKey.space => KeyEventResult.handled,
+      _ => KeyEventResult.ignored,
+    };
+  }
+
   @override
   void initState() {
     super.initState();
@@ -466,6 +483,7 @@ class _ButtonState extends State<Button> {
       _ink.dispose();
       _ink = _InkStates(_states);
     }
+    if (widget.loading && !oldWidget.loading) _spent = true;
     final wasOpen = oldWidget.expanded == true;
     if (widget.expanded == true && !wasOpen) _lent = _hasKeyboard;
     _held =
@@ -625,7 +643,16 @@ class _ButtonState extends State<Button> {
     // A node of its own, its tooltip in it: otherwise the button's flags and
     // its tap merge into the node above, which then reads as one button with
     // every text around it.
-    return Semantics(container: true, child: button);
+    return Semantics(
+      container: true,
+      child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        includeSemantics: false,
+        onKeyEvent: _onKeyEvent,
+        child: button,
+      ),
+    );
   }
 
   /// The glyph's colour: [iconColor] while enabled, else the label's.
