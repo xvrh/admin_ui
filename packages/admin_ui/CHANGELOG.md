@@ -2,6 +2,21 @@
 
 ## 0.2.0
 
+- A list can keep what it shows in its page's address, with the new
+  `CollectionAddress`: the filters, the sort, the search, the page, the rows
+  per page and the saved view, as in
+  `/orders?status.in=paid~packed&sort=-placedAt&page=2`. A reload and the
+  browser's back button find the list as it was, where it went back to its
+  first page with no filter, and a copied link opens the same list for someone
+  else. It works with any router: the page hands it the address's query
+  parameters and writes back the ones it gives. "A list in its address" in the
+  README shows how. `CollectionAddress.parametersOf` makes a link to a
+  filtered list.
+- `CollectionController.setQuery` replaces the filters, the sort, the search
+  and the page at once, and reads the rows once.
+- A `FilterBar` no longer fails on a condition of another kind than its field,
+  such as one in a view saved before the field changed. The field shows as not
+  set.
 - The browser's tab is named after the page, "Order 1042 · My admin", where
   every page had the app's name alone and open records could not be told
   apart. So are the entries of the browser's history and a bookmark. A

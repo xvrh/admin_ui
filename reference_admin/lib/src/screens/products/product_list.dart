@@ -20,12 +20,8 @@ import 'catalogue_widgets.dart';
 
 /// `/products`: the catalogue as a list, its saved views, filters, columns
 /// and bulk status changes, with stock edited in place.
-class const ProductListScreen({
-  super.key,
-
-  /// The saved view the route names, applied once the views are loaded.
-  final String? savedView,
-}) extends StatefulWidget {
+class const ProductListScreen({super.key, required final Products route})
+    extends StatefulWidget {
   @override
   State<ProductListScreen> createState() => _ProductListScreenState();
 }
@@ -42,13 +38,8 @@ class _ProductListScreenState extends State<ProductListScreen> {
       pageSize: 25,
     ),
   );
-  late final _views = SavedViewsController<Product>(
-    store: _api.savedViews,
-    collectionKey: CollectionKeys.products,
-    collection: _collection,
-    readColumns: () => _layout,
-    writeColumns: (layout) => setState(() => _layout = layout ?? _defaults),
-  );
+  late final SavedViewsController<Product> _views;
+  late final CollectionAddress<Product> _address;
   CatalogueLookups _lookups = const CatalogueLookups();
 
   static const _defaults = ColumnLayout(
@@ -69,6 +60,20 @@ class _ProductListScreenState extends State<ProductListScreen> {
   @override
   void initState() {
     super.initState();
+    _views = SavedViewsController(
+      store: _api.savedViews,
+      collectionKey: CollectionKeys.products,
+      collection: _collection,
+      readColumns: () => _layout,
+      writeColumns: (layout) => setState(() => _layout = layout ?? _defaults),
+    );
+    _address = CollectionAddress(
+      collection: _collection,
+      savedViews: _views,
+      parameters: widget.route.list,
+      onChanged: context.services.router.amendList<Products>,
+      fields: ProductFields.all,
+    );
     CatalogueLookups.load(_api).then(
       (lookups) {
         if (mounted) setState(() => _lookups = lookups);
@@ -76,36 +81,17 @@ class _ProductListScreenState extends State<ProductListScreen> {
       // Rows keep their placeholders; the list itself says what failed.
       onError: (Object _) {},
     );
-    _views.addListener(_applyRouteView);
   }
-
-  /// Selects the route's saved view once the views have loaded.
-  void _applyRouteView() {
-    final id = widget.savedView;
-    if (_views.loading || _views.views.isEmpty) return;
-    _views.removeListener(_applyRouteView);
-    if (id == null || _views.activeId == id) return;
-    if (_viewById(id) case final view?) _views.select(view);
-  }
-
-  SavedView? _viewById(String? id) =>
-      _views.views.where((v) => v.id == id).firstOrNull;
 
   @override
   void didUpdateWidget(ProductListScreen old) {
     super.didUpdateWidget(old);
-    final id = widget.savedView;
-    if (id == old.savedView || id == _views.activeId) return;
-    if (id == null) {
-      _views.clearView();
-    } else if (_viewById(id) case final view?) {
-      _views.select(view);
-    }
+    _address.follow(widget.route.list);
   }
 
   @override
   void dispose() {
-    _views.removeListener(_applyRouteView);
+    _address.dispose();
     _views.dispose();
     _collection.dispose();
     super.dispose();
@@ -115,17 +101,6 @@ class _ProductListScreenState extends State<ProductListScreen> {
 
   void _open(Product product) =>
       unawaited(context.go(ProductDetail(product.id)));
-
-  void _selectView(SavedView? view) {
-    if (view == null) {
-      _views.clearView();
-    } else {
-      _views.select(view);
-    }
-    unawaited(
-      context.services.router.go(Products(savedView: view?.id), confirm: false),
-    );
-  }
 
   /// Saves a stock count typed into the table: a whole number, zero or
   /// more, which is all the cell's editor lets through. The row changes at
@@ -229,8 +204,8 @@ class _ProductListScreenState extends State<ProductListScreen> {
               labelOf: (view) => strings.savedViewName(view.id, view.name),
               activeId: _views.activeId,
               dirty: _views.dirty,
-              onSelect: _selectView,
-              onSelectAll: () => _selectView(null),
+              onSelect: _views.select,
+              onSelectAll: _views.clearView,
               allLabel: strings.allProducts,
               onDiscardChanges: _views.discardChanges,
               error: _views.lastError,

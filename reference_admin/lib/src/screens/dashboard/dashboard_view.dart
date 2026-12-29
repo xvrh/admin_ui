@@ -290,11 +290,11 @@ class const _Attention({
   required final AttentionCounts counts,
   required final ValueChanged<AppRoute> onOpen,
 }) extends StatelessWidget {
-  static const _toShip = Orders(savedView: 'orders-to-ship');
-  static const _refunds = Orders(savedView: 'orders-refunds');
-  static const _lowStock = Products(savedView: 'products-low-stock');
+  static const _toShip = Orders(list: {'saved': 'orders-to-ship'});
+  static const _refunds = Orders(list: {'saved': 'orders-refunds'});
+  static const _lowStock = Products(list: {'saved': 'products-low-stock'});
   static const _missingTranslations = Products(
-    savedView: 'products-missing-translations',
+    list: {'saved': 'products-missing-translations'},
   );
 
   @override

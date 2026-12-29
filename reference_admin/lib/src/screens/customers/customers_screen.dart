@@ -30,41 +30,68 @@ class _CustomersScreenState extends State<CustomersScreen> {
   late final AppServices _services = context.services;
 
   late final _list = CollectionController<Customer>(
+    autoLoad: false,
     fetcher: _services.api.listCustomers,
     rowKey: (c) => c.id,
     initialQuery: const CollectionQuery(sortKey: CustomerFields.name),
   );
 
-  /// The customer whose sheet is open.
+  late final CollectionAddress<Customer> _address;
+
+  /// The customer whose sheet is open, and the sheet.
   String? _open;
+  ModalRoute<Object?>? _sheet;
 
   @override
   void initState() {
     super.initState();
+    _address = CollectionAddress(
+      collection: _list,
+      parameters: widget.route.list,
+      onChanged: _services.router.amendList<Customers>,
+      fields: CustomerFields.all,
+    );
     _follow();
   }
 
   @override
   void didUpdateWidget(CustomersScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _address.follow(widget.route.list);
     _follow();
   }
 
   @override
   void dispose() {
+    _address.dispose();
     _list.dispose();
     super.dispose();
   }
 
-  /// Opens the sheet the route names, once this frame is built.
+  /// Opens the sheet the route names, once this frame is built, in place of
+  /// the one open; closes that one when it names none, as when the browser
+  /// goes back to the list.
   void _follow() {
     final id = widget.route.selected;
-    if (id == null || id == _open) return;
+    if (id == _open) return;
     _open = id;
     final known = _list.items.where((c) => c.id == id).firstOrNull;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(_show(id, known));
+      if (!mounted) return;
+      _closeSheet();
+      if (id != null) unawaited(_show(id, known));
     });
+  }
+
+  void _closeSheet() {
+    final sheet = _sheet;
+    _sheet = null;
+    if (sheet == null || !sheet.isActive) return;
+    if (sheet.isCurrent) {
+      sheet.navigator!.pop();
+    } else {
+      sheet.navigator!.removeRoute(sheet);
+    }
   }
 
   Future<void> _show(String id, Customer? known) async {
@@ -74,23 +101,31 @@ class _CustomersScreenState extends State<CustomersScreen> {
       // FRICTION(F-002): no bottom sheet; a phone's quick view takes the
       // whole width.
       width: AdminBreakpoint.of(context).isCompact ? width : 480,
-      builder: (sheet) => CustomerQuickView(
-        key: OrdersKeys.customerSheet,
-        customerId: id,
-        initial: known,
-        onOpenOrder: (order) {
-          Navigator.of(sheet).pop();
-          _open = null;
-          _services.router.go(OrderDetail(order.number));
-        },
-      ),
+      builder: (sheet) {
+        _sheet = ModalRoute.of(sheet);
+        return CustomerQuickView(
+          key: OrdersKeys.customerSheet,
+          customerId: id,
+          initial: known,
+          onOpenOrder: (order) {
+            Navigator.of(sheet).pop();
+            _open = null;
+            _services.router.go(OrderDetail(order.number));
+          },
+        );
+      },
     );
     if (!mounted || _open != id) return;
     _open = null;
     if (widget.route.selected == id) {
-      unawaited(_services.router.go(const Customers(), confirm: false));
+      final list = Customers(list: widget.route.list);
+      unawaited(_services.router.go(list, confirm: false));
     }
   }
+
+  /// The list as it is, with [customer]'s sheet open.
+  Customers _opened(Customer customer) =>
+      Customers(selected: customer.id, list: widget.route.list);
 
   List<TableColumn<Customer>> _columns(BuildContext context) {
     final strings = context.strings.orders;
@@ -202,8 +237,8 @@ class _CustomersScreenState extends State<CustomersScreen> {
         controller: _list,
         columns: _columns(context),
         density: _services.appearance.density,
-        onRowTap: (c) => context.go(Customers(selected: c.id)),
-        rowUri: (c) => Customers(selected: c.id).uri,
+        onRowTap: (c) => context.go(_opened(c)),
+        rowUri: (c) => _opened(c).uri,
         compactViewMode: CollectionViewMode.cards,
         cardBuilder: _card,
         // The page has its gutter: the cards start on the line of the

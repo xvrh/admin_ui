@@ -40,6 +40,43 @@ void main() {
     ]);
   });
 
+  testWidgets('a condition of another kind leaves its field as not set', (
+    tester,
+  ) async {
+    List<FilterCondition> active = const [
+      TextFilter('zone', 'nor'),
+      OptionsFilter('price', {'low'}),
+    ];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) => FilterBar(
+              fields: const [
+                OptionsFilterField('zone', 'Zone', [
+                  FilterOption('north', 'North'),
+                ]),
+                NumberRangeFilterField('price', 'Price'),
+              ],
+              active: active,
+              onChanged: (next) => setState(() => active = next),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('nor'), findsNothing);
+
+    // Set anew, it takes the other one's place.
+    await tester.tap(find.text('Zone'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('North'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(active.where((c) => c.field == 'zone'), [isA<OptionsFilter>()]);
+  });
+
   testWidgets('popover inputs keep the small radius in every border state', (
     tester,
   ) async {

@@ -9,6 +9,7 @@ library;
 export 'src/collection/async_value_builder.dart' show AsyncValueBuilder;
 export 'src/collection/async_value_controller.dart' show AsyncValueController;
 export 'src/collection/collection.dart' show Collection, CollectionViewMode;
+export 'src/collection/collection_address.dart' show CollectionAddress;
 export 'src/collection/collection_controller.dart'
     show
         CollectionController,

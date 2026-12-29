@@ -64,7 +64,7 @@ void main() {
       ),
       shot: const Shot('Products · low stock'),
     );
-    expect(shop.route, const Products(savedView: 'products-low-stock'));
+    expect(shop.route, const Products(list: {'saved': 'products-low-stock'}));
     for (final p in shop.db.products.where((p) => p.isLowStock)) {
       expect(find.byKey(CatalogueKeys.product(p.id)), findsOneWidget);
     }
@@ -92,7 +92,7 @@ void main() {
     final before = shop.db.productById(row).stock;
     shop.calls.clear();
     await _doubleTap(s, CatalogueKeys.stock(row));
-    expect(shop.route, const Products());
+    expect(shop.route, const Products(list: {'missingArabic.is': 'yes'}));
     await s.enterText(
       CatalogueKeys.stockEditor,
       '42',

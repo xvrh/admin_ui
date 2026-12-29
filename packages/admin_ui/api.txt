@@ -87,6 +87,7 @@ collection.dart BoolFilterField
 collection.dart BulkAction
 collection.dart BulkActionBar
 collection.dart Collection
+collection.dart CollectionAddress
 collection.dart CollectionCards
 collection.dart CollectionController
 collection.dart CollectionFetcher

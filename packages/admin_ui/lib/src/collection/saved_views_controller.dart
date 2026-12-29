@@ -1,3 +1,6 @@
+/// @docImport 'collection_address.dart';
+library;
+
 import 'dart:async';
 import 'dart:ui';
 
@@ -65,6 +68,35 @@ class SavedViewsController<T> extends ChangeNotifier {
   Object? _lastError;
   Future<void> Function()? _retry;
 
+  final bool _applyDefaultOnLoad;
+
+  /// Whether the views were read, by any [load] so far.
+  @internal
+  bool get viewsRead => _viewsRead;
+  bool _viewsRead = false;
+
+  /// The view the collection opens on, when nothing asks for another.
+  @internal
+  SavedView? get opensOn =>
+      _applyDefaultOnLoad ? _views.firstWhereOrNull((v) => v.isDefault) : null;
+
+  /// Set by the collection's [CollectionAddress], and called as the views
+  /// are read, for the `first` time or again. It shows what the address
+  /// says and answers true, or answers false when the address says nothing
+  /// and the default view is to be applied.
+  @internal
+  bool Function({required bool first})? onViewsRead;
+
+  /// Makes [view] the active one, or none, with the columns it has. Whoever
+  /// calls it sets the collection's query.
+  @internal
+  void activate(SavedView? view) {
+    if (view?.id == _activeId) return;
+    _activeId = view?.id;
+    writeColumns?.call(view?.state.columns);
+    _notify();
+  }
+
   /// The [load] running, for [retryLoad] to wait on.
   Future<void>? _reading;
 
@@ -90,6 +122,7 @@ class SavedViewsController<T> extends ChangeNotifier {
     String Function(String name)? nameForCopy,
     bool applyDefaultOnLoad = true,
   }) : nameForCopy = nameForCopy ?? _copyName,
+       _applyDefaultOnLoad = applyDefaultOnLoad,
        _initial = ViewState.from(collection.query) {
     collection.addListener(notifyListeners);
     load(applyDefault: applyDefaultOnLoad);
@@ -182,7 +215,8 @@ class SavedViewsController<T> extends ChangeNotifier {
 
   /// Reads the views from the [store]. With [applyDefault], makes the view
   /// marked [SavedView.isDefault] active, or, when none is, leaves any
-  /// active view for every row ([clearView]).
+  /// active view for every row ([clearView]). With a [CollectionAddress],
+  /// the list keeps what its address says.
   Future<void> load({bool applyDefault = true}) {
     late final Future<void> running;
     running = _read(applyDefault).whenComplete(() {
@@ -198,6 +232,9 @@ class SavedViewsController<T> extends ChangeNotifier {
       final views = await store.list(collectionKey);
       if (_disposed) return;
       _views = views;
+      final first = !_viewsRead;
+      _viewsRead = true;
+      if (onViewsRead?.call(first: first) ?? false) return;
       if (!applyDefault) return;
       final preferred = _views.firstWhereOrNull((v) => v.isDefault);
       if (preferred != null) {

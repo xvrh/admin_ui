@@ -38,7 +38,11 @@ void main() {
       OrdersKeys.customerRow(customer.id),
       shot: const Shot('Customer · quick view'),
     );
-    expect(shop.route, Customers(selected: customer.id));
+    // Over the list as it was searched.
+    expect(
+      shop.route,
+      Customers(selected: customer.id, list: {'q': customer.name}),
+    );
     final orders = [
       for (final o in shop.db.orders)
         if (o.customerId == customer.id) o,

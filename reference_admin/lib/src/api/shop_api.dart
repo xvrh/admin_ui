@@ -88,6 +88,22 @@ abstract final class OrderFields {
   static const refundRequested = 'refundRequested';
   static const partiallyRefunded = 'partiallyRefunded';
   static const toShip = 'toShip';
+
+  static const all = {
+    number,
+    customerId,
+    customer,
+    email,
+    placedAt,
+    status,
+    payment,
+    channel,
+    total,
+    items,
+    refundRequested,
+    partiallyRefunded,
+    toShip,
+  };
 }
 
 abstract final class CustomerFields {
@@ -97,6 +113,8 @@ abstract final class CustomerFields {
   static const country = 'country';
   static const tags = 'tags';
   static const createdAt = 'createdAt';
+
+  static const all = {name, email, city, country, tags, createdAt};
 }
 
 abstract final class ProductFields {
@@ -113,6 +131,22 @@ abstract final class ProductFields {
   static const tags = 'tags';
   static const supplier = 'supplier';
   static const updatedAt = 'updatedAt';
+
+  static const all = {
+    sku,
+    name,
+    category,
+    status,
+    price,
+    stock,
+    lowStock,
+    missingTranslation,
+    missingArabic,
+    featured,
+    tags,
+    supplier,
+    updatedAt,
+  };
 }
 
 /// The collection keys saved views are stored under.

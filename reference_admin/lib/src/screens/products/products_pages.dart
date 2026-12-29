@@ -6,7 +6,7 @@ import 'product_editor.dart';
 import 'product_list.dart';
 
 Widget productsPage(BuildContext context, Products route) =>
-    ProductListScreen(savedView: route.savedView);
+    ProductListScreen(route: route);
 
 Widget newProductPage(BuildContext context, NewProduct route) =>
     const NewProductScreen();
