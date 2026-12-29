@@ -152,6 +152,26 @@ class _AppState extends State<_App> {
   );
 }
 
+/// Tells of each time it is built from nothing.
+class const _Content({
+  required final VoidCallback onInit,
+  required final Widget child,
+}) extends StatefulWidget {
+  @override
+  State<_Content> createState() => _ContentState();
+}
+
+class _ContentState extends State<_Content> {
+  @override
+  void initState() {
+    super.initState();
+    widget.onInit();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
 const _names = ['Fern', 'Ivy', 'Moss'];
 
 /// Rows with a menu, but for the last, whose second column is [second].
@@ -777,6 +797,122 @@ void main() {
     expect(_copied, findsOneWidget);
     await mouse.removePointer();
   }, variant: _desktop);
+
+  testWidgets('a dialog that a field with a menu of its own opens is built '
+      'once, and gets its Copy', (tester) async {
+    var built = 0;
+    await _pump(
+      tester,
+      AdminScope(
+        child: Scaffold(
+          body: Builder(
+            builder: (context) => InputField(
+              value: 'Ivy',
+              contextMenuBuilder: (context, state) => const SizedBox(),
+              onSubmitted: (_) => showModal<void>(
+                context,
+                builder: (_) => Modal(
+                  title: 'Reason',
+                  body: _Content(
+                    onInit: () => built++,
+                    child: const InputField(value: '', autofocus: true),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final field = tester.getCenter(find.text('Ivy'));
+    final mouse = await _mouseAt(tester, field);
+    await mouse.down(field);
+    await mouse.up();
+    await tester.pumpAndSettle();
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(built, 1);
+    tester.testTextInput.enterText('Too dry');
+    await tester.pumpAndSettle();
+    expect(find.text('Too dry'), findsOneWidget);
+    // The page's, and the dialog's.
+    expect(_copied, findsNWidgets(2));
+    await mouse.removePointer();
+  }, variant: _desktop);
+
+  testWidgets('a selection stays in a page built again under a mouse that '
+      'rests on a field with a menu of its own', (tester) async {
+    final rows = ValueNotifier(3);
+    addTearDown(rows.dispose);
+    await _pump(
+      tester,
+      ValueListenableBuilder(
+        valueListenable: rows,
+        builder: (context, count, _) => AdminScope(
+          child: Scaffold(
+            body: Column(
+              children: [
+                InputField(
+                  value: 'Search',
+                  contextMenuBuilder: (context, state) => const SizedBox(),
+                ),
+                const Text('Fern'),
+                Text('$count rows'),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call case MethodCall(
+          method: 'Clipboard.setData',
+          arguments: {'text': final String text},
+        )) {
+          copied = text;
+        }
+        return null;
+      },
+    );
+    Future<void> copy() async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+      await tester.pumpAndSettle();
+    }
+
+    final word = tester.getRect(find.text('Fern'));
+    final mouse = await _mouseAt(tester, word.centerLeft);
+    await mouse.down(word.centerLeft);
+    await mouse.moveTo(word.center);
+    await mouse.moveTo(word.centerRight);
+    await mouse.up();
+    await mouse.moveTo(tester.getCenter(find.text('Search')));
+    await tester.pumpAndSettle();
+    expect(BrowserContextMenu.enabled, isFalse);
+    rows.value = 4;
+    await tester.pumpAndSettle();
+    final last = tester.getRect(find.text('4 rows')).centerRight;
+    await mouse.moveTo(last);
+    await tester.pumpAndSettle();
+    expect(_copied, findsOneWidget);
+    await copy();
+    expect(copied, 'Fern');
+
+    // On Flutter 3.47, which gives no such key, Shift and a click starts anew.
+    final scope = find.byType(SelectableRegionSelectionStatusScope);
+    if (tester.widget(scope).key is! GlobalKey) return;
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await mouse.down(last);
+    await mouse.up();
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pumpAndSettle();
+    await copy();
+    expect(copied, 'Fern\n4 rows');
+  }, variant: const TargetPlatformVariant({.macOS}));
 
   testWidgets('an app that has the browser\'s menu off keeps it off', (
     tester,
