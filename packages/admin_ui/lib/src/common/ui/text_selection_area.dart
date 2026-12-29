@@ -46,6 +46,10 @@ import 'touch_target_adjustment.dart';
 /// on the hidden element that a [SelectionArea] lays under its text for the
 /// browser's own menu, nor does a click give it the keyboard.
 ///
+/// In an area inside another, such as a `LogView` in a page, a press is the
+/// inner one's alone, and text selected there lets go of what was selected
+/// around it: one text is selected at a time, the one that is copied.
+///
 /// An `AdminScope` puts its page in one, and each modal opened from it in
 /// one of its own. Text outside an `AdminScope` takes one where a
 /// [SelectionArea] would go: it takes the same arguments. The kit's own
@@ -111,6 +115,7 @@ class _TextSelectionAreaState extends State<TextSelectionArea> {
     super.initState();
     keepTabsInBrowserCopy();
     browserMenuBackOn.addListener(_onBrowserMenuBack);
+    _texts.addListener(_onTexts);
   }
 
   @override
@@ -119,6 +124,19 @@ class _TextSelectionAreaState extends State<TextSelectionArea> {
     _ownFocus.dispose();
     _texts.dispose();
     super.dispose();
+  }
+
+  /// Whether a selection was in the area's texts as of their last change.
+  var _selects = false;
+
+  /// Lets go of what is selected in the areas around this one as a selection
+  /// starts here. The keyboard's move to this area does not: it stays inside
+  /// them, and a region lets go only as the keyboard leaves it.
+  void _onTexts() {
+    final selects = _texts.value.status != .none;
+    if (selects == _selects) return;
+    _selects = selects;
+    if (selects) _letGoAround(context);
   }
 
   /// Builds the region again for the browser's menu, if a text field held it
@@ -187,8 +205,14 @@ class _TextSelectionAreaState extends State<TextSelectionArea> {
       child: SelectionContainer(
         key: _content,
         delegate: _texts,
-        child: _LineKeys(
-          child: adjustTouchTargetsInside(context, widget.child),
+        // In a browser the region lays its hidden element under the texts,
+        // which keeps a press it takes until the release: a drag that starts
+        // beside a text, or between two, would wait for it to the end.
+        child: MetaData(
+          behavior: browserMenu ? .opaque : .deferToChild,
+          child: _LineKeys(
+            child: adjustTouchTargetsInside(context, widget.child),
+          ),
         ),
       ),
     );
@@ -329,6 +353,22 @@ class _AreaTexts({
   }
 }
 
+/// Lets go of what is selected in every region around [context].
+void _letGoAround(BuildContext context) {
+  for (final region in _regionsAround(context)) {
+    region.clearSelection();
+  }
+}
+
+/// The selection regions around [context], the nearest one first.
+Iterable<SelectableRegionState> _regionsAround(BuildContext context) sync* {
+  var region = context.findAncestorStateOfType<SelectableRegionState>();
+  while (region != null) {
+    yield region;
+    region = region.context.findAncestorStateOfType<SelectableRegionState>();
+  }
+}
+
 Widget _adaptiveContextMenu(
   BuildContext context,
   SelectableRegionState state,
@@ -365,6 +405,9 @@ class const _PatientRegion({
 /// takes a right-click for the browser's own menu: [quietHiddenHtml] keeps
 /// the keyboard off it.
 class _PatientRegionState extends SelectableRegionState {
+  /// The press an area inside this one took: [_InnermostPress].
+  PointerEvent? _inside;
+
   @override
   Widget build(BuildContext context) {
     final region = super.build(context);
@@ -377,7 +420,7 @@ class _PatientRegionState extends SelectableRegionState {
     final gestures = _gesturesIn(region);
     final drag = gestures?.remove(TapAndPanGestureRecognizer);
     if (drag != null) {
-      gestures![_PatientPan] = _PatientDrag(drag, _press);
+      gestures![_PatientPan] = _PatientDrag(drag, _mousePress, this);
     }
     final finger = gestures?[TapAndHorizontalDragGestureRecognizer];
     if (finger != null && finger is! _FingerTap) {
@@ -388,7 +431,11 @@ class _PatientRegionState extends SelectableRegionState {
     }
     final rightClick = gestures?.remove(TapGestureRecognizer);
     if (rightClick != null) {
-      gestures![_PatientTap] = _PatientRightClick(rightClick, _press);
+      gestures![_PatientTap] = _PatientRightClick(
+        rightClick,
+        _mousePress,
+        this,
+      );
     }
     return region;
   }
@@ -418,6 +465,15 @@ class _PatientRegionState extends SelectableRegionState {
     }
   }
 
+  /// A press of the mouse, which lets go of what is selected around this
+  /// region also where it selects nothing here, as below the last line of a
+  /// log: the region has the keyboard then, and nothing would be copied. A
+  /// finger's may be the start of a scroll, which keeps it.
+  void _mousePress(Offset position, VoidCallback flutters) {
+    _press(position, flutters);
+    _letGoAround(context);
+  }
+
   /// Whether [node]'s widget is under [position], in this region, or what
   /// Flutter counts as part of the text field that [node] is: a press there
   /// is not one outside the field, and leaves it its cursor.
@@ -438,6 +494,33 @@ class _PatientRegionState extends SelectableRegionState {
   }
 }
 
+/// A mouse gesture of a region that leaves a press to the area inside it that
+/// the press lands in.
+///
+/// Both wait to be the last gesture left. With both waiting, neither ever is:
+/// a drag over the text of the inner area selected nothing at all. A press
+/// reaches what is inside first, so the inner one can tell those around it.
+mixin _InnermostPress on GestureRecognizer {
+  late _PatientRegionState region;
+
+  @override
+  bool isPointerAllowed(PointerEvent event) =>
+      !identical(event.original ?? event, region._inside) &&
+      super.isPointerAllowed(event as PointerDownEvent);
+
+  @override
+  void addPointer(PointerDownEvent event) {
+    // Also a press this gesture is not free for, as while a double-click may
+    // still come of the one before: it is no more the page's for that.
+    for (final around in _regionsAround(region.context)) {
+      if (around is _PatientRegionState) {
+        around._inside = event.original ?? event;
+      }
+    }
+    super.addPointer(event);
+  }
+}
+
 /// Runs what the region does of a press at a global position.
 typedef _Press = void Function(Offset position, VoidCallback flutters);
 
@@ -446,6 +529,7 @@ typedef _Press = void Function(Offset position, VoidCallback flutters);
 class const _PatientDrag(
   final GestureRecognizerFactory flutters,
   final _Press press,
+  final _PatientRegionState region,
 ) extends GestureRecognizerFactory<_PatientPan> {
   @override
   _PatientPan constructor() => _PatientPan(supportedDevices: const {.mouse});
@@ -453,6 +537,7 @@ class const _PatientDrag(
   @override
   void initializer(_PatientPan instance) {
     flutters.initializer(instance);
+    instance.region = region;
     instance.eagerVictoryOnDrag = false;
     _pressWith(instance, press);
     instance.holdShifted();
@@ -463,7 +548,9 @@ class const _PatientDrag(
 /// selection grows to it: Flutter tells of a press held a tenth of a second
 /// while a button under it still wants it, and Shift and a click on a row's
 /// checkbox would select the text of every row before it.
-class _PatientPan({super.supportedDevices}) extends TapAndPanGestureRecognizer {
+class _PatientPan({super.supportedDevices})
+    extends TapAndPanGestureRecognizer
+    with _InnermostPress {
   var _shifted = false;
   var _won = false;
   VoidCallback? _held;
@@ -525,6 +612,7 @@ void _pressWith(BaseTapAndDragGestureRecognizer tap, _Press press) {
 class const _PatientRightClick(
   final GestureRecognizerFactory flutters,
   final _Press press,
+  final _PatientRegionState region,
 ) extends GestureRecognizerFactory<_PatientTap> {
   @override
   _PatientTap constructor() => _PatientTap();
@@ -532,6 +620,7 @@ class const _PatientRightClick(
   @override
   void initializer(_PatientTap instance) {
     flutters.initializer(instance);
+    instance.region = region;
     final down = instance.onSecondaryTapDown;
     if (down == null) return;
     instance.onSecondaryTapDown = (details) =>
@@ -540,7 +629,7 @@ class const _PatientRightClick(
 }
 
 /// A tap that does not tell of its press before it has won it.
-class _PatientTap extends TapGestureRecognizer {
+class _PatientTap extends TapGestureRecognizer with _InnermostPress {
   @override
   void didExceedDeadline() {}
 }

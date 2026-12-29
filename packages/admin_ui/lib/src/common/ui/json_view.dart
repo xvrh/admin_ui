@@ -214,8 +214,9 @@ JsonSearchResult jsonSearch(JsonNode root, String query) {
 /// buttons at its end, from the keyboard with the platform's copy shortcut
 /// (Shift added for the path), and to a screen reader as two actions of the
 /// line. A line too long for the view ends in an ellipsis, and a click or
-/// Enter on it wraps it to show the whole value. The text of every line is
-/// selectable.
+/// Enter on it wraps it to show the whole value. The text of a line can be
+/// selected, but for one that a click folds, opens or wraps: it is a tap
+/// target, and its button copies the whole of it.
 ///
 /// The toolbar follows the reading direction; the tree itself is code, and
 /// reads left to right in every locale.
@@ -791,13 +792,15 @@ class _JsonRowViewState extends State<_JsonRowView> {
     final foldable = node.isContainer && !node.isEmpty;
     final wraps = !foldable && widget.wrapped != null;
 
-    Color? fill(Set<WidgetState> states) => widget.matched
+    // Never null: a [Container] builds what is in it anew as its colour comes
+    // or goes, and the line would leave a selection as the mouse leaves it.
+    Color fill(Set<WidgetState> states) => widget.matched
         ? colors.warning.withValues(alpha: _matchAlpha)
         : states.contains(WidgetState.pressed)
         ? colors.pressedOverlay
         : _hovered
         ? colors.hoverOverlay
-        : null;
+        : Colors.transparent;
 
     final l10n = context.adminL10n.display;
     final copyActions = row.closing
@@ -887,12 +890,10 @@ class _JsonRowViewState extends State<_JsonRowView> {
 
   /// The copy actions, on the line's own fill made opaque so the text they
   /// cover doesn't show through.
-  Widget _actions(BuildContext context, Color? fill) {
+  Widget _actions(BuildContext context, Color fill) {
     final colors = context.colors;
     final l10n = context.adminL10n.display;
-    final background = fill == null
-        ? colors.background
-        : Color.alphaBlend(fill, colors.background);
+    final background = Color.alphaBlend(fill, colors.background);
     return ExcludeFocus(
       child: DecoratedBox(
         decoration: BoxDecoration(

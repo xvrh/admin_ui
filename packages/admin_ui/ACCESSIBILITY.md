@@ -175,7 +175,7 @@ demo of the catalog, or both. *Known gaps* is what is missing.
 <!-- status:begin -->
 | Component | Roles it sets | Keyboard | Name, role and state | Contrast | Targets | Known gaps |
 |---|---|---|---|---|---|---|
-| `Button` |  | `auth`, `browser/browser_menu`, `browser/hidden_html_browser` and 40 more | `alert`, `auth`, `browser/hidden_html_browser` and 30 more | `alert`, `buttons_anatomy`, `controls_anatomy` and 7 more | exhibits, demos |  |
+| `Button` |  | `admin_scope_text_selection`, `auth`, `browser/browser_menu` and 42 more | `alert`, `auth`, `browser/hidden_html_browser` and 30 more | `alert`, `buttons_anatomy`, `controls_anatomy` and 7 more | exhibits, demos |  |
 | `IconAction` |  | `core_icon_action`, `tappable`, `toolbar_kanban` | `core_icon_action`, `tappable`, `toolbar_kanban` | `buttons_anatomy`, `shell_anatomy`, `sweep_a11y_guidelines` | exhibits, demos |  |
 | `TextLink` |  | `browser/links_browser`, `controls_text_link`, `links` | `controls_text_link`, `links` | none | demos | As tall as its line of text, 16 to 18px: under 24px where it is not in a sentence. |
 | `Toggle` |  | `controls_anatomy`, `controls_followups`, `controls_keyboard` and 2 more | `controls_anatomy`, `controls_followups`, `controls_semantics` and 1 more | `controls_anatomy`, `controls_followups`, `controls_on_colors` and 3 more | exhibits, demos | With no label, its target is its track, 18 to 22px tall in every theme but Material and Carbon. |
@@ -222,7 +222,7 @@ demo of the catalog, or both. *Known gaps* is what is missing.
 | `SaveCluster` |  | `save_flow_chrome_cluster` | `save_flow_chrome_cluster` | none | none | Its "fields need attention" link is 16px tall. |
 | `AssetLibrary` |  | `asset_browse_keyboard`, `sweep_collection_assets` | `asset_browse_a11y`, `media_library_connected`, `sweep_collection_assets` | `asset_browse_a11y`, `asset_browse_thumbnail`, `collection_shell_contrast` | demos |  |
 | `CopyButton` |  | `controls_focus`, `text_inputs_auth_inputs` | `text_inputs_auth_inputs` | `controls_focus`, `text_inputs_auth_inputs` | demos |  |
-| `JsonView` |  | `browser/browser_menu`, `display_json_view_rows`, `display_rtl` and 1 more | `display_json_view_rows`, `display_l10n`, `layout_keyboard` | none | demos |  |
+| `JsonView` |  | `admin_scope_text_selection`, `browser/browser_menu`, `display_json_view_rows` and 2 more | `display_json_view_rows`, `display_l10n`, `layout_keyboard` | none | demos |  |
 | `ZoomView` |  | `zoom_view` | `zoom_view` | none | demos |  |
 | `FormWizard` |  | `form_wizard_steps` | `form_wizard_steps`, `form_wizard_summary` | none | demos |  |
 | `CommentsButton` |  | `comments_button`, `enter_keeps_keyboard`, `fields_content_contrast` and 4 more | `field_shell_translation_shell`, `fields_l10n`, `sweep_field_triggers` and 1 more | `fields_content_contrast`, `history_followups`, `sweep_a11y_guidelines` | exhibits, demos |  |

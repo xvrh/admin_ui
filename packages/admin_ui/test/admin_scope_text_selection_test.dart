@@ -1,5 +1,7 @@
 import 'package:admin_ui/admin_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -130,4 +132,138 @@ void main() {
       });
     });
   }
+
+  group('a drag selects, and Ctrl+C or ⌘C copies,', () {
+    /// Drags a mouse from the start of the text that holds [from] to the end
+    /// of the one that holds [to], and says what the keys then copy.
+    Future<String?> copy(WidgetTester tester, String from, String to) async {
+      String? copied;
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      Rect place(String text) =>
+          tester.getRect(find.textContaining(text, findRichText: true).first);
+      final start = place(from).topLeft + const Offset(1, 4);
+      final end = place(to).bottomRight - const Offset(1, 4);
+      final mouse = await tester.startGesture(start, kind: .mouse);
+      for (var step = 1; step <= 40; step++) {
+        await mouse.moveTo(Offset.lerp(start, end, step / 40)!);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await mouse.up();
+      await tester.pumpAndSettle();
+      final modifier = defaultTargetPlatform == .macOS
+          ? LogicalKeyboardKey.metaLeft
+          : LogicalKeyboardKey.controlLeft;
+      await tester.sendKeyDownEvent(modifier);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
+      await tester.sendKeyUpEvent(modifier);
+      await tester.pump();
+      return copied;
+    }
+
+    const lines = [
+      LogLine('Fetching the sources', prefix: '0.4 s'),
+      LogLine('Building the site', prefix: '2.1 s'),
+      LogLine('Published', prefix: '9.8 s', severity: .success),
+    ];
+    const log = SizedBox(width: 400, height: 200, child: LogView(lines: lines));
+
+    final views = <String, (Widget, String, String, String)>{
+      'the lines of a LogView': (
+        log,
+        'Fetching',
+        'Building',
+        'Fetching the sources\n2.1 s\tBuilding the site\n',
+      ),
+      'the rows of a JsonView': (
+        const SizedBox(
+          width: 400,
+          child: JsonView(
+            data: {'order': 1042, 'city': 'London', 'late': true},
+          ),
+        ),
+        'order',
+        'late',
+        '"order": 1042,\n"city": "London",\n"late": true',
+      ),
+      'recovery codes': (
+        SizedBox(
+          width: 400,
+          child: RecoveryCodesView(
+            codes: const ['4F7Q-19KD', '8WZN-52RM'],
+            onDone: () {},
+          ),
+        ),
+        '4F7Q-19KD',
+        '8WZN-52RM',
+        '4F7Q-19KD\t8WZN-52RM',
+      ),
+      'a LogView in a themed part of the page': (
+        SizedBox(
+          width: 400,
+          height: 300,
+          child: AdminScope(
+            tokens: defaultTokens,
+            child: const Material(child: log),
+          ),
+        ),
+        'Fetching',
+        'Fetching',
+        'Fetching the sources\n',
+      ),
+    };
+    for (final MapEntry(key: name, value: (view, from, to, text))
+        in views.entries) {
+      for (final page in [true, false]) {
+        testWidgets('$name${page ? '' : ', on a page that selects nothing'}', (
+          tester,
+        ) async {
+          await tester.pumpWidget(
+            _app(
+              selectableText: page,
+              page: Center(child: view),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(await copy(tester, from, to), text);
+        }, variant: const TargetPlatformVariant({.macOS, .windows}));
+      }
+    }
+
+    testWidgets('a LogView in a dialog of a navigator inside the page', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(
+          page: Navigator(
+            onGenerateRoute: (_) => MaterialPageRoute<void>(
+              builder: (context) => Material(
+                child: Center(
+                  child: Button(
+                    'Output',
+                    onPressed: () => showDialog<void>(
+                      context: context,
+                      useRootNavigator: false,
+                      builder: (_) => const Center(child: Material(child: log)),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Output'));
+      await tester.pumpAndSettle();
+      expect(await copy(tester, 'Building', 'Building'), 'Building the site\n');
+    }, variant: const TargetPlatformVariant({.macOS, .windows}));
+  });
 }
