@@ -50,6 +50,9 @@ class const InputField({
   /// key closes the on-screen keyboard. With a [textInputAction] of
   /// [TextInputAction.next] it goes to the next field.
   ///
+  /// A field you save as it is left has to be saved here too: Enter does not
+  /// leave it.
+  ///
   /// Another press calls it again, even while what the first one asked for
   /// still runs: one that creates something disables the field meanwhile, or
   /// ignores the call.

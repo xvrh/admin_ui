@@ -61,6 +61,10 @@ class const MentionField({
   required final List<MentionCandidate> candidates,
 
   /// Sends the body, mentions tokenized; see [MentionField]. The text stays.
+  ///
+  /// So does the keyboard, on Enter in a one-line field. One you take away as it
+  /// is sent leaves it on the page, not on the button that showed the field:
+  /// ask for that one, or close a popover with [Popover.dismiss].
   final ValueChanged<String>? onSubmit,
 
   /// Label above the field; null renders the bare field.

@@ -33,7 +33,10 @@ class _Picker {
     this.pageSize = 100,
     this.onCreate,
     this.late = false,
-  });
+    this.onPick,
+  }) {
+    addTearDown(next.dispose);
+  }
 
   final WidgetTester tester;
   final List<String> names;
@@ -46,6 +49,12 @@ class _Picker {
   /// Whether the host has not taken what is picked yet: with no more to link,
   /// a field that has takes its picker away.
   final bool late;
+
+  /// What the host does as it takes a pick, beside storing it.
+  final void Function(_Picker picker, BuildContext context)? onPick;
+
+  /// The field after the picker's, there with an [onPick].
+  final next = FocusNode();
   List<String> linked;
 
   /// What was picked last, which a [late] host has yet to show.
@@ -98,14 +107,18 @@ class _Picker {
                         search: _search,
                         tile: (context, name) => Text(name),
                         onCreate: onCreate,
-                        onChanged: (v) => setState(() {
-                          asked = v;
-                          if (!late) linked = v;
-                          enabled = !saves;
-                        }),
+                        onChanged: (v) {
+                          setState(() {
+                            asked = v;
+                            if (!late) linked = v;
+                            enabled = !saves;
+                          });
+                          onPick?.call(this, context);
+                        },
                       );
                     },
                   ),
+                  if (onPick != null) InputField(focusNode: next),
                 ],
               ),
             ),
@@ -136,7 +149,12 @@ class _Picker {
 
   /// Whether the search box has the keyboard.
   bool get typing => tester
-      .widget<EditableText>(find.byType(EditableText))
+      .widget<EditableText>(
+        find.descendant(
+          of: find.byType(PopoverMenuSurface),
+          matching: find.byType(EditableText),
+        ),
+      )
       .focusNode
       .hasPrimaryFocus;
 
@@ -314,13 +332,22 @@ void main() {
       expect(at.contains(tester.getCenter(find.text('Link…'))), isTrue);
     }, variant: _desktop);
 
-    testWidgets('the last row of a list that is full', (tester) async {
+    testWidgets('the last row of a list that is full, where Enter does nothing '
+        'and from which Tab goes to its button', (tester) async {
       final picker = _Picker(tester, linked: ['Delta'], maxItems: 2);
       final at = await pick(tester, picker);
       expect(picker.linked, ['Delta', 'Alpha']);
-      expect(at, button(tester, 'Remove', row: 1));
+      expect(at.contains(tester.getCenter(find.text('Alpha'))), isTrue);
       await picker.enter();
-      expect(picker.linked, ['Delta'], reason: 'as Enter again in the list');
+      await picker.key(LogicalKeyboardKey.space);
+      expect(picker.linked, ['Delta', 'Alpha']);
+      await picker.key(LogicalKeyboardKey.tab);
+      expect(
+        FocusManager.instance.primaryFocus!.rect,
+        button(tester, 'Remove', row: 1),
+      );
+      await picker.enter();
+      expect(picker.linked, ['Delta']);
     }, variant: _desktop);
   });
 
@@ -362,6 +389,133 @@ void main() {
       }, variant: _desktop);
     }
   });
+
+  group(
+    'what the app opens or asks for as it takes a pick has the keyboard:',
+    () {
+      /// Picks the first record of a [picker] that was opened.
+      final ways = <String, Future<void> Function(_Picker picker)>{
+        'with the mouse': (picker) => picker.tester.tap(
+          picker.row('Alpha'),
+          kind: PointerDeviceKind.mouse,
+        ),
+        'with the keys': (picker) => picker.enter(),
+        'with Tab': (picker) async {
+          await picker.key(LogicalKeyboardKey.tab);
+          await picker.key(LogicalKeyboardKey.enter);
+        },
+        'of a record it creates': (picker) async {
+          await picker.search('new');
+          await picker.enter();
+        },
+      };
+      final overs = <String, void Function(BuildContext context)>{
+        'a dialog': (context) => showDialog<void>(
+          context: context,
+          builder: (_) => const Dialog(child: Text('Over')),
+        ),
+        'a page': (context) => Navigator.push(
+          context,
+          MaterialPageRoute<void>(builder: (_) => const Text('Over')),
+        ),
+      };
+      void expectOver(WidgetTester tester) => expect(
+        FocusManager.instance.primaryFocus,
+        FocusScope.of(tester.element(find.text('Over'))),
+      );
+      // A single reference, and a list that the pick fills.
+      for (final maxItems in [1, 2]) {
+        for (final MapEntry(key: way, value: pick) in ways.entries) {
+          final how = '$way, ${maxItems == 1 ? 'single' : 'in a list'}';
+
+          Future<_Picker> picked(
+            WidgetTester tester,
+            void Function(_Picker picker, BuildContext context) onPick,
+          ) async {
+            final picker = _Picker(
+              tester,
+              linked: [if (maxItems > 1) 'Delta'],
+              maxItems: maxItems,
+              onCreate: (text) async => text,
+              onPick: onPick,
+            );
+            await picker.open(mouse: way.endsWith('mouse'));
+            await pick(picker);
+            await tester.pumpAndSettle();
+            expect(picker.linked, hasLength(maxItems));
+            return picker;
+          }
+
+          for (final MapEntry(key: over, value: open) in overs.entries) {
+            testWidgets('$over, $how', (tester) async {
+              final picker = await picked(tester, (_, page) => open(page));
+              expectOver(tester);
+              await picker.key(LogicalKeyboardKey.enter);
+              expect(picker.isOpen, isFalse);
+              if (over == 'a dialog') {
+                await picker.key(LogicalKeyboardKey.escape);
+                await tester.pumpAndSettle();
+                expect(find.text('Over'), findsNothing);
+              }
+              expect(picker.tops, 0);
+            }, variant: _desktop);
+          }
+
+          testWidgets('the next field, $how', (tester) async {
+            final picker = await picked(
+              tester,
+              (picker, _) => picker.next.requestFocus(),
+            );
+            expect(picker.next.hasPrimaryFocus, isTrue);
+          }, variant: _desktop);
+
+          testWidgets('the next field, after the frame, $how', (tester) async {
+            final picker = await picked(
+              tester,
+              (picker, _) => WidgetsBinding.instance.addPostFrameCallback(
+                (_) => picker.next.requestFocus(),
+              ),
+            );
+            expect(picker.next.hasPrimaryFocus, isTrue);
+          }, variant: _desktop);
+        }
+      }
+
+      for (final after in ['the next field', 'a dialog']) {
+        testWidgets('$after, with a pick shown once it is saved', (
+          tester,
+        ) async {
+          final picker = _Picker(
+            tester,
+            maxItems: 1,
+            late: true,
+            onPick: (_, _) {},
+          );
+          await picker.open();
+          await picker.enter();
+          await tester.pumpAndSettle();
+          expect(Focus.of(tester.element(find.text('Link…'))).hasFocus, isTrue);
+          picker.update(() => picker.linked = picker.asked);
+          if (after == 'a dialog') {
+            overs[after]!(
+              tester.element(find.byType(ReferenceBody<String, String>)),
+            );
+          } else {
+            WidgetsBinding.instance.addPostFrameCallback(
+              (_) => picker.next.requestFocus(),
+            );
+          }
+          await tester.pumpAndSettle();
+          expect(picker.linked, ['Alpha']);
+          if (after == 'a dialog') {
+            expectOver(tester);
+          } else {
+            expect(picker.next.hasPrimaryFocus, isTrue);
+          }
+        }, variant: _desktop);
+      }
+    },
+  );
 
   testWidgets(
     'a pick shown in a field that is still disabled gives the keyboard to no '
@@ -589,6 +743,21 @@ void main() {
     await picker.key(LogicalKeyboardKey.enter);
     expect(picker.linked, ['Delta', 'Beta']);
   }, variant: _desktop);
+
+  testWidgets('a pick in a list on a phone, its keyboard closed, leaves the '
+      'picker open and the focus where it is', (tester) async {
+    final picker = _Picker(tester, linked: ['Delta']);
+    await picker.open();
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    final page = FocusManager.instance.primaryFocus;
+    expect(page, isA<FocusScopeNode>());
+    await tester.tap(picker.row('Beta'));
+    await tester.pumpAndSettle();
+    expect(picker.linked, ['Delta', 'Beta']);
+    expect(picker.isOpen, isTrue);
+    expect(FocusManager.instance.primaryFocus, page);
+  }, variant: TargetPlatformVariant.mobile());
 
   testWidgets('done on a phone closes the keyboard over the results', (
     tester,

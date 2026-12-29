@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart' show TextInputAction;
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 /// The `onEditingComplete` of a text field that can hold one line, over the
@@ -34,11 +35,22 @@ VoidCallback? enterKeepsFocus(
 /// keyboard and keeps it.
 ///
 /// What a field submits often disables it or takes it away: the keyboard is
-/// then on the page, as [focusAnew] says.
+/// then on the page, as [focusAnew] says, or in the dialog that opens as the
+/// field goes, as [pageHasKeyboard] says.
 @internal
 void endEditing(TextEditingController controller) {
   controller.clearComposing();
-  if (FocusManager.instance.primaryFocus case final field?) focusAnew(field);
+  final field = FocusManager.instance.primaryFocus;
+  if (field == null) return;
+  focusAnew(field);
+  final page = field.enclosingScope;
+  SchedulerBinding.instance
+    ..addPostFrameCallback((_) {
+      if (page != null) pageHasKeyboard(page);
+    })
+    // Nothing moves on the screen, and what the app asks for after the frame
+    // is not to wait for the cursor to blink.
+    ..ensureVisualUpdate();
 }
 
 /// Gives [node] the keyboard, or leaves it there, and has the page forget which
@@ -55,3 +67,38 @@ void focusAnew(FocusNode node) => node
   // keyboard has not moved for anything that listens.
   ..unfocus()
   ..requestFocus();
+
+/// Whether [page] itself has the keyboard, and none of its controls nor
+/// anything over it. To be asked after the frame that took the control that had
+/// it from the page, or disabled it.
+///
+/// A dialog or a page that opens in that same frame asks for the keyboard
+/// before the control goes, and Flutter then gives it to the page under it,
+/// where Escape does not close the dialog. This gives it back.
+@internal
+bool pageHasKeyboard(FocusScopeNode page) {
+  final focus = FocusManager.instance..applyFocusChangesIfNeeded();
+  if (focus.primaryFocus != page) return false;
+  // What is over the page can be over the navigator it is in.
+  for (FocusScopeNode? at = page; at != null; at = at.enclosingScope) {
+    final context = at.context;
+    if (context != null && ModalRoute.isCurrentOf(context) == false) {
+      at.unfocus(disposition: UnfocusDisposition.previouslyFocusedChild);
+      return false;
+    }
+  }
+  return true;
+}
+
+/// An `onKeyEvent` that takes the repeats of an Enter held down, for a field
+/// whose Enter moves the keyboard to another of its controls, which the repeats
+/// would press.
+@internal
+KeyEventResult dropHeldEnter(FocusNode _, KeyEvent event) {
+  final enter =
+      event.logicalKey == LogicalKeyboardKey.enter ||
+      event.logicalKey == LogicalKeyboardKey.numpadEnter;
+  return enter && event is KeyRepeatEvent
+      ? KeyEventResult.handled
+      : KeyEventResult.ignored;
+}

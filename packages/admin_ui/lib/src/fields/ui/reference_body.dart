@@ -59,8 +59,10 @@ class const _Entry<T>(final _Phase phase, [final T? value]);
 /// With [maxItems] 1 it holds one reference: the chosen row carries a Replace
 /// button, which opens the picker with that row marked, and another pick
 /// takes its place. Escape hands focus back to the button. A pick that closes
-/// the picker leaves it on the button that adds another, or, with no room for
-/// one, on the last row's: Replace, or Remove in a list.
+/// the picker leaves it on the button that adds another or, with no room for
+/// one, on Replace. A list has none: the focus is then on its last row, where
+/// Enter does nothing and from which Tab goes to the row's buttons. What the
+/// app gives the focus to in [onChanged], or opens, has it instead.
 ///
 /// In the picker the keyboard stays in the search box: up and down move the
 /// highlight through the rows, and Enter picks the highlighted one, which is
@@ -142,7 +144,8 @@ class _ReferenceBodyState<T, K extends Object>
   /// The button that opens the picker to add a reference.
   final _addFocus = FocusNode(debugLabel: 'ReferenceBody add');
 
-  /// The last row's button: Replace on a single reference, else Remove.
+  /// The Replace button of a single reference, or the last row of a list: one
+  /// that Enter does not press, as that would undo the pick.
   final _rowFocus = FocusNode(debugLabel: 'ReferenceBody row');
 
   /// The text [ReferenceBody.onCreate] is making a record of.
@@ -176,11 +179,7 @@ class _ReferenceBodyState<T, K extends Object>
     // The host can take a while to show a pick. The button that adds goes with
     // the last reference there is room for: that one's row has the keyboard
     // next.
-    if (_addFocus.hasFocus && _atCap) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _isShown(_rowFocus)) _rowFocus.requestFocus();
-      });
-    }
+    if (_addFocus.hasFocus && _atCap) _focusAfterPick();
   }
 
   @override
@@ -271,24 +270,15 @@ class _ReferenceBodyState<T, K extends Object>
       canRequestFocus: false,
       skipTraversal: true,
       includeSemantics: false,
-      onKeyEvent: _onKey,
+      // Enter held down picks a row and no more: the keyboard goes from the
+      // picker to a button of the field.
+      onKeyEvent: dropHeldEnter,
       child: FieldBodyScope(
         enabled: widget.enabled,
         readOnly: widget.onChanged == null,
         builder: _build,
       ),
     );
-  }
-
-  /// Enter held down picks a row and no more: the keyboard goes from the picker
-  /// to a button of the field, which it would press.
-  KeyEventResult _onKey(FocusNode _, KeyEvent event) {
-    final enter =
-        event.logicalKey == LogicalKeyboardKey.enter ||
-        event.logicalKey == LogicalKeyboardKey.numpadEnter;
-    return enter && event is KeyRepeatEvent
-        ? KeyEventResult.handled
-        : KeyEventResult.ignored;
   }
 
   Widget _build(BuildContext context) {
@@ -342,18 +332,29 @@ class _ReferenceBodyState<T, K extends Object>
     });
   }
 
-  /// Gives the keyboard to a control of the field once a pick has closed
-  /// [picker]. The button that opened it can be gone with the pick, and Flutter
-  /// would hand the keyboard to the control used before the field, for the next
-  /// Enter to press.
-  void _focusAfterPick(PopoverController picker) {
+  /// Has the page forget which of its controls had the keyboard before the
+  /// picker, ahead of a pick. The button that opened the picker can be gone with
+  /// the pick, and Flutter would hand the keyboard to the control used before
+  /// the field, for the next Enter to press.
+  void _beforePick() {
+    final focused = FocusManager.instance.primaryFocus;
+    final at = focused?.context;
+    if (at != null && isInPopoverOver(at, context)) focusAnew(focused!);
+  }
+
+  /// Gives the keyboard to a control of the field once a pick has taken the
+  /// one that had it away, with [picker] or without, unless the app gave it to
+  /// another as it took the pick, or opened something over the page.
+  void _focusAfterPick([PopoverController? picker]) {
+    final page = FocusScope.of(context, createDependency: false);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       // Still open: a list takes several.
-      if (picker.isOpen && _isShown(_searchFocus)) return;
+      if ((picker?.isOpen ?? false) && _isShown(_searchFocus)) return;
+      if (!pageHasKeyboard(page)) return;
       final control = _atCap ? _rowFocus : _addFocus;
       // Not in a field the pick has disabled.
-      if (_isShown(control)) focusAnew(control);
+      if (_isShown(control)) control.requestFocus();
     });
   }
 
@@ -403,7 +404,9 @@ class _ReferenceBodyState<T, K extends Object>
       reorderable: reorderable,
       onReplace: replace?.onTap,
       replaceExpanded: replace?.expanded,
-      focusNode: index == widget.value.length - 1 ? _rowFocus : null,
+      focusNode: editable && index == widget.value.length - 1
+          ? _rowFocus
+          : null,
       onRemove: editable ? () => _remove(id) : null,
       onRetry: entry.phase == _Phase.error ? () => _retry(id) : null,
       invalid: entry.phase == _Phase.error,
@@ -444,6 +447,7 @@ class _ReferenceBodyState<T, K extends Object>
       maxItems: widget.maxItems,
       hint: widget.searchHint ?? context.adminL10n.searchPlaceholder,
       onSelect: (item) {
+        _beforePick();
         _pick(item);
         if (_single) controller.close();
         _focusAfterPick(controller);
@@ -484,6 +488,7 @@ class _ReferenceBodyState<T, K extends Object>
     if (!mounted) return;
     setState(() => _creating = null);
     if (item == null) return;
+    _beforePick();
     _pick(item);
     if (!from.isOpen) return;
     from.close();
@@ -566,7 +571,7 @@ class const ReferenceTileCard({
 /// remove, wrapped around the caller's tile content (or a skeleton / missing
 /// / error stand-in). Replace comes first of the three: it is the row's
 /// trigger, which Escape in its picker hands focus back to. [focusNode] is
-/// Replace's, or Remove's in a row that has no Replace.
+/// Replace's, or the row's own where it has no Replace. That one is no Tab stop.
 class const _SelectedRow({
   required final int index,
   required final bool reorderable,
@@ -581,7 +586,8 @@ class const _SelectedRow({
   @override
   Widget build(BuildContext context) {
     final l10n = context.adminL10n;
-    return FieldChrome(
+    final ownFocus = onReplace == null ? focusNode : null;
+    final row = FieldChrome(
       invalid: invalid,
       padding: const EdgeInsets.all(AdminSpacing.md),
       child: Row(
@@ -623,11 +629,17 @@ class const _SelectedRow({
               icon: context.icons.close,
               onTap: onRemove!,
               label: l10n.remove,
-              focusNode: onReplace == null ? focusNode : null,
             ),
           ],
         ],
       ),
+    );
+    return Focus(
+      focusNode: ownFocus,
+      canRequestFocus: ownFocus != null,
+      skipTraversal: true,
+      includeSemantics: false,
+      child: row,
     );
   }
 }

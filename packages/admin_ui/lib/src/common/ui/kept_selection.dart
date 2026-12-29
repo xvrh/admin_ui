@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import 'enter_keeps_focus.dart';
 import 'popover.dart';
 
 /// Gives the text field [builder] makes its cursor and its selection back
@@ -13,7 +14,8 @@ import 'popover.dart';
 /// replace it. Reached with Tab, or from another field, it still does, as a
 /// browser's fields do.
 ///
-/// Enter held down in the field submits it once.
+/// Enter held down in the field submits it once. In a field of several lines
+/// where it is one more line, each repeat is another.
 ///
 /// Nothing the field shows is text of the page around it: a drag across a
 /// form selects neither its hint, which stays in the tree once the field is
@@ -57,24 +59,28 @@ class _KeptSelectionState extends State<KeptSelection> {
   /// says so.
   bool _tabbed = false;
 
-  KeyEventResult _onKeyEvent(FocusNode _, KeyEvent event) {
-    final key = event.logicalKey;
-    _tabbed = event is! KeyUpEvent && key == LogicalKeyboardKey.tab;
-    final enter =
-        key == LogicalKeyboardKey.enter ||
-        key == LogicalKeyboardKey.numpadEnter;
-    return enter && event is KeyRepeatEvent && _oneLine
-        ? KeyEventResult.handled
+  KeyEventResult _onKeyEvent(FocusNode node, KeyEvent event) {
+    _tabbed =
+        event is! KeyUpEvent && event.logicalKey == LogicalKeyboardKey.tab;
+    return event is KeyRepeatEvent && _enterSubmits
+        ? dropHeldEnter(node, event)
         : KeyEventResult.ignored;
   }
 
-  /// Whether the keyboard is in a text of one line. In one of many, each Enter
-  /// is one more.
-  bool get _oneLine =>
-      FocusManager.instance.primaryFocus?.context
-          ?.findAncestorWidgetOfExactType<EditableText>()
-          ?.maxLines ==
-      1;
+  /// Whether the keyboard is in a text that Enter submits, and does not give one
+  /// more line.
+  bool get _enterSubmits {
+    final text = FocusManager.instance.primaryFocus?.context
+        ?.findAncestorWidgetOfExactType<EditableText>();
+    if (text == null) return false;
+    // Flutter's own when the text names none.
+    final action =
+        text.textInputAction ??
+        (text.keyboardType == TextInputType.multiline
+            ? TextInputAction.newline
+            : TextInputAction.done);
+    return text.maxLines == 1 || action != TextInputAction.newline;
+  }
 
   void _onFocusChange(bool focused) {
     if (focused) {

@@ -142,36 +142,47 @@ class _PickerState extends State<_Picker> {
     }
   }
 
-  void _pick(String hex, VoidCallback close) {
+  void _pick(String hex, PopoverController controller) {
     final norm = normalizeHex(hex);
     if (norm == null) return;
     widget.onChanged?.call(norm);
-    close();
+    controller.close();
   }
 
   /// Closes the picker around [menu] with the colour that was typed.
   void _submitHex(BuildContext menu) {
-    if (normalizeHex(_hexController.text) == null) {
+    final hex = normalizeHex(_hexController.text);
+    if (hex == null) {
       setState(() => _hexError = context.adminL10n.fields.hexDigitsError);
       return;
     }
-    // The page has forgotten the trigger if Enter was pressed in the box.
-    _pick(_hexController.text, () => Popover.dismiss(menu));
+    // The page has forgotten the trigger if Enter was pressed in the box. It is
+    // given the keyboard first: the app can then ask it for another control.
+    Popover.dismiss(menu);
+    widget.onChanged?.call(hex);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Popover(
-      side: PopoverSide.bottom,
-      align: PopoverAlign.start,
-      autofocus: false,
-      closeOnFocusOut: true,
-      anchor: (context, controller) {
-        _syncOpen(controller.isOpen);
-        return _trigger(controller);
-      },
-      content: (context, controller) =>
-          Focus(focusNode: _content, child: _menu(context, controller)),
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      includeSemantics: false,
+      // Enter held down picks a colour and no more: the keyboard goes from the
+      // picker to the trigger, which would open it again.
+      onKeyEvent: dropHeldEnter,
+      child: Popover(
+        side: PopoverSide.bottom,
+        align: PopoverAlign.start,
+        autofocus: false,
+        closeOnFocusOut: true,
+        anchor: (context, controller) {
+          _syncOpen(controller.isOpen);
+          return _trigger(controller);
+        },
+        content: (context, controller) =>
+            Focus(focusNode: _content, child: _menu(context, controller)),
+      ),
     );
   }
 
@@ -262,7 +273,7 @@ class _PickerState extends State<_Picker> {
         color != null && normalizeHex(hex) == normalizeHex(widget.value ?? '');
     final radius = context.radii.radiusSmall;
     return Tappable(
-      onTap: () => _pick(hex, controller.close),
+      onTap: () => _pick(hex, controller),
       focusNode: selected ? _selectedSwatch : null,
       semanticLabel: normalizeHex(hex) ?? hex,
       selected: selected,

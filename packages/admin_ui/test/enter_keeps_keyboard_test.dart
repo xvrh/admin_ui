@@ -613,6 +613,155 @@ void main() {
     }, variant: _desktop);
   });
 
+  group('what opens over the page as Enter takes the field away or disables it '
+      'has the keyboard:', () {
+    final overs = <String, void Function(BuildContext context)>{
+      'a dialog': (context) => showDialog<void>(
+        context: context,
+        builder: (_) => const Dialog(child: Text('Over')),
+      ),
+      'a page': (context) => Navigator.push(
+        context,
+        MaterialPageRoute<void>(builder: (_) => const Text('Over')),
+      ),
+    };
+    for (final MapEntry(key: over, value: open) in overs.entries) {
+      for (final field in ['taken away', 'disabled', 'in a popover']) {
+        // A dialog is over the navigator the page is in, too.
+        for (final nested in [false, if (over == 'a dialog') true]) {
+          testWidgets('$over, the field $field'
+              '${nested ? ', in a navigator of the page' : ''}', (
+            tester,
+          ) async {
+            var tops = 0;
+            var editing = true;
+            Widget page(BuildContext context) => StatefulBuilder(
+              builder: (context, setState) {
+                Widget input(VoidCallback ends) => InputField(
+                  label: 'Name',
+                  enabled: editing,
+                  onSubmitted: (_) {
+                    ends();
+                    open(context);
+                  },
+                );
+                return switch (field) {
+                  'in a popover' => Popover(
+                    anchor: (_, popover) =>
+                        Button('Rename', onPressed: popover.open),
+                    content: (_, popover) =>
+                        SizedBox(width: 200, child: input(popover.close)),
+                  ),
+                  'taken away' when !editing => const Text('Name'),
+                  _ => input(() => setState(() => editing = false)),
+                };
+              },
+            );
+            await _pump(
+              tester,
+              nested
+                  ? SizedBox(
+                      height: 200,
+                      child: Navigator(
+                        onGenerateRoute: (_) =>
+                            MaterialPageRoute<void>(builder: page),
+                      ),
+                    )
+                  : Builder(builder: page),
+              onTop: () => tops++,
+            );
+            await _key(tester, LogicalKeyboardKey.tab);
+            if (field == 'in a popover') {
+              await tester.tap(
+                find.text('Rename'),
+                kind: PointerDeviceKind.mouse,
+              );
+              await tester.pumpAndSettle();
+            }
+            await tester.tap(
+              find.byType(EditableText),
+              kind: PointerDeviceKind.mouse,
+            );
+            await tester.pump();
+            await _enter(tester);
+            expect(
+              FocusManager.instance.primaryFocus,
+              FocusScope.of(tester.element(find.text('Over'))),
+            );
+            if (over == 'a dialog') {
+              await _key(tester, LogicalKeyboardKey.escape);
+              expect(find.text('Over'), findsNothing);
+            }
+            await _key(tester, LogicalKeyboardKey.enter);
+            expect(tops, 0);
+          }, variant: _desktop);
+        }
+      }
+    }
+  });
+
+  testWidgets('what the app asks for after the frame, on Enter, comes with the '
+      'next frame', (tester) async {
+    final next = FocusNode();
+    addTearDown(next.dispose);
+    await _pump(
+      tester,
+      Column(
+        children: [
+          InputField(
+            label: 'Name',
+            onSubmitted: (_) => WidgetsBinding.instance.addPostFrameCallback(
+              (_) => next.requestFocus(),
+            ),
+          ),
+          InputField(label: 'Next', focusNode: next),
+        ],
+      ),
+    );
+    await tester.tap(
+      find.byType(EditableText).first,
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pumpAndSettle();
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    expect(tester.binding.hasScheduledFrame, isTrue);
+    await tester.pump();
+    expect(next.hasPrimaryFocus, isTrue);
+  }, variant: _desktop);
+
+  testWidgets('Enter gives the keyboard back to the button of a popover that '
+      'the app dismisses', (tester) async {
+    final sent = <String>[];
+    await _pump(
+      tester,
+      Popover(
+        anchor: (_, popover) => Button('Comment', onPressed: popover.open),
+        content: (context, _) => SizedBox(
+          width: 200,
+          child: Material(
+            child: MentionField(
+              candidates: const [],
+              onSubmit: (body) {
+                sent.add(body);
+                Popover.dismiss(context);
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Comment'), kind: PointerDeviceKind.mouse);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(EditableText), kind: PointerDeviceKind.mouse);
+    await tester.pump();
+    tester.testTextInput.enterText('Done');
+    await _enter(tester, TextInputAction.send);
+    expect(sent, ['Done']);
+    expect(find.byType(EditableText), findsNothing);
+    expect(_on(tester, 'Comment'), isTrue);
+  }, variant: _desktop);
+
   testWidgets('a table has the keyboard back when the row of the cell that is '
       'edited goes, with no Enter', (tester) async {
     var tops = 0;
@@ -749,20 +898,37 @@ void main() {
     expect(submitted, ['red', 'red']);
   }, variant: _desktop);
 
-  testWidgets('Enter held down in a field of many lines is its own', (
-    tester,
-  ) async {
-    await _pump(tester, const InputField(label: 'Note', maxLines: 3));
-    await tester.tap(find.byType(EditableText), kind: PointerDeviceKind.mouse);
-    await tester.pump();
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
-    expect(
-      await tester.sendKeyRepeatEvent(LogicalKeyboardKey.enter),
-      isFalse,
-      reason: 'left to the platform, which types a line break',
-    );
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
-  }, variant: _desktop);
+  for (final (what, field, own) in [
+    // Left to the platform, which types a line break.
+    ('is its own', const InputField(maxLines: 3), true),
+    (
+      'submits it once where Enter sends',
+      const InputField(maxLines: 3, textInputAction: TextInputAction.send),
+      false,
+    ),
+    (
+      'submits it once where it holds one paragraph',
+      const InputField(maxLines: 3, keyboardType: TextInputType.text),
+      false,
+    ),
+  ]) {
+    testWidgets('Enter held down in a field of many lines $what', (
+      tester,
+    ) async {
+      await _pump(tester, field);
+      await tester.tap(
+        find.byType(EditableText),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pump();
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
+      expect(
+        await tester.sendKeyRepeatEvent(LogicalKeyboardKey.enter),
+        isNot(own),
+      );
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
+    }, variant: _desktop);
+  }
 
   testWidgets('a field is submitted once by Enter, with the keyboard still '
       'in it', (tester) async {
@@ -1051,6 +1217,102 @@ void main() {
     expect(hex, findsNothing);
     expect(FocusManager.instance.primaryFocus, trigger);
   }, variant: _desktop);
+
+  group('a colour typed', () {
+    /// Types one in the picker of a field, and submits it with [submit].
+    Future<List<String>> typed(
+      WidgetTester tester, {
+      required Future<void> Function() submit,
+      void Function(BuildContext context)? onPick,
+      FocusNode? next,
+    }) async {
+      final picked = <String>[];
+      await _pump(
+        tester,
+        Column(
+          children: [
+            StatefulBuilder(
+              builder: (context, setState) => ColorBody(
+                value: picked.lastOrNull,
+                onChanged: (v) {
+                  setState(() => picked.add(v));
+                  onPick?.call(context);
+                },
+              ),
+            ),
+            InputField(label: 'Next', focusNode: next),
+          ],
+        ),
+      );
+      await tester.tap(find.byType(ColorBody), kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(PopoverMenuSurface),
+          matching: find.byType(EditableText),
+        ),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pump();
+      tester.testTextInput.enterText('00ff00');
+      await tester.pump();
+      await submit();
+      await tester.pumpAndSettle();
+      expect(find.byType(PopoverMenuSurface), findsNothing);
+      return picked;
+    }
+
+    testWidgets('is picked once by Enter held down', (tester) async {
+      final picked = await typed(
+        tester,
+        submit: () async {
+          await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
+          await tester.testTextInput.receiveAction(TextInputAction.done);
+          for (var i = 0; i < 6; i++) {
+            await tester.pumpAndSettle();
+            await tester.sendKeyRepeatEvent(LogicalKeyboardKey.enter);
+          }
+          await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
+        },
+      );
+      expect(picked, ['#00FF00']);
+    }, variant: _desktop);
+
+    for (final how in ['Enter', 'Set']) {
+      Future<void> submit(WidgetTester tester) => how == 'Enter'
+          ? _enter(tester)
+          : tester.tap(find.text('Set'), kind: PointerDeviceKind.mouse);
+
+      testWidgets('with $how leaves the keyboard to the control the app asks '
+          'for', (tester) async {
+        final next = FocusNode();
+        addTearDown(next.dispose);
+        await typed(
+          tester,
+          next: next,
+          submit: () => submit(tester),
+          onPick: (_) => next.requestFocus(),
+        );
+        expect(next.hasPrimaryFocus, isTrue);
+      }, variant: _desktop);
+
+      testWidgets('with $how leaves the keyboard to the dialog the app opens', (
+        tester,
+      ) async {
+        await typed(
+          tester,
+          submit: () => submit(tester),
+          onPick: (context) => showDialog<void>(
+            context: context,
+            builder: (_) => const Dialog(child: Text('Over')),
+          ),
+        );
+        expect(find.text('Over'), findsOneWidget);
+        await _key(tester, LogicalKeyboardKey.escape);
+        expect(find.text('Over'), findsNothing);
+      }, variant: _desktop);
+    }
+  });
 
   test('every one-line text field of the kit says what Enter does', () {
     const others = {
