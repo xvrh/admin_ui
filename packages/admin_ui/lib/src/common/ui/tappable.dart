@@ -17,6 +17,7 @@ import 'package:material_ui/material_ui.dart';
 import '../browser_link.dart';
 import 'browser_link.dart';
 import 'focus_ring.dart';
+import 'keyboard_focus.dart';
 import 'touch_target_adjustment.dart';
 
 /// Ripple-free tap target — the house alternative to [InkWell]. Components paint
@@ -256,9 +257,10 @@ class Tappable extends StatefulWidget {
        statesBuilder = null;
 
   /// Content built from the live interaction states: [WidgetState.hovered],
-  /// [WidgetState.pressed], [WidgetState.focused] (only while the keyboard
-  /// highlight shows, so a click never lights it), [WidgetState.disabled]
-  /// (no [onTap]) and [WidgetState.selected] ([selected] true).
+  /// [WidgetState.pressed], [WidgetState.focused] (only while a [FocusRing]
+  /// shows, so neither a click lights it nor the focus that the app moves here
+  /// after one), [WidgetState.disabled] (no [onTap]) and
+  /// [WidgetState.selected] ([selected] true).
   const Tappable.states({
     super.key,
     required this.onTap,
@@ -299,15 +301,15 @@ class Tappable extends StatefulWidget {
 /// ⌘ or Ctrl and Enter on a link.
 class const _NewTabIntent() extends Intent;
 
-class _TappableState extends State<Tappable> {
+class _TappableState extends State<Tappable> with KeyboardFocusWatch<Tappable> {
   WidgetStatesController? _ownStates;
   FocusNode? _ownFocusNode;
 
   /// Whether the pointer is over the target, whatever the controller holds.
   bool _pointerInside = false;
 
-  /// Whether the keyboard focus highlight shows on the target.
-  bool _showsFocus = false;
+  /// Whether [WidgetState.focused] was reported last.
+  bool _reportedFocus = false;
 
   /// Whether a check for a focusable inside the target is pending or done,
   /// in a debug build; cleared while the target cannot take focus.
@@ -385,9 +387,18 @@ class _TappableState extends State<Tappable> {
   void initState() {
     super.initState();
     _syncStates();
+    // The node may come with the focus, as a sidebar's does while its rail
+    // opens over the page. The app's own controller hears of it after the
+    // frame: a widget above that builds with it is building now.
+    if (widget.statesController == null) {
+      _syncFocusHighlight();
+    } else if (_focusNode.hasPrimaryFocus) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _syncFocusHighlight();
+      });
+    }
     _states.addListener(_onStatesChanged);
     _focusNode.addListener(_onFocusNode);
-    FocusManager.instance.addHighlightModeListener(_onHighlightMode);
   }
 
   @override
@@ -432,7 +443,6 @@ class _TappableState extends State<Tappable> {
 
   @override
   void dispose() {
-    FocusManager.instance.removeHighlightModeListener(_onHighlightMode);
     _focusNode.removeListener(_onFocusNode);
     _states.removeListener(_onStatesChanged);
     _ownStates?.dispose();
@@ -485,20 +495,18 @@ class _TappableState extends State<Tappable> {
     if (_announces && mounted) setState(() {});
   }
 
-  void _onHighlightMode(FocusHighlightMode _) => _syncFocusHighlight();
+  @override
+  void onKeyboardFocus() => _syncFocusHighlight();
 
-  /// Reports [WidgetState.focused] while the target itself holds focus — not
-  /// a focusable inside it — and the keyboard highlight shows. Read from
-  /// [FocusManager.highlightMode] on every change rather than cached: a
-  /// connected mouse can switch the mode without notifying. Only a change is
-  /// written, so a pinned focus stays.
+  /// Reports [WidgetState.focused] while the target itself holds focus, not a
+  /// focusable inside it, and it shows. Read on every change rather than
+  /// cached: a connected mouse can switch Flutter's highlight mode without
+  /// notifying. Only a change is written, so a pinned focus stays.
   void _syncFocusHighlight() {
-    final shows =
-        _focusNode.hasPrimaryFocus &&
-        _canFocus &&
-        FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
-    if (shows == _showsFocus) return;
-    _showsFocus = shows;
+    holdsFocus = _focusNode.hasPrimaryFocus && _canFocus;
+    final shows = showsFocus;
+    if (shows == _reportedFocus) return;
+    _reportedFocus = shows;
     _states.update(WidgetState.focused, shows);
   }
 
@@ -604,6 +612,11 @@ class _TappableState extends State<Tappable> {
         child: child,
       );
     }
+
+    child = FocusPin(
+      pinned: states.contains(WidgetState.focused) && !_reportedFocus,
+      child: child,
+    );
 
     final tracksPress = _tracksPress;
     final content = child;

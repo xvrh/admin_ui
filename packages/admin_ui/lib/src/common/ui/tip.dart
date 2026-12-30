@@ -1,15 +1,16 @@
+/// @docImport 'focus_ring.dart';
 /// @docImport 'menu.dart';
 library;
 
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/spacing.dart';
 import '../../theme/tokens.dart';
+import 'keyboard_focus.dart';
 import 'popover.dart';
 
 /// A token-styled tooltip — hover (or long-press) [child] to reveal [message].
@@ -24,8 +25,8 @@ import 'popover.dart';
 /// ([showArrow]); it takes its own [waitDuration]; and it shows a [shortcut]
 /// after the message.
 ///
-/// A Tip also opens as the focus comes into [child], in the keyboard highlight
-/// mode, and closes when the focus leaves or on Escape. A click opens none:
+/// A Tip also opens as the focus comes into [child] where a [FocusRing] would
+/// show, and closes when the focus leaves or on Escape. A click opens none:
 /// neither one on [child], nor one that closes a menu or a dialog, which then
 /// gives the focus back.
 class const Tip({
@@ -98,11 +99,7 @@ class _TipState extends State<Tip> {
 
   bool _focused = false;
 
-  @override
-  void initState() {
-    super.initState();
-    _LastInput.add();
-  }
+  final _keyboardFocus = KeyboardFocus.instance;
 
   @override
   void didUpdateWidget(Tip old) {
@@ -115,7 +112,6 @@ class _TipState extends State<Tip> {
 
   @override
   void dispose() {
-    _LastInput.remove();
     _placement.dispose();
     super.dispose();
   }
@@ -134,10 +130,8 @@ class _TipState extends State<Tip> {
 
   void _showForFocus() {
     if (!mounted || !_focused || _shownForFocus) return;
-    if (_LastInput.isPointer) return;
-    if (FocusManager.instance.highlightMode != FocusHighlightMode.traditional) {
-      return;
-    }
+    // The focus may show after a click too, which opens none.
+    if (_keyboardFocus.pressed || !_keyboardFocus.shows) return;
     _shownForFocus = _tooltip.currentState?.ensureTooltipVisible() ?? false;
   }
 
@@ -256,49 +250,6 @@ class _TipState extends State<Tip> {
       child: tooltip,
     );
   }
-}
-
-/// What the user did last, a press or a key, watched once for every mounted
-/// [Tip]: on a desktop a mouse sets Flutter's keyboard highlight as well.
-abstract final class _LastInput {
-  static var _tips = 0;
-  static var isPointer = false;
-
-  static void add() {
-    if (_tips++ > 0) return;
-    GestureBinding.instance.pointerRouter.addGlobalRoute(_onPointer);
-    HardwareKeyboard.instance.addHandler(_onKey);
-  }
-
-  static void remove() {
-    if (--_tips > 0) return;
-    GestureBinding.instance.pointerRouter.removeGlobalRoute(_onPointer);
-    HardwareKeyboard.instance.removeHandler(_onKey);
-    isPointer = false;
-  }
-
-  static void _onPointer(PointerEvent event) {
-    if (event is PointerDownEvent) isPointer = true;
-  }
-
-  static bool _onKey(KeyEvent event) {
-    // A modifier alone may be the user leaving for another window.
-    if (event is KeyDownEvent && !_modifiers.contains(event.logicalKey)) {
-      isPointer = false;
-    }
-    return false;
-  }
-
-  static final _modifiers = {
-    LogicalKeyboardKey.shiftLeft,
-    LogicalKeyboardKey.shiftRight,
-    LogicalKeyboardKey.controlLeft,
-    LogicalKeyboardKey.controlRight,
-    LogicalKeyboardKey.altLeft,
-    LogicalKeyboardKey.altRight,
-    LogicalKeyboardKey.metaLeft,
-    LogicalKeyboardKey.metaRight,
-  };
 }
 
 /// [Tip.shortcut] in the chip: the chip's type, muted toward its fill.

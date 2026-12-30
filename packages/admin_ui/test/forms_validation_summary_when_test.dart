@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'painted_ring.dart';
+
 // When a `ValidationSummary` shows, by the form's `ValidationMode`: it lists
 // what a refused submit found. A message an edit already shows holds the
 // submit back, so there is none to refuse and the save bar says it.
@@ -12,6 +14,11 @@ const _kitLanguages = AdminLanguages([adminEn]);
 extension type Contact(FormScope _s) {
   ValueCell<String> get name => _s.text('name');
   ValueCell<String> get email => _s.text('email');
+}
+
+extension type Terms(FormScope _s) {
+  ValueCell<bool> get agreed => _s.boolean('agreed');
+  ValueCell<bool> get adult => _s.boolean('adult');
 }
 
 typedef Values = ({String name, String email});
@@ -261,4 +268,80 @@ void main() {
       expect(listed(tester), ['Email: ${controller.errors['email']}']);
     });
   });
+
+  testWidgets(
+    'Save and an entry of the summary, clicked, show the focus on '
+    'the control at fault, until it moves on',
+    (tester) async {
+      final controller = ValueFormController<(bool, bool)>(
+        read: (s) => (Terms(s).agreed.value, Terms(s).adult.value),
+        write: (s, v) => Terms(s)
+          ..agreed.set(v.$1)
+          ..adult.set(v.$2),
+        initial: (false, false),
+        requireChanges: false,
+        rules: (s) => [
+          for (final cell in [Terms(s).agreed, Terms(s).adult])
+            FieldRules(
+              cell,
+              validators: [(bool on, _) => on ? null : 'Say yes'],
+            ),
+        ],
+        onSubmit: (_) async {},
+      );
+      addTearDown(controller.dispose);
+      final f = Terms(controller.scope);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildAppTheme(irisTheme.tokens),
+          localizationsDelegates: _kitLanguages.delegates,
+          home: Scaffold(
+            body: ValueForm(
+              controller: controller,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  FormSaveBar(controller: controller, commitKey: _save),
+                  const ValidationSummary(),
+                  BooleanField(f.agreed, label: 'Terms'),
+                  BooleanField(f.adult, label: 'Of age'),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final ring = paintedRings(irisTheme.tokens);
+      void expectRingIn(String label) => expect(
+        find.descendant(
+          of: find.byWidgetPredicate(
+            (w) => w is FieldShell && w.label == label,
+          ),
+          matching: ring,
+        ),
+        findsOneWidget,
+      );
+      await clickOn(tester, find.byKey(_save));
+      expectRingIn('Terms');
+      await clickOn(
+        tester,
+        find.descendant(of: summary, matching: find.byType(TextLink)).last,
+      );
+      expectRingIn('Of age');
+      expect(ring, findsOneWidget);
+
+      final adult = FocusManager.instance.primaryFocus!..unfocus();
+      await tester.pumpAndSettle();
+      adult.requestFocus();
+      await tester.pumpAndSettle();
+      expect(adult.hasPrimaryFocus, isTrue);
+      expect(ring, findsNothing);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.macOS,
+      TargetPlatform.windows,
+    }),
+  );
 }

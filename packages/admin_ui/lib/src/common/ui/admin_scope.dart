@@ -7,6 +7,7 @@ import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
 import 'browser_swipe_guard.dart';
 import 'command_registry.dart';
+import 'keyboard_focus.dart';
 import 'leave_guard.dart';
 import 'modal_anchor.dart';
 import 'text_selection_area.dart';
@@ -139,6 +140,8 @@ class _AdminScopeState extends State<AdminScope> {
   void initState() {
     super.initState();
     _focus.addListener(_onFocus);
+    // Hears a click on a page that has none of the kit's controls.
+    KeyboardFocus.watch();
     _window = AppLifecycleListener(onResume: _onReturn);
   }
 

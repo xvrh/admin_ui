@@ -17,6 +17,7 @@ import '../../theme/theme.dart';
 import '../../theme/tokens.dart';
 import '../text_metrics.dart';
 import 'focus_ring.dart';
+import 'keyboard_focus.dart';
 import 'tappable.dart';
 import 'tip.dart';
 
@@ -367,7 +368,10 @@ class _SegmentedState<T> extends State<Segmented<T>>
     );
     // One Tab stop, and the arrows select (or, read-only, only move), so the
     // ring goes round the whole control, where the clip can't cut it.
-    group = FocusRing(focused: _focused, radius: radius, child: group);
+    group = FocusPin(
+      pinned: _focused && !_nodes.any((n) => n.hasFocus),
+      child: FocusRing(focused: _focused, radius: radius, child: group),
+    );
     return widget.expand
         ? group
         : Align(

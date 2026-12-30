@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:admin_ui/src/assets/ui/image_cropper.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -977,4 +978,42 @@ void main() {
       expect(await drag(CropMode.frame), _rect(60, 30, 260, 130));
     });
   });
+
+  for (final mode in CropMode.values) {
+    testWidgets('dragging the crop by ${mode.name} gives it the keyboard, and '
+        'its outline shows at the next key', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          _Cropper(
+            initial: const CropValue(rect: Rect.fromLTRB(0.4, 0.4, 0.6, 0.6)),
+            mode: mode,
+            lockedAspect: 2,
+          ),
+        ),
+      );
+      // Drawn round the crop, and seen through.
+      final outline = paints
+        ..something(
+          (method, arguments) =>
+              method == #drawRect &&
+              (arguments[1] as Paint).style == PaintingStyle.stroke &&
+              ((arguments[1] as Paint).color.a - 0.7).abs() < 0.01,
+        );
+      final crop = find.byType(CustomPaint).last;
+
+      final mouse = await _press(tester, 200, 100);
+      await mouse.moveBy(const Offset(20, 0));
+      await mouse.up();
+      await tester.pump();
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'ImageCropper');
+      expect(crop, isNot(outline));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      expect(crop, outline);
+      await (await _press(tester, 200, 100)).up();
+      await tester.pump();
+      expect(crop, outline);
+    }, variant: _desktops);
+  }
 }

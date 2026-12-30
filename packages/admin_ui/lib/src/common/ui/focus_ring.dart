@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../theme/contrast.dart';
 import '../../theme/tokens.dart';
+import 'keyboard_focus.dart';
 
 /// The theme's keyboard-focus ring around [child]: a `context.focus.width`
 /// outline in the palette's `focusRing`, starting `context.focus.offset`
@@ -17,16 +18,23 @@ import '../../theme/tokens.dart';
 /// flush ring with a `context.focus.innerWidth` lays a `surface` band that
 /// wide just inside it, over the child's edge: Fluent's two-tone ring.
 ///
-/// Shown while [focused] and the app is in keyboard highlight mode, so a click
-/// or a tap never lights it. Painted over and around the child without taking
-/// space or changing the child's constraints, so showing it never moves
-/// anything. Every focusable control in the kit draws its focus with this.
+/// Shown while [focused], as a browser's `:focus-visible` is: not where a
+/// click brought the focus, nor where the app moved it after one, as to a
+/// dialog's button, but from the next key on, a modifier key alone aside. A
+/// click that leaves the focus where it is hides nothing: Enter still goes
+/// there. A finger hides it, until a key. In an app that sets
+/// [FocusManager.highlightStrategy] to
+/// [FocusHighlightStrategy.alwaysTraditional], it shows after a press too.
+///
+/// Painted over and around the child without taking space or changing the
+/// child's constraints, so showing it never moves anything. Every focusable
+/// control in the kit draws its focus with this.
 class const FocusRing({
   super.key,
 
-  /// Whether [child] holds keyboard focus — e.g. tracked from an [InkWell]'s
-  /// `onFocusChange`, or a [FocusableActionDetector]'s
-  /// `onShowFocusHighlight`.
+  /// Whether [child] holds the focus — e.g. tracked from an [InkWell]'s or a
+  /// [FocusableActionDetector]'s `onFocusChange`. The ring sees to when it
+  /// shows.
   required final bool focused,
 
   /// Corner radius of [child]'s edge; the ring follows it.
@@ -58,28 +66,27 @@ class const FocusRing({
   State<FocusRing> createState() => _FocusRingState();
 }
 
-class _FocusRingState extends State<FocusRing> {
+class _FocusRingState extends State<FocusRing>
+    with KeyboardFocusWatch<FocusRing> {
   @override
   void initState() {
     super.initState();
-    FocusManager.instance.addHighlightModeListener(_onHighlightMode);
+    holdsFocus = widget.focused;
   }
 
   @override
-  void dispose() {
-    FocusManager.instance.removeHighlightModeListener(_onHighlightMode);
-    super.dispose();
-  }
-
-  void _onHighlightMode(FocusHighlightMode _) {
-    if (widget.focused) setState(() {});
+  void didUpdateWidget(FocusRing oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    holdsFocus = widget.focused;
   }
 
   @override
   Widget build(BuildContext context) {
-    final visible =
+    final shows =
+        showsFocus ||
         widget.focused &&
-        FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
+            FocusPin.of(context) &&
+            KeyboardFocus.instance.highlights;
     final spec = context.focus;
     final colors = context.colors;
     final offset = FocusRing._offsetOf(context);
@@ -117,7 +124,7 @@ class _FocusRingState extends State<FocusRing> {
       clipBehavior: Clip.none,
       children: [
         widget.child,
-        if (visible) ...[
+        if (shows) ...[
           if (offset > 0)
             band(offset, offset, colors.surface)
           else if (offset < 0)

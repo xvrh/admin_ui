@@ -1,8 +1,14 @@
 import 'package:admin_ui/admin_ui.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'painted_ring.dart';
+
+const _desktops = TargetPlatformVariant({
+  TargetPlatform.macOS,
+  TargetPlatform.windows,
+});
 
 Widget _host(Widget child) => MaterialApp(
   theme: buildAppTheme(defaultTokens),
@@ -82,62 +88,82 @@ void main() {
     expect(find.text('Settings'), findsNothing);
   });
 
-  testWidgets(
-    'a menu closed by a click gives the focus back and opens no '
-    'tip; one closed by Escape does',
-    (tester) async {
-      await tester.pumpWidget(
-        _host(
-          MenuButton(
-            icon: Icons.more_horiz,
-            entries: [MenuItem('Copy', onSelect: () {})],
-          ),
+  testWidgets('a menu closed by a click gives the focus back and opens no '
+      'tip; one closed by Escape does', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        MenuButton(
+          icon: Icons.more_horiz,
+          entries: [MenuItem('Copy', onSelect: () {})],
         ),
-      );
-      Future<void> click(Offset at) async {
-        await tester.tapAt(at, kind: PointerDeviceKind.mouse);
-        await tester.pumpAndSettle();
-      }
+      ),
+    );
+    Future<void> click(Offset at) => clickAt(tester, at);
 
-      final more = tester.getCenter(find.byType(MenuButton));
-      await click(more);
-      expect(find.text('Copy'), findsOneWidget);
-      await click(const Offset(20, 20));
-      expect(find.text('Copy'), findsNothing);
-      expect(
-        FocusManager.instance.primaryFocus!.context!
-            .findAncestorWidgetOfExactType<MenuButton>(),
-        isNotNull,
-      );
+    final more = tester.getCenter(find.byType(MenuButton));
+    await click(more);
+    expect(find.text('Copy'), findsOneWidget);
+    await click(const Offset(20, 20));
+    expect(find.text('Copy'), findsNothing);
+    expect(
+      FocusManager.instance.primaryFocus!.context!
+          .findAncestorWidgetOfExactType<MenuButton>(),
+      isNotNull,
+    );
+    expect(find.text('More'), findsNothing);
+
+    await click(more);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('Copy'), findsNothing);
+    expect(find.text('More'), findsOneWidget);
+
+    // Given back later, with no key down any more, and by a click again.
+    for (final byKey in [true, false]) {
+      FocusManager.instance.primaryFocus!.unfocus();
+      await tester.pumpAndSettle();
       expect(find.text('More'), findsNothing);
+      byKey
+          ? await tester.sendKeyEvent(LogicalKeyboardKey.enter)
+          : await click(const Offset(20, 20));
+      // As for a switch to another window.
+      await tester.sendKeyEvent(LogicalKeyboardKey.metaLeft);
+      await tester.pump(const Duration(seconds: 1));
+      Focus.of(tester.element(find.byIcon(Icons.more_horiz))).requestFocus();
+      await tester.pumpAndSettle();
+      expect(find.text('More'), byKey ? findsOneWidget : findsNothing);
+    }
+  }, variant: _desktops);
 
-      await click(more);
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+  testWidgets('a menu closed by a click opens no tip in an app that always '
+      'shows the focus, and one closed by Escape does', (tester) async {
+    addTearDown(
+      () => FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.automatic,
+    );
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTraditional;
+    await tester.pumpWidget(
+      _host(
+        MenuButton(
+          icon: Icons.more_horiz,
+          entries: [MenuItem('Copy', onSelect: () {})],
+        ),
+      ),
+    );
+    final more = find.byIcon(Icons.more_horiz);
+    for (final byClick in [true, false]) {
+      await clickOn(tester, more);
+      expect(find.text('Copy'), findsOneWidget);
+      byClick
+          ? await clickAt(tester, const Offset(20, 20))
+          : await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
       expect(find.text('Copy'), findsNothing);
-      expect(find.text('More'), findsOneWidget);
-
-      // Given back later, with no key down any more, and by a click again.
-      for (final byKey in [true, false]) {
-        FocusManager.instance.primaryFocus!.unfocus();
-        await tester.pumpAndSettle();
-        expect(find.text('More'), findsNothing);
-        byKey
-            ? await tester.sendKeyEvent(LogicalKeyboardKey.enter)
-            : await click(const Offset(20, 20));
-        // As for a switch to another window.
-        await tester.sendKeyEvent(LogicalKeyboardKey.metaLeft);
-        await tester.pump(const Duration(seconds: 1));
-        Focus.of(tester.element(find.byIcon(Icons.more_horiz))).requestFocus();
-        await tester.pumpAndSettle();
-        expect(find.text('More'), byKey ? findsOneWidget : findsNothing);
-      }
-    },
-    variant: const TargetPlatformVariant({
-      TargetPlatform.macOS,
-      TargetPlatform.windows,
-    }),
-  );
+      expect(Focus.of(tester.element(more)).hasFocus, isTrue);
+      expect(find.text('More'), byClick ? findsNothing : findsOneWidget);
+    }
+  }, variant: _desktops);
 
   testWidgets('a message that comes while the keyboard is on the child opens '
       'it', (tester) async {
