@@ -952,26 +952,29 @@ class _CalendarButtonState extends State<_CalendarButton> {
       anchor: (context, controller) => Tip(
         message: label,
         excludeFromSemantics: true,
-        child: Tappable.states(
-          onTap: state.enabled ? controller.toggle : null,
-          focusNode: _node,
-          semanticLabel: label,
-          excludeSemantics: true,
-          expanded: controller.isOpen,
-          // The chrome's field focus shows keyboard focus.
-          showFocusRing: false,
-          builder: (context, states) => FieldChrome(
-            active: controller.isOpen || states.contains(WidgetState.focused),
-            hovered: states.contains(WidgetState.hovered),
-            padding: EdgeInsets.zero,
-            child: SizedBox.square(
-              // Inside a control-wide edge.
-              dimension: side - 2 * context.stroke.control,
-              child: Center(
-                child: Icon(
-                  context.icons.calendar,
-                  size: context.sizes.fieldIcon,
-                  color: state.iconColor(context.colors),
+        child: FieldFocus(
+          node: _node,
+          builder: (context, focused) => Tappable.states(
+            onTap: state.enabled ? controller.toggle : null,
+            focusNode: _node,
+            semanticLabel: label,
+            excludeSemantics: true,
+            expanded: controller.isOpen,
+            // The chrome's field focus shows the focus.
+            showFocusRing: false,
+            builder: (context, states) => FieldChrome(
+              active: controller.isOpen || focused,
+              hovered: states.contains(WidgetState.hovered),
+              padding: EdgeInsets.zero,
+              child: SizedBox.square(
+                // Inside a control-wide edge.
+                dimension: side - 2 * context.stroke.control,
+                child: Center(
+                  child: Icon(
+                    context.icons.calendar,
+                    size: context.sizes.fieldIcon,
+                    color: state.iconColor(context.colors),
+                  ),
                 ),
               ),
             ),

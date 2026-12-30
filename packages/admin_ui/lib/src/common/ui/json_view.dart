@@ -17,6 +17,7 @@ import '../../theme/tokens.dart';
 import '../text_metrics.dart';
 import 'copy_button.dart';
 import 'icon_action.dart';
+import 'keyboard_focus.dart';
 import 'search_field.dart';
 import 'tappable.dart';
 import 'text_selection_area.dart';
@@ -830,12 +831,10 @@ class const _JsonRowView({
   State<_JsonRowView> createState() => _JsonRowViewState();
 }
 
-class _JsonRowViewState extends State<_JsonRowView> {
+class _JsonRowViewState extends State<_JsonRowView>
+    with KeyboardFocusWatch<_JsonRowView> {
   bool _hovered = false;
   bool _focused = false;
-
-  /// Whether a plain leaf line shows the keyboard focus highlight.
-  bool _highlighted = false;
 
   /// The path action's last outcome while it shows: true copied, false
   /// failed, null neither.
@@ -946,12 +945,10 @@ class _JsonRowViewState extends State<_JsonRowView> {
         container: true,
         customSemanticsActions: copyActions,
         child: FocusableActionDetector(
-          onShowFocusHighlight: (shown) {
-            if (shown != _highlighted) setState(() => _highlighted = shown);
-          },
+          onShowFocusHighlight: (shows) => setState(() => holdsFocus = shows),
           child: Container(
             height: widget.height,
-            foregroundDecoration: ring(_highlighted),
+            foregroundDecoration: ring(showsFocus),
             color: fill(const {}),
             child: _content(context),
           ),

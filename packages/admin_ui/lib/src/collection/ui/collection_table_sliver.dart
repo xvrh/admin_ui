@@ -570,6 +570,7 @@ extension _SliverTable<T> on _CollectionTableState<T> {
     if (index == null) return;
     _opened = (key: start.opened, keyboard: start.openedByKeyboard);
     _pointerFocus = !widget.ringOnReturn && !start.openedByKeyboard;
+    _marksReturn = !_pointerFocus;
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _signals.cursor = (

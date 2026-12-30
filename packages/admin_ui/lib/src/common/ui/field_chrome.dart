@@ -548,20 +548,26 @@ class _FieldTriggerState extends State<FieldTrigger> {
         ),
       );
     } else {
-      trigger = Tappable.states(
-        onTap: editable ? _toggle : null,
-        focusNode: _focusNode,
-        autofocus: widget.autofocus,
-        // The chrome's own focus indicator shows keyboard focus, as an
-        // input's does, so the trigger draws no second ring.
-        showFocusRing: false,
-        statesController: widget.statesController,
-        semanticLabel: widget.semanticLabel,
-        expanded: widget.controller.isOpen,
-        builder: (context, states) => chrome(
-          active:
-              widget.controller.isOpen || states.contains(WidgetState.focused),
-          hovered: states.contains(WidgetState.hovered),
+      trigger = FieldFocus(
+        node: _focusNode,
+        builder: (context, focused) => Tappable.states(
+          onTap: editable ? _toggle : null,
+          focusNode: _focusNode,
+          autofocus: widget.autofocus,
+          // The chrome's own focus indicator shows the focus, as an input's
+          // does, so the trigger draws no second ring.
+          showFocusRing: false,
+          statesController: widget.statesController,
+          semanticLabel: widget.semanticLabel,
+          expanded: widget.controller.isOpen,
+          builder: (context, states) => chrome(
+            active:
+                widget.controller.isOpen ||
+                focused ||
+                // Pinned.
+                states.contains(WidgetState.focused),
+            hovered: states.contains(WidgetState.hovered),
+          ),
         ),
       );
     }
@@ -606,6 +612,62 @@ class _FieldTriggerState extends State<FieldTrigger> {
       ],
     );
   }
+}
+
+/// Tells [builder] whether the focus of [node] shows on the border of a
+/// field's trigger. It does as on an input's: after a click too, such as the
+/// one on an option, which gives the trigger the focus back. A
+/// `Tappable.states` reports it to a [FocusRing], which a click never lights.
+/// On a touch screen neither shows.
+@internal
+class const FieldFocus({
+  super.key,
+  required final FocusNode node,
+  required final Widget Function(BuildContext context, bool focused) builder,
+}) extends StatefulWidget {
+  @override
+  State<FieldFocus> createState() => _FieldFocusState();
+}
+
+class _FieldFocusState extends State<FieldFocus> {
+  late bool _shown = _shows;
+
+  bool get _shows =>
+      widget.node.hasPrimaryFocus &&
+      FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.node.addListener(_sync);
+    FocusManager.instance.addHighlightModeListener(_onHighlightMode);
+  }
+
+  @override
+  void didUpdateWidget(FieldFocus oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.node != oldWidget.node) {
+      oldWidget.node.removeListener(_sync);
+      widget.node.addListener(_sync);
+    }
+    _shown = _shows;
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeHighlightModeListener(_onHighlightMode);
+    widget.node.removeListener(_sync);
+    super.dispose();
+  }
+
+  void _onHighlightMode(FocusHighlightMode _) => _sync();
+
+  void _sync() {
+    if (_shows != _shown) setState(() => _shown = _shows);
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _shown);
 }
 
 /// The one chevron every field trigger shows — select, multi-select,

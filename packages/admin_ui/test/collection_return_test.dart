@@ -3,8 +3,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'painted_ring.dart';
+
 // A list that gives its place to a row's page and gets it back stands where
-// it stood, with the focus on the row it opened.
+// it stood, with the focus on the row it opened. The mouse opens the rows and
+// presses Back: the ring on the row is there although a click brought the user
+// back.
+
+const _desktops = TargetPlatformVariant({
+  TargetPlatform.macOS,
+  TargetPlatform.windows,
+});
 
 class _Row(final int id, final String name);
 
@@ -51,7 +60,14 @@ class _HostState extends State<_Host> {
 
   @override
   Widget build(BuildContext context) {
-    if (away) return const Text('a row\'s page');
+    if (away) {
+      return Column(
+        children: [
+          const Text('a row\'s page'),
+          Button('Back', onPressed: back),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -109,9 +125,19 @@ Future<void> _goAndComeBack(WidgetTester tester) async {
   if (!_host.currentState!.away) _host.currentState!.leave();
   await tester.pumpAndSettle();
   expect(find.text('a row\'s page'), findsOneWidget);
-  _host.currentState!.back();
-  await tester.pumpAndSettle();
+  await clickOn(tester, find.text('Back'));
 }
+
+/// Pushes a row's page over the list, which stays under it.
+void _pushPage(BuildContext context) => Navigator.of(context).push<void>(
+  MaterialPageRoute(
+    builder: (context) => Scaffold(
+      body: Center(
+        child: Button('Back', onPressed: () => Navigator.of(context).pop()),
+      ),
+    ),
+  ),
+);
 
 double _top(WidgetTester tester, String text) =>
     tester.getTopLeft(find.text(text)).dy;
@@ -119,7 +145,7 @@ double _top(WidgetTester tester, String text) =>
 bool get _gridFocused =>
     FocusManager.instance.primaryFocus?.debugLabel == 'CollectionTable';
 
-Finder get _ring => find.byWidgetPredicate((w) => w is FocusRing && w.focused);
+Finder get _ring => paintedRings(irisTheme.tokens);
 
 bool _ringOn(WidgetTester tester, String text) => tester
     .getRect(_ring)
@@ -127,14 +153,6 @@ bool _ringOn(WidgetTester tester, String text) => tester
     .contains(tester.getCenter(find.text(text)));
 
 void main() {
-  setUp(() {
-    FocusManager.instance.highlightStrategy =
-        FocusHighlightStrategy.alwaysTraditional;
-  });
-  tearDown(() {
-    FocusManager.instance.highlightStrategy = FocusHighlightStrategy.automatic;
-  });
-
   testWidgets('a table back from a row\'s page shows that row where it was, '
       'ringed', (tester) async {
     final rows = _controller();
@@ -143,7 +161,7 @@ void main() {
     await _scrollTo(tester, 600);
     final before = _top(tester, 'row 20');
 
-    await tester.tap(find.text('row 20'));
+    await clickOn(tester, find.text('row 20'));
     await _goAndComeBack(tester);
 
     expect(_rows(tester).pixels, 600);
@@ -153,7 +171,88 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pump();
     expect(_ringOn(tester, 'row 21'), isTrue);
-  });
+  }, variant: _desktops);
+
+  testWidgets('the ring of the row come back to stays until the next click, '
+      'and a key shows it again', (tester) async {
+    final rows = _controller();
+    addTearDown(rows.dispose);
+    await _pump(
+      tester,
+      _Host(rows, key: _host, above: const Text('Every row')),
+    );
+    await clickOn(tester, find.text('row 5'));
+    await _goAndComeBack(tester);
+    expect(_ringOn(tester, 'row 5'), isTrue);
+
+    await clickOn(tester, find.text('Every row'));
+    expect(_gridFocused, isTrue);
+    expect(_ring, findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pump();
+    expect(_ringOn(tester, 'row 6'), isTrue);
+  }, variant: _desktops);
+
+  for (final ringOnReturn in [true, false]) {
+    testWidgets(
+      'a table that a row\'s page was pushed over has the ring on '
+      'that row after${ringOnReturn ? '' : ', but not without ringOnReturn'}',
+      (tester) async {
+        final rows = [for (var i = 0; i < 10; i++) _Row(i, 'row $i')];
+        await _pump(
+          tester,
+          Builder(
+            builder: (context) => CollectionTable<_Row>(
+              rows: rows,
+              rowKey: (r) => r.id,
+              columns: _columns,
+              ringOnReturn: ringOnReturn,
+              onRowTap: (_) => _pushPage(context),
+            ),
+          ),
+        );
+        await clickOn(tester, find.text('row 5'));
+        await clickOn(tester, find.text('Back'));
+
+        expect(_gridFocused, isTrue);
+        ringOnReturn
+            ? expect(_ringOn(tester, 'row 5'), isTrue)
+            : expect(_ring, findsNothing);
+      },
+      variant: _desktops,
+    );
+  }
+
+  testWidgets('cards to tick that a card\'s page was pushed over have the ring '
+      'on that card after, until the next click', (tester) async {
+    final rows = [for (var i = 0; i < 4; i++) _Row(i, 'row $i')];
+    await _pump(
+      tester,
+      Builder(
+        builder: (context) => Column(
+          children: [
+            const Text('Every row'),
+            Expanded(
+              child: CollectionCards<_Row>(
+                rows: rows,
+                rowKey: (r) => r.id,
+                cardBuilder: (context, row) =>
+                    SizedBox(height: 60, child: Text(row.name)),
+                selected: const {},
+                onSelectionChanged: (_) {},
+                onCardTap: (_) => _pushPage(context),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    await clickOn(tester, find.text('row 1'));
+    await clickOn(tester, find.text('Back'));
+    expect(_ringOn(tester, 'row 1'), isTrue);
+    await clickOn(tester, find.text('Every row'));
+    expect(_ring, findsNothing);
+  }, variant: _desktops);
 
   testWidgets('without ringOnReturn, a row a click opened comes back focused '
       'but not ringed', (tester) async {
@@ -162,7 +261,7 @@ void main() {
     await _pump(tester, _Host(rows, key: _host, ringOnReturn: false));
     await _scrollTo(tester, 600);
 
-    await tester.tap(find.text('row 20'));
+    await clickOn(tester, find.text('row 20'));
     await _goAndComeBack(tester);
 
     expect(_gridFocused, isTrue);
@@ -170,7 +269,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pump();
     expect(_ringOn(tester, 'row 21'), isTrue);
-  });
+  }, variant: _desktops);
 
   testWidgets('rows that came above it while away do not move it', (
     tester,
@@ -180,15 +279,14 @@ void main() {
     await _pump(tester, _Host(rows, key: _host));
     await _scrollTo(tester, 600);
     final before = _top(tester, 'row 20');
-    await tester.tap(find.text('row 20'));
-    await tester.pumpAndSettle();
+    await clickOn(tester, find.text('row 20'));
 
     _source.insertAll(0, [for (var i = 0; i < 3; i++) _Row(100 + i, 'new $i')]);
     await rows.refresh(background: true);
     await _goAndComeBack(tester);
 
     expect(_top(tester, 'row 20'), before);
-  });
+  }, variant: _desktops);
 
   testWidgets('without ringOnReturn, a row the keyboard opened still comes '
       'back with its ring', (tester) async {
@@ -209,14 +307,14 @@ void main() {
 
     expect(_gridFocused, isTrue);
     expect(_ringOn(tester, 'row 5'), isTrue);
-  });
+  }, variant: _desktops);
 
   testWidgets('a list left with its opened row out of sight comes back '
       'scrolled as it was, its focus left alone', (tester) async {
     final rows = _controller();
     addTearDown(rows.dispose);
     await _pump(tester, _Host(rows, key: _host, leaves: false));
-    await tester.tap(find.text('row 2'));
+    await clickOn(tester, find.text('row 2'));
     await _scrollTo(tester, 1000);
     FocusManager.instance.primaryFocus?.unfocus();
 
@@ -224,7 +322,7 @@ void main() {
 
     expect(_rows(tester).pixels, 1000);
     expect(_gridFocused, isFalse);
-  });
+  }, variant: _desktops);
 
   testWidgets('focus another control holds stays there', (tester) async {
     final rows = _controller();
@@ -234,7 +332,7 @@ void main() {
       _Host(rows, key: _host, above: const TextField(autofocus: true)),
     );
     await _scrollTo(tester, 600);
-    await tester.tap(find.text('row 20'));
+    await clickOn(tester, find.text('row 20'));
     await _goAndComeBack(tester);
 
     expect(_rows(tester).pixels, 600);
@@ -244,7 +342,7 @@ void main() {
           ?.findAncestorWidgetOfExactType<TextField>(),
       isNotNull,
     );
-  });
+  }, variant: _desktops);
 
   testWidgets('a click on a selectable page leaves the focus to the row', (
     tester,
@@ -253,24 +351,21 @@ void main() {
     addTearDown(rows.dispose);
     await _pump(tester, SelectionArea(child: _Host(rows, key: _host)));
     await _scrollTo(tester, 600);
-    await tester.tap(find.text('row 20'));
-    await tester.pumpAndSettle();
+    await clickOn(tester, find.text('row 20'));
 
     // A click on the page gives the SelectionArea around it the focus,
     // which is the focus given back when the page goes.
-    await tester.tap(find.text('a row\'s page'));
-    await tester.pumpAndSettle();
+    await clickOn(tester, find.text('a row\'s page'));
     expect(
       FocusManager.instance.primaryFocus?.context
           ?.findAncestorWidgetOfExactType<SelectableRegion>(),
       isNotNull,
     );
-    _host.currentState!.back();
-    await tester.pumpAndSettle();
+    await clickOn(tester, find.text('Back'));
 
     expect(_gridFocused, isTrue);
     expect(_ringOn(tester, 'row 20'), isTrue);
-  });
+  }, variant: _desktops);
 
   testWidgets('a query changed while away starts the list at the top', (
     tester,
@@ -279,8 +374,7 @@ void main() {
     addTearDown(rows.dispose);
     await _pump(tester, _Host(rows, key: _host));
     await _scrollTo(tester, 600);
-    await tester.tap(find.text('row 20'));
-    await tester.pumpAndSettle();
+    await clickOn(tester, find.text('row 20'));
 
     rows.sortBy('name', false);
     await _goAndComeBack(tester);
@@ -288,7 +382,7 @@ void main() {
     expect(rows.position, isNull);
     expect(_rows(tester).pixels, 0);
     expect(_gridFocused, isFalse);
-  });
+  }, variant: _desktops);
 
   testWidgets('rows that land after the table is built are scrolled to', (
     tester,
@@ -311,7 +405,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(_rows(tester).pixels, 400);
-  });
+  }, variant: _desktops);
 
   testWidgets('a card view back from a card\'s page is scrolled as it was, '
       'the card focused', (tester) async {
@@ -323,7 +417,7 @@ void main() {
     );
     await _scrollTo(tester, 500);
 
-    await tester.tap(find.text('card row 12'));
+    await clickOn(tester, find.text('card row 12'));
     await _goAndComeBack(tester);
 
     expect(_rows(tester).pixels, 500);
@@ -331,5 +425,6 @@ void main() {
       Focus.of(tester.element(find.text('card row 12'))).hasPrimaryFocus,
       isTrue,
     );
-  });
+    expect(_ringOn(tester, 'card row 12'), isTrue);
+  }, variant: _desktops);
 }

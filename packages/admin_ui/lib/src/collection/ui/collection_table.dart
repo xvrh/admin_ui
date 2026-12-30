@@ -23,6 +23,7 @@ import '../../common/ui/delayed_loading.dart';
 import '../../common/ui/empty_state.dart';
 import '../../common/ui/focus_ring.dart';
 import '../../common/ui/icon_action.dart';
+import '../../common/ui/keyboard_focus.dart';
 import '../../common/ui/menu.dart';
 import '../../common/ui/menu_press.dart';
 import '../../common/ui/popover.dart';
@@ -1169,6 +1170,10 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
   /// ring then stays hidden, as `:focus-visible` would have it.
   bool _pointerFocus = false;
 
+  /// Whether the focus comes back to a row that was opened as the grid next
+  /// has it: the ring then shows although a click brought the user back.
+  bool _marksReturn = false;
+
   /// The cell a pointer last went down on.
   _Cell? _pressed;
 
@@ -1691,6 +1696,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
       if (!_pointerFocus) _reveal(cursor);
     }
     _syncRing();
+    _markReturn();
   }
 
   void _syncRing() => _signals.ring = _grid.hasPrimaryFocus && !_pointerFocus;
@@ -1698,6 +1704,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
   /// A pointer landed on [cell]: it becomes the focused cell, with no ring.
   void _pointAt(_Cell cell) {
     _pointerFocus = true;
+    _marksReturn = false;
     if (!_details.containsKey(cell.row)) _detailCol = cell.col;
     _signals.cursor = cell;
     _pressed = cell;
@@ -1894,7 +1901,21 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
   /// ringed.
   void _onRowClosed() {
     _pointerFocus = !widget.ringOnReturn && !(_opened?.keyboard ?? false);
+    _marksReturn = !_pointerFocus;
     _syncRing();
+    // The grid may have kept the focus beside the detail.
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _markReturn();
+    });
+  }
+
+  /// Shows the ring of the row the user is back on, until their next click.
+  void _markReturn() {
+    if (!_marksReturn || !_grid.hasPrimaryFocus || widget.openRow != null) {
+      return;
+    }
+    _marksReturn = false;
+    KeyboardFocus.instance.showUntilPress();
   }
 
   /// The [CollectionTable.openRow] the focused cell has been put on.
@@ -2282,6 +2303,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
 
   void _open(T row, {required bool keyboard}) {
     _opened = (key: _keyOf(row), keyboard: keyboard);
+    _marksReturn = widget.ringOnReturn || keyboard;
     widget.onRowTap!(row);
   }
 
@@ -2354,6 +2376,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
     if (index == null) return;
     _opened = (key: start.opened, keyboard: start.openedByKeyboard);
     _pointerFocus = !widget.ringOnReturn && !start.openedByKeyboard;
+    _marksReturn = !_pointerFocus;
     // After the frame: this is a layout, where a cell cannot be told to
     // rebuild.
     SchedulerBinding.instance.addPostFrameCallback((_) {

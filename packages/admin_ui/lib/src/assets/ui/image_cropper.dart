@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/ui/button.dart';
+import '../../common/ui/keyboard_focus.dart';
 import '../../common/ui/slider.dart';
 import '../../common/ui/spinner.dart';
 import '../../l10n/admin_ui_localizations.dart';
@@ -633,11 +634,11 @@ class _CropDrag(final CropValue from) {
   Offset moved = Offset.zero;
 }
 
-class _ImageCropperState extends State<ImageCropper> {
+class _ImageCropperState extends State<ImageCropper>
+    with KeyboardFocusWatch<ImageCropper> {
   CropHandle? _active;
   _CropDrag? _drag;
   CropHandle? _hover;
-  bool _focused = false;
   final FocusNode _focusNode = FocusNode(debugLabel: 'ImageCropper');
 
   @override
@@ -938,7 +939,7 @@ class _ImageCropperState extends State<ImageCropper> {
       child: Focus(
         focusNode: _focusNode,
         canRequestFocus: !_readOnly,
-        onFocusChange: (f) => setState(() => _focused = f),
+        onFocusChange: (f) => setState(() => holdsFocus = f),
         onKeyEvent: _readOnly ? null : (_, event) => _onKey(event, display),
         child: MouseRegion(
           cursor: _cursorFor(_active ?? _hover),
@@ -1000,7 +1001,7 @@ class _ImageCropperState extends State<ImageCropper> {
                       showHandles: !_readOnly,
                       showFocal: widget.showFocalPoint,
                       focalPx: _focalPx(display),
-                      focused: _focused,
+                      focused: showsFocus,
                     ),
                   ),
                 ),
@@ -1086,7 +1087,7 @@ class _ImageCropperState extends State<ImageCropper> {
       child: Focus(
         focusNode: _focusNode,
         canRequestFocus: !_readOnly,
-        onFocusChange: (f) => setState(() => _focused = f),
+        onFocusChange: (f) => setState(() => holdsFocus = f),
         onKeyEvent: _readOnly ? null : (_, event) => _onKey(event, frame),
         child: MouseRegion(
           cursor: _readOnly ? MouseCursor.defer : SystemMouseCursors.move,
@@ -1126,7 +1127,7 @@ class _ImageCropperState extends State<ImageCropper> {
                           accent: context.colors.primary,
                           onImage: context.colors.onImage,
                           showThirds: widget.showThirds && !_readOnly,
-                          focused: _focused,
+                          focused: showsFocus,
                         ),
                       ),
                     ),

@@ -13,6 +13,7 @@ import '../../common/ui/checkbox.dart';
 import '../../common/ui/delayed_loading.dart';
 import '../../common/ui/empty_state.dart';
 import '../../common/ui/focus_ring.dart';
+import '../../common/ui/keyboard_focus.dart';
 import '../../common/ui/press_focus.dart';
 import '../../common/ui/skeleton.dart';
 import '../../common/ui/tappable.dart';
@@ -65,7 +66,7 @@ import 'view_support.dart';
 /// it opened, and is built again when that page is left, can stand where it
 /// stood: [onLeave] says where that is as it goes, and [initialPosition]
 /// starts the new one there, scrolled as it was and with the focus on that
-/// card.
+/// card, ringed until the next click to say where the user came from.
 class const CollectionCards<T>({
   super.key,
   required final List<T> rows,
@@ -211,7 +212,12 @@ class _CollectionCardsState<T> extends State<CollectionCards<T>> {
     _scroll.start = start.offset;
     final opened = _opened = start.opened;
     if (opened != null) {
-      focusOnReturn(context, () => _tileFocus[opened]?.requestFocus());
+      focusOnReturn(context, () {
+        final card = _tileFocus[opened];
+        if (card == null) return;
+        card.requestFocus();
+        KeyboardFocus.instance.showUntilPress();
+      });
     }
   }
 
@@ -548,19 +554,34 @@ class _CardTileState extends State<_CardTile> {
   /// nothing of it then: neither the ring nor the checkbox.
   bool _pressed = false;
 
+  /// Whether the card was opened: its ring shows as the focus comes back to
+  /// it, although a click brought the user back.
+  bool _marksReturn = false;
+
   /// A mouse press on a card that can be ticked takes the keyboard there, for
   /// the keys that tick others with it. A finger, which scrolls the cards too,
   /// leaves it to the field that has it, and the screen's keyboard up.
   void _onPointerDown(PointerDownEvent event) {
     if (isCoarsePointer(event.kind)) return;
     setState(() => _pressed = true);
+    _marksReturn = false;
     focusOnPress(_focus, again: () => _pressed = true);
   }
 
-  void _onFocusWithin(bool focused) => setState(() {
-    _focusWithin = focused;
-    if (!focused) _pressed = false;
-  });
+  void _onFocusWithin(bool focused) {
+    setState(() {
+      _focusWithin = focused;
+      if (!focused) _pressed = false;
+    });
+    if (!focused || !_marksReturn) return;
+    _marksReturn = false;
+    KeyboardFocus.instance.showUntilPress();
+  }
+
+  void _open() {
+    _marksReturn = true;
+    widget.onOpen!();
+  }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     // A control in the card's content keeps its keys.
@@ -625,7 +646,7 @@ class _CardTileState extends State<_CardTile> {
 
     Widget tile = Tappable.states(
       // Without an open action, a tap selects.
-      onTap: widget.onOpen ?? toggle,
+      onTap: widget.onOpen == null ? toggle : _open,
       uri: widget.uri,
       focusNode: _focus,
       selected: widget.selectable ? selected : null,

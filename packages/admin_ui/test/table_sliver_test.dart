@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'painted_ring.dart';
+
 class const _Row(final int id, final String name, final String note);
 
 const _long =
@@ -912,55 +914,64 @@ void main() {
     });
   }
 
-  testWidgets('back from a row\'s page, the row it opened is where it was, '
-      'ringed, though rows came above it meanwhile', (tester) async {
-    CollectionPosition? saved;
-    var rows = _rows(400);
-    var away = false;
-    late StateSetter host;
-    await _pump(
-      tester,
-      StatefulBuilder(
-        builder: (context, setState) {
-          host = setState;
-          if (away) return const Text("a row's page");
-          return _sliverPage(
-            rows,
-            initialPosition: saved,
-            onLeave: (position) => saved = position,
-            onRowTap: (_) => setState(() => away = true),
-          );
-        },
-      ),
-    );
-    _page.jumpTo(3000);
-    await tester.pump();
-    final name =
-        (find.textContaining('Item ').evaluate().elementAt(4).widget as Text)
-            .data!;
-    final before = tester.getTopLeft(find.text(name)).dy;
-    await tester.tap(find.text(name));
-    await tester.pump();
-    expect(find.text("a row's page"), findsOneWidget);
-    expect(saved?.opened, int.parse(name.split(' ').last));
-
-    host(() {
-      rows = _rows(403, shift: -3);
-      away = false;
-    });
-    for (var i = 0; i < 4; i++) {
+  testWidgets(
+    'back from a row\'s page by a click, the row it opened is where '
+    'it was, ringed, though rows came above it meanwhile',
+    (tester) async {
+      FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.automatic;
+      CollectionPosition? saved;
+      var rows = _rows(400);
+      var away = false;
+      await _pump(
+        tester,
+        AdminScope(
+          child: StatefulBuilder(
+            builder: (context, setState) {
+              if (away) {
+                return Button(
+                  'Back',
+                  onPressed: () => setState(() {
+                    rows = _rows(403, shift: -3);
+                    away = false;
+                  }),
+                );
+              }
+              return _sliverPage(
+                rows,
+                initialPosition: saved,
+                onLeave: (position) => saved = position,
+                onRowTap: (_) => setState(() => away = true),
+              );
+            },
+          ),
+        ),
+      );
+      _page.jumpTo(3000);
       await tester.pump();
-    }
-    expect(tester.getTopLeft(find.text(name)).dy, closeTo(before, 0.5));
-    expect(FocusManager.instance.primaryFocus?.debugLabel, 'CollectionTable');
-    expect(
-      tester
-          .getRect(_ring)
-          .inflate(8)
-          .contains(tester.getCenter(find.text(name))),
-      isTrue,
-    );
-  });
+      final name =
+          (find.textContaining('Item ').evaluate().elementAt(4).widget as Text)
+              .data!;
+      final before = tester.getTopLeft(find.text(name)).dy;
+      await clickOn(tester, find.text(name));
+      expect(saved?.opened, int.parse(name.split(' ').last));
+
+      await clickOn(tester, find.text('Back'));
+      expect(tester.getTopLeft(find.text(name)).dy, closeTo(before, 0.5));
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'CollectionTable');
+      expect(
+        tester
+            .getRect(paintedRings(defaultTokens))
+            .inflate(8)
+            .contains(tester.getCenter(find.text(name))),
+        isTrue,
+      );
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.macOS,
+      TargetPlatform.windows,
+    }),
+  );
 
   testWidgets('back without a row opened, rows of one height are as far '
       'into the rows as they were', (tester) async {
