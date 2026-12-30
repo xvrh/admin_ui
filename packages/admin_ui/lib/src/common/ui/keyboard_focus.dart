@@ -160,15 +160,21 @@ class KeyboardFocus {
 
   bool _onKey(KeyEvent event) {
     if (event is! KeyDownEvent) return false;
-    // A modifier alone may be the user leaving for another window.
-    if (!_modifiers.contains(event.logicalKey)) {
+    if (!isModifier(event.logicalKey)) {
       _pressed = false;
       _opener = null;
+      // Hidden, it may be so by a build that nobody was told of: the first one
+      // after the app stopped asking for the highlight always.
+      if (!_shown) _told = null;
       _shown = true;
     }
     _tell();
     return false;
   }
+
+  /// Whether [key] is a modifier, which shows nothing alone: it may be the
+  /// user leaving for another window.
+  static bool isModifier(LogicalKeyboardKey key) => _modifiers.contains(key);
 
   static final _modifiers = {
     LogicalKeyboardKey.shiftLeft,

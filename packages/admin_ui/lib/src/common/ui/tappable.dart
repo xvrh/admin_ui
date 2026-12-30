@@ -388,8 +388,15 @@ class _TappableState extends State<Tappable> with KeyboardFocusWatch<Tappable> {
     super.initState();
     _syncStates();
     // The node may come with the focus, as a sidebar's does while its rail
-    // opens over the page.
-    _syncFocusHighlight();
+    // opens over the page. The app's own controller hears of it after the
+    // frame: a widget above that builds with it is building now.
+    if (widget.statesController == null) {
+      _syncFocusHighlight();
+    } else if (_focusNode.hasPrimaryFocus) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _syncFocusHighlight();
+      });
+    }
     _states.addListener(_onStatesChanged);
     _focusNode.addListener(_onFocusNode);
   }

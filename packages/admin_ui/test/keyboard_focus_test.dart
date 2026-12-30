@@ -1,4 +1,5 @@
 import 'package:admin_ui/admin_ui.dart';
+import 'package:admin_ui/src/common/ui/keyboard_focus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
@@ -58,6 +59,29 @@ Widget _two() => Row(
     Button('First', autofocus: true, onPressed: () {}),
     Button('Second', onPressed: () {}),
   ],
+);
+
+/// Two rows on their own, a page's only Tab stop.
+Widget _table() => SizedBox(
+  height: 200,
+  child: CollectionTable<String>(
+    rows: const ['One', 'Two'],
+    rowKey: (row) => row,
+    columns: const [TableColumn(id: 'name', label: 'Name', cell: Text.new)],
+  ),
+);
+
+/// The same rows as cards to tick, whose tap stays on the page.
+Widget _cards() => SizedBox(
+  height: 200,
+  child: CollectionCards<String>(
+    rows: const ['One', 'Two'],
+    rowKey: (row) => row,
+    cardBuilder: (_, row) => Text(row),
+    selected: const {},
+    onSelectionChanged: (_) {},
+    onCardTap: (_) {},
+  ),
 );
 
 void main() {
@@ -346,6 +370,33 @@ void main() {
     }
   }, variant: _desktops);
 
+  testWidgets('so has one below a widget that builds with its states', (
+    tester,
+  ) async {
+    final node = FocusNode();
+    addTearDown(node.dispose);
+    final states = WidgetStatesController();
+    addTearDown(states.dispose);
+    await _pump(tester, Focus(focusNode: node, child: const SizedBox()));
+    await _key(tester);
+    expect(node.hasPrimaryFocus, isTrue);
+    await _pump(
+      tester,
+      ListenableBuilder(
+        listenable: states,
+        builder: (_, _) => Tappable(
+          focusNode: node,
+          statesController: states,
+          onTap: () {},
+          child: const Text('Orders'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(states.value, {WidgetState.focused});
+    expect(_rings, findsOneWidget);
+  }, variant: _desktops);
+
   testWidgets(
     'a control has the ring it had as the user is back in the window',
     (tester) async {
@@ -446,6 +497,8 @@ void main() {
         ),
       ),
       ('BooleanBody, read-only', const BooleanBody(value: true)),
+      ('CollectionTable', _table()),
+      ('CollectionCards', _cards()),
     ]) {
       testWidgets(what, (tester) async {
         await _pump(tester, child);
@@ -480,6 +533,47 @@ void main() {
         expect(FocusManager.instance.primaryFocus, focus);
         expect(_rings, findsOneWidget);
       }, variant: _desktops);
+    }
+  });
+
+  group('a click on a row leaves no ring, and the next key shows it, whatever '
+      'the key does:', () {
+    for (final (what, list) in [('table', _table()), ('cards', _cards())]) {
+      for (final key in [
+        LogicalKeyboardKey.keyX,
+        LogicalKeyboardKey.f2,
+        LogicalKeyboardKey.escape,
+        LogicalKeyboardKey.arrowDown,
+        // The way round to the one Tab stop of the page.
+        LogicalKeyboardKey.tab,
+      ]) {
+        testWidgets('$what, ${key.keyLabel}', (tester) async {
+          await _pump(tester, list);
+          // The second click comes once a key has lit the list.
+          for (final row in ['Two', 'One']) {
+            await clickOn(tester, find.text(row));
+            expect(_rings, findsNothing);
+            for (final modifier in [
+              LogicalKeyboardKey.metaLeft,
+              LogicalKeyboardKey.shiftRight,
+            ]) {
+              await _key(tester, modifier);
+              expect(_rings, findsNothing);
+            }
+
+            await _key(tester, key);
+            expect(_rings, findsOneWidget);
+            if (key == LogicalKeyboardKey.keyX) {
+              expect(
+                tester
+                    .getRect(_rings)
+                    .contains(tester.getCenter(find.text(row))),
+                isTrue,
+              );
+            }
+          }
+        }, variant: _desktops);
+      }
     }
   });
 
@@ -694,6 +788,29 @@ void main() {
     }, variant: _desktops);
   }
 
+  testWidgets('a page rebuilt since the app stopped asking for the highlight '
+      'has its ring back at the next key', (tester) async {
+    addTearDown(() => _strategy(FocusHighlightStrategy.automatic));
+    final node = FocusNode();
+    addTearDown(node.dispose);
+    Future<void> build() =>
+        _pump(tester, Button('Save', focusNode: node, onPressed: () {}));
+    _strategy(FocusHighlightStrategy.alwaysTraditional);
+    await build();
+    await _clickBeside(tester);
+    node.requestFocus();
+    await tester.pumpAndSettle();
+    expect(_rings, findsOneWidget);
+
+    _strategy(FocusHighlightStrategy.automatic);
+    await build();
+    await tester.pumpAndSettle();
+    expect(_rings, findsNothing);
+    await _key(tester, LogicalKeyboardKey.keyX);
+    expect(node.hasPrimaryFocus, isTrue);
+    expect(_rings, findsOneWidget);
+  }, variant: _desktops);
+
   testWidgets('Tappable.states reports focused as the ring shows it', (
     tester,
   ) async {
@@ -843,43 +960,26 @@ void main() {
     }, variant: _desktops);
   });
 
-  group('a page that throws as it goes', () {
-    testWidgets('stays half taken down', (tester) async {
-      await _pump(
-        tester,
-        Column(
-          children: [
-            const _Throws(),
-            Button('Save', onPressed: () {}),
-          ],
-        ),
-      );
-      await tester.pumpWidget(const SizedBox());
-      expect(tester.takeException(), isStateError);
-    });
-
-    testWidgets('keeps no key from the page of the next test', (tester) async {
+  for (final (what, before, after)
+      in <
+        (
+          String,
+          Future<void> Function(WidgetTester),
+          Future<void> Function(WidgetTester),
+        )
+      >[('press', _key, _clickBeside), ('key', _clickBeside, _key)]) {
+    testWidgets('what followed the focus manager of an earlier test hears no '
+        '$what of the next one', (tester) async {
+      final earlier = KeyboardFocus.instance;
+      await before(tester);
+      final pressed = earlier.pressed;
+      tester.binding.buildOwner!
+        ..focusManager.dispose()
+        ..focusManager = (FocusManager()..registerGlobalHandlers());
       await _pump(tester, Button('Save', onPressed: () {}));
-      await _clickBeside(tester);
-      await _key(tester);
-      expect(_focusedButton, 'Save');
-      expect(_rings, findsOneWidget);
-    }, variant: _desktops);
-  });
-}
-
-class const _Throws() extends StatefulWidget {
-  @override
-  State<_Throws> createState() => _ThrowsState();
-}
-
-class _ThrowsState extends State<_Throws> {
-  @override
-  void dispose() {
-    super.dispose();
-    throw StateError('gone');
+      await after(tester);
+      expect(KeyboardFocus.instance.pressed, !pressed);
+      expect(earlier.pressed, pressed);
+    });
   }
-
-  @override
-  Widget build(BuildContext context) => const SizedBox();
 }

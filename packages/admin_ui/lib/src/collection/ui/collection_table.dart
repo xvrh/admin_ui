@@ -1165,7 +1165,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
   /// The row opened last, by its key, and whether the keyboard opened it.
   ({Object? key, bool keyboard})? _opened;
 
-  /// Whether a pointer rather than a key last moved the focused cell: the
+  /// Whether a pointer last moved the focused cell, with no key since: the
   /// ring then stays hidden, as `:focus-visible` would have it.
   bool _pointerFocus = false;
 
@@ -2141,6 +2141,12 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
       return KeyEventResult.ignored;
     }
 
+    // Any key shows where the next one goes, whatever it does here.
+    if (!KeyboardFocus.isModifier(key)) {
+      _pointerFocus = false;
+      _syncRing();
+    }
+
     // Text selected in a cell grows with Shift, as elsewhere on the page.
     if (shift && !alt && _growsText(key) && hasSelectedText(context)) {
       return KeyEventResult.ignored;
@@ -2224,10 +2230,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
       default:
         handled = false;
     }
-    if (!handled) return KeyEventResult.ignored;
-    _pointerFocus = false;
-    _syncRing();
-    return KeyEventResult.handled;
+    return handled ? KeyEventResult.handled : KeyEventResult.ignored;
   }
 
   /// Whether Shift with [key] grows a selection of text.
@@ -2245,7 +2248,8 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
   }
 
   /// Assistive technology moved its focus to [cell]: the grid takes focus
-  /// there, as the keyboard would put it.
+  /// there. A browser says the same of a click, so after one the ring waits
+  /// for the next key, as on any control.
   void _focusCell(_Cell cell) {
     _signals.cursor = cell;
     _focusGrid();
