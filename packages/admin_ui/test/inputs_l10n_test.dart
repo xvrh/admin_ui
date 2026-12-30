@@ -204,6 +204,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           DateRangePicker(
+            today: DateTime(2026, 6, 12),
             value: DateTimeRange(
               start: DateTime(2026, 6, 1),
               end: DateTime(2026, 6, 15),

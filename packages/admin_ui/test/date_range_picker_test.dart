@@ -1,3 +1,5 @@
+import 'package:admin_ui/admin_ui.dart' show AdminLanguages, adminEn;
+import 'package:admin_ui/l10n/ja.dart';
 import 'package:admin_ui/src/common/ui/calendar.dart';
 import 'package:admin_ui/src/common/ui/clear_button.dart';
 import 'package:admin_ui/src/common/ui/date_range_picker.dart';
@@ -6,9 +8,12 @@ import 'package:admin_ui/src/common/ui/tappable.dart';
 import 'package:admin_ui/src/theme/theme.dart';
 import 'package:admin_ui/src/theme/themes/ant.dart';
 import 'package:admin_ui/src/theme/tokens.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+const _languages = AdminLanguages([adminEn, adminJa]);
 
 Widget _host(Widget child) => MaterialApp(
   home: Scaffold(
@@ -21,6 +26,7 @@ void main() {
     await tester.pumpWidget(
       _host(
         DateRangePicker(
+          today: DateTime(2026, 6, 12),
           value: DateTimeRange(
             start: DateTime(2026, 6, 8),
             end: DateTime(2026, 6, 14),
@@ -30,6 +36,260 @@ void main() {
       ),
     );
     expect(find.text('Jun 8 – Jun 14'), findsOneWidget);
+  });
+
+  testWidgets('a span outside this year has the year on both days', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    Future<void> show(DateTime start, DateTime end, {String? locale}) =>
+        tester.pumpWidget(
+          MaterialApp(
+            locale: locale == null ? null : Locale(locale),
+            supportedLocales: _languages.locales,
+            localizationsDelegates: _languages.delegates,
+            home: Scaffold(
+              body: DateRangePicker(
+                today: DateTime(2026, 6, 12),
+                value: DateTimeRange(start: start, end: end),
+                onChanged: (_) {},
+              ),
+            ),
+          ),
+        );
+
+    await show(DateTime(2026), DateTime(2026, 12, 31));
+    expect(find.text('Jan 1 – Dec 31'), findsOneWidget);
+
+    await show(DateTime(2025), DateTime(2025, 12, 31));
+    expect(find.text('Jan 1, 2025 – Dec 31, 2025'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Date range\nJan 1, 2025 – Dec 31, 2025'),
+      findsOneWidget,
+    );
+
+    // One end in this year is not enough to leave it out.
+    await show(DateTime(2025, 12, 29), DateTime(2026, 1, 4));
+    expect(find.text('Dec 29, 2025 – Jan 4, 2026'), findsOneWidget);
+    await show(DateTime(2026, 12, 28), DateTime(2027, 1, 3));
+    expect(find.text('Dec 28, 2026 – Jan 3, 2027'), findsOneWidget);
+
+    await show(DateTime(2025, 6, 8), DateTime(2025, 6, 8));
+    expect(find.text('Jun 8, 2025'), findsOneWidget);
+
+    await show(DateTime(2025), DateTime(2025, 12, 31), locale: 'ja');
+    await tester.pump();
+    expect(find.text('2025年1月1日〜2025年12月31日'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('without a today, this year is the clock\'s', (tester) async {
+    final year = DateTime.now().year;
+    Future<void> show(int year) => tester.pumpWidget(
+      _host(
+        DateRangePicker(
+          value: DateTimeRange(
+            start: DateTime(year, 6, 8),
+            end: DateTime(year, 6, 14),
+          ),
+        ),
+      ),
+    );
+    await show(year);
+    expect(find.text('Jun 8 – Jun 14'), findsOneWidget);
+    await show(year - 1);
+    expect(
+      find.text('Jun 8, ${year - 1} – Jun 14, ${year - 1}'),
+      findsOneWidget,
+    );
+  });
+
+  group('a text that does not fit', () {
+    const text = 'Dec 17, 2025 – Jan 15, 2026';
+    final span = DateTimeRange(
+      start: DateTime(2025, 12, 17),
+      end: DateTime(2026, 1, 15),
+    );
+
+    Widget host({required double width, bool readOnly = false}) => MaterialApp(
+      home: Scaffold(
+        body: Center(
+          child: SizedBox(
+            width: width,
+            child: DateRangePicker(
+              today: DateTime(2026, 1, 15),
+              value: span,
+              onChanged: readOnly ? null : (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+
+    /// The picker's own text is one; a tip with it, when [shown], another.
+    void expectWhole(bool shown) =>
+        expect(find.text(text), findsNWidgets(shown ? 2 : 1));
+
+    Future<void> hover(
+      WidgetTester tester,
+      TestGesture mouse,
+      Finder over,
+    ) async {
+      await mouse.moveTo(tester.getCenter(over));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets(
+      'is whole in a tip under the mouse, which a text that fits has not',
+      (tester) async {
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: Offset.zero);
+        final picker = find.byType(DateRangePicker);
+
+        for (final readOnly in [false, true]) {
+          await tester.pumpWidget(host(width: 600, readOnly: readOnly));
+          await hover(tester, mouse, picker);
+          expectWhole(false);
+
+          // As the room goes and comes back.
+          await tester.pumpWidget(host(width: 260, readOnly: readOnly));
+          await hover(tester, mouse, picker);
+          expectWhole(true);
+          await tester.pumpWidget(host(width: 600, readOnly: readOnly));
+          await tester.pumpAndSettle();
+          expectWhole(false);
+          await mouse.moveTo(Offset.zero);
+          await tester.pumpAndSettle();
+        }
+
+        // The × has its own tip, and that one alone.
+        await tester.pumpWidget(host(width: 260));
+        await hover(tester, mouse, find.byType(ClearButton));
+        expect(find.text('Clear dates'), findsOneWidget);
+        expectWhole(false);
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.macOS,
+        TargetPlatform.windows,
+      }),
+    );
+
+    testWidgets(
+      'is whole in a tip while the keyboard focus is on it',
+      (tester) async {
+        Future<void> tab() async {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pumpAndSettle();
+        }
+
+        await tester.pumpWidget(host(width: 260));
+        await tester.pumpAndSettle();
+        expectWhole(false);
+        await tab();
+        expectWhole(true);
+
+        await tab();
+        expect(find.text('Clear dates'), findsOneWidget);
+        expectWhole(false);
+
+        // Back on the text, then into the calendar and out of it.
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.shift);
+        await tab();
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.shift);
+        expect(find.text('Clear dates'), findsNothing);
+        expectWhole(true);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+        expect(find.byType(Calendar), findsOneWidget);
+        expectWhole(false);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(find.byType(Calendar), findsNothing);
+        expectWhole(true);
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.macOS,
+        TargetPlatform.windows,
+      }),
+    );
+
+    testWidgets(
+      'has no tip once it is read-only and fits, nor after a click '
+      'closes the calendar',
+      (tester) async {
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: Offset.zero);
+        Future<void> click(Offset at) async {
+          await mouse.moveTo(at);
+          await mouse.down(at);
+          await mouse.up();
+          await tester.pumpAndSettle();
+        }
+
+        await tester.pumpWidget(host(width: 420));
+        await click(tester.getCenter(find.text(text)));
+        expect(find.byType(Calendar), findsOneWidget);
+        await click(const Offset(780, 580));
+        expect(find.byType(Calendar), findsNothing);
+        expectWhole(false);
+
+        // The room its × and its chevron leave is enough for the text.
+        await tester.pumpWidget(host(width: 420, readOnly: true));
+        await tester.pumpAndSettle();
+        await hover(tester, mouse, find.byType(DateRangePicker));
+        expectWhole(false);
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.macOS,
+        TargetPlatform.windows,
+      }),
+    );
+
+    testWidgets('is read once, and keeps the focus as it is cut', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(host(width: 600));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      final focus = FocusManager.instance.primaryFocus;
+      expect(
+        focus!.context!.findAncestorWidgetOfExactType<FieldTrigger>(),
+        isNotNull,
+      );
+
+      await tester.pumpWidget(host(width: 260));
+      await tester.pumpAndSettle();
+      expect(FocusManager.instance.primaryFocus, same(focus));
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Date range\n$text')),
+        isSemantics(isFocused: true, tooltip: ''),
+      );
+      semantics.dispose();
+    });
+
+    testWidgets('has a natural width, which holds it', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: IntrinsicWidth(
+                child: DateRangePicker(
+                  today: DateTime(2026, 1, 15),
+                  value: span,
+                  onChanged: (_) {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expectWhole(false);
+    });
   });
 
   testWidgets('placeholder when empty', (tester) async {

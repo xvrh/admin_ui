@@ -1,3 +1,5 @@
+import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,6 +19,7 @@ import 'input_decoration.dart';
 import 'popover.dart';
 import 'popover_menu.dart';
 import 'tappable.dart';
+import 'tip.dart';
 
 /// A named span shortcut shown alongside the range calendar (e.g. "Last 7
 /// days"). [build] derives the span from the picker's "today" — a date at
@@ -70,6 +73,13 @@ class const DateRangePreset(
 /// popover with quick presets beside a range [Calendar]. View-pure: it drives
 /// [value] / [onChanged] and owns no source of truth.
 ///
+/// A span within [today]'s year is written without it; any other has the
+/// year on both days ("Jan 1, 2025 – Dec 31, 2025"). At the normal text size
+/// it needs a picker about 275 wide in English and 345 in Portuguese in the
+/// default theme, up to 320 and 410 in the others. Text that does not fit
+/// ends in an ellipsis; hovering the picker, or moving the keyboard focus to
+/// it, then shows it whole in a [Tip].
+///
 /// A span is two local dates at midnight, both included: [DateTimeRange.end]
 /// is the span's last day, so a one-day span has `start == end`.
 ///
@@ -99,9 +109,10 @@ class const DateRangePicker({
   final DateTime? min,
   final DateTime? max,
 
-  /// The day marked as today and the anchor the relative presets are built
-  /// from; defaults to the current date. Pass a fixed day where the render
-  /// must not depend on the clock, as a demo or a test does.
+  /// The day marked as today, the anchor the relative presets are built from
+  /// and the year a span is written without; defaults to the current date.
+  /// Pass a fixed day where the render must not depend on the clock, as a
+  /// demo or a test does.
   final DateTime? today,
 
   /// Overrides the locale of the span and the calendar's names (e.g. `'fr'`);
@@ -144,11 +155,18 @@ class _DateRangePickerState extends State<DateRangePicker> {
     skipTraversal: true,
   );
 
+  /// Whether the trigger's text is cut.
+  bool _cut = false;
+
   @override
   void dispose() {
     _trigger.dispose();
     _panel.dispose();
     super.dispose();
+  }
+
+  void _onCut(bool cut) {
+    if (mounted && cut != _cut) setState(() => _cut = cut);
   }
 
   DateTime get _anchor => DateUtils.dateOnly(widget.today ?? DateTime.now());
@@ -179,8 +197,14 @@ class _DateRangePickerState extends State<DateRangePicker> {
     final formats = locale == null
         ? context.adminFormats
         : AdminFormats(locale);
+    final dates = dateLocaleOf(_localeFor(context));
+    final year = _anchor.year;
+    // On both days, even of one year: where the year is written first, one
+    // at the end would read as part of the last day.
     final fmt = formats.dateFormat(
-      DateFormat.MMMd(dateLocaleOf(_localeFor(context))),
+      v.start.year == year && v.end.year == year
+          ? DateFormat.MMMd(dates)
+          : DateFormat.yMMMd(dates),
     );
     if (_sameDay(v.start, v.end)) return fmt.format(v.start);
     return context.adminL10n.inputs.dateSpan(
@@ -200,49 +224,67 @@ class _DateRangePickerState extends State<DateRangePicker> {
   Widget _triggerFor(BuildContext context, PopoverController controller) {
     final v = widget.value;
     final readOnly = widget.onChanged == null;
+    final label = _label(context, readOnly);
     return Focus(
       focusNode: _trigger,
       includeSemantics: false,
-      child: FieldTrigger(
-        controller: controller,
-        readOnly: readOnly,
-        size: widget.size,
-        chevron: true,
-        // Read ahead of the span, which is the child's own text; with no span
-        // the hint alone says what this is.
-        semanticLabel: v == null ? null : context.adminL10n.inputs.dateRange,
-        trailing: widget.clearable && v != null
-            ? ClearButton(
-                onPressed: () => widget.onChanged?.call(null),
-                label: context.adminL10n.inputs.clearDates,
-              )
-            : null,
-        // Built under the trigger's field state, for its colours.
-        child: Builder(
-          builder: (context) {
-            final sizes = context.sizes;
-            final style = fieldTextStyle(context, size: widget.size);
-            return Row(
-              children: [
-                Icon(
-                  context.icons.dateRange,
-                  size: sizes.fieldIcon,
-                  color: FieldStateScope.of(context).iconColor(context.colors),
-                ),
-                SizedBox(width: sizes.fieldIconGap),
-                Expanded(
-                  child: Text(
-                    _label(context, readOnly),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: v == null
-                        ? style.copyWith(color: context.colors.placeholder)
-                        : style,
+      child: Tip(
+        // No message, no tip.
+        message: _cut ? label : '',
+        excludeFromSemantics: true,
+        child: FieldTrigger(
+          controller: controller,
+          readOnly: readOnly,
+          size: widget.size,
+          chevron: true,
+          // Read ahead of the span, which is the child's own text; with no
+          // span the hint alone says what this is.
+          semanticLabel: v == null ? null : context.adminL10n.inputs.dateRange,
+          trailing: widget.clearable && v != null
+              // Not under the tip in the focus tree: with the focus on the
+              // ×, its own tip shows and the text's does not.
+              ? Focus(
+                  parentNode: _trigger,
+                  canRequestFocus: false,
+                  skipTraversal: true,
+                  includeSemantics: false,
+                  child: ClearButton(
+                    onPressed: () => widget.onChanged?.call(null),
+                    label: context.adminL10n.inputs.clearDates,
                   ),
-                ),
-              ],
-            );
-          },
+                )
+              : null,
+          // Built under the trigger's field state, for its colours.
+          child: Builder(
+            builder: (context) {
+              final sizes = context.sizes;
+              final style = fieldTextStyle(context, size: widget.size);
+              return Row(
+                children: [
+                  Icon(
+                    context.icons.dateRange,
+                    size: sizes.fieldIcon,
+                    color: FieldStateScope.of(context)
+                        .iconColor(context.colors),
+                  ),
+                  SizedBox(width: sizes.fieldIconGap),
+                  Expanded(
+                    child: _CutReporter(
+                      onChanged: _onCut,
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: v == null
+                            ? style.copyWith(color: context.colors.placeholder)
+                            : style,
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
@@ -552,5 +594,37 @@ class const _PresetTile({
         ),
       ),
     );
+  }
+}
+
+/// Reports whether [child], a line of text, is wider than its room. Its own
+/// layout tells it: a [LayoutBuilder] has no width of its own to give a
+/// toolbar that asks how wide the picker is.
+class const _CutReporter({
+  required final ValueChanged<bool> onChanged,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderCutReporter(onChanged);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderCutReporter renderObject,
+  ) => renderObject.onChanged = onChanged;
+}
+
+class _RenderCutReporter(var ValueChanged<bool> onChanged)
+    extends RenderProxyBox {
+  bool? _cut;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    final cut = child!.getMaxIntrinsicWidth(double.infinity) > size.width;
+    if (cut == _cut) return;
+    _cut = cut;
+    SchedulerBinding.instance.addPostFrameCallback((_) => onChanged(_cut!));
   }
 }
