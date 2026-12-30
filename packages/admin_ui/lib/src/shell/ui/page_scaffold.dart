@@ -106,6 +106,11 @@ class PageScaffold extends StatelessWidget {
   /// A page whose body is [slivers], laid out one after the other in the
   /// gutter and scrolled together, [maxWidth] narrowing and centering them
   /// as it does a [body].
+  ///
+  /// The rows of a list or of a table are not painted again as the page
+  /// scrolls. A box put between them ([SliverToBoxAdapter]) is, at each
+  /// frame it shows in: wrap one that is long to paint, such as a chart, in a
+  /// [RepaintBoundary].
   const PageScaffold.slivers({
     super.key,
     required this.title,
@@ -171,6 +176,9 @@ class PageScaffold extends StatelessWidget {
       null => null,
     };
 
+    // A body that scrolls has a layer of its own, in both scroll views below:
+    // a frame of the scroll then only moves it, where it would paint every
+    // card, chart and paragraph of the page again, on the screen or not.
     final Widget bodyArea;
     if (slivers != null || (scrollable && footer != null)) {
       bodyArea = Expanded(
@@ -180,7 +188,7 @@ class PageScaffold extends StatelessWidget {
               padding: gutter,
               sliver: slivers != null
                   ? content
-                  : SliverToBoxAdapter(child: content),
+                  : SliverToBoxAdapter(child: RepaintBoundary(child: content)),
             ),
             if (footer != null)
               SliverFillRemaining(
@@ -192,7 +200,10 @@ class PageScaffold extends StatelessWidget {
       );
     } else if (scrollable) {
       bodyArea = Expanded(
-        child: SingleChildScrollView(padding: gutter, child: content),
+        child: SingleChildScrollView(
+          padding: gutter,
+          child: RepaintBoundary(child: content),
+        ),
       );
     } else {
       bodyArea = Expanded(
