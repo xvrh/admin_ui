@@ -66,6 +66,16 @@ class const FieldsMessagesNl([super.localeName = 'nl']) extends FieldsMessages {
   String timeLike(String example) => 'Geef een tijd op, zoals $example';
 
   @override
+  String dateBetween(String min, String max) =>
+      'Geef een datum op tussen $min en $max';
+
+  @override
+  String dateNotBefore(String min) => 'Geef $min of een latere datum op';
+
+  @override
+  String dateNotAfter(String max) => 'Geef $max of een eerdere datum op';
+
+  @override
   String numberLike(String example) => 'Geef een getal op, zoals $example';
 
   @override

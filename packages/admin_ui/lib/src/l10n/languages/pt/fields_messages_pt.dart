@@ -64,6 +64,16 @@ class const FieldsMessagesPt([super.localeName = 'pt']) extends FieldsMessages {
   String timeLike(String example) => 'Digite uma hora como $example';
 
   @override
+  String dateBetween(String min, String max) =>
+      'Digite uma data entre $min e $max';
+
+  @override
+  String dateNotBefore(String min) => 'Digite $min ou uma data posterior';
+
+  @override
+  String dateNotAfter(String max) => 'Digite $max ou uma data anterior';
+
+  @override
   String numberLike(String example) => 'Digite um número como $example';
 
   @override

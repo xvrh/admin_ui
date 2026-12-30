@@ -63,6 +63,15 @@ class const FieldsMessagesAr([super.localeName = 'ar']) extends FieldsMessages {
   String timeLike(String example) => 'أدخل وقتًا مثل $example';
 
   @override
+  String dateBetween(String min, String max) => 'أدخل تاريخًا من $min إلى $max';
+
+  @override
+  String dateNotBefore(String min) => 'أدخل $min أو تاريخًا لاحقًا';
+
+  @override
+  String dateNotAfter(String max) => 'أدخل $max أو تاريخًا سابقًا';
+
+  @override
   String numberLike(String example) => 'أدخل رقمًا مثل $example';
 
   @override

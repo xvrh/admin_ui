@@ -82,9 +82,9 @@ class DateFieldDemo extends StatelessWidget {
             granularity: DateGranularity.time,
           ),
         ),
-        DemoSection('Range-constrained — days outside are disabled'),
+        DemoSection('A first and a last day — others are not taken'),
         DemoVariant(
-          'Bounded to this week',
+          'This week — pick a day, or type 06/25/2026 to see why not',
           _Live(
             label: 'Event day',
             initial: DateTime(2026, 6, 12),

@@ -2352,11 +2352,21 @@ the field:
 Numbers are read in the order of the reader's language, so `6/8/2026` is
 the 6th of August in French, and months by their names in that language or
 in English. A date-and-time field takes the time as well; one written with
-its zone lands on the user's clock.
+its zone lands on the field's clock, the user's unless the field is in UTC.
 
-The editor in the popover shows that message itself. A `DateBody` with
+`min` and `max` are the first and the last day a field takes, whatever
+their time of day. The calendar disables the others, and one typed or pasted
+stays in the editor, which says "Enter a date from Jun 10, 2026 to Jun 20,
+2026", and is not written to the form. The day a field already has is always
+taken, so that the time of an old record can be corrected.
+
+A field writes its dates on the clock of the one it holds: a `DateTime` in
+UTC stays in UTC, also when the field is emptied and filled again. A field
+that never had a date writes local ones.
+
+The editor in the popover shows its messages itself. A `DateBody` with
 `editor: DateEditorStyle.inline`, or a bare `MaskedDateField`, has no room
-for it: it turns red and hands the message to `onInvalid`, for the app to
+for them: it turns red and hands the message to `onInvalid`, for the app to
 show under the field.
 
 ### Spell check
