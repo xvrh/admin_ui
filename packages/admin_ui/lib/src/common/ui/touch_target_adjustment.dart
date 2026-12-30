@@ -167,16 +167,26 @@ class _RenderTouchTarget extends RenderProxyBox {
   static const _inset = 0.5;
 }
 
-/// The entry a near miss adds to a hit test: the adjustment itself, holding
-/// what the near control would have been hit with.
+/// The entry of a touch that may be a near miss: the adjustment itself, which
+/// looks for the control near it once a finger comes down there.
 class _NearMissEntry(
   super.target,
-  super.localPosition,
+  super.localPosition, {
 
-  /// The near control's own entries, their transforms from the
-  /// adjustment's coordinates.
-  final List<HitTestEntry> forwarded,
-) extends BoxHitTestEntry;
+  /// The entries of the adjustments inside this one that were hit too: a
+  /// control one of them finds is the one meant.
+  final List<_NearMissEntry> inner = const [],
+}) extends BoxHitTestEntry {
+  /// What the near control is hit with, their transforms from the
+  /// adjustment's coordinates; empty where there is none. Searched for once.
+  late final List<HitTestEntry> found =
+      inner.any((entry) => entry.found.isNotEmpty)
+      ? const []
+      : (target as _RenderTouchTargetAdjustment)._hitNear(localPosition);
+
+  /// Whether a finger came down, for the rest of its touch to follow.
+  var touched = false;
+}
 
 class _RenderTouchTargetAdjustment({
   // Neither changes the layout or the paint: the next hit test reads them.
@@ -194,32 +204,35 @@ class _RenderTouchTargetAdjustment({
     }
     final before = result.path.length;
     final hit = super.hitTest(result, position: position);
-    // A control under the finger is the one meant, and so is one a nested
-    // adjustment has found.
-    final claimed = result.path
-        .skip(before)
-        .any(
-          (entry) =>
-              entry.target is _RenderTouchTarget || entry is _NearMissEntry,
-        );
-    if (claimed) return hit;
-    final target = _nearest(position);
-    if (target == null) return hit;
+    final inner = <_NearMissEntry>[];
+    for (final entry in result.path.skip(before)) {
+      // A control under the finger is the one meant.
+      if (entry.target is _RenderTouchTarget) return hit;
+      if (entry is _NearMissEntry) inner.add(entry);
+    }
+    final near = _NearMissEntry(this, position, inner: inner);
+    // Where nothing is hit the control is looked for now: this box is hit
+    // only when there is one. Elsewhere that waits for a finger to come
+    // down, as a mouse is hit tested each time it moves or scrolls and after
+    // each frame, and is never helped.
+    if (!hit && near.found.isEmpty) return false;
+    result.add(near);
+    return true;
+  }
 
-    // What the control would be hit with, kept apart from the hit test:
-    // the pointer's kind, which decides whether it is told, is known only
-    // once the event comes.
+  /// What the control near [position] is hit with, kept apart from the hit
+  /// test: the pointer's kind, which decides whether it is told, is known
+  /// only once the event comes.
+  List<HitTestEntry> _hitNear(Offset position) {
+    final target = _nearest(position);
+    if (target == null) return const [];
     final near = BoxHitTestResult();
     near.addWithPaintTransform(
       transform: target.getTransformTo(this),
       position: position,
       hitTest: (result, local) => target.hitTestNear(result, position: local),
     );
-    final forwarded = near.path.toList();
-    if (forwarded.isEmpty) return hit;
-    result.add(_NearMissEntry(this, position, forwarded));
-    // Hit, though nothing else here may have been.
-    return true;
+    return near.path.toList();
   }
 
   /// The control whose grown area [position] is in and whose edge is
@@ -291,8 +304,10 @@ class _RenderTouchTargetAdjustment({
   void handleEvent(PointerEvent event, covariant BoxHitTestEntry entry) {
     super.handleEvent(event, entry);
     if (entry is! _NearMissEntry || !isCoarsePointer(event.kind)) return;
+    if (event is PointerDownEvent) entry.touched = true;
+    if (!entry.touched) return;
     final toHere = entry.transform;
-    for (final near in entry.forwarded) {
+    for (final near in entry.found) {
       final toNear = near.transform;
       final transform = toNear == null
           ? toHere

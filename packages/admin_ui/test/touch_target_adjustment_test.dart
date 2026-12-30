@@ -502,11 +502,82 @@ void main() {
     });
   });
 
-  testWidgets('one adjustment inside another presses the control once', (
-    tester,
-  ) async {
-    await _pump(tester, TouchTargetAdjustment(child: _target('a')));
+  testWidgets('a mouse over no control is hit tested once', (tester) async {
+    var hitTests = 0;
+    await _pump(
+      tester,
+      Row(
+        children: [
+          _target('a'),
+          CustomPaint(
+            size: const Size(400, 400),
+            painter: _CountHitTests(() => hitTests++),
+          ),
+        ],
+      ),
+    );
+    final blank = _rect(tester, 'a').centerRight + const Offset(100, 0);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: blank);
+    hitTests = 0;
+    await mouse.moveTo(blank + const Offset(1, 0));
+    expect(hitTests, 1, reason: 'no search for a control near it');
+
+    final finger = await tester.startGesture(blank);
+    expect(hitTests, greaterThan(2), reason: 'a finger has it looked for');
+    await finger.up();
+  });
+
+  testWidgets('a finger beside a control outside the inner adjustment presses '
+      'it', (tester) async {
+    await _pump(
+      tester,
+      Row(
+        children: [
+          _target('a'),
+          const TouchTargetAdjustment(
+            child: ColoredBox(
+              color: Color(0xFFEEEEEE),
+              child: SizedBox.square(dimension: 100),
+            ),
+          ),
+        ],
+      ),
+    );
     await _touch(tester, _rect(tester, 'a').centerRight + const Offset(6, 0));
     expect(_taps, ['a']);
   });
+
+  testWidgets('adjustments inside one another press the control once', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      TouchTargetAdjustment(
+        child: TouchTargetAdjustment(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: _target('a'),
+          ),
+        ),
+      ),
+    );
+    await _touch(tester, _rect(tester, 'a').centerRight + const Offset(6, 0));
+    expect(_taps, ['a']);
+  });
+}
+
+/// Tells [onHitTest] each time a point is looked for in it.
+class _CountHitTests(final VoidCallback onHitTest) extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {}
+
+  @override
+  bool? hitTest(Offset position) {
+    onHitTest();
+    return true;
+  }
+
+  @override
+  bool shouldRepaint(_CountHitTests old) => false;
 }

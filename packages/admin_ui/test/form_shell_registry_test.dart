@@ -232,6 +232,33 @@ void main() {
       expect(_ids(fields), ['name', 'vat', 'email']);
     });
 
+    testWidgets('a focused field scrolled out of a list follows those shown', (
+      tester,
+    ) async {
+      final fields = FormFieldRegistry();
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      await tester.pumpWidget(
+        _form(
+          fields,
+          ListView(
+            controller: scroll,
+            children: [
+              for (var i = 0; i < 60; i++) _field('Field $i', id: 'field$i'),
+            ],
+          ),
+        ),
+      );
+      await tester.tap(find.byType(EditableText).first);
+      await tester.pump();
+      scroll.jumpTo(3000);
+      await tester.pump();
+
+      final ids = _ids(fields);
+      expect(ids.length, greaterThan(2));
+      expect(ids.last, 'field0', reason: 'kept for its focus, not on screen');
+    });
+
     testWidgets('a grid reads row by row, from the start edge', (tester) async {
       for (final direction in TextDirection.values) {
         final fields = FormFieldRegistry();
