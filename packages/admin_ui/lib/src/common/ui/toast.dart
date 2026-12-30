@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -107,9 +109,15 @@ class Toast {
     required this._duration,
   });
 
-  /// Time on screen before auto-dismiss, counted only while the toast is
-  /// neither hovered, holding focus nor being swiped; null keeps it until it
-  /// is closed.
+  /// Time on screen before auto-dismiss; null keeps the toast until it is
+  /// closed.
+  ///
+  /// While the pointer or the keyboard is on any toast of the stack, the
+  /// time of all of them stands still: none leaves and moves the others
+  /// under the pointer. Each goes on with what it had left once the pointer
+  /// and the focus are off them all, as they are in the gap between two
+  /// toasts. A pointer that has not moved since a toast came in under it is
+  /// not on it. A toast being swiped stops its own.
   ///
   /// Unless given, 4s — or 10s for a toast carrying an action or reporting a
   /// danger, which the reader may need time to act on. A [Toast.loading] is
@@ -234,9 +242,11 @@ abstract interface class ToastHandle {
 /// The newest toast sits nearest the edge the stack is anchored to: on top
 /// in a top position, at the bottom in a bottom one. The stack shows the
 /// newest [maxVisible] toasts; older ones wait, their timers stopped, until
-/// a slot frees up. A toast slides in from the side edge it is nearest, or
-/// from the top or bottom edge when centred, and is swiped off toward that
-/// side edge (either way when centred).
+/// a slot frees up. While the pointer or the keyboard is on a toast, those
+/// showing stay instead, and a newer one waits for a slot, or for the pointer
+/// and the focus to be off them all. A toast slides in from the side edge it
+/// is nearest, or from the top or bottom edge when centred, and is swiped off
+/// toward that side edge (either way when centred).
 ///
 /// Above the Navigator the toasts sit outside every route's Tab cycle, so F8
 /// moves keyboard focus to them (as in Radix); Escape closes the toast
@@ -304,6 +314,34 @@ class ToastScopeState extends State<ToastScope> {
 
   /// Where focus was before F8, to go back to.
   FocusNode? _returnTo;
+
+  /// Whether the pointer or the focus is on a toast, which stops the time of
+  /// them all and keeps them on screen. Known here rather than by each card:
+  /// one that goes away under the pointer is never told that the pointer left
+  /// it.
+  final _held = ValueNotifier(false);
+  bool _hovered = false;
+
+  /// The toasts of the last build.
+  Set<_Entry> _onScreen = const {};
+
+  @override
+  void initState() {
+    super.initState();
+    // [_stack] is not told when the card that goes away held the focus.
+    FocusManager.instance.addListener(_syncHeld);
+  }
+
+  void _setHovered(bool value) {
+    if (value == _hovered) return;
+    _hovered = value;
+    _syncHeld();
+  }
+
+  void _syncHeld() {
+    final held = _hovered || _stack.hasFocus;
+    if (held != _held.value) setState(() => _held.value = held);
+  }
 
   /// Raises [toast], and returns the handle that updates or dismisses it.
   ToastHandle show(Toast toast) {
@@ -397,13 +435,17 @@ class ToastScopeState extends State<ToastScope> {
 
   /// The toasts on screen, oldest first: the newest [maxVisible] still
   /// active, and those leaving, which keep their card until their exit is
-  /// over.
+  /// over. While the stack is held, a newer one pushes none out.
   List<_Entry> get _visible {
-    var room = widget.maxVisible;
+    final active = _entries.reversed.where((entry) => entry.isActive);
+    final showing = {
+      if (_held.value) ...active.where(_onScreen.contains),
+      ...active,
+    }.take(widget.maxVisible).toSet();
     return [
-      for (final entry in _entries.reversed)
-        if (!entry.isActive || room-- > 0) entry,
-    ].reversed.toList();
+      for (final entry in _entries)
+        if (!entry.isActive || showing.contains(entry)) entry,
+    ];
   }
 
   void _update(_Entry entry, Toast toast) {
@@ -433,7 +475,9 @@ class ToastScopeState extends State<ToastScope> {
 
   @override
   void dispose() {
+    FocusManager.instance.removeListener(_syncHeld);
     _stack.dispose();
+    _held.dispose();
     for (final entry in _entries) {
       if (!entry.isActive) continue;
       entry._leave(ToastDismissReason.dismissed);
@@ -485,6 +529,8 @@ class ToastScopeState extends State<ToastScope> {
 
   @override
   Widget build(BuildContext context) {
+    final visible = _visible;
+    _onScreen = visible.toSet();
     return _ToastScopeMarker(
       state: this,
       child: Focus(
@@ -503,22 +549,40 @@ class ToastScopeState extends State<ToastScope> {
                 focusNode: _stack,
                 includeSemantics: false,
                 onFocusChange: _onStackFocus,
-                child: Overlay.wrap(
-                  child: _ToastStack(
-                    position: widget.position,
-                    margin: widget.margin,
-                    children: [
-                      for (final e in _visible)
-                        _ToastCard(
-                          key: e.key,
-                          toast: e.toast,
-                          revision: e.revision,
-                          leaving: e.reason,
-                          position: widget.position,
-                          onDismiss: (reason) => _dismiss(e, reason),
-                          onGone: () => _remove(e),
-                        ),
-                    ],
+                child: MouseRegion(
+                  // Only the cards: beside them the pointer is on the page.
+                  hitTestBehavior: HitTestBehavior.deferToChild,
+                  // Not as one comes in under a pointer at rest, such as over
+                  // the Save it reports on: that one leaves by its time.
+                  onHover: (_) => _setHovered(true),
+                  onExit: (_) => _setHovered(false),
+                  child: Listener(
+                    // A press shows as well as a move that the pointer is meant
+                    // to be there.
+                    onPointerDown: (event) {
+                      if (event.kind == PointerDeviceKind.mouse) {
+                        _setHovered(true);
+                      }
+                    },
+                    child: Overlay.wrap(
+                      child: _ToastStack(
+                        position: widget.position,
+                        margin: widget.margin,
+                        children: [
+                          for (final e in visible)
+                            _ToastCard(
+                              key: e.key,
+                              toast: e.toast,
+                              revision: e.revision,
+                              leaving: e.reason,
+                              held: _held,
+                              position: widget.position,
+                              onDismiss: (reason) => _dismiss(e, reason),
+                              onGone: () => _remove(e),
+                            ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -595,18 +659,24 @@ class const _ToastStack({
             );
             final column = Align(
               alignment: top ? Alignment.topCenter : Alignment.bottomCenter,
-              child: SingleChildScrollView(
-                primary: false,
-                // Overflowing, a bottom stack keeps its newest in view.
-                reverse: !top,
-                // The gutter is inside the scroll view, whose clip then leaves
-                // the cards' shadows whole; only the cards take taps.
-                padding: const EdgeInsets.all(_gutter),
-                hitTestBehavior: HitTestBehavior.deferToChild,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: top ? children.reversed.toList() : children,
+              child: ScrollConfiguration(
+                // A scrollbar takes the pointer all over the scroll view, the
+                // gutter and the gaps too, where it is on the page.
+                behavior: ScrollConfiguration.of(context)
+                    .copyWith(scrollbars: false),
+                child: SingleChildScrollView(
+                  primary: false,
+                  // Overflowing, a bottom stack keeps its newest in view.
+                  reverse: !top,
+                  // The gutter is inside the scroll view, whose clip then
+                  // leaves the cards' shadows whole; only the cards take taps.
+                  padding: const EdgeInsets.all(_gutter),
+                  hitTestBehavior: HitTestBehavior.deferToChild,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: top ? children.reversed.toList() : children,
+                  ),
                 ),
               ),
             );
@@ -652,6 +722,10 @@ class const _ToastCard({
 
   /// Why the toast is leaving, once it is.
   required final ToastDismissReason? leaving,
+
+  /// Whether the pointer or the focus is on one of the toasts, this one or
+  /// another: none leaves by its time then.
+  required final ValueListenable<bool> held,
   required final ToastPosition position,
 
   /// Asks the scope to take the toast down.
@@ -694,8 +768,6 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
 
   Timer? _timer;
   Duration? _remaining;
-  bool _hovered = false;
-  bool _focused = false;
   bool _dragging = false;
   bool _leaving = false;
 
@@ -709,6 +781,7 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
   void initState() {
     super.initState();
     _remaining = widget.toast.duration;
+    widget.held.addListener(_sync);
   }
 
   @override
@@ -775,10 +848,10 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
       (widget.toast._stickyForAssistiveTech &&
           MediaQuery.accessibleNavigationOf(context));
 
-  /// Runs the countdown unless the toast is leaving, sticky, hovered,
-  /// focused or being swiped.
+  /// Runs the countdown unless the toast is leaving, sticky, held or being
+  /// swiped.
   void _sync() {
-    final run = !_leaving && !_sticky && !_hovered && !_focused && !_dragging;
+    final run = !_leaving && !_sticky && !widget.held.value && !_dragging;
     if (!run) {
       _timer?.cancel();
       _timer = null;
@@ -792,16 +865,6 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
         }
       });
     }
-  }
-
-  void _setHovered(bool value) {
-    _hovered = value;
-    _sync();
-  }
-
-  void _setFocused(bool value) {
-    _focused = value;
-    _sync();
   }
 
   Future<void> _leave(ToastDismissReason reason) async {
@@ -896,6 +959,7 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    widget.held.removeListener(_sync);
     _timer?.cancel();
     _curve.dispose();
     _anim.dispose();
@@ -1025,13 +1089,8 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
                   child: Focus(
                     canRequestFocus: false,
                     skipTraversal: true,
-                    onFocusChange: _setFocused,
                     onKeyEvent: _onKey,
-                    child: MouseRegion(
-                      onEnter: (_) => _setHovered(true),
-                      onExit: (_) => _setHovered(false),
-                      child: card,
-                    ),
+                    child: card,
                   ),
                 ),
               ),
