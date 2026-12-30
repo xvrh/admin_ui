@@ -2609,6 +2609,117 @@
 - `shadcnDarkSidebarPalette` is the palette the shadcn theme's sidebar draws
   with in dark mode, as `antSiderPalette` is Ant's sider: the dark palette
   on the `--sidebar` rail.
+- A field that links several records (`ReferenceField`) keeps its list open from
+  the first pick. In an empty field the list closed after one record and the
+  keyboard went back to the control before the field, so linking several meant
+  opening the list again.
+- A page that scrolls (`PageScaffold`) moves its body without drawing it again.
+  Every card, chart and paragraph of the page was drawn again at each frame of a
+  scroll, on the screen or not, which made a long dashboard stutter on a slow
+  computer. Nothing is to be done. In a `PageScaffold.slivers`, a heavy box of
+  your own between the slivers, such as a chart, can have the same with a
+  `RepaintBoundary` around it; the rows of lists and tables already do.
+- A click that closes a menu, a popover or a dialog no longer opens the tooltip
+  of the button that gets the focus back. It opened with the pointer elsewhere,
+  and stayed until the next click. A `Tip` still opens as a key, or your code
+  after a key, moves the focus to its child. A child whose `Tip` gets a message,
+  or loses it, keeps the focus, which it lost.
+- When the text of a `DateRangePicker` does not fit its button, a tooltip shows
+  it whole, under the mouse or when the keyboard focus is on the button. It was
+  cut with no way to read the rest but to open the calendar.
+- While the pointer or the keyboard is on a toast, none leaves by its time, and
+  each goes on with what it had left once you are off them. A newer toast that
+  finds the stack full then waits its turn, where it pushed the oldest out; with
+  a free place it shows at once. A neighbour that timed out used to slide
+  another toast under the pointer, and a click meant for Undo missed it or undid
+  something else. A pointer that rests where a toast comes in, such as on the
+  Save just clicked, holds nothing until it moves or clicks there.
+- On macOS, Windows and Linux, the empty margin around the toasts and the gap
+  between two of them no longer swallow clicks: they reach the page.
+- ⌘S or Ctrl+S no longer saves a form that is covered or hidden: a page under
+  the command palette, a sheet or the navigation drawer, a page in a nested
+  navigator under a dialog, a page kept in an `IndexedStack` while another one
+  shows, or a form on a tab that is kept while another tab shows a form of its
+  own. A form inside the dialog or the sheet is saved as before. Under a dialog
+  the key is still taken, where the browser could open its own "Save page".
+- With several forms on a page, ⌘S or Ctrl+S saves the one being edited. Of two
+  cards with their own `FormActions`, typing in the first saved the second. The
+  key now goes by the `ValueForm`, the `FormErrorsScope`, the `Panel` or the
+  pop-up the focus is in, and otherwise saves the last form with unsaved
+  changes; `FormShortcuts` says how it chooses. Pressed again, or once the form
+  was saved by its button, it saves no other one that already had changes then.
+  A card that saves on its own needs a `ValueForm` or a `FormErrorsScope` of its
+  own where it is no `Panel` or shares one with other fields. Without one, a
+  card that is no `Panel`, inside the `ValueForm` or the `FormErrorsScope` of a
+  page with its save on top, now has the key save the page.
+- A chart can have a missing value: give one that is not finite, such as
+  `double.nan` or an average of nothing (`0 / 0`). The line of a `LineChart` and
+  its fill break there, and a lone reading between two gaps is a dot. A bar or a
+  slice of a `DonutChart` is left out, and a row of a `BarList` shows a dash and
+  comes last. `Sparkline` and `BarSparkline` do the same, and a `BarSparkline`
+  with `highlightLast` and no last value highlights no bar. A day of a
+  `CalendarHeatGrid` is then one without a value, and a `max` of NaN is as none.
+  One such value used to empty a whole line chart, labels included, and a
+  `BarChart`, a `BarList` or a `CalendarHeatGrid` failed to build. A line or bar
+  chart with no value at all draws as an empty one.
+- A `ProgressRing` given NaN, such as 0 used of 0, is empty, where it was full.
+  Given infinity, such as 5 used of a quota of 0, it stays full.
+- A `Sidebar` longer than the window shows the current page's item. After a
+  reload or from a link, the list stood at its top and the item could be out of
+  sight, in a group too. It now scrolls to the item as the sidebar first shows,
+  in the navigation drawer as well, and as an item becomes the current one. An
+  item already in sight does not move the list, one cut by its edge comes in
+  whole and stays under the pointer, and a page listed twice needs only one of
+  its items in sight. A list the user has scrolled stays there until another
+  item becomes the current one. A collapsed rail shows the icon of the item, or
+  of its group.
+- End and Home reach the last and the first item of a long `Sidebar`. They
+  failed with an error and left the keyboard where it was when that item was far
+  out of sight (from about 29 items in a window 720 high), and scrolling the
+  focused item away with the wheel lost the keyboard.
+- In a long `Sidebar`, the item a key goes to comes into sight with its whole
+  focus ring, and stays there as a group unfolds or the window gets lower, until
+  the user scrolls or clicks, or another item becomes the current one. An arrow
+  key moves the list only when it has to, and Tab goes through the header, every
+  item, then the footer. Once the list was scrolled, Tab could go to an item out
+  of sight, or to the items before the header, and each arrow key put the item
+  at the bottom of the list.
+- A `Sidebar` builds every one of its items, in sight or not, where it built
+  those near the window. Up to a hundred or so it makes no difference; a list of
+  many hundred records belongs in the page.
+- `RecordListField` takes `reorderable: true`: with two rows or more, each has a
+  handle, and dragging it moves the row with its values, messages and change
+  marks. Saving keeps the new order and discarding brings the old one back. The
+  rows of a record list could not be put in another order.
+- `RecordListCell` has `idAt(index)`, what tells a record from the others
+  wherever it is in the list, which a `RecordListField` with `reorderable` knows
+  its rows by. A list of your own that extends `RecordListCell` needs no change;
+  give the record's id there so that a row that moves keeps the keyboard and
+  what its fields hold. A class that implements `RecordListCell` has to add it.
+- Removing a row from the keyboard, in a `RecordListField` with `reorderable` or
+  a `Repeater` with `onReorder`, goes on to the next row's remove button, then
+  the last row's, then the add button. A row that goes while someone is typing
+  in it leaves the keyboard in its place, where no key does anything and Tab
+  goes on. In a list that does not reorder, removing the last row now goes on to
+  the remove button of the row before; the rest is as it was.
+- Holding Enter or Space on a remove button of a `RecordListField` or a
+  `Repeater` removes one row. In a list whose rows have no keys, it removed one
+  row after another.
+- A `Repeater` with `onReorder` keeps what its rows' fields hold as it goes from
+  one row to two or back, and as it is disabled or made read-only and back. It
+  keeps the keyboard too, but for a list that is disabled, whose fields let go
+  of it. Both were lost as its handles came and went. It also reports no
+  duplicate key when rows are added or removed during a drag, nor any error when
+  a row that holds linked records is dragged under an `AdminScope`, and Page
+  Down from a row scrolls the page. Such a list, of one row or read-only too,
+  can no longer be measured by an `IntrinsicHeight`; one of two rows never
+  could.
+- The handle of a `Repeater`'s row has a name for screen readers, "Move item 2",
+  in each of the kit's languages (`FieldsMessages.moveItemAt`). It had none. A
+  class of your own that extends `FieldsMessages` has to add it.
+- A refused save brings the whole field into view, its message included, when
+  the field is in a row of a list that reorders. The message could stay under
+  the save bar.
 
 ### Looks
 
@@ -3149,6 +3260,28 @@
   rows on the surface, and `PopoverMenuSurface.insetFor(context, radius)`
   the gap for a box of another corner. `Listbox(padding:)` is null by
   default, for `rowInset` on every side.
+- The button of a `DateRangePicker` writes the year of a span that is not within
+  the current one: "Jan 1, 2025 – Dec 31, 2025". It gave the month and day
+  alone, so all of 2025, all of 2026 and the three years from 2024 read the
+  same, "Jan 1 – Dec 31". A span within this year keeps the short form. "This
+  year" is that of the picker's `today`, or the clock's: a test that looks for
+  the short text should give a `today`. A span with its years needs a picker
+  about 275px wide in English at the normal text size, 345px in Portuguese,
+  where the short form needed about 190px, and up to 45px and 65px more in the
+  other themes: in January, "Last month" and "Last 30 days" are such spans, so
+  widen a narrower picker.
+- With no `formatY`, the value axis of a `LineChart` or a `BarChart` never
+  writes the same label twice. Over values that move little it did: 12K, 12.1K,
+  12.1K, 12.2K, 12.2K for a count going from 12,010 to 12,180. It now adds as
+  many digits as tell the ticks apart, 12K, 12.05K, 12.1K, 12.15K, 12.2K, in
+  every language. An axis whose labels already differed keeps them. A `formatY`
+  is used as given, so one that rounds, such as `AdminFormats.money(compact:
+  true)`, can still repeat a label.
+- A series of a `LineChart` with a single reading shows it as a dot, without
+  `showDots`. The chart drew nothing for it, as if there were no data. A
+  `Sparkline` of one value with `showDot: false` draws one too.
+- A stack of toasts taller than the window shows no scrollbar. It still scrolls
+  with the wheel over a toast.
 
 ## 0.1.0
 
