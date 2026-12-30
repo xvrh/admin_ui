@@ -10,9 +10,9 @@ import '../demo_kit.dart';
 /// the same on any day.
 final _today = DateTime(2026, 6, 12);
 
-/// The range picker: presets + range calendar in a popover, with bounds,
-/// locale, sizes, preselection and the no-presets / read-only / disabled
-/// variants.
+/// The range picker: presets + range calendar in a popover, with a span of
+/// another year, bounds, locale, sizes, preselection and the no-presets /
+/// read-only / disabled variants.
 class DateRangePickerDemo extends StatelessWidget {
   @Preview(name: 'Date-range picker', wrapper: adminUiPreview)
   const DateRangePickerDemo({super.key});
@@ -35,6 +35,24 @@ class DateRangePickerDemo extends StatelessWidget {
           'click a preset or paint a range on the calendar',
           LiveValue<DateTimeRange?>(
             initial: _initial,
+            builder: (range, onChanged) => _framed(
+              range,
+              DateRangePicker(
+                today: _today,
+                value: range,
+                onChanged: onChanged,
+              ),
+            ),
+          ),
+        ),
+        const DemoSection('Outside this year'),
+        DemoVariant(
+          'the year on both days',
+          LiveValue<DateTimeRange?>(
+            initial: DateTimeRange(
+              start: DateTime(2025),
+              end: DateTime(2025, 12, 31),
+            ),
             builder: (range, onChanged) => _framed(
               range,
               DateRangePicker(

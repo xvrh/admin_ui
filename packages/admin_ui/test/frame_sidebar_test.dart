@@ -48,6 +48,11 @@ Color _textColor(WidgetTester tester, String text) =>
     tester.renderObject<RenderParagraph>(find.text(text)).text.style!.color!;
 
 void main() {
+  const desktops = TargetPlatformVariant({
+    TargetPlatform.macOS,
+    TargetPlatform.windows,
+  });
+
   late List<String> tapped;
   List<NavEntry> entries({String selected = 'Pages'}) => [
     const NavSection('Content'),
@@ -111,6 +116,52 @@ void main() {
         'Media',
       ]);
     });
+
+    testWidgets('End and Home reach the ends of a list longer than the '
+        'window, and the wheel leaves the keyboard on its row', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          Sidebar(
+            entries: [
+              for (var i = 0; i < 60; i++)
+                NavItem(
+                  'Page $i',
+                  icon: Icons.circle_outlined,
+                  onTap: () => tapped.add('Page $i'),
+                ),
+            ],
+          ),
+        ),
+      );
+      Future<void> press(LogicalKeyboardKey key, {int times = 1}) async {
+        for (var i = 0; i < times; i++) {
+          await tester.sendKeyEvent(key);
+          await tester.pump();
+        }
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pump();
+      }
+
+      await press(LogicalKeyboardKey.tab);
+      await press(LogicalKeyboardKey.end);
+      expect(find.text('Page 59').hitTestable(), findsOneWidget);
+      await press(LogicalKeyboardKey.home);
+      expect(find.text('Page 0').hitTestable(), findsOneWidget);
+      await press(LogicalKeyboardKey.arrowDown, times: 40);
+      await press(LogicalKeyboardKey.home);
+      expect(tapped, ['Page 0', 'Page 59', 'Page 0', 'Page 40', 'Page 0']);
+
+      final mouse = TestPointer(1, PointerDeviceKind.mouse);
+      await tester.sendEventToBinding(
+        mouse.hover(tester.getCenter(find.text('Page 2'))),
+      );
+      await tester.sendEventToBinding(mouse.scroll(const Offset(0, 1500)));
+      await tester.pumpAndSettle();
+      expect(find.text('Page 0').hitTestable(), findsNothing);
+      await press(LogicalKeyboardKey.arrowDown);
+      expect(tapped.last, 'Page 1');
+      expect(find.text('Page 1').hitTestable(), findsOneWidget);
+    }, variant: desktops);
 
     testWidgets('keyboard focus rings the tile', (tester) async {
       await tester.pumpWidget(_host(Sidebar(entries: entries())));

@@ -23,6 +23,16 @@ Widget _app(void Function(BuildContext) onTap, {int maxVisible = 3}) =>
       ),
     );
 
+const _desktop = TargetPlatformVariant({
+  TargetPlatform.macOS,
+  TargetPlatform.windows,
+});
+
+/// Where the card of the toast that says [message] is.
+Rect _card(WidgetTester tester, String message) => tester.getRect(
+  find.ancestor(of: find.text(message), matching: find.byType(Material)).first,
+);
+
 void _viewSize(WidgetTester tester, Size size) {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -114,6 +124,75 @@ void main() {
       await tester.tapAt(const Offset(800 - 100, 400));
       expect(tapped, 1);
     });
+
+    for (final (where, spot) in <(String, Offset Function(Rect, Rect))>[
+      ('beside a card', (newer, _) => newer.centerLeft - const Offset(8, 0)),
+      ('under the last', (_, older) => older.bottomCenter + const Offset(0, 8)),
+      (
+        'between two',
+        (newer, older) => (newer.bottomCenter + older.topCenter) / 2,
+      ),
+    ]) {
+      testWidgets('a mouse $where is on the page: it clicks there and holds no '
+          'toast', (tester) async {
+        var clicked = 0;
+        late BuildContext page;
+        await tester.pumpWidget(
+          MaterialApp(
+            builder: (context, navigator) => ToastScope(child: navigator!),
+            home: Builder(
+              builder: (context) {
+                page = context;
+                return GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => clicked++,
+                  child: const SizedBox.expand(),
+                );
+              },
+            ),
+          ),
+        );
+        ToastScope.of(page)
+          ..show(const Toast('Older.'))
+          ..show(const Toast('Newer.'));
+        await tester.pumpAndSettle();
+        final at = spot(_card(tester, 'Newer.'), _card(tester, 'Older.'));
+
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: at);
+        addTearDown(mouse.removePointer);
+        await mouse.down(at);
+        await mouse.up();
+        expect(clicked, 1);
+        await tester.pump(const Duration(seconds: 4));
+        await tester.pumpAndSettle();
+        expect(find.byType(IconAction), findsNothing);
+      }, variant: _desktop);
+    }
+
+    testWidgets('the wheel scrolls a stack taller than the window', (
+      tester,
+    ) async {
+      _viewSize(tester, const Size(800, 200));
+      await tester.pumpWidget(
+        _app((context) {
+          for (var i = 0; i < 6; i++) {
+            ToastScope.of(context).show(Toast('Toast $i.', duration: null));
+          }
+        }, maxVisible: 6),
+      );
+      await tester.tap(find.text('go'));
+      await tester.pumpAndSettle();
+      expect(find.text('Toast 0.').hitTestable(), findsNothing);
+      await tester.sendEventToBinding(
+        PointerScrollEvent(
+          position: tester.getCenter(find.text('Toast 5.')),
+          scrollDelta: const Offset(0, 1000),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Toast 0.').hitTestable(), findsOneWidget);
+    }, variant: _desktop);
   });
 
   group('keyboard', () {
@@ -294,7 +373,8 @@ void main() {
       await tester.pumpAndSettle();
 
       final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      await mouse.addPointer(location: tester.getCenter(find.text('Saved.')));
+      await mouse.addPointer(location: Offset.zero);
+      await mouse.moveTo(tester.getCenter(find.text('Saved.')));
       addTearDown(mouse.removePointer);
       await tester.pump(const Duration(seconds: 30));
       expect(find.text('Saved.'), findsOneWidget);
@@ -304,6 +384,283 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Saved.'), findsNothing);
     });
+
+    /// Two toasts at the top end: 'Shipped.' with its Undo and 10 s, and the
+    /// newer 'Noted.' above it, whose 4 s run out first.
+    Future<ToastHandle> showTwo(
+      WidgetTester tester, {
+      VoidCallback? onUndo,
+    }) async {
+      late ToastHandle older;
+      await tester.pumpWidget(
+        _app((c) {
+          older = ToastScope.of(c).show(
+            Toast('Shipped.', actionLabel: 'Undo', onAction: onUndo ?? () {}),
+          );
+          ToastScope.of(c).show(const Toast('Noted.'));
+        }),
+      );
+      await tester.tap(find.text('go'));
+      await tester.pumpAndSettle();
+      return older;
+    }
+
+    Future<TestGesture> pointAt(WidgetTester tester, Finder target) async {
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      await mouse.moveTo(tester.getCenter(target));
+      await tester.pump();
+      return mouse;
+    }
+
+    testWidgets('a pointer at rest where the toasts come in holds none, and an '
+        'error shows at once', (tester) async {
+      late ToastScopeState scope;
+      await tester.pumpWidget(_app((c) => scope = ToastScope.of(c)));
+      await tester.tap(find.text('go'));
+      scope.show(const Toast('Saved.'));
+      await tester.pumpAndSettle();
+      final at = tester.getCenter(find.text('Saved.'));
+      scope.dismissAll();
+      await tester.pumpAndSettle();
+
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: at);
+      addTearDown(mouse.removePointer);
+      for (var i = 0; i < 3; i++) {
+        scope.show(const Toast('Saved.'));
+        await tester.pumpAndSettle();
+        expect(find.text('Saved.'), findsOneWidget);
+        await tester.pump(const Duration(seconds: 4));
+        await tester.pumpAndSettle();
+        expect(find.text('Saved.'), findsNothing);
+      }
+
+      // Pressed, it stays for the click to come.
+      var undone = 0;
+      scope.show(
+        Toast(
+          'Moved.',
+          duration: const Duration(seconds: 4),
+          actionLabel: 'Undo',
+          onAction: () => undone++,
+          onDismiss: (_) => expect(undone, 1),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await mouse.removePointer();
+      await mouse.addPointer(location: tester.getCenter(find.text('Undo')));
+      await tester.pump(const Duration(milliseconds: 3000));
+      await mouse.down(tester.getCenter(find.text('Undo')));
+      await tester.pump(const Duration(seconds: 2));
+      await mouse.up();
+      await tester.pumpAndSettle();
+      expect(undone, 1);
+
+      // Three that stay fill the stack, under the same pointer.
+      for (var i = 0; i < 3; i++) {
+        scope.show(const Toast('Note.', duration: null));
+      }
+      await tester.pumpAndSettle();
+      scope.show(const Toast('Could not save.', severity: Severity.danger));
+      await tester.pumpAndSettle();
+      expect(find.text('Could not save.'), findsOneWidget);
+      scope.dismissAll();
+      await tester.pumpAndSettle();
+    }, variant: _desktop);
+
+    testWidgets(
+      'a toast stays under the pointer: no other leaves by its time',
+      (tester) async {
+        var undone = 0;
+        await showTwo(tester, onUndo: () => undone++);
+        final undo = tester.getCenter(find.text('Undo'));
+        final mouse = await pointAt(tester, find.text('Undo'));
+        addTearDown(mouse.removePointer);
+
+        await tester.pump(const Duration(seconds: 30));
+        await tester.pumpAndSettle();
+        expect(find.text('Noted.'), findsOneWidget);
+        expect(tester.getCenter(find.text('Undo')), undo);
+        await mouse.down(undo);
+        await mouse.up();
+        expect(undone, 1);
+      },
+      variant: _desktop,
+    );
+
+    testWidgets('each toast goes on with the time it had left', (tester) async {
+      await showTwo(tester);
+      await tester.pump(const Duration(seconds: 3));
+      final mouse = await pointAt(tester, find.text('Shipped.'));
+      addTearDown(mouse.removePointer);
+      await tester.pump(const Duration(seconds: 30));
+      await tester.pumpAndSettle();
+      expect(find.text('Noted.'), findsOneWidget);
+
+      await mouse.moveTo(Offset.zero);
+      await tester.pump();
+      // Less than a second was left to the one, less than seven to the other.
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.text('Noted.'), findsNothing);
+      expect(find.text('Shipped.'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(find.text('Shipped.'), findsNothing);
+    }, variant: _desktop);
+
+    testWidgets('the keyboard on a toast keeps the others too', (tester) async {
+      await showTwo(tester);
+      Focus.of(tester.element(find.text('Undo'))).requestFocus();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 30));
+      await tester.pumpAndSettle();
+      expect(find.text('Noted.'), findsOneWidget);
+
+      // Escape closes the one with the focus, and the other's time goes on.
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.text('Shipped.'), findsNothing);
+      expect(find.text('Noted.'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+      expect(find.text('Noted.'), findsNothing);
+    }, variant: _desktop);
+
+    for (final (how, leave)
+        in <(String, Future<void> Function(WidgetTester, ToastHandle))>[
+          ('taken down by the app', (tester, older) async => older.dismiss()),
+          (
+            'closed',
+            (tester, _) => tester.tap(
+              find.byType(IconAction).last,
+              kind: PointerDeviceKind.mouse,
+            ),
+          ),
+          (
+            'left by its action',
+            (tester, _) =>
+                tester.tap(find.text('Undo'), kind: PointerDeviceKind.mouse),
+          ),
+        ]) {
+      testWidgets("a toast $how under the pointer and with the focus lets the "
+          "others' time go on", (tester) async {
+        final older = await showTwo(tester);
+        final mouse = await pointAt(tester, find.text('Shipped.'));
+        addTearDown(mouse.removePointer);
+        Focus.of(tester.element(find.text('Undo'))).requestFocus();
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 30));
+        await tester.pumpAndSettle();
+        expect(find.text('Noted.'), findsOneWidget);
+
+        await leave(tester, older);
+        await tester.pumpAndSettle();
+        expect(find.text('Shipped.'), findsNothing);
+        expect(find.text('Noted.'), findsOneWidget);
+        await tester.pump(const Duration(seconds: 4));
+        await tester.pumpAndSettle();
+        expect(find.text('Noted.'), findsNothing);
+      }, variant: _desktop);
+    }
+
+    testWidgets("a pointer that leaves the window, and a finger's tap, stop no "
+        'clock', (tester) async {
+      await showTwo(tester);
+      final mouse = await pointAt(tester, find.text('Shipped.'));
+      await tester.pump(const Duration(seconds: 30));
+      await tester.pumpAndSettle();
+      expect(find.text('Noted.'), findsOneWidget);
+
+      await mouse.removePointer();
+      await tester.pump();
+      await tester.tap(find.text('Shipped.'));
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+      expect(find.text('Noted.'), findsNothing);
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(find.text('Shipped.'), findsNothing);
+    }, variant: _desktop);
+
+    for (final keyboard in [false, true]) {
+      final what = keyboard ? 'keyboard' : 'pointer';
+      testWidgets('with the $what on a toast of a full stack, a newer one '
+          'waits', (tester) async {
+        final undone = <String>[];
+        late ToastScopeState scope;
+        await tester.pumpWidget(_app((c) => scope = ToastScope.of(c)));
+        await tester.tap(find.text('go'));
+        void show(String name) => scope.show(
+          Toast(
+            '$name.',
+            actionLabel: 'Undo $name',
+            onAction: () {
+              undone.add(name);
+              scope.show(Toast('$name is back.', duration: null));
+            },
+          ),
+        );
+        List<String> showing() => [
+          for (final text in tester.widgetList<Text>(
+            find.descendant(
+              of: find.byType(ToastScope),
+              matching: find.textContaining('.'),
+            ),
+          ))
+            text.data!,
+        ];
+        ['A', 'B', 'C'].forEach(show);
+        await tester.pumpAndSettle();
+        expect(showing(), ['C.', 'B.', 'A.']);
+
+        final undo = tester.getCenter(find.text('Undo A'));
+        TestGesture? mouse;
+        if (keyboard) {
+          Focus.of(tester.element(find.text('Undo A'))).requestFocus();
+          await tester.pump();
+        } else {
+          mouse = await pointAt(tester, find.text('Undo A'));
+        }
+        show('D');
+        await tester.pumpAndSettle();
+        expect(showing(), ['C.', 'B.', 'A.']);
+        expect(tester.getCenter(find.text('Undo A')), undo);
+
+        // What the action raises takes the place it frees.
+        if (keyboard) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        } else {
+          await mouse!.down(undo);
+          await mouse.up();
+        }
+        await tester.pump();
+        expect(undone, ['A']);
+        expect(find.text('A is back.'), findsOneWidget);
+        expect(find.text('D.'), findsNothing);
+
+        await mouse?.moveTo(Offset.zero);
+        await tester.pumpAndSettle();
+        expect(showing(), ['A is back.', 'D.', 'C.']);
+        await mouse?.removePointer();
+        scope.dismissAll();
+        await tester.pumpAndSettle();
+      }, variant: _desktop);
+    }
+
+    testWidgets('a newer toast finds a free place beside the one the pointer '
+        'is on', (tester) async {
+      await showTwo(tester);
+      final mouse = await pointAt(tester, find.text('Shipped.'));
+      ToastScope.of(tester.element(find.text('go')))
+          .show(const Toast('Third.'));
+      await tester.pumpAndSettle();
+      expect(find.byType(IconAction), findsNWidgets(3));
+      await mouse.removePointer();
+      await tester.pump(const Duration(seconds: 11));
+      await tester.pumpAndSettle();
+    }, variant: _desktop);
 
     testWidgets('actions and dangers stay while assistive tech drives', (
       tester,

@@ -176,7 +176,7 @@ Iterable<_Piece> _piecesOf(Selectable selectable) sync* {
     final render = self.context.findRenderObject();
     // A [Text]: one piece, whatever widgets are among its words.
     if (render is RenderParagraph) {
-      if (!_isDrawn(render)) return;
+      if (!isDrawn(render)) return;
       yield _Piece(
         text,
         selectable: selectable,
@@ -192,7 +192,7 @@ Iterable<_Piece> _piecesOf(Selectable selectable) sync* {
     )) {
       if (self.widget.delegate case final _CellTexts cell) {
         final box = self.context.findRenderObject()! as RenderBox;
-        if (!_isDrawn(box)) return;
+        if (!isDrawn(box)) return;
         yield _Piece(
           text,
           selectable: selectable,
@@ -216,7 +216,7 @@ Iterable<_Piece> _piecesOf(Selectable selectable) sync* {
     RenderObject() => self,
     _ => null,
   };
-  if (render != null && !_isDrawn(render)) return;
+  if (render != null && !isDrawn(render)) return;
   yield _Piece(
     text,
     selectable: selectable,
@@ -247,11 +247,13 @@ Rect? _around(List<Rect> boxes) => boxes.isEmpty
 
 /// Whether nothing around [render] keeps it from being drawn: an [Offstage],
 /// an [Opacity] of 0. A row that has scrolled out of its list counts as
-/// drawn, as it was when it was selected.
-bool _isDrawn(RenderObject render) {
+/// drawn, as it was when it was selected, unless [kept] is false: what a list
+/// or a tab view only keeps alive then does not.
+@internal
+bool isDrawn(RenderObject render, {bool kept = true}) {
   var child = render;
   for (var at = render.parent; at != null; at = at.parent) {
-    if ((at is RenderProxyBox || at is RenderProxySliver) &&
+    if ((!kept || at is RenderProxyBox || at is RenderProxySliver) &&
         !at.paintsChild(child)) {
       return false;
     }

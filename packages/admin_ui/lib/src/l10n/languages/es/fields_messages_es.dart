@@ -161,6 +161,9 @@ class const FieldsMessagesEs([super.localeName = 'es']) extends FieldsMessages {
   String removeItemAt(int position) => 'Quitar elemento ${number(position)}';
 
   @override
+  String moveItemAt(int position) => 'Mover elemento ${number(position)}';
+
+  @override
   String get noItemsYet => 'Aún no hay elementos.';
 
   @override

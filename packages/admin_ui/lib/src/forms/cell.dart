@@ -579,6 +579,9 @@ class _LocalRecordListCell<H>(
   ];
 
   @override
+  Object idAt(int index) => _ids[index];
+
+  @override
   void add() {
     _ids.add('r${DateTime.now().microsecondsSinceEpoch}-${_counter++}');
     notifyListeners();

@@ -136,7 +136,7 @@ class _TextSelectionAreaState extends State<TextSelectionArea> {
     final selects = _texts.value.status != .none;
     if (selects == _selects) return;
     _selects = selects;
-    if (selects) _letGoAround(context);
+    if (selects) letGoOfSelectionAround(context);
   }
 
   /// Builds the region again for the browser's menu, if a text field held it
@@ -354,7 +354,8 @@ class _AreaTexts({
 }
 
 /// Lets go of what is selected in every region around [context].
-void _letGoAround(BuildContext context) {
+@internal
+void letGoOfSelectionAround(BuildContext context) {
   for (final region in _regionsAround(context)) {
     region.clearSelection();
   }
@@ -471,7 +472,7 @@ class _PatientRegionState extends SelectableRegionState {
   /// finger's may be the start of a scroll, which keeps it.
   void _mousePress(Offset position, VoidCallback flutters) {
     _press(position, flutters);
-    _letGoAround(context);
+    letGoOfSelectionAround(context);
   }
 
   /// Whether [node]'s widget is under [position], in this region, or what

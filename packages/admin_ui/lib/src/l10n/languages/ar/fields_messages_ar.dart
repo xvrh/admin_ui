@@ -158,6 +158,9 @@ class const FieldsMessagesAr([super.localeName = 'ar']) extends FieldsMessages {
   String removeItemAt(int position) => 'إزالة العنصر ${number(position)}';
 
   @override
+  String moveItemAt(int position) => 'نقل العنصر ${number(position)}';
+
+  @override
   String get noItemsYet => 'لا توجد عناصر بعد.';
 
   @override

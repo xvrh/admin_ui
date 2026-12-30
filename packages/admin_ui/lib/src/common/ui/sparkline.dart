@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/tokens.dart';
@@ -11,10 +12,15 @@ import '../../theme/tokens.dart';
 /// charts beside it. Pass the same [width] everywhere to keep a column aligned.
 /// Right to left it runs from the right, like the charts.
 class const Sparkline(
+  /// One that is not finite, such as the average of a day with no order
+  /// (`0 / 0`), is no value: the line breaks there. A lone value between two
+  /// such breaks is a dot.
   final List<double> values, {
   super.key,
   final Color? color,
   final bool area = true,
+
+  /// Marks the last value there is.
   final bool showDot = true,
   final double strokeWidth = 1.5,
   final double height = 24,
@@ -51,7 +57,8 @@ class _SparklinePainter({
 }) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    if (values.isEmpty) return;
+    final known = values.where((v) => v.isFinite);
+    if (known.isEmpty) return;
     _mirror(canvas, size, textDirection);
     final dotR = showDot ? 2.5 : 0.0;
     final pad = strokeWidth + dotR;
@@ -59,58 +66,64 @@ class _SparklinePainter({
     final h = size.height - pad * 2;
     if (w <= 0 || h <= 0) return;
 
-    var lo = values.first, hi = values.first;
-    for (final v in values) {
-      if (v < lo) lo = v;
-      if (v > hi) hi = v;
-    }
-    final span = hi - lo;
+    final lo = known.reduce(math.min);
+    final span = known.reduce(math.max) - lo;
 
     double x(int i) =>
         pad + (values.length == 1 ? w / 2 : w * i / (values.length - 1));
     double y(double v) => pad + (span == 0 ? h / 2 : h * (1 - (v - lo) / span));
 
-    final points = [
-      for (var i = 0; i < values.length; i++) Offset(x(i), y(values[i])),
-    ];
+    final runs = lineRuns([
+      for (final (i, v) in values.indexed)
+        v.isFinite ? Offset(x(i), y(v)) : null,
+    ]);
+    for (final points in runs) {
+      if (points.length == 1) {
+        // No line reaches it: a dot, small enough for [pad], unless the end
+        // dot marks it.
+        if (!showDot || points != runs.last) {
+          canvas.drawCircle(points.single, strokeWidth, Paint()..color = color);
+        }
+        continue;
+      }
+      final line = Path()..moveTo(points.first.dx, points.first.dy);
+      for (final p in points.skip(1)) {
+        line.lineTo(p.dx, p.dy);
+      }
 
-    final line = Path()..moveTo(points.first.dx, points.first.dy);
-    for (final p in points.skip(1)) {
-      line.lineTo(p.dx, p.dy);
-    }
+      if (area) {
+        final fill = Path.from(line)
+          ..lineTo(points.last.dx, size.height)
+          ..lineTo(points.first.dx, size.height)
+          ..close();
+        canvas.drawPath(
+          fill,
+          Paint()
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                // token-literal: the area under the line, fading out
+                color.withValues(alpha: 0.20),
+                color.withValues(alpha: 0.0),
+              ],
+            ).createShader(Offset.zero & size),
+        );
+      }
 
-    if (area && points.length > 1) {
-      final fill = Path.from(line)
-        ..lineTo(points.last.dx, size.height)
-        ..lineTo(points.first.dx, size.height)
-        ..close();
       canvas.drawPath(
-        fill,
+        line,
         Paint()
-          ..shader = LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              // token-literal: the area under the line, fading out
-              color.withValues(alpha: 0.20),
-              color.withValues(alpha: 0.0),
-            ],
-          ).createShader(Offset.zero & size),
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeWidth
+          ..strokeJoin = StrokeJoin.round
+          ..strokeCap = StrokeCap.round,
       );
     }
 
-    canvas.drawPath(
-      line,
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = strokeWidth
-        ..strokeJoin = StrokeJoin.round
-        ..strokeCap = StrokeCap.round,
-    );
-
     if (showDot) {
-      canvas.drawCircle(points.last, dotR, Paint()..color = color);
+      canvas.drawCircle(runs.last.last, dotR, Paint()..color = color);
     }
   }
 
@@ -122,6 +135,22 @@ class _SparklinePainter({
       old.showDot != showDot ||
       old.strokeWidth != strokeWidth ||
       old.textDirection != textDirection;
+}
+
+/// The runs of [points] a line joins, broken at each null: a value the
+/// series does not have.
+@internal
+List<List<Offset>> lineRuns(Iterable<Offset?> points) {
+  final runs = <List<Offset>>[];
+  Offset? before;
+  for (final p in points) {
+    if (p != null) {
+      if (before == null) runs.add([]);
+      runs.last.add(p);
+    }
+    before = p;
+  }
+  return runs;
 }
 
 /// Flips [canvas] about the middle of [size] right to left, so a series
@@ -140,9 +169,14 @@ void _mirror(Canvas canvas, Size size, TextDirection direction) {
 /// the colour washed toward the surface, but held at 2:1 against it so no bar
 /// fades into the page.
 class const BarSparkline(
+  /// One that is not finite, such as the average of a day with no order
+  /// (`0 / 0`), is no value: its place is left empty.
   final List<double> values, {
   super.key,
   final Color? color,
+
+  /// Draws the final bar in full colour and the rest muted. With no value for
+  /// the last place, no bar is highlighted: an older one is not "now".
   final bool highlightLast = false,
   final double height = 24,
   final double? width = 88,
@@ -191,7 +225,7 @@ class _BarSparklinePainter({
     _mirror(canvas, size, textDirection);
     var hi = 0.0;
     for (final v in values) {
-      if (v > hi) hi = v;
+      if (v.isFinite && v > hi) hi = v;
     }
     if (hi == 0) hi = 1;
 
@@ -201,6 +235,7 @@ class _BarSparklinePainter({
     final corner = Radius.circular(math.min(radius, barW / 4));
 
     for (var i = 0; i < n; i++) {
+      if (!values[i].isFinite) continue;
       final barH = (values[i] / hi) * size.height;
       final left = slot * i + (slot - barW) / 2;
       final rect = Rect.fromLTWH(left, size.height - barH, barW, barH);

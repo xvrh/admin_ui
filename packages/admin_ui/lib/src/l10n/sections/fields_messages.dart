@@ -173,6 +173,10 @@ abstract class const FieldsMessages(super.localeName) extends AdminMessages {
   /// Removes the repeater item at [position], counted from 1.
   String removeItemAt(int position);
 
+  /// The accessible name of the handle that drags the repeater item at
+  /// [position], counted from 1.
+  String moveItemAt(int position);
+
   /// An empty repeater.
   String get noItemsYet;
 
@@ -501,6 +505,9 @@ class const FieldsMessagesEn([super.localeName = 'en']) extends FieldsMessages {
 
   @override
   String removeItemAt(int position) => 'Remove item ${number(position)}';
+
+  @override
+  String moveItemAt(int position) => 'Move item ${number(position)}';
 
   @override
   String get noItemsYet => 'No items yet.';

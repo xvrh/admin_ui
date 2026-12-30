@@ -5,7 +5,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
-import 'package:intl/intl.dart' show DateFormat;
+import 'package:intl/intl.dart' show DateFormat, NumberFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/admin_ui_localizations.dart';
@@ -20,12 +20,18 @@ import 'error_state.dart';
 import 'error_text.dart';
 import 'panel.dart';
 import 'skeleton.dart';
+import 'sparkline.dart' show lineRuns;
 
 /// One named data series for [LineChart] / [BarChart]. [values] line up with the
 /// chart's category labels by index. A null [color] is filled from the theme's
 /// categorical ramp ([AdminPalette.chart]) in series order.
 class const ChartSeries(
   final String label,
+
+  /// One that is not finite, such as the average of a day with no order
+  /// (`0 / 0`), is no value: it does not count in the axis' range, a line
+  /// breaks there and a bar is left out. A chart with no other draws as an
+  /// empty one.
   final List<double> values, {
   final Color? color,
 });
@@ -36,6 +42,9 @@ class const ChartSeries(
 /// since any ramp colour may be a red.
 class const ChartSlice(
   final String label,
+
+  /// One that is not finite is no value: the legend names the slice, and the
+  /// ring leaves it out.
   final double value, {
   final Color? color,
 });
@@ -45,6 +54,9 @@ class const ChartSlice(
 /// ramp ([AdminPalette.chart]) in series order, as a [ChartSeries]' is.
 class const ChartTimeSeries(
   final String label,
+
+  /// A reading that is not finite is no value, as in [ChartSeries.values]:
+  /// the line breaks at its instant, which the time axis still reaches.
   final List<(DateTime, double)> points, {
   final Color? color,
 });
@@ -103,8 +115,8 @@ List<Color> _resolve(List<Color?> own, AdminPalette palette) {
 ///
 /// Right to left, the chart mirrors: the categories (or time) run from the
 /// right, and the value axis stands on the right. Values default to the app's
-/// locale in compact form ('1.2K', '1,2 k' in French); [formatY] overrides
-/// that.
+/// locale in compact form ('1.2K', '1,2 k' in French), with as many digits as
+/// tell one from the next ('12K', '12.05K'); [formatY] overrides that.
 class LineChart extends StatelessWidget {
   /// The series of a category chart; empty on a [LineChart.time].
   final List<ChartSeries> series;
@@ -119,6 +131,9 @@ class LineChart extends StatelessWidget {
   /// never rises above or dips below both, so it draws no peak or dip the
   /// data does not have. False joins the points with straight segments.
   final bool curved;
+
+  /// Marks every point. Without it a point no line reaches, a series' only
+  /// one or one between two missing values, is still marked.
   final bool showDots;
   final bool showLegend;
   final int yTicks;
@@ -207,17 +222,19 @@ class LineChart extends StatelessWidget {
       );
     }
     var lo = double.infinity, hi = -double.infinity;
+    void reach(double v) {
+      if (!v.isFinite) return;
+      lo = math.min(lo, v);
+      hi = math.max(hi, v);
+    }
+
     for (final s in series) {
-      for (final v in s.values) {
-        lo = math.min(lo, v);
-        hi = math.max(hi, v);
-      }
+      s.values.forEach(reach);
     }
     DateTime? from, to;
     for (final s in timeSeries) {
       for (final (t, v) in s.points) {
-        lo = math.min(lo, v);
-        hi = math.max(hi, v);
+        reach(v);
         if (from == null || t.isBefore(from)) from = t;
         if (to == null || t.isAfter(to)) to = t;
       }
@@ -245,7 +262,7 @@ class LineChart extends StatelessWidget {
             minY: minY,
             maxY: maxY,
             yTicks: yTicks,
-            formatY: formatY ?? context.adminFormats.compact,
+            formatY: formatY,
             x: _time
                 ? _TimeAxis.of(context, from!, to!)
                 : _Categories(
@@ -272,8 +289,8 @@ class LineChart extends StatelessWidget {
 
 /// A categorical bar chart. One series → plain bars; multiple → grouped bars,
 /// or [stacked] segments. Negative values hang down from the zero line (and
-/// stack downward). Pairs with a [LineChart] on the same dashboard, and
-/// mirrors right to left the same way.
+/// stack downward). Pairs with a [LineChart] on the same dashboard, mirrors
+/// right to left the same way and names its values the same.
 ///
 /// While [loading], the plot is a skeleton as tall as [height] under the
 /// series' legend, as a [LineChart]'s is.
@@ -322,6 +339,9 @@ class const BarChart({
       hi = math.max(hi, up);
       lo = math.min(lo, down);
     }
+    final empty = !series.any(
+      (s) => s.values.take(count).any((v) => v.isFinite),
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -335,7 +355,7 @@ class const BarChart({
           ),
           const Gap(AdminSpacing.lg),
         ],
-        if (count == 0)
+        if (empty)
           SizedBox(height: height, width: double.infinity)
         else
           _AxisChart(
@@ -343,7 +363,7 @@ class const BarChart({
             dataMin: lo,
             dataMax: hi,
             yTicks: yTicks,
-            formatY: formatY ?? context.adminFormats.compact,
+            formatY: formatY,
             x: _Categories(labels, count: count, points: false),
             painter: (layout) => _BarChartPainter(
               layout: layout,
@@ -359,7 +379,9 @@ class const BarChart({
   }
 }
 
-double _valueAt(ChartSeries s, int i) => i < s.values.length ? s.values[i] : 0;
+/// The value of [s] in category [i], 0 where it has none: no bar.
+double _valueAt(ChartSeries s, int i) =>
+    i < s.values.length && s.values[i].isFinite ? s.values[i] : 0;
 
 /// A donut (ring) chart for part-of-whole breakdowns, with an optional [center]
 /// widget (a total, a percentage) and a legend listing each slice. For a single
@@ -701,6 +723,10 @@ class _RenderDonutLayout(var TextDirection _textDirection)
 /// quota. For a multi-slice breakdown use [DonutChart].
 class const ProgressRing({
   super.key,
+
+  /// 0 and below is an empty ring, 1 and above a full one, infinity too: 5
+  /// used of a quota of 0 is over it. [double.nan], such as 0 used of 0, is
+  /// no value: the ring stays empty.
   required final double value,
   final double size = 120,
   final double thickness = 12,
@@ -714,7 +740,7 @@ class const ProgressRing({
       height: size,
       child: CustomPaint(
         painter: _ProgressRingPainter(
-          value: value.clamp(0.0, 1.0),
+          value: value.isNaN ? 0 : value.clamp(0.0, 1.0),
           color: color ?? context.colors.primary,
           track: context.colors.border,
           thickness: thickness,
@@ -728,6 +754,9 @@ class const ProgressRing({
 /// One row of a [BarList].
 class const BarListItem(
   final String label,
+
+  /// One that is not finite is no value: the row has no bar, a dash for its
+  /// figure, and stands last in a sorted list.
   final double value, {
   final Color? color,
   final Widget? leading,
@@ -798,15 +827,20 @@ class const BarList({
   Widget _list(BuildContext context) {
     final colors = context.colors;
     final format = formatValue ?? context.adminFormats.compact;
+    String figureOf(BarListItem item) =>
+        item.value.isFinite ? format(item.value) : '—';
+    // Under every value, for a row without one.
+    double rank(BarListItem item) =>
+        item.value.isFinite ? item.value : double.negativeInfinity;
 
     var rows = items;
     if (sort && !loading) {
-      rows = [...items]..sort((a, b) => b.value.compareTo(a.value));
+      rows = [...items]..sort((a, b) => rank(b).compareTo(rank(a)));
     }
     if (maxItems != null && rows.length > maxItems!) {
       rows = rows.sublist(0, maxItems!);
     }
-    final top = max ?? rows.fold<double>(0, (m, i) => math.max(m, i.value));
+    final top = max ?? rows.fold<double>(0, (m, i) => math.max(m, rank(i)));
     final scale = top <= 0 ? 1.0 : top;
     // Taller by as much as the labels grow at a large text size.
     final barHeight = this.barHeight + textGrowthOf(context, context.type.body);
@@ -829,7 +863,7 @@ class const BarList({
         valueWidth,
         loading
             ? scaler.scale(_loadingValueWidth)
-            : textWidthOf(context, format(item.value), valueStyle),
+            : textWidthOf(context, figureOf(item), valueStyle),
       );
       final detail = item.detail;
       if (detail == null) continue;
@@ -852,7 +886,7 @@ class const BarList({
       }
       return FractionallySizedBox(
         alignment: AlignmentDirectional.centerStart,
-        widthFactor: (item.value / scale).clamp(0.0, 1.0),
+        widthFactor: (rank(item) / scale).clamp(0.0, 1.0),
         child: Container(
           height: barHeight,
           decoration: BoxDecoration(
@@ -922,11 +956,7 @@ class const BarList({
                   ),
                 ),
                 const Gap(AdminSpacing.lg),
-                figure(
-                  loading ? '' : format(item.value),
-                  valueStyle,
-                  valueWidth,
-                ),
+                figure(loading ? '' : figureOf(item), valueStyle, valueWidth),
                 if (details) ...[
                   const Gap(AdminSpacing.md),
                   if (item.detail case final detail?)
@@ -1592,6 +1622,22 @@ const _tickSpacing = 64.0;
 /// [t] as an x of a time axis.
 double _instant(DateTime t) => t.microsecondsSinceEpoch.toDouble();
 
+/// [ticks] in the compact form of [formats], in more digits than its three
+/// while two of them read the same: 12K and 12.05K rather than 12K and 12.1K
+/// twice.
+List<String> _compactTicks(AdminFormats formats, List<double> ticks) {
+  var names = ticks.map(formats.compact).toList();
+  // Past 15 digits a double's rounding shows.
+  for (var digits = 4; digits <= 15; digits++) {
+    if (names.toSet().length == names.length) break;
+    final format = NumberFormat.compact(locale: formats.locale)
+      ..minimumSignificantDigits = digits
+      ..minimumSignificantDigitsStrict = false;
+    names = ticks.map(format.format).toList();
+  }
+  return names;
+}
+
 /// An axis chart's body: the y grid with its value labels, the x axis'
 /// labels, and whatever [painter] draws in the plot. The geometry is worked
 /// out here at the laid-out width, so the axis labels are real [Text]
@@ -1606,7 +1652,9 @@ class const _AxisChart({
   final double? minY,
   final double? maxY,
   required final int yTicks,
-  required final String Function(double) formatY,
+
+  /// Names a tick; null names them all by [_compactTicks].
+  required final String Function(double)? formatY,
   required final _XAxis x,
   required final CustomPainter Function(_AxisLayout layout) painter,
 }) extends StatelessWidget {
@@ -1617,6 +1665,7 @@ class const _AxisChart({
     );
     final direction = Directionality.of(context);
     final scaler = MediaQuery.textScalerOf(context);
+    final formats = context.adminFormats;
     Size measure(String text) {
       final tp = TextPainter(
         text: TextSpan(text: text, style: style),
@@ -1643,7 +1692,10 @@ class const _AxisChart({
               min: minY,
               max: maxY,
             ),
-            formatY: formatY,
+            nameY: (ticks) => switch (formatY) {
+              final format? => ticks.map(format).toList(),
+              null => _compactTicks(formats, ticks),
+            },
             x: x,
             rtl: direction == TextDirection.rtl,
             measure: measure,
@@ -1706,14 +1758,15 @@ class _AxisLayout {
   factory _AxisLayout.measure(
     Size size, {
     required _Scale scale,
-    required String Function(double) formatY,
+    required List<String> Function(List<double> ticks) nameY,
     required _XAxis x,
     required bool rtl,
     required Size Function(String) measure,
   }) {
     const gap = AdminSpacing.md;
-    final ys = [for (final v in scale.gridLines) (v, formatY(v))];
-    final ySizes = [for (final (_, text) in ys) measure(text)];
+    final ys = scale.gridLines.toList();
+    final yNames = nameY(ys);
+    final ySizes = yNames.map(measure).toList();
     final yWidth = ySizes.fold(0.0, (w, s) => math.max(w, s.width));
     final names = switch (x) {
       _Categories(:final labels, :final count) => labels.take(count).toList(),
@@ -1851,10 +1904,10 @@ class _AxisLayout {
     frame.xLabels.addAll(xLabels);
 
     final plot = frame.plot;
-    for (final (i, (v, text)) in ys.indexed) {
+    for (final (i, v) in ys.indexed) {
       final s = ySizes[i];
       frame.yLabels.add((
-        text,
+        yNames[i],
         Rect.fromLTWH(
           plot.left - gap - s.width,
           frame.y(v) - s.height / 2,
@@ -1954,11 +2007,15 @@ class _LineChartPainter({
     // below zero shades up to it rather than down to the axis floor.
     final base = layout.y(0).clamp(plot.top, plot.bottom);
 
-    for (final (s, line) in _lines.indexed) {
-      final points = [
-        for (final (x, v) in line) Offset(layout.x(x), layout.y(v)),
-      ];
-      if (points.isEmpty) continue;
+    final runs = [
+      for (final (s, line) in _lines.indexed)
+        for (final run in lineRuns([
+          for (final (x, v) in line)
+            v.isFinite ? Offset(layout.x(x), layout.y(v)) : null,
+        ]))
+          (s, run),
+    ];
+    for (final (s, points) in runs) {
       final path = curved ? _monotone(points) : _polyline(points);
 
       if (area) {
@@ -1991,7 +2048,7 @@ class _LineChartPainter({
           ..strokeCap = StrokeCap.round,
       );
 
-      if (showDots) {
+      if (showDots || points.length == 1) {
         for (final p in points) {
           canvas.drawCircle(p, _dotRadius, Paint()..color = dotFill);
           canvas.drawCircle(
@@ -2200,13 +2257,14 @@ class _DonutPainter({
 
     var total = 0.0;
     for (final s in slices) {
-      total += s.value;
+      if (s.value.isFinite) total += s.value;
     }
     if (total <= 0) return;
 
     final gap = slices.length > 1 ? 0.02 : 0.0;
     var start = -math.pi / 2;
     for (var i = 0; i < slices.length; i++) {
+      if (!slices[i].value.isFinite) continue;
       final sweep = slices[i].value / total * (math.pi * 2);
       if (sweep <= 0) continue;
       // Slices thinner than the gap would otherwise render as a backwards arc.

@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show PointerDeviceKind, SemanticsRole;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/gestures.dart' show GestureBinding;
-import 'package:flutter/rendering.dart' show OverflowBoxFit;
+import 'package:flutter/rendering.dart'
+    show OverflowBoxFit, RenderAbstractViewport;
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -191,6 +193,10 @@ class _GroupState({
 /// no item [group]'s own row.
 typedef _Row = ({NavItem? item, NavGroup? group});
 
+/// Where the list stands with a row at its top edge and at its bottom one:
+/// the row is whole in sight from one to the other.
+typedef _Sight = ({double atTop, double atBottom, double height});
+
 /// The navigation column at the [Shell]'s leading edge: an optional [header]
 /// (workspace / logo), the scrolling [entries], and an optional pinned
 /// [footer] (the user). [collapsed] switches to an icon-only rail, each item's
@@ -213,6 +219,17 @@ typedef _Row = ({NavItem? item, NavGroup? group});
 /// a router that knows which destination a route belongs to passes that,
 /// and builds the items once. An item can also mark itself
 /// ([NavItem.selected]).
+///
+/// The list scrolls to the current item where it is out of sight, as the
+/// sidebar first shows and as an item becomes a current one, by [selected] or
+/// by marking itself; where several do, such as a page listed twice, to the
+/// nearest, unless one is in sight. An item in sight, such as one just
+/// clicked, does not move it, one cut by its edge moves it by the part that
+/// is missing, and a list the user has scrolled stays there until another
+/// item becomes current. The rail open over the page does not scroll to it.
+///
+/// Every item is built, in sight or not, so that a key and the list reach any
+/// of them: hundreds of records belong in the page, not here.
 ///
 /// It paints the device's top and bottom insets in its own colour, keeping
 /// its content clear of them: under a [Shell]'s top bar only the bottom one
@@ -351,6 +368,30 @@ class _SidebarState extends State<Sidebar> {
   /// it keep theirs as a group opens and closes.
   final _nodes = <FocusNode>[];
 
+  final _scroll = ScrollController();
+
+  /// What tells each of [_rows] from another across rebuilds.
+  var _ids = const <Object>[];
+
+  /// The current items' rows, among [_rows]: a page can be listed twice, and
+  /// an item can mark itself.
+  var _current = const <int>{};
+
+  /// Those of [_current] that became current last: the list moves to keep one
+  /// of them in sight, until the user scrolls it or opens or closes a group.
+  var _followed = const <int>{};
+
+  /// The room the followed row is still to get under it, the list being too
+  /// short to scroll that far: its group is unfolding.
+  var _owedRoom = 0.0;
+
+  /// The row that has the keyboard, or had it last, among [_rows]; or -1.
+  int _focusedRow = -1;
+
+  /// The list moves to keep [_focusedRow] in sight: from when the keyboard
+  /// goes to it until the user scrolls the list or takes the pointer.
+  var _followsFocus = false;
+
   /// What is kept of each [NavGroup], by its [NavGroup._id].
   final _groups = <Object, _GroupState>{};
 
@@ -414,6 +455,11 @@ class _SidebarState extends State<Sidebar> {
   void initState() {
     super.initState();
     _syncGroups();
+    _syncCurrent();
+    _scroll.addListener(() {
+      _followed = const {};
+      _followsFocus = false;
+    });
     FocusManager.instance.addListener(_onFocus);
     HardwareKeyboard.instance.addHandler(_onKey);
     GestureBinding.instance.pointerRouter.addGlobalRoute(_onPointer);
@@ -424,6 +470,7 @@ class _SidebarState extends State<Sidebar> {
     super.didUpdateWidget(oldWidget);
     _syncGroups();
     _refocusFolded();
+    _syncCurrent();
   }
 
   /// Takes each group's state from the entries: a new group starts as it
@@ -455,6 +502,167 @@ class _SidebarState extends State<Sidebar> {
 
   bool _isOpen(NavGroup group) => _groups[group._id]!.open;
 
+  /// The [_ids] of the entries: an item's value, or its key or label, which
+  /// another section or group can repeat.
+  List<Object> _readIds() {
+    final ids = <Object>[];
+    Object? section;
+    Object idOf(NavItem item, Object? under) =>
+        item.value ?? (under, item.key ?? item.label);
+    for (final entry in widget.entries) {
+      switch (entry) {
+        case NavSection():
+          section = entry.label;
+        case NavItem():
+          ids.add(idOf(entry, section));
+        case NavGroup():
+          ids.add(entry._id);
+          ids.addAll([for (final item in entry.items) idOf(item, entry._id)]);
+      }
+    }
+    return ids;
+  }
+
+  /// Follows the rows that became current with this build, if any did.
+  void _syncCurrent() {
+    final ids = _readIds();
+    final old = _ids;
+
+    /// Where the row now at [i] was, or -1.
+    int before(int i) {
+      if (i < old.length && old[i] == ids[i]) return i;
+      final at = old.indexOf(ids[i]);
+      // In a list as long, a row that takes the place of one that is gone is
+      // that one: its label counts something, or its value has no equality.
+      final renamed =
+          at < 0 && old.length == ids.length && !ids.contains(old[i]);
+      return renamed ? i : at;
+    }
+
+    final rows = _rows;
+    final current = {
+      for (final (i, row) in rows.indexed)
+        if (row.item?._isSelected(widget.selected) ?? false) i,
+    };
+    final came = {
+      for (final i in current)
+        if (!_current.contains(before(i))) i,
+    };
+    if (came.isNotEmpty) {
+      _followed = came;
+      _owedRoom = 0;
+      _followsFocus = false;
+    } else {
+      _followed = {
+        for (final i in current)
+          if (_followed.contains(before(i))) i,
+      };
+      // Owed as its group unfolds, not by rows that come later.
+      if (!listEquals(ids, old)) _owedRoom = 0;
+    }
+    _current = current;
+    _ids = ids;
+    _keepInSightAfterLayout();
+  }
+
+  void _keepInSightAfterLayout() =>
+      SchedulerBinding.instance.addPostFrameCallback((_) => _keepInSight());
+
+  /// Brings the row the list follows back into sight, as rows come, go or
+  /// unfold and as the list gets lower.
+  void _keepInSight() {
+    if (!mounted) return;
+    if (_followsFocus &&
+        (_nodes.elementAtOrNull(_focusedRow)?.hasPrimaryFocus ?? false)) {
+      _showFocused();
+    } else if (_rail != _Rail.open) {
+      // The rows of an open rail stay under the pointer about to click one.
+      _showCurrent();
+    }
+  }
+
+  /// Brings the nearest of the rows in [_followed] into sight, unless one is.
+  /// The row of a group stands for the item it hides.
+  void _showCurrent() {
+    final rows = _rows;
+    _Sight? nearest;
+    var away = double.infinity;
+    for (var row in _followed) {
+      if (rows[row].group case final group?
+          when _columnCollapsed || !_isOpen(group)) {
+        row = rows.lastIndexWhere((row) => row.item == null, row);
+      }
+      final sight = _sightOf(row);
+      if (sight == null) continue;
+      final way = (_offsetFor(sight) - _scroll.offset).abs();
+      if (way < away) (nearest, away) = (sight, way);
+    }
+    // Rounding may leave a row that is in sight a hair past an edge.
+    if (nearest == null || away <= 1 && _owedRoom == 0) return;
+    final followed = _followed;
+    // With room for the next row, unless it is partly in sight: then only
+    // what is missing, so that it stays under the pointer that clicked it.
+    final room = away < nearest.height ? _owedRoom : nearest.height;
+    final offset = _offsetFor(nearest, room: room);
+    _scrollTo(offset);
+    _owedRoom = _scroll.offset < offset ? room : 0;
+    // The list moved, but not by the user.
+    _followed = followed;
+  }
+
+  /// Brings the row the keyboard went to into sight, its focus ring
+  /// included, and what is above the first row or under the last one with it.
+  void _showFocused() {
+    final sight = _sightOf(_focusedRow);
+    if (sight == null) return;
+    final ring = math.max(0.0, FocusRing.reachOf(_nodes[_focusedRow].context!));
+    final live = _live;
+    _scrollTo(
+      _focusedRow == live.firstOrNull
+          ? sight.atBottom + ring
+          : _focusedRow == live.lastOrNull
+          ? sight.atTop - ring
+          : _offsetFor(sight, room: ring),
+    );
+    _followsFocus = true;
+  }
+
+  _Sight? _sightOf(int row) {
+    final context = _nodes.elementAtOrNull(row)?.context;
+    if (context == null || !context.mounted || !_scroll.hasClients) return null;
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return null;
+    final viewport = RenderAbstractViewport.of(box);
+    return (
+      atTop: viewport.getOffsetToReveal(box, 0).offset,
+      atBottom: viewport.getOffsetToReveal(box, 1).offset,
+      height: box.size.height,
+    );
+  }
+
+  /// The offset nearest to the list's own that shows a row whole, with [room]
+  /// above and under it as far as the list is tall enough.
+  double _offsetFor(_Sight sight, {double room = 0}) {
+    final (:atTop, :atBottom, height: _) = sight;
+    final space = math.min(room, (atTop - atBottom) / 2);
+    return math.max(atBottom + space, math.min(_scroll.offset, atTop - space));
+  }
+
+  /// Scrolls the list to [offset] or to its nearest end, and nothing around
+  /// it.
+  void _scrollTo(double offset) {
+    final position = _scroll.position;
+    final to = offset.clamp(position.minScrollExtent, position.maxScrollExtent);
+    // A jump to where it stands would still stop a scroll that a key started.
+    if (to != position.pixels) position.jumpTo(to);
+  }
+
+  /// The rows a key can go to, among [_rows].
+  List<int> get _live => [
+    for (final (i, row) in _rows.indexed)
+      if (_reachable(row)) i,
+  ];
+
   /// Whether [row] is on the screen and takes a key: a group's own row, or
   /// a live item that no closed group, and no rail, folds away.
   bool _reachable(_Row row) {
@@ -485,6 +693,7 @@ class _SidebarState extends State<Sidebar> {
   void _setGroup(NavGroup group, bool open) {
     final state = _groups[group._id]!;
     if (state.open == open) return;
+    _followed = const {};
     if (group.expanded == null) {
       setState(() => state.open = open);
       _refocusFolded();
@@ -510,6 +719,7 @@ class _SidebarState extends State<Sidebar> {
     GestureBinding.instance.pointerRouter.removeGlobalRoute(_onPointer);
     FocusManager.instance.removeListener(_onFocus);
     _focus.dispose();
+    _scroll.dispose();
     for (final node in _nodes) {
       node.dispose();
     }
@@ -524,6 +734,7 @@ class _SidebarState extends State<Sidebar> {
   void _onPointer(PointerEvent event) {
     if (event is! PointerDownEvent) return;
     _byKeyboard = false;
+    _followsFocus = false;
     // A press outside the open rail closes it: a finger, which never
     // leaves it as a mouse does, or a mouse beside a rail a key opened. A
     // press in a menu opened from it is not one.
@@ -541,6 +752,7 @@ class _SidebarState extends State<Sidebar> {
 
   void _onRailEnter(PointerEnterEvent _) {
     _overRail = true;
+    _followsFocus = false;
     if (!_isRail || _held || _rail != _Rail.shut) return;
     _rest?.cancel();
     _rest = Timer(Sidebar.railOpenDelay, _open);
@@ -582,9 +794,11 @@ class _SidebarState extends State<Sidebar> {
   /// closing then would take a menu opened from the rail away from under
   /// the pointer pressing one of its items.
   void _onFocus() {
-    if (!mounted || !_isRail || _foldingFocus) return;
+    if (!mounted) return;
     final lifecycle = SchedulerBinding.instance.lifecycleState;
     if (lifecycle != null && lifecycle != AppLifecycleState.resumed) return;
+    _onFocusedRow();
+    if (!_isRail || _foldingFocus) return;
     if (_focus.hasFocus && _byKeyboard) {
       _open();
     } else if (!_overOpen && !_keptOpen) {
@@ -595,6 +809,25 @@ class _SidebarState extends State<Sidebar> {
         ..addPostFrameCallback((_) => scheduleMicrotask(_closeIfLeft))
         ..ensureVisualUpdate();
     }
+  }
+
+  /// Tab brings the row it goes to into sight itself, but only one past the
+  /// edge it moves toward: coming from the header, the first rows may be past
+  /// the other one.
+  void _onFocusedRow() {
+    final row = _nodes.indexWhere((node) => node.hasPrimaryFocus);
+    if (row < 0) return;
+    // A window that comes back, or a dialog that closes, gives the keyboard
+    // back to the row that had it, which the user may have scrolled away
+    // from, or left for the page the dialog opened. Tab goes there.
+    if (row == _focusedRow &&
+        !HardwareKeyboard.instance.isLogicalKeyPressed(
+          LogicalKeyboardKey.tab,
+        )) {
+      return;
+    }
+    _focusedRow = row;
+    if (_byKeyboard) _showFocused();
   }
 
   void _closeIfLeft() {
@@ -686,11 +919,7 @@ class _SidebarState extends State<Sidebar> {
   /// the last (true) or first (false) row, among the rows on the screen
   /// that take a key ([_reachable]).
   void _move({int delta = 0, bool? toEnd}) {
-    final rows = _rows;
-    final live = [
-      for (var i = 0; i < rows.length; i++)
-        if (_reachable(rows[i])) i,
-    ];
+    final live = _live;
     if (live.isEmpty) return;
     final int target;
     if (toEnd != null) {
@@ -698,11 +927,24 @@ class _SidebarState extends State<Sidebar> {
     } else {
       final current = live.indexWhere((i) => _nodes[i].hasPrimaryFocus);
       if (current < 0) return;
-      final next = current + delta;
-      if (next < 0 || next >= live.length) return;
-      target = live[next];
+      // At either end, the row it is on: the user may have scrolled it away.
+      target = live[(current + delta).clamp(0, live.length - 1)];
     }
-    FocusTraversalPolicy.defaultTraversalRequestFocusCallback(_nodes[target]);
+    _nodes[target].requestFocus();
+    _focusedRow = target;
+    // A list still scrolling would take the row out of sight again.
+    if (_scroll.hasClients) _scroll.jumpTo(_scroll.offset);
+    _showFocused();
+    // Then in what is around the list, as Tab does: a page that scrolls.
+    for (final policy in [
+      ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+    ]) {
+      Scrollable.ensureVisible(
+        _nodes[target].context!,
+        alignmentPolicy: policy,
+      ).ignore();
+    }
   }
 
   @override
@@ -856,6 +1098,7 @@ class _SidebarState extends State<Sidebar> {
           rows.add(
             _NavGroupItems(
               open: open,
+              onEnd: _keepInSightAfterLayout,
               children: [
                 for (final (i, item) in entry.items.indexed)
                   _NavTile(
@@ -916,20 +1159,42 @@ class _SidebarState extends State<Sidebar> {
                       const SingleActivator(LogicalKeyboardKey.end): () =>
                           _move(toEnd: true),
                     },
-                    child: ListView(
-                      // The page's scroll view is the primary one, which the
-                      // scroll keys and iOS's status bar tap move.
-                      primary: false,
-                      // The tiles' content, like the section labels, starts at
-                      // the shell inset — under the top bar's leading slot.
-                      padding: EdgeInsets.symmetric(
-                        horizontal: _NavTile.marginOf(
-                          context,
-                          collapsed: collapsed,
+                    child: NotificationListener<ScrollMetricsNotification>(
+                      onNotification: (_) {
+                        _keepInSight();
+                        return false;
+                      },
+                      // Tab goes through the header, every row, then the
+                      // footer, wherever the rows are scrolled to.
+                      child: FocusTraversalGroup(
+                        child: SingleChildScrollView(
+                          controller: _scroll,
+                          // The page's scroll view is the primary one, which the
+                          // scroll keys and iOS's status bar tap move.
+                          primary: false,
+                          // The tiles' content, like the section labels, starts
+                          // at the shell inset — under the top bar's leading
+                          // slot.
+                          padding: EdgeInsets.symmetric(
+                            horizontal: _NavTile.marginOf(
+                              context,
+                              collapsed: collapsed,
+                            ),
+                            vertical: AdminSpacing.md,
+                          ),
+                          // Every row is built, not those in sight alone: a key
+                          // goes to any of them, and the list to the current
+                          // one. Each has a layer of its own, so that a scroll
+                          // or a hover does not paint the others again.
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (final row in rows)
+                                RepaintBoundary(child: row),
+                            ],
+                          ),
                         ),
-                        vertical: AdminSpacing.md,
                       ),
-                      children: rows,
                     ),
                   ),
                 ),
@@ -1175,6 +1440,9 @@ class const _NavGroupTile({
 /// and give it back as it closes.
 class const _NavGroupItems({
   required final bool open,
+
+  /// Called as they have taken their room, or given it back.
+  required final VoidCallback onEnd,
   required final List<Widget> children,
 }) extends StatelessWidget {
   @override
@@ -1193,6 +1461,7 @@ class const _NavGroupItems({
       duration: motion.medium,
       curve: motion.standard,
       alignment: Alignment.topCenter,
+      onEnd: onEnd,
       child: items,
     );
   }

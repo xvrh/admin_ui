@@ -158,6 +158,9 @@ class const FieldsMessagesJa([super.localeName = 'ja']) extends FieldsMessages {
   String removeItemAt(int position) => '${number(position)} 番目の項目を削除';
 
   @override
+  String moveItemAt(int position) => '${number(position)} 番目の項目を移動';
+
+  @override
   String get noItemsYet => 'まだ項目はありません。';
 
   @override

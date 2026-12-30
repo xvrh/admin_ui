@@ -61,7 +61,555 @@ List<Rect> _xLabels(WidgetTester tester, List<String> labels) {
   return rects..sort((a, b) => a.left.compareTo(b.left));
 }
 
+/// The names on the value axis of a chart given no category label, from its
+/// bottom to its top.
+List<String> _yLabels(WidgetTester tester) => [
+  for (final text in tester.widgetList<Text>(find.byType(Text))) text.data!,
+];
+
+/// The paths [T] strokes: a line chart's lines, in the series' order.
+List<Path> _strokes<T extends Widget>() => [
+  for (final (method, args) in _calls<T>())
+    if (method == #drawPath && (args[1] as Paint).style == PaintingStyle.stroke)
+      args[0] as Path,
+];
+
+/// The centres of the dots [T] draws, each once.
+List<Offset> _dots<T extends Widget>() => [
+  for (final (method, args) in _calls<T>())
+    if (method == #drawCircle && (args[2] as Paint).style == .fill)
+      args[0] as Offset,
+];
+
+/// The painter of the only [T] on screen.
+CustomPainter _painter<T extends Widget>(WidgetTester tester) => tester
+    .widget<CustomPaint>(
+      find.descendant(of: find.byType(T), matching: find.byType(CustomPaint)),
+    )
+    .painter!;
+
+const _missing = [double.nan, double.infinity, double.negativeInfinity];
+
 void main() {
+  group('value axis', () {
+    testWidgets('no two ticks read the same where the values move little', (
+      tester,
+    ) async {
+      for (final (values, names) in [
+        (
+          const [12010.0, 12060.0, 12180.0],
+          ['12K', '12.05K', '12.1K', '12.15K', '12.2K'],
+        ),
+        (
+          const [1204.0, 1219.0],
+          ['1.2K', '1.205K', '1.21K', '1.215K', '1.22K'],
+        ),
+        (
+          const [99.91, 99.99],
+          ['99.9', '99.92', '99.94', '99.96', '99.98', '100'],
+        ),
+        (const [1.0812, 1.0879], ['1.08', '1.082', '1.084', '1.086', '1.088']),
+        // Past the turn from one unit to the next.
+        (
+          const [999000.0, 1001000.0],
+          ['999K', '999.5K', '1M', '1.0005M', '1.001M'],
+        ),
+        (
+          const [-12180.0, -12010.0],
+          ['-12.2K', '-12.15K', '-12.1K', '-12.05K', '-12K'],
+        ),
+      ]) {
+        await tester.pumpWidget(
+          _host(
+            LineChart(series: [ChartSeries('S', values)], labels: const []),
+          ),
+        );
+        expect(_yLabels(tester), names, reason: '$values');
+
+        await tester.pumpWidget(
+          _host(
+            LineChart.time(
+              series: [
+                ChartTimeSeries('S', [
+                  for (final (i, v) in values.indexed)
+                    (DateTime.utc(2026, 3, 1 + i), v),
+                ]),
+              ],
+            ),
+          ),
+        );
+        expect(_yLabels(tester).take(names.length), names, reason: '$values');
+      }
+
+      for (var level = 1.0; level < 10; level += 0.7) {
+        for (final share in [0.05, 0.02, 0.01, 0.005, 0.0005]) {
+          for (final unit in [0.01, 1.0, 1e3, 1e6]) {
+            final low = level * unit;
+            await tester.pumpWidget(
+              _host(
+                LineChart(
+                  series: [
+                    ChartSeries('S', [low, low * (1 + share)]),
+                  ],
+                  labels: const [],
+                ),
+              ),
+            );
+            final names = _yLabels(tester);
+            expect(
+              names.toSet(),
+              hasLength(names.length),
+              reason: '$low and ${share * 100}% more: $names',
+            );
+          }
+        }
+      }
+    });
+
+    testWidgets('ticks that already differ keep three digits', (tester) async {
+      for (final (values, names) in [
+        (const [0.0, 1200.0], ['0', '500', '1K', '1.5K']),
+        (const [4.61, 4.68], ['4.6', '4.62', '4.64', '4.66', '4.68']),
+        (const [48200.0, 49100.0], ['48.2K', '48.4K', '48.6K', '48.8K']),
+      ]) {
+        await tester.pumpWidget(
+          _host(
+            LineChart(series: [ChartSeries('S', values)], labels: const []),
+          ),
+        );
+        expect(_yLabels(tester).take(names.length), names, reason: '$values');
+      }
+    });
+
+    testWidgets('a bar chart of many ticks tells them apart too', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          const BarChart(
+            yTicks: 400,
+            series: [
+              ChartSeries('S', [1219]),
+            ],
+            labels: [],
+          ),
+        ),
+      );
+      final names = _yLabels(tester);
+      expect(names, containsAll(['1.2K', '1.205K', '1.21K']));
+      expect(names.toSet(), hasLength(names.length));
+    });
+
+    testWidgets('formatY names the ticks whatever it says', (tester) async {
+      String format(double v) => '${(v / 1000).round()}k';
+      for (final chart in [
+        LineChart(
+          formatY: format,
+          series: const [
+            ChartSeries('S', [12010, 12180]),
+          ],
+          labels: const [],
+        ),
+        BarChart(
+          formatY: format,
+          series: const [
+            ChartSeries('S', [400]),
+          ],
+          labels: const [],
+        ),
+      ]) {
+        await tester.pumpWidget(_host(chart));
+        expect(_yLabels(tester).toSet(), isNot(hasLength(greaterThan(2))));
+        expect(_yLabels(tester).length, greaterThan(2));
+      }
+    });
+  });
+
+  group('a point no line reaches', () {
+    testWidgets('is a dot when it is the only one of its series', (
+      tester,
+    ) async {
+      final day = DateTime.utc(2026, 3, 3);
+      for (final chart in [
+        const LineChart(
+          series: [
+            ChartSeries('Orders', [12]),
+          ],
+          labels: ['Mar'],
+        ),
+        for (final area in [false, true])
+          LineChart.time(
+            area: area,
+            series: [
+              ChartTimeSeries('Orders', [(day, 12)]),
+            ],
+          ),
+      ]) {
+        await tester.pumpWidget(_host(chart));
+        final size = tester.getSize(find.byType(LineChart));
+        final dot = _dots<LineChart>().single;
+        expect(dot.dx, inExclusiveRange(0, size.width));
+        expect(dot.dy, inExclusiveRange(0, size.height));
+      }
+
+      // Beside a series of several, which gets no dots.
+      await tester.pumpWidget(
+        _host(
+          LineChart.time(
+            series: [
+              ChartTimeSeries('Orders', [(day, 12)]),
+              ChartTimeSeries('Returns', [
+                (day.subtract(const Duration(days: 2)), 4),
+                (day.add(const Duration(days: 2)), 9),
+              ]),
+            ],
+          ),
+        ),
+      );
+      expect(_dots<LineChart>(), hasLength(1));
+    });
+
+    testWidgets('is a dot in a sparkline that marks no end', (tester) async {
+      await tester.pumpWidget(_host(const Sparkline([5], showDot: false)));
+      expect(_dots<Sparkline>(), hasLength(1));
+
+      await tester.pumpWidget(_host(const Sparkline([5, 6], showDot: false)));
+      expect(_dots<Sparkline>(), isEmpty);
+    });
+  });
+
+  group('a value that is not finite', () {
+    for (final gap in _missing) {
+      testWidgets('$gap breaks the line and leaves the axis alone', (
+        tester,
+      ) async {
+        for (final curved in [true, false]) {
+          Widget chart(double third) => _host(
+            LineChart(
+              curved: curved,
+              area: true,
+              series: [
+                ChartSeries('Average', [12, 14, third, 13, 15, 12]),
+              ],
+              labels: _months,
+            ),
+          );
+          await tester.pumpWidget(chart(13));
+          final names = _yLabels(tester);
+          final whole = _strokes<LineChart>().single.getBounds();
+
+          await tester.pumpWidget(chart(gap));
+          expect(_yLabels(tester), names);
+          final [before, after] = [
+            for (final path in _strokes<LineChart>()) path.getBounds(),
+          ];
+          final step = whole.width / 5;
+          expect(before.left, closeTo(whole.left, 0.01));
+          expect(before.right, closeTo(whole.left + step, 0.01));
+          expect(after.left, closeTo(whole.left + 3 * step, 0.01));
+          expect(after.right, closeTo(whole.right, 0.01));
+          expect(_dots<LineChart>(), isEmpty);
+
+          // The fill breaks with the line.
+          final fills = [
+            for (final (method, args) in _calls<LineChart>())
+              if (method == #drawPath && (args[1] as Paint).shader != null)
+                (args[0] as Path).getBounds(),
+          ];
+          expect(fills, hasLength(2));
+          expect(fills.first.right, closeTo(before.right, 0.01));
+          expect(fills.last.left, closeTo(after.left, 0.01));
+        }
+      });
+
+      testWidgets('$gap has no bar, alone, in a group or in a stack', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _host(
+            BarChart(
+              series: [
+                ChartSeries('Average', [12, gap, 14]),
+              ],
+              labels: const ['Jan', 'Feb', 'Mar'],
+            ),
+          ),
+        );
+        for (final text in ['0', '5', '10', '15', 'Jan', 'Feb', 'Mar']) {
+          expect(find.text(text), findsOneWidget, reason: text);
+        }
+        expect(_rrects<BarChart>(), hasLength(2));
+
+        for (final stacked in [false, true]) {
+          Widget chart(double middle) => _host(
+            BarChart(
+              stacked: stacked,
+              series: [
+                const ChartSeries('Direct', [4, 4]),
+                ChartSeries('Referral', [3, middle]),
+                const ChartSeries('Social', [2, 2]),
+              ],
+              labels: const ['Q1', 'Q2'],
+            ),
+          );
+          await tester.pumpWidget(chart(0));
+          final none = _rrects<BarChart>();
+          expect(none, hasLength(5));
+          await tester.pumpWidget(chart(gap));
+          expect(_rrects<BarChart>(), none, reason: 'as a 0 draws');
+        }
+      });
+
+      testWidgets('$gap breaks a sparkline and leaves out its bar', (
+        tester,
+      ) async {
+        await tester.pumpWidget(_host(Sparkline([4, 7, gap, 5, 9, gap])));
+        final size = tester.getSize(find.byType(Sparkline));
+        final lines = _strokes<Sparkline>();
+        expect(lines, hasLength(2));
+        for (final line in lines) {
+          expect(line.getBounds().isFinite, isTrue);
+          expect((Offset.zero & size).contains(line.getBounds().center), true);
+        }
+        // The last value there is.
+        expect(
+          _dots<Sparkline>().single.dx,
+          closeTo(lines.last.getBounds().right, 0.01),
+        );
+
+        // Two equal values with nothing between them are not joined.
+        await tester.pumpWidget(_host(Sparkline([5, gap, 5], showDot: false)));
+        expect(_strokes<Sparkline>(), isEmpty);
+        expect(_dots<Sparkline>(), hasLength(2));
+
+        await tester.pumpWidget(_host(const BarSparkline([4, 7, 5])));
+        final bars = _rrects<BarSparkline>();
+        await tester.pumpWidget(_host(BarSparkline([4, 7, gap])));
+        expect(_rrects<BarSparkline>(), bars.take(2));
+
+        // With no last value, no bar stands for "now".
+        Future<List<Color>> colors(double last) async {
+          await tester.pumpWidget(
+            _host(BarSparkline([4, 7, last], highlightLast: true)),
+          );
+          return [
+            for (final (method, args) in _calls<BarSparkline>())
+              if (method == #drawRRect) (args[1] as Paint).color,
+          ];
+        }
+
+        final [muted, _, now] = await colors(5);
+        expect(now, isNot(muted));
+        expect(await colors(gap), [muted, muted]);
+      });
+
+      testWidgets('$gap is no slice, no arc and a row without a bar', (
+        tester,
+      ) async {
+        List<double> sweeps<T extends Widget>() => [
+          for (final (method, args) in _calls<T>())
+            if (method == #drawArc) args[2] as double,
+        ];
+        Widget donut(double middle) => _host(
+          DonutChart(
+            slices: [
+              const ChartSlice('Online', 3),
+              ChartSlice('Phone', middle),
+              const ChartSlice('Shop', 1),
+            ],
+          ),
+        );
+        await tester.pumpWidget(donut(0));
+        final two = sweeps<DonutChart>();
+        expect(two, hasLength(2));
+        await tester.pumpWidget(donut(gap));
+        expect(sweeps<DonutChart>(), two);
+        expect(find.text('Phone'), findsOneWidget);
+
+        // Past its end, infinity is a full ring: a quota of 0 is exceeded by
+        // any use of it.
+        await tester.pumpWidget(_host(Center(child: ProgressRing(value: gap))));
+        expect(
+          sweeps<ProgressRing>().single,
+          gap == double.infinity ? 2 * math.pi : 0,
+        );
+
+        await tester.pumpWidget(
+          _host(
+            BarList(
+              items: [
+                BarListItem('Phone', gap),
+                const BarListItem('Shop', 1),
+                const BarListItem('Online', 4),
+              ],
+              // Never asked for a value there is not.
+              formatValue: (v) => '${v.toInt()}',
+            ),
+          ),
+        );
+        final rows = ['Online', 'Shop', 'Phone'];
+        final tops = [
+          for (final row in rows) tester.getTopLeft(find.text(row)).dy,
+        ];
+        expect(tops, [...tops]..sort());
+        expect(find.text('—'), findsOneWidget);
+        final bars = find.descendant(
+          of: find.byType(BarList),
+          matching: find.byType(Container),
+        );
+        final widths = [
+          for (var i = 0; i < 3; i++) tester.getSize(bars.at(i)).width,
+        ];
+        expect(widths[1], closeTo(widths[0] / 4, 0.01));
+        expect(widths[2], 0);
+      });
+
+      testWidgets('$gap throughout draws an empty chart', (tester) async {
+        final values = [gap, gap];
+        for (final chart in [
+          LineChart(
+            area: true,
+            series: [ChartSeries('A', values)],
+            labels: const ['Jan', 'Feb'],
+          ),
+          LineChart.time(
+            series: [
+              ChartTimeSeries('A', [
+                for (final (i, v) in values.indexed)
+                  (DateTime.utc(2026, 3, 1 + i), v),
+              ]),
+            ],
+          ),
+          for (final stacked in [false, true])
+            BarChart(
+              stacked: stacked,
+              series: [ChartSeries('A', values)],
+              labels: const ['Jan', 'Feb'],
+            ),
+        ]) {
+          await tester.pumpWidget(_host(KeyedSubtree(child: chart)));
+          expect(tester.takeException(), isNull);
+          final body = find.byType(KeyedSubtree).last;
+          final plot = find.descendant(
+            of: body,
+            matching: find.byType(SizedBox),
+          );
+          expect(tester.getSize(plot).height, 220);
+          expect(find.byType(Text), findsNothing);
+          expect(
+            find.descendant(of: body, matching: find.byType(CustomPaint)),
+            findsNothing,
+          );
+        }
+
+        await tester.pumpWidget(_host(Sparkline(values)));
+        expect(find.byType(Sparkline), paintsNothing);
+        await tester.pumpWidget(_host(BarSparkline(values)));
+        expect(find.byType(BarSparkline), paintsNothing);
+      });
+    }
+
+    testWidgets('a lone reading between two gaps is a dot', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          const LineChart(
+            series: [
+              ChartSeries('Average', [12, 13, double.nan, 14, double.nan, 12]),
+            ],
+            labels: _months,
+          ),
+        ),
+      );
+      final dots = _dots<LineChart>();
+      expect(dots, hasLength(2));
+      final chart = tester.getTopLeft(find.byType(LineChart));
+      for (final (i, month) in ['Apr', 'Jun'].indexed) {
+        expect(
+          chart.dx + dots[i].dx,
+          closeTo(tester.getCenter(find.text(month)).dx, 0.5),
+        );
+      }
+    });
+
+    testWidgets('an instant without a value breaks a line over time, in any '
+        'order, and still counts in its span', (tester) async {
+      final day = DateTime.utc(2026, 3);
+      LineChart chart(double fourth) => LineChart.time(
+        series: [
+          ChartTimeSeries('Score', [
+            (day.add(const Duration(days: 4)), fourth),
+            (day, 5),
+            (day.add(const Duration(days: 2)), double.nan),
+            (day.add(const Duration(days: 1)), 6),
+            (day.add(const Duration(days: 3)), 7),
+          ]),
+        ],
+      );
+      await tester.pumpWidget(_host(chart(8)));
+      expect(_strokes<LineChart>(), hasLength(2));
+      final right = _strokes<LineChart>().last.getBounds().right;
+
+      await tester.pumpWidget(_host(chart(double.nan)));
+      final last = _dots<LineChart>().single.dx;
+      final step = _strokes<LineChart>().first.getBounds().width;
+      expect(last, closeTo(right - step, 0.5));
+      expect(find.text('Mar 5'), findsOneWidget);
+    });
+
+    testWidgets('a chart with a gap paints once, however often it is built', (
+      tester,
+    ) async {
+      const values = [12.0, double.nan, 14.0];
+      const series = [ChartSeries('A', values)];
+      const labels = ['Jan', 'Feb', 'Mar'];
+      // One theme: a new one is animated to.
+      final theme = buildAppTheme(defaultTokens);
+      Future<CustomPainter> paint<T extends Widget>(Widget chart) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            home: Scaffold(body: Center(child: chart)),
+          ),
+        );
+        await tester.pumpAndSettle();
+        return _painter<T>(tester);
+      }
+
+      Future<void> check<T extends Widget>(T Function(Key key) build) async {
+        final first = await paint<T>(build(const ValueKey('chart')));
+        final again = await paint<T>(build(const ValueKey('chart')));
+        expect(again, isNot(same(first)));
+        expect(again.shouldRepaint(first), isFalse, reason: '$T');
+      }
+
+      await check((key) => LineChart(key: key, series: series, labels: labels));
+      await check((key) => BarChart(key: key, series: series, labels: labels));
+      await check((key) => Sparkline(values, key: key));
+      await check((key) => BarSparkline(values, key: key));
+      await check((key) => ProgressRing(key: key, value: double.nan));
+    });
+
+    testWidgets('a loading chart reads none', (tester) async {
+      const series = [
+        ChartSeries('A', [double.nan, double.nan]),
+        ChartSeries('B', [1, double.infinity]),
+      ];
+      for (final chart in [
+        const LineChart(loading: true, series: series, labels: []),
+        const BarChart(loading: true, series: series, labels: []),
+        const BarList(
+          loading: true,
+          items: [BarListItem('A', double.nan), BarListItem('B', 1)],
+        ),
+      ]) {
+        await tester.pumpWidget(_host(chart));
+        expect(tester.takeException(), isNull);
+        expect(find.byType(Skeleton), findsWidgets);
+        expect(find.text('—'), findsNothing);
+      }
+    });
+  });
+
   group('LineChart axis', () {
     testWidgets('shows the first and last labels inside the chart', (
       tester,

@@ -1,5 +1,6 @@
 /// @docImport 'form_wizard.dart';
 /// @docImport 'validation.dart';
+/// @docImport 'value_fields.dart';
 library;
 
 import 'package:flutter/foundation.dart';
@@ -19,6 +20,15 @@ abstract class RecordListCell<H> extends ChangeNotifier
   @override
   String get id;
   List<H> get elements;
+
+  /// What tells the element at [index] from the others wherever it is in the
+  /// list: a [RecordListField] whose rows can be reordered knows each by it, so
+  /// that what the row's fields hold (the keyboard, a selection) follows the
+  /// element as rows are moved, added or removed. The cells of the kit's scopes
+  /// give the record's id. A list that does not say gives the index, and its
+  /// rows stay where they are as their values move.
+  Object idAt(int index) => index;
+
   void add();
   void removeAt(int index);
 

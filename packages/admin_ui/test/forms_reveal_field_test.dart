@@ -9,6 +9,12 @@ const _kitLanguages = AdminLanguages([adminEn, adminFr, adminAr]);
 extension type Product(FormScope _s) {
   ValueCell<String> text(int i) => _s.text('field$i');
   ValueCell<String> get sku => _s.text('sku');
+  RecordListCell<Variant> get variants =>
+      _s.recordList('variants', build: Variant.new);
+}
+
+extension type Variant(RecordScope _e) {
+  ValueCell<String> get sku => _e.text('sku');
 }
 
 const _fields = 8;
@@ -34,11 +40,12 @@ ValueFormController<String> productForm({
 );
 
 /// A page whose last field, the SKU, sits under the fold, over a save bar
-/// docked at the bottom.
+/// docked at the bottom, or [last] in place of that field.
 Future<void> pumpPage(
   WidgetTester tester,
-  ValueFormController<String> form, {
+  ValueFormController<Object?> form, {
   bool reduceMotion = false,
+  Widget? last,
 }) async {
   tester.view.physicalSize = const Size(900, 640);
   tester.view.devicePixelRatio = 1;
@@ -66,7 +73,7 @@ Future<void> pumpPage(
               children: [
                 for (var i = 0; i < _fields; i++)
                   Field(f.text(i), label: 'Field $i'),
-                Field(f.sku, label: 'SKU'),
+                last ?? Field(f.sku, label: 'SKU'),
               ],
             ),
           ),
@@ -124,6 +131,46 @@ void main() {
       find.descendant(of: skuShell, matching: find.byWidget(focused.widget)),
       findsOneWidget,
       reason: 'the field is focused',
+    );
+  });
+
+  testWidgets('a refused save shows the whole field in a list of rows that '
+      'can be moved', (tester) async {
+    final form = ValueFormController<int>(
+      read: (s) => Product(s).variants.elements.length,
+      write: (s, count) {
+        final variants = Product(s).variants;
+        for (var i = 0; i < count; i++) {
+          variants.add();
+        }
+        variants.elements.first.sku.set('PS-0100');
+      },
+      initial: 2,
+      rules: (s) => [
+        for (final v in Product(s).variants.elements)
+          FieldRules(v.sku, validators: [Validators.required()]),
+      ],
+      requireChanges: false,
+      onSubmit: (_) async {},
+    );
+    addTearDown(form.dispose);
+    await pumpPage(
+      tester,
+      form,
+      last: RecordListField<Variant>(
+        Product(form.scope).variants,
+        label: 'Variants',
+        reorderable: true,
+        item: (v) =>
+            Field(v.sku, label: v.sku.value.isEmpty ? 'SKU' : 'First SKU'),
+      ),
+    );
+
+    await save(tester);
+
+    expect(
+      tester.getRect(messageOf('Required')).bottom,
+      lessThanOrEqualTo(tester.getRect(saveBar).top - AdminSpacing.lg),
     );
   });
 

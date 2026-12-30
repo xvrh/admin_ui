@@ -210,6 +210,41 @@ void main() {
     expect(find.text(fr.format(1000)), findsOneWidget);
   });
 
+  testWidgets('close chart ticks differ in each language, in its own units', (
+    tester,
+  ) async {
+    for (final (locale, names) in const [
+      ('fr', ['1,2 M', '1,205 M', '1,21 M', '1,215 M', '1,22 M']),
+      (
+        'de',
+        ['1,2 Mio.', '1,205 Mio.', '1,21 Mio.', '1,215 Mio.', '1,22 Mio.'],
+      ),
+      ('ja', ['120万', '120.5万', '121万', '121.5万', '122万']),
+      ('hi', ['12 लाख', '12.05 लाख', '12.1 लाख', '12.15 लाख', '12.2 लाख']),
+    ]) {
+      await _pump(
+        tester,
+        Builder(
+          builder: (context) => Localizations.override(
+            context: context,
+            locale: Locale(locale),
+            child: const LineChart(
+              series: [
+                ChartSeries('Views', [1204000, 1219000]),
+              ],
+              labels: [],
+            ),
+          ),
+        ),
+      );
+      final shown = [
+        for (final text in tester.widgetList<Text>(find.byType(Text)))
+          text.data!.replaceAll('\u00A0', ' '),
+      ];
+      expect(shown, names, reason: locale);
+    }
+  });
+
   testWidgets('a time axis names its ticks in the locale, from its week', (
     tester,
   ) async {

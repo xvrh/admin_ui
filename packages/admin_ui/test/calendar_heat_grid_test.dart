@@ -238,6 +238,48 @@ void main() {
       expect(_day('Thu, Jun 11, 2026: 1.5'), findsOneWidget);
     });
 
+    testWidgets('a value that is not finite is none: its day looks and reads '
+        'as one left out', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final sunday = DateTime(2026, 6, 7);
+      Future<void> show(Map<DateTime, num> values, {num? max}) =>
+          tester.pumpWidget(
+            _host(
+              CalendarHeatGrid(
+                values: values,
+                weeks: 1,
+                max: max,
+                color: accent,
+                today: _today,
+              ),
+            ),
+          );
+      final known = {_today: 4, DateTime(2026, 6, 11): 1};
+      await show(known);
+      final days = _days(tester);
+      final fills = [for (final day in days) _fill(tester, day)];
+
+      for (final none in [
+        double.nan,
+        double.infinity,
+        double.negativeInfinity,
+      ]) {
+        // Alone on its day, and beside another of that day.
+        await show({...known, sunday: none, DateTime(2026, 6, 11, 9): none});
+        expect(tester.takeException(), isNull);
+        expect(_days(tester), days);
+        expect([for (final day in days) _fill(tester, day)], fills);
+        expect(find.bySemanticsLabel('Sun, Jun 7, 2026: 0'), findsOneWidget);
+        expect(find.bySemanticsLabel('Thu, Jun 11, 2026: 1'), findsOneWidget);
+      }
+
+      // The largest of values one of which is NaN is NaN.
+      await show(known, max: double.nan);
+      expect(tester.takeException(), isNull);
+      expect([for (final day in days) _fill(tester, day)], fills);
+      semantics.dispose();
+    });
+
     testWidgets('formatValue writes the value after the date', (tester) async {
       await tester.pumpWidget(
         _host(

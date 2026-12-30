@@ -4,6 +4,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -23,9 +24,10 @@ import 'popover.dart';
 /// ([showArrow]); it takes its own [waitDuration]; and it shows a [shortcut]
 /// after the message.
 ///
-/// A Tip also opens while keyboard focus is inside [child] (in the keyboard
-/// highlight mode only, so a click never opens it), and closes when focus
-/// leaves or on Escape.
+/// A Tip also opens as the focus comes into [child], in the keyboard highlight
+/// mode, and closes when the focus leaves or on Escape. A click opens none:
+/// neither one on [child], nor one that closes a menu or a dialog, which then
+/// gives the focus back.
 class const Tip({
   super.key,
   required final String message,
@@ -80,6 +82,10 @@ const _margin = 10.0;
 class _TipState extends State<Tip> {
   final _tooltip = GlobalKey<TooltipState>();
 
+  /// A [Tooltip] with no message is its child alone: the child keeps its
+  /// state, and the focus, as a message comes or goes.
+  final _child = GlobalKey();
+
   /// Where the chip's layout last put it, for the arrow its decoration
   /// paints.
   late final _placement = ValueNotifier(
@@ -93,7 +99,23 @@ class _TipState extends State<Tip> {
   bool _focused = false;
 
   @override
+  void initState() {
+    super.initState();
+    _LastInput.add();
+  }
+
+  @override
+  void didUpdateWidget(Tip old) {
+    super.didUpdateWidget(old);
+    // No message, no tip: one that comes while the focus is here opens it.
+    if (old.message.isNotEmpty || widget.message.isEmpty || !_focused) return;
+    _shownForFocus = false;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showForFocus());
+  }
+
+  @override
   void dispose() {
+    _LastInput.remove();
     _placement.dispose();
     super.dispose();
   }
@@ -112,6 +134,7 @@ class _TipState extends State<Tip> {
 
   void _showForFocus() {
     if (!mounted || !_focused || _shownForFocus) return;
+    if (_LastInput.isPointer) return;
     if (FocusManager.instance.highlightMode != FocusHighlightMode.traditional) {
       return;
     }
@@ -216,7 +239,7 @@ class _TipState extends State<Tip> {
       // The rich message's plain text holds the shortcut as a placeholder
       // character; the tip announces it itself, below.
       excludeFromSemantics: widget.excludeFromSemantics || shortcut != null,
-      child: widget.child,
+      child: KeyedSubtree(key: _child, child: widget.child),
     );
     if (shortcut != null && !widget.excludeFromSemantics) {
       tooltip = Semantics(
@@ -233,6 +256,49 @@ class _TipState extends State<Tip> {
       child: tooltip,
     );
   }
+}
+
+/// What the user did last, a press or a key, watched once for every mounted
+/// [Tip]: on a desktop a mouse sets Flutter's keyboard highlight as well.
+abstract final class _LastInput {
+  static var _tips = 0;
+  static var isPointer = false;
+
+  static void add() {
+    if (_tips++ > 0) return;
+    GestureBinding.instance.pointerRouter.addGlobalRoute(_onPointer);
+    HardwareKeyboard.instance.addHandler(_onKey);
+  }
+
+  static void remove() {
+    if (--_tips > 0) return;
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(_onPointer);
+    HardwareKeyboard.instance.removeHandler(_onKey);
+    isPointer = false;
+  }
+
+  static void _onPointer(PointerEvent event) {
+    if (event is PointerDownEvent) isPointer = true;
+  }
+
+  static bool _onKey(KeyEvent event) {
+    // A modifier alone may be the user leaving for another window.
+    if (event is KeyDownEvent && !_modifiers.contains(event.logicalKey)) {
+      isPointer = false;
+    }
+    return false;
+  }
+
+  static final _modifiers = {
+    LogicalKeyboardKey.shiftLeft,
+    LogicalKeyboardKey.shiftRight,
+    LogicalKeyboardKey.controlLeft,
+    LogicalKeyboardKey.controlRight,
+    LogicalKeyboardKey.altLeft,
+    LogicalKeyboardKey.altRight,
+    LogicalKeyboardKey.metaLeft,
+    LogicalKeyboardKey.metaRight,
+  };
 }
 
 /// [Tip.shortcut] in the chip: the chip's type, muted toward its fill.

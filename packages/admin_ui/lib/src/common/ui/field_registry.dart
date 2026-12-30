@@ -130,16 +130,23 @@ class const FormFieldEntry({
     }
   }
 
-  /// The nearest vertical [Scrollable] above [context], skipping horizontal
-  /// ones (a row of tabs, a carousel).
+  /// The nearest vertical [Scrollable] above [context] with somewhere to
+  /// scroll to, skipping horizontal ones (a row of tabs, a carousel) and one
+  /// as tall as what it holds (a list of rows that reorder).
   static ScrollableState? _verticalScrollableAround(BuildContext context) {
     var scrollable = context.findAncestorStateOfType<ScrollableState>();
-    while (scrollable != null &&
-        axisDirectionToAxis(scrollable.axisDirection) != Axis.vertical) {
+    while (scrollable != null && !_scrollsVertically(scrollable)) {
       scrollable = scrollable.context
           .findAncestorStateOfType<ScrollableState>();
     }
     return scrollable;
+  }
+
+  static bool _scrollsVertically(ScrollableState scrollable) {
+    final position = scrollable.position;
+    return position.axis == Axis.vertical &&
+        position.hasContentDimensions &&
+        position.maxScrollExtent > position.minScrollExtent;
   }
 }
 

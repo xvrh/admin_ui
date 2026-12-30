@@ -162,6 +162,9 @@ class const FieldsMessagesNl([super.localeName = 'nl']) extends FieldsMessages {
   String removeItemAt(int position) => 'Item ${number(position)} weghalen';
 
   @override
+  String moveItemAt(int position) => 'Item ${number(position)} verplaatsen';
+
+  @override
   String get noItemsYet => 'Nog geen items.';
 
   @override
