@@ -1014,7 +1014,14 @@ class const AdminPalette({
   /// to brand any theme for a client by swapping just the accent.
   ///
   /// The seed's lightness is nudged, minimally, until white or near-black
-  /// reads on it at 4.5:1, so the primary fill is AA for any seed.
+  /// reads on it at 4.5:1, so the primary fill is AA for any seed. On a dark
+  /// palette it also moves until the fill stands off every surface a button
+  /// lies on ([background], [surface], [popoverSurface], [modalSurface] and
+  /// [sheetSurface]) by the contrast this palette's own [primary] has with
+  /// it, 2.5:1 at most. So a very dark seed is lifted, its hue kept, and a
+  /// black or dark grey one becomes a lighter grey. Where no lightness does
+  /// both, the text reads. A light palette takes a very dark seed as it is.
+  ///
   /// [primaryStrong] is recomputed from it, [primarySubtle] and
   /// [primaryFaint] tint it toward this palette's own [surface] (dark tints in
   /// a dark theme), and the authored primary-derived roles ([onPrimary],
@@ -1038,7 +1045,7 @@ class const AdminPalette({
   /// [modalSurface], [sheetSurface]) are kept. [chart] is kept: charts don't
   /// follow the brand. So is the [stateLayer].
   AdminPalette branded(Color seed) {
-    final fill = _withReadableForeground(seed);
+    final fill = _brandFill(seed);
     final dark = brightness == Brightness.dark;
     final selection = _navSelectedFill;
     final (Color? navFill, Color? navText) = switch (selection) {
@@ -1112,20 +1119,35 @@ class const AdminPalette({
   }
 
   /// [seed] with its lightness moved the least distance (either way) that
-  /// lets [foregroundOn] reach 4.5:1 on it.
-  Color _withReadableForeground(Color seed) {
-    bool passes(Color c) => contrastRatio(foregroundOn(c), c) >= _textContrast;
-    if (passes(seed)) return seed;
-    final hsl = HSLColor.fromColor(seed);
-    for (var step = 1; step <= 200; step++) {
-      for (final delta in [-step * 0.005, step * 0.005]) {
-        final lightness = hsl.lightness + delta;
-        if (lightness < 0 || lightness > 1) continue;
-        final candidate = hsl.withLightness(lightness).toColor();
-        if (passes(candidate)) return candidate;
-      }
+  /// lets [foregroundOn] reach 4.5:1 on it and, on a dark palette, stands it
+  /// off the surfaces a button lies on. Where no lightness does both, the
+  /// one that reads.
+  Color _brandFill(Color seed) {
+    bool reads(Color c) => contrastRatio(foregroundOn(c), c) >= _textContrast;
+    var hsl = HSLColor.fromColor(seed);
+    final readable = reads(seed) ? seed : _nearestLightness(hsl, reads) ?? seed;
+    if (brightness == Brightness.light) return readable;
+
+    final card = Color.alphaBlend(surface, background);
+    final floors = [
+      for (final fill in {
+        background,
+        card,
+        // As a translucent one shows, over the page and over a card.
+        for (final raised in [popoverSurface, modalSurface, sheetSurface])
+          for (final under in [background, card])
+            Color.alphaBlend(raised, under),
+      })
+        (fill, math.min(_fillContrast, contrastRatio(primary, fill))),
+    ];
+    bool standsOff(Color c) =>
+        floors.every((f) => contrastRatio(c, f.$1) >= f.$2);
+    if (standsOff(readable)) return readable;
+
+    if (_isNeutral(seed)) {
+      hsl = hsl.withSaturation(math.min(hsl.saturation, _greySaturation));
     }
-    return seed;
+    return _nearestLightness(hsl, (c) => standsOff(c) && reads(c)) ?? readable;
   }
 
   /// The authored colours, in declaration order: the required roles, then the
@@ -1221,6 +1243,10 @@ class const AdminPalette({
 const _textContrast = 4.5;
 const _uiContrast = 3.0;
 
+/// The contrast [AdminPalette.branded] gives a fill with the surfaces of a
+/// dark palette, where the palette's own primary has as much.
+const _fillContrast = 2.5;
+
 /// The opacity [AdminPalette.heatFill] lays its accent at for a share of 0.
 const _heatFloor = 0.06;
 
@@ -1234,6 +1260,10 @@ bool _isNeutral(Color color) {
   final channels = [color.r, color.g, color.b];
   return channels.reduce(math.max) - channels.reduce(math.min) < 0.04;
 }
+
+/// The most saturation a grey keeps as [AdminPalette.branded] lifts it: near
+/// black, one step of one channel is a full saturation.
+const _greySaturation = 0.05;
 
 const _stateStep = 0.07;
 
@@ -1589,6 +1619,20 @@ Color _shadeAway(Color fill, Color on, double amount) {
     lightness = hsl.lightness - sign * amount;
   }
   return hsl.withLightness(lightness.clamp(0.0, 1.0)).toColor();
+}
+
+/// [color] with its lightness moved the least distance, either way, that
+/// passes [test]. Null where no lightness does.
+Color? _nearestLightness(HSLColor color, bool Function(Color) test) {
+  for (var step = 1; step <= 200; step++) {
+    for (final delta in [-step * 0.005, step * 0.005]) {
+      final lightness = color.lightness + delta;
+      if (lightness < 0 || lightness > 1) continue;
+      final candidate = color.withLightness(lightness).toColor();
+      if (test(candidate)) return candidate;
+    }
+  }
+  return null;
 }
 
 /// The lowest contrast [color] has against any of [surfaces] — as computed,

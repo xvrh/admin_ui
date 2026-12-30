@@ -18,6 +18,17 @@ const _demoSeeds = [
   Color(0xFFD97706),
 ];
 
+/// Brand colours so dark that they merge with a dark page.
+const _darkSeeds = [
+  Color(0xFF111827),
+  Color(0xFF0A2540),
+  _black,
+  Color(0xFF4A154B),
+  Color(0xFF1E3A8A),
+  Color(0xFF14532D),
+  Color(0xFF7F1D1D),
+];
+
 void main() {
   final palettes = shippedPalettes;
   final themed = {
@@ -30,6 +41,7 @@ void main() {
   final random = math.Random(20260927);
   final seeds = [
     ..._demoSeeds,
+    ..._darkSeeds,
     for (var i = 0; i < 50; i++) Color(0xFF000000 | random.nextInt(0x1000000)),
   ];
 
@@ -431,10 +443,106 @@ void main() {
               lessThan(0.2),
               reason: why,
             );
+            _expectStandsOff(p, palette, _buttonSurfaces(p), why);
+            expect(
+              contrastRatio(p.tableRowSelected, p.surface),
+              greaterThan(1.25),
+              reason: '$why: the selected row on its card',
+            );
+          } else if (contrastRatio(p.foregroundOn(seed), seed) >= 4.5) {
+            expect(p.primary, seed, reason: why);
           }
         }
       });
+
+      test('$name keeps the kit accents and its own primary', () {
+        for (final seed in [...adminAccents.values, palette.primary]) {
+          final branded = palette.branded(seed);
+          expect(branded.primary, seed, reason: _hex(seed));
+          expect(branded.branded(seed).primary, seed, reason: _hex(seed));
+        }
+      });
     }
+
+    test('a light palette moves a seed for its text alone', () {
+      for (final MapEntry(key: name, value: palette) in palettes.entries) {
+        if (palette.brightness == Brightness.dark) continue;
+        for (final (seed, fill) in const [
+          (Color(0xFF808080), Color(0xFF818181)),
+          (Color(0xFF1E8E3E), Color(0xFF1D883B)),
+          (Color(0xFF2E8B57), Color(0xFF2C8553)),
+        ]) {
+          expect(palette.branded(seed).primary, fill, reason: name);
+        }
+      }
+    });
+
+    test('a dark palette lifts a dark seed the least, in its hue', () {
+      for (final (seed, fill) in const [
+        (Color(0xFF111827), Color(0xFF435E99)),
+        (Color(0xFF7F1D1D), Color(0xFFB52929)),
+        (_black, Color(0xFF606060)),
+      ]) {
+        expect(irisDarkPalette.branded(seed).primary, fill);
+      }
+      // One blue step above black, which HSL calls fully saturated.
+      final p = irisDarkPalette.branded(const Color(0xFF000001)).primary;
+      expect(p.b - p.r, lessThan(0.05), reason: _hex(p));
+    });
+
+    test('a primary that merges with its own dark palette is kept', () {
+      const navy = Color(0xFF111827);
+      final p = irisDarkPalette.copyWith(primary: navy);
+      expect(p.branded(navy).primary, navy);
+    });
+
+    test('a dark palette with fairly light surfaces', () {
+      final slate = irisDarkPalette.copyWith(
+        primary: const Color(0xFFA5B4FC),
+        background: const Color(0xFF374151),
+        surface: const Color(0xFF4B5563),
+        popoverSurface: const Color(0xFF6B7280),
+      );
+      expect(slate.brightness, Brightness.dark);
+      for (final seed in seeds) {
+        final p = slate.branded(seed);
+        _expectAtLeast(p.onPrimary, [p.primary], 4.5, _hex(seed));
+        _expectStandsOff(p, slate, _buttonSurfaces(p), _hex(seed));
+      }
+    });
+
+    test('a translucent raised fill counts as it shows over a card', () {
+      const veil = Color(0x14FFFFFF);
+      const glass = Color(0xCC2B2F3E);
+      final translucent = irisDarkPalette.copyWith(
+        popoverSurface: veil,
+        modalSurface: glass,
+      );
+      final opaque = irisDarkPalette.copyWith(
+        popoverSurface: Color.alphaBlend(veil, irisDarkPalette.surface),
+        modalSurface: Color.alphaBlend(glass, irisDarkPalette.surface),
+      );
+      for (final seed in seeds) {
+        final p = translucent.branded(seed);
+        expect(p.primary, opaque.branded(seed).primary, reason: _hex(seed));
+        _expectStandsOff(p, opaque, _buttonSurfaces(opaque), _hex(seed));
+      }
+    });
+
+    test('the text reads where no fill also stands off every surface', () {
+      // Only a mid grey, on which no text reads, stands off both.
+      final p = irisDarkPalette.copyWith(
+        primary: const Color(0xFF7A7A7A),
+        background: const Color(0xFF3D3D3D),
+        surface: const Color(0xFF3D3D3D),
+        sheetSurface: const Color(0xFFCBCBCB),
+      );
+      for (final seed in seeds) {
+        final branded = p.branded(seed);
+        _expectAtLeast(branded.onPrimary, [branded.primary], 4.5, _hex(seed));
+      }
+      expect(p.branded(_darkSeeds.first).primary, _darkSeeds.first);
+    });
 
     test('keeps a seed that already carries AA text', () {
       const violet = Color(0xFF7C3AED);
@@ -901,6 +1009,29 @@ void _expectAtLeast(
       greaterThanOrEqualTo(min),
       reason: '$why ${_hex(color)} on ${_hex(surface)}',
     );
+  }
+}
+
+/// What a button lies on: the page, a card, a menu, a dialog and a sheet.
+List<Color> _buttonSurfaces(AdminPalette p) => [
+  p.background,
+  p.surface,
+  p.popoverSurface,
+  p.modalSurface,
+  p.sheetSurface,
+];
+
+/// [branded]'s primary has with each of [surfaces] the contrast [base]'s own
+/// has, 2.5:1 at most.
+void _expectStandsOff(
+  AdminPalette branded,
+  AdminPalette base,
+  List<Color> surfaces,
+  String why,
+) {
+  for (final surface in surfaces) {
+    final floor = math.min(2.5, contrastRatio(base.primary, surface));
+    _expectAtLeast(branded.primary, [surface], floor, why);
   }
 }
 

@@ -982,10 +982,16 @@ final tokens = shadcnTheme.tokens.branded(const Color(0xFFE11D48));
 ```
 
 `branded(seed)` makes the seed the primary colour. If needed, it nudges the
-seed's lightness until the text on a primary fill reaches 4.5:1. It then
-re-derives every role that comes from the primary: hover and pressed fills,
-text-safe primary, focus ring, selected navigation item, selected table row
-and the soft fill. It does the same in the sidebar and top-bar palettes a
+seed's lightness until the text on a primary fill reaches 4.5:1. On a dark
+palette it also lifts a very dark seed, keeping its hue, until a primary
+button stands off the page, the cards, the menus and the dialogs. The contrast
+it asks for is the one the theme's own primary has there, 2.5:1 at most.
+`Color(0xFF111827)` becomes a slate blue in Iris dark, and black becomes a
+grey. A light palette takes both as they are.
+
+It then re-derives every role that comes from the primary: hover and pressed
+fills, text-safe primary, focus ring, selected navigation item, selected table
+row and the soft fill. It does the same in the sidebar and top-bar palettes a
 theme's shell carries (Ant's dark sider, Carbon's header). Surfaces, text,
 status colours, the field and neutral fills, radii, typography and chart
 colours are left unchanged.
