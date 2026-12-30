@@ -1,6 +1,8 @@
 @TestOn('browser')
 library;
 
+import 'dart:convert';
+
 import 'package:admin_ui/admin_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -10,8 +12,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:web/web.dart' as web;
 
-// What a mouse selects in a log on a page whose own text is selectable, and
-// between two texts, in a browser. Run with
+// What a mouse and the keys select in a log and in a JsonView on a page whose
+// own text is selectable, and between two texts, in a browser. Run with
 // `fvm flutter test --platform chrome test/browser`.
 
 const _desktop = TargetPlatformVariant({.macOS, .windows});
@@ -208,6 +210,51 @@ void main() {
         .jumpTo(0);
     await tester.pumpAndSettle();
     expect(await _browserCopies(tester, 'Row 2 sown'), all);
+  }, variant: _desktop);
+
+  testWidgets('select-all in a JsonView gives the document to the keys and to '
+      "the browser's menu", (tester) async {
+    final data = [
+      for (var i = 0; i < 200; i++) {'row': i},
+    ];
+    final all = const JsonEncoder.withIndent('  ').convert(data);
+    await _pump(
+      tester,
+      Column(
+        children: [
+          const Text('Loose words'),
+          JsonView(data: data, maxHeight: 300),
+        ],
+      ),
+    );
+    // After text of the page, on a line that folds and has no text to select.
+    await _dragOver(tester, 'Loose words');
+    await tester.tapAt(
+      tester.getTopLeft(find.text('Loose words')) + const Offset(1, 8),
+      kind: .mouse,
+    );
+    await tester.pumpAndSettle(kDoubleTapTimeout);
+    await tester.tap(find.text('{').first, kind: .mouse);
+    await tester.pumpAndSettle(kDoubleTapTimeout);
+    await _shortcut(tester, LogicalKeyboardKey.keyA);
+    await _pressCopyKeys(tester);
+    expect(_copied, all);
+
+    // From a line that was out of view as they were selected.
+    tester
+        .state<ScrollableState>(
+          find.descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          ),
+        )
+        .position
+        .jumpTo(6000);
+    await tester.pumpAndSettle();
+    final line = tester
+        .widgetList<Text>(find.textContaining('"row"').hitTestable())
+        .first;
+    expect(await _browserCopies(tester, line.textSpan!.toPlainText()), all);
   }, variant: _desktop);
 
   testWidgets('a drag from between two recovery codes selects the next', (

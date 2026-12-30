@@ -645,6 +645,15 @@ bool hasSelectedText(BuildContext context) => switch (context
   _ => false,
 };
 
+/// Whether text is selected in a selection region around [context], Flutter's
+/// own too: the copy shortcut takes it as long as the keyboard stays there.
+@internal
+bool textIsSelectedAround(BuildContext context) => _regionsAround(context).any(
+  // What a region tells of its selection: a click, which selects nothing,
+  // leaves nothing to copy.
+  (region) => region.contextMenuButtonItems.any((item) => item.type == .copy),
+);
+
 /// What an `AdminScope` chose for the text of its page, for the modals and
 /// the popovers opened below it.
 @internal
