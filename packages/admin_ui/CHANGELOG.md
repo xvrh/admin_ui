@@ -1788,7 +1788,7 @@
   and a state with no tone draws what it drew.
 - A `Collection` back from a row's page stands where it stood: the row
   that was opened is where it was on screen, and holds the focus, ringed
-  to say where the user came from until their next click. With
+  to say where the user came from until the focus moves on. With
   `ringOnReturn: false` the ring shows only when the keyboard opened the
   row, as a browser shows focus. The list kept its page, sort and
   search across the visit, but its view was built again at the top, a
@@ -2720,6 +2720,59 @@
 - A refused save brings the whole field into view, its message included, when
   the field is in a row of a list that reorders. The message could stay under
   the save bar.
+- A date field takes no day outside its bounds, however it is entered.
+  `DateBody` disabled the days outside `min` and `max` in its calendar, and took
+  them when they were typed or pasted. Such a day now stays in the editor as
+  typed, with a message such as "Enter a date from Jun 10, 2026 to Jun 20,
+  2026", and the field keeps the date it had before, or stays empty. The message
+  waits until nothing still to be typed can bring the date inside. With
+  `editor: DateEditorStyle.inline` the field turns red and `onInvalid` gets the
+  message, for the app to show. The day a field had as the keyboard came to it
+  is always taken, so the time of an old record can be corrected. The cells of
+  the popover still report a date as each part goes in: on the way to a day
+  outside, `onChanged` can be told a day inside, and then the value there was
+  before, null if the field was empty. An app that checks the date again as it
+  saves can go on doing so.
+- `DateField`, `OptionalDateField` and `MaskedDateField` take `min` and `max`,
+  the first and the last day, both included, whatever their time of day. A
+  form's date field had no way to give them.
+- A date field keeps a date in UTC in UTC. With a value such as
+  `DateTime.utc(2026, 6, 18, 14, 30)` it showed 14:30, and gave back a local
+  14:30 once anything was changed: another moment, off by the user's offset.
+  What `DateBody`, `MaskedDateField`, `DateField` and `OptionalDateField` report
+  is now a `DateTime.utc` when their value is one, also after the field was
+  emptied and filled again. A field with a local date, or that never had one,
+  reports local dates as before. An app that turned the result back into UTC by
+  its digits (`DateTime.utc(d.year, d.month, …)`) can drop that. One that starts
+  from a UTC value and stores the local form of what it is told (`d.toLocal()`)
+  has to convert the value it gives the field as well, since the field shows the
+  hour of the value it is given. A test that expects a local date from a field
+  in UTC has to expect a UTC one.
+- `FieldsMessages` has `dateBetween`, `dateNotBefore` and `dateNotAfter`, in
+  every language of the kit: what a date field says of a day outside its bounds.
+  A class of your own that extends `FieldsMessages` has to add the three.
+- A date typed in the popover of a date field keeps the time it had. Typed a
+  part at a time, a date passes by others, and where one of them was a day whose
+  clock skips that hour, the time moved for good: 03/12/2026 typed over January
+  29, 2:30 AM went by March 29 and ended on 3:30 AM in Paris, and a date without
+  a time could end on 1 AM where the clock changes at midnight, as in Santiago.
+- In a `MaskedDateField`, and a `DateBody` whose `editor` is `inline` or
+  `masked`, the month, the day or the year can be double-clicked and typed over,
+  and the rest of the date stays. 07 typed over the month of 06/15/2026 gave
+  July 13, 1026, with no message.
+- `WidgetState.focused` is reported only while a focus ring would show, in the
+  states a `Tappable.states` builds from and in the `statesController` of
+  `Tappable`, `IconAction`, `Toggle`, `Check`, `ChoiceOption`, `SegmentOption`,
+  `NavItem`, `NavGroup`, `FieldTrigger`, `MediaTile`, `MediaListTile` and
+  `UploadZone`. It was reported where a mouse click brought the focus too; it
+  now waits for the next key. To know where the focus is, whatever brought it
+  there, listen to the `focusNode` of a control that takes one, or put a
+  `Focus(canRequestFocus: false, onFocusChange: …)` around it. The controller of
+  a `Button` reports the focus as before, and so does a focused state you pin on
+  a control to show it in a catalog.
+- A `FocusRing` around a control of your own sees to when it shows. Give its
+  `focused` whether the control has the focus, from `onFocusChange`; one given
+  `onShowFocusHighlight` still works.
 
 ### Looks
 
@@ -3282,6 +3335,53 @@
   `Sparkline` of one value with `showDot: false` draws one too.
 - A stack of toasts taller than the window shows no scrollbar. It still scrolls
   with the wheel over a toast.
+- A dark brand colour is lifted in dark mode, by `branded(seed)` and by the
+  `accent` of an `AdminAppearance`. It gets lighter, its hue kept, until a
+  primary button stands off the page, the cards, the menus, the dialogs and the
+  sheets by the contrast the theme's own primary has there, 2.5:1 at most. With
+  `Color(0xFF111827)` a primary button in Iris dark was a white label on the
+  page, its fill lost in it, and a selected table row all but merged with its
+  card. The button is now a slate blue, `#435E99`, and the row a tint of it.
+  Black and near-black colours become a grey, with a hint of their tint. Dark
+  brands that are not near black move slightly: in Iris dark `#1D4ED8` becomes
+  `#1E51E1`. The dark sidebar, top bar and toasts some themes draw on a light
+  page follow the same rule. Nothing is to be done.
+- A primary button in a dark brand no longer sinks into its card under the
+  pointer in dark mode. Hovered, then pressed, it takes small steps lighter, or
+  darker where its label would not read on the lighter ones. It went darker by
+  larger steps: with `Color(0xFF14532D)` or `Color(0xFF00704A)` in Iris dark,
+  the pressed button was as dark as the card it lay on. Where the button gets
+  lighter, a checked checkbox and the other controls filled with the accent do
+  too when hovered. After `branded(seed)`, a `copyWith(primary: …)` keeps the
+  hovered and pressed fills of the seed: call `branded` again to change the
+  colour.
+- Light palettes are as they were for every brand colour. So are, in dark mode,
+  translucent brands, brands that stand off the page at rest and pressed, and
+  the `adminAccents`. Of these Violet alone moves, by a hair, in the dark toasts
+  that light Material and light Carbon draw.
+- A mouse click lights no focus ring, as in a browser. One showed wherever a
+  click brought the focus: on Cancel in a dialog that a click opened, on the
+  first button of a `Modal` or a `SideSheet`, on the button of a menu closed by
+  a click, and on a `ZoomView`, the divider of a `SplitView`, a crop or a line
+  of a `JsonView` under the mouse. The next key shows it there, a modifier key
+  alone aside. A ring that a key lit stays while the focus does: after Tab to
+  Delete and a click on Refresh, Enter still runs Delete, and Delete keeps its
+  ring. A field that a click on Save or on an entry of a `ValidationSummary`
+  leads to still shows its ring, and so does the row or the card the user comes
+  back to, both until the focus moves on. A text field, a `Select` and a date
+  field keep their focused edge after a click, and a finger still hides every
+  ring until a key. An app that wants the ring after a click too sets
+  `FocusManager.instance.highlightStrategy` to
+  `FocusHighlightStrategy.alwaysTraditional`.
+- After a click on a cell of a `CollectionTable` or a `SliverCollectionTable`,
+  the next key shows the ring of that cell, whatever the key does. Only a key
+  the table uses did, such as an arrow.
+- A row or a card whose tap opens no page, such as one that only marks it, has
+  no ring after a click. It got one later, as a dialog that a click closed gave
+  the focus back.
+- An item of a collapsed `Sidebar` or of its `SidebarActions` shows its focus
+  ring as the keyboard reaches it. The rail opens over the page then, and the
+  item had no ring in it.
 
 ## 0.1.0
 
