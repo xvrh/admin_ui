@@ -465,11 +465,11 @@ void main() {
       });
 
       if (palette.brightness == Brightness.dark) {
-        test('$name: a lifted button stands off under the pointer too', () {
-          var lifted = 0;
+        test('$name: a button stands off under the pointer too', () {
+          var (lifted, kept) = (0, 0);
           for (var hue = 0.0; hue < 360; hue += 15) {
             for (final saturation in const [0.15, 0.6, 1.0]) {
-              for (final lightness in const [0.03, 0.1, 0.2]) {
+              for (final lightness in const [0.03, 0.1, 0.2, 0.25, 0.3]) {
                 final seed = HSLColor.fromAHSL(
                   1,
                   hue,
@@ -477,13 +477,26 @@ void main() {
                   lightness,
                 ).toColor();
                 final p = palette.branded(seed);
-                if (p.primary == seed) continue;
-                lifted++;
-                _expectLiftedSteps(p, palette, '$name + ${_hex(seed)}');
+                final why = '$name + ${_hex(seed)}';
+                for (final surface in _buttonSurfaces(p)) {
+                  final own = contrastRatio(palette.primary, surface);
+                  final least = math.min(1.6, 0.56 * own);
+                  _expectAtLeast(p.primaryHover, [surface], least, why);
+                  _expectAtLeast(p.primaryActive, [surface], least, why);
+                }
+                if (relativeLuminance(p.primary) > relativeLuminance(seed)) {
+                  lifted++;
+                } else if (p.primaryActive != _baseOf(p).primaryActive) {
+                  kept++;
+                } else {
+                  continue;
+                }
+                _expectSmallSteps(p, palette, why);
               }
             }
           }
           expect(lifted, greaterThan(150));
+          expect(kept, greaterThan(10), reason: 'seeds that need no lift');
         });
       }
     }
@@ -523,6 +536,12 @@ void main() {
         ]) {
           expect(palette.branded(seed).primary, fill, reason: name);
         }
+        for (final seed in seeds) {
+          final p = palette.branded(seed);
+          final why = '$name + ${_hex(seed)}';
+          expect(p.primaryHover, _baseOf(p).primaryHover, reason: why);
+          expect(p.primaryActive, _baseOf(p).primaryActive, reason: why);
+        }
       }
     });
 
@@ -546,7 +565,45 @@ void main() {
       ]) {
         final p = irisDarkPalette.branded(seed);
         expect(p.primary, fill, reason: _hex(seed));
-        _expectLiftedSteps(p, irisDarkPalette, _hex(seed));
+        _expectSmallSteps(p, irisDarkPalette, _hex(seed));
+      }
+    });
+
+    test('a dark seed that needs no lift takes the small steps too', () {
+      final dark = shippedDarkPalettes;
+      for (final (palette, seed, hover, pressed) in [
+        (dark['Iris']!, 0xFF00704A, 0xFF007D52, 0xFF008457),
+        (dark['shadcn']!, 0xFF00695C, 0xFF007667, 0xFF007D6E),
+        (dark['Ant']!, 0xFF0F766E, 0xFF0E6B63, 0xFF0C625B),
+        (dark['Fluent']!, 0xFF9F05B4, 0xFFB106C8, 0xFFBB06D4),
+        // The fill #111827 is lifted to: it steps as it did there.
+        (dark['Iris']!, 0xFF435E99, 0xFF4A68A9, 0xFF506FB2),
+      ]) {
+        final p = palette.branded(Color(seed));
+        final why = _hex(p.primary);
+        expect(p.primary, Color(seed));
+        expect(_hex(p.primaryHover), _hex(Color(hover)), reason: why);
+        expect(_hex(p.primaryActive), _hex(Color(pressed)), reason: why);
+        _expectSmallSteps(p, palette, why);
+      }
+    });
+
+    test('a checked control hovers lighter under a lifted brand alone', () {
+      final brand = irisDarkPalette.branded(const Color(0xFF111827));
+      expect(_hex(brand.controlAccentHover), '#FF5675B5');
+      for (final (palette, hover) in [
+        (irisPalette.branded(const Color(0x52FC2E6F)), '#52121212'),
+        (irisDarkPalette.branded(const Color(0xE40A1111)), '#E43C6666'),
+        // A palette's own lighter hover is its button's.
+        (
+          irisDarkPalette.copyWith(
+            primary: const Color(0xFF4338CA),
+            primaryHover: const Color(0xFF4F46E5),
+          ),
+          '#FF483ECB',
+        ),
+      ]) {
+        expect(_hex(palette.controlAccentHover), hover);
       }
     });
 
@@ -567,7 +624,7 @@ void main() {
       }
     });
 
-    test('a bright seed is not darkened where the raised fills are light', () {
+    test('a bright seed is as it was where the raised fills are light', () {
       // A dark page and card over light menus, dialogs and sheets.
       final p = materialPalette.copyWith(
         surface: const Color(0xFF1E212C),
@@ -575,13 +632,22 @@ void main() {
       );
       expect(p.brightness, Brightness.dark);
       expect(p.popoverSurface.computeLuminance(), greaterThan(0.8));
-      for (final seed in const [Color(0xFFFACC15), Color(0xFF86EFAC), _white]) {
-        expect(p.branded(seed).primary, seed);
+      for (final seed in const [
+        Color(0xFFFACC15),
+        Color(0xFFFDE68A),
+        Color(0xFF86EFAC),
+        _white,
+      ]) {
+        final branded = p.branded(seed);
+        expect(branded.primary, seed);
+        expect(branded.primaryHover, _baseOf(branded).primaryHover);
+        expect(branded.primaryActive, _baseOf(branded).primaryActive);
       }
     });
 
-    test('a translucent seed is not lifted', () {
+    test('a translucent seed is not lifted, and keeps the usual steps', () {
       for (final seed in const [
+        Color(0xF200704A),
         Color(0x80111827),
         Color(0xCC111827),
         Color(0xB3000000),
@@ -589,6 +655,7 @@ void main() {
         final p = irisDarkPalette.branded(seed);
         expect(p.primary, seed);
         expect(p.primaryHover, _baseOf(p).primaryHover);
+        expect(p.primaryActive, _baseOf(p).primaryActive);
       }
     });
 
@@ -1137,10 +1204,10 @@ void _expectStandsOff(
   }
 }
 
-/// [branded]'s lifted primary still stands off when hovered and pressed, as
-/// far as [base]'s own does or by 2:1 and 1.7:1. Both steps go one way, can be
-/// seen and carry the text, and the control accent follows them.
-void _expectLiftedSteps(AdminPalette branded, AdminPalette base, String why) {
+/// [branded]'s primary still stands off when hovered and pressed, as far as
+/// [base]'s own does or by 2:1 and 1.7:1. Both steps go one way, can be seen
+/// and carry the text, and the control accent follows them.
+void _expectSmallSteps(AdminPalette branded, AdminPalette base, String why) {
   final AdminPalette(:primary, :primaryHover, :primaryActive) = branded;
   final steps =
       '$why: ${_hex(primary)}, ${_hex(primaryHover)}, '
