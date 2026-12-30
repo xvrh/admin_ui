@@ -2355,10 +2355,12 @@ in English. A date-and-time field takes the time as well; one written with
 its zone lands on the field's clock, the user's unless the field is in UTC.
 
 `min` and `max` are the first and the last day a field takes, whatever
-their time of day. The calendar disables the others, and one typed or pasted
+their time of day. The calendar disables the others. One typed or pasted
 stays in the editor, which says "Enter a date from Jun 10, 2026 to Jun 20,
-2026", and is not written to the form. The day a field already has is always
-taken, so that the time of an old record can be corrected.
+2026", and the form is left with the date it had before the typing, or with
+none. A day then picked in the calendar keeps the time that was typed. The day
+a field already has is always taken, so that the time of an old record can be
+corrected.
 
 A field writes its dates on the clock of the one it holds: a `DateTime` in
 UTC stays in UTC, also when the field is emptied and filled again. A field

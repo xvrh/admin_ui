@@ -272,6 +272,39 @@ void main() {
     }, variant: desktop);
   }
 
+  testWidgets('the cells keep the clock of a date outside, with an app that '
+      'keeps what it is told on another', (tester) async {
+    for (final (initial, keep) in <(DateTime, DateTime? Function(DateTime?))>[
+      (_value, (d) => d?.toLocal()),
+      (DateTime(2026, 6, 18, 14, 30), (d) => d?.toUtc()),
+    ]) {
+      final date = initial.isUtc ? DateTime.utc : DateTime.new;
+      for (final (correct, expected) in <(Future<void> Function(), DateTime)>[
+        (() => typeDate(tester, '19', cell: 1), date(2026, 7, 19, 14, 30)),
+        (() => pickDay(tester, 'June 19'), date(2026, 6, 19, 14, 30)),
+      ]) {
+        await openDate(
+          tester,
+          DateHost(
+            key: UniqueKey(),
+            initial: initial,
+            min: DateTime(2026, 6, 10),
+            max: DateTime(2026, 7, 20),
+            granularity: DateGranularity.dateTime,
+            keep: keep,
+          ),
+        );
+        // July is told, and the date before it given back, within a frame.
+        await typeDate(tester, '07/25', frames: false);
+        expect(hostOf(tester).reported, hasLength(3));
+        expect(hostOf(tester).value, keep(initial));
+        expect(shownIn(tester), ['07', '25', '2026', '14', '30']);
+        await correct();
+        expect(hostOf(tester).value, keep(expected));
+      }
+    }
+  }, variant: desktop);
+
   group('in a form', () {
     ValueFormController<(DateTime, DateTime?)> form(
       (DateTime, DateTime?) initial,

@@ -46,6 +46,12 @@ class const DateHost({
   final DateEditorStyle editor = DateEditorStyle.segmented,
   final DateGranularity granularity = DateGranularity.date,
   final String? locale,
+
+  /// What it keeps of a date it is told; null is that date.
+  final DateTime? Function(DateTime? told)? keep,
+
+  /// How long it takes to answer, as one that asks a server first does.
+  final Duration? delay,
 }) extends StatefulWidget {
   @override
   State<DateHost> createState() => DateHostState();
@@ -82,10 +88,15 @@ class DateHostState extends State<DateHost> {
     today: DateTime(2026, 6, 12),
     defaultTime: const TimeOfDay(hour: 9, minute: 0),
     onInvalid: (message) => setState(() => invalid = message),
-    onChanged: (v) => setState(() {
-      value = v;
+    onChanged: (v) {
       reported.add(v);
-    }),
+      final kept = widget.keep == null ? v : widget.keep!(v);
+      if (widget.delay case final delay?) {
+        Future.delayed(delay, () => put(kept));
+      } else {
+        put(kept);
+      }
+    },
   );
 }
 

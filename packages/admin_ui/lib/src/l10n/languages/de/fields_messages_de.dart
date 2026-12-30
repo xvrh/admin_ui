@@ -66,7 +66,7 @@ class const FieldsMessagesDe([super.localeName = 'de']) extends FieldsMessages {
 
   @override
   String dateBetween(String min, String max) =>
-      'Datum zwischen dem $min und dem $max eingeben';
+      'Datum vom $min bis zum $max eingeben';
 
   @override
   String dateNotBefore(String min) => 'Datum ab dem $min eingeben';
