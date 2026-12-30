@@ -217,13 +217,16 @@ class _FieldShellState extends State<FieldShell> {
   }
 
   /// Where this field is on screen, for the registry's reading order; null
-  /// while it is out of the tree, on a tab in the background or not laid out.
+  /// while it is out of the tree, on a tab in the background or not laid out,
+  /// or kept by a list that has scrolled past it, as one with the focus is.
   Rect? _bounds() {
     if (!mounted || !_inTree) return null;
     if (TabScope.maybeOf(context)?.isActive == false) return null;
     final box = context.findRenderObject();
     if (box is! RenderBox || !box.attached || !box.hasSize) return null;
-    return box.localToGlobal(Offset.zero) & box.size;
+    final bounds = box.localToGlobal(Offset.zero) & box.size;
+    // Such a list paints it nowhere: its transform is zero, its place NaN.
+    return bounds.isFinite ? bounds : null;
   }
 
   /// The first control of the body.

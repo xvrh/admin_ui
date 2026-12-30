@@ -2773,6 +2773,15 @@
 - A `FocusRing` around a control of your own sees to when it shows. Give its
   `focused` whether the control has the focus, from `onFocusChange`; one given
   `onShowFocusHighlight` still works.
+- A mouse costs less under `TouchTargetAdjustment`, which is on by default: the
+  control near a point is looked for once a finger comes down there. It was
+  looked for each time a mouse moved or scrolled and after each frame, though
+  only a finger is ever helped. Over a form of 176 fields that was a third of the
+  work of moving the mouse and a tenth of scrolling. Touches press what they did.
+- `FormFieldRegistry.entries` no longer fails while a field with the focus is
+  scrolled out of a `ListView`: the field follows those on screen. The form's
+  fields could not be listed in the command palette then, nor its first invalid
+  one found.
 
 ### Looks
 
