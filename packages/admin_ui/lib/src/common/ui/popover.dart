@@ -49,6 +49,9 @@ abstract class PopoverController {
   /// scrolls with what [rect] marks. A later [open] or [toggle] opens it at
   /// the anchor again.
   void openAt(Rect rect);
+
+  /// Closes the popover. Focus inside it goes back to what held it before, at
+  /// once: a dialog opened next, or a control given focus, keeps it.
   void close();
   void toggle();
 
@@ -364,12 +367,15 @@ class _PopoverState extends State<Popover> implements PopoverController {
   }
 
   @override
-  void close() => _menu.close();
+  void close() {
+    _giveFocusBack();
+    _menu.close();
+  }
 
   // By [_isOpen], not the menu's: a popover that is leaving is still shown,
   // and toggling it opens it again.
   @override
-  void toggle() => _isOpen ? _menu.close() : open();
+  void toggle() => _isOpen ? close() : open();
 
   /// Where [openAt] put the popover, in the anchor's coordinates; null at
   /// the anchor itself.
@@ -562,6 +568,18 @@ class _PopoverState extends State<Popover> implements PopoverController {
     final inside = _contentNode.hasFocus;
     close();
     if (inside) _focusTrigger();
+  }
+
+  /// Gives focus inside the content back to what held it before. Left to the
+  /// focus tree, it went back only as the content left it, in the next frame:
+  /// a dialog that opened in that frame had taken it by then, and lost it.
+  void _giveFocusBack() {
+    if (!_contentNode.hasFocus) return;
+    // As the content stops taking focus, Flutter looks past all of it, the
+    // submenus of a menu included.
+    _contentNode
+      ..descendantsAreFocusable = false
+      ..descendantsAreFocusable = true;
   }
 
   /// The trigger itself, not a control nested in it (a clear ×).

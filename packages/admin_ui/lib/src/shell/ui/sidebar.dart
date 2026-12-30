@@ -588,8 +588,18 @@ class _SidebarState extends State<Sidebar> {
     if (_focus.hasFocus && _byKeyboard) {
       _open();
     } else if (!_overOpen && !_keptOpen) {
-      _close();
+      // A menu gives focus back as it closes, while it still covers the
+      // rail: whether the pointer is over the rail is known once the frame
+      // that takes the menu away is done, and its pointers looked up.
+      SchedulerBinding.instance
+        ..addPostFrameCallback((_) => scheduleMicrotask(_closeIfLeft))
+        ..ensureVisualUpdate();
     }
+  }
+
+  void _closeIfLeft() {
+    if (!mounted || !_isRail || _overOpen || _keptOpen) return;
+    _close();
   }
 
   /// Whether focus holds the open rail with the pointer gone: a keyboard

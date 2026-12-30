@@ -217,6 +217,39 @@ void main() {
     expect(_hasFocus(tester, 'Status'), isTrue);
   });
 
+  testWidgets('a dialog an item opens takes focus, and Escape closes it, '
+      'whether a control held focus or none did', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ContextMenuRegion(
+            entries: (context) => [
+              MenuItem(
+                'Delete',
+                onSelect: () => showModal<void>(
+                  context,
+                  builder: (_) => const Modal(body: Text('Dialog')),
+                ),
+              ),
+            ],
+            child: TextButton(onPressed: () {}, child: const Text('Status')),
+          ),
+        ),
+      ),
+    );
+    for (final focused in [false, true]) {
+      if (focused) await _focusStatus(tester);
+      await _rightClick(tester, tester.getCenter(find.text('Status')));
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      expect(find.text('Dialog'), findsOneWidget);
+
+      await _press(tester, LogicalKeyboardKey.escape);
+      expect(find.text('Dialog'), findsNothing);
+      expect(_hasFocus(tester, 'Status'), focused);
+    }
+  });
+
   testWidgets('the arrows are left to the row and what holds it', (
     tester,
   ) async {

@@ -150,6 +150,45 @@ void main() {
     expect(_hasFocus(tester, 'Actions'), isTrue);
   });
 
+  for (final keyboard in [true, false]) {
+    testWidgets('a dialog an item opens takes focus, and Escape closes it, '
+        '${keyboard ? 'from the keys' : 'with a pointer'}', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          trigger: Builder(
+            builder: (context) => Menu(
+              entries: [
+                MenuItem(
+                  'Export',
+                  onSelect: () => showModal<void>(
+                    context,
+                    builder: (_) => const Modal(body: Text('Dialog')),
+                  ),
+                ),
+              ],
+              builder: (context, c) =>
+                  TextButton(onPressed: c.toggle, child: const Text('Actions')),
+            ),
+          ),
+        ),
+      );
+      if (keyboard) {
+        await _openFromKeyboard(tester);
+        await _key(tester, LogicalKeyboardKey.enter);
+      } else {
+        await tester.tap(find.text('Actions'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Export'));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('Dialog'), findsOneWidget);
+
+      await _key(tester, LogicalKeyboardKey.escape);
+      expect(find.text('Dialog'), findsNothing);
+      if (keyboard) expect(_hasFocus(tester, 'Actions'), isTrue);
+    });
+  }
+
   testWidgets('Tab and Shift+Tab close the menu and move on from the trigger', (
     tester,
   ) async {

@@ -371,6 +371,13 @@
   accessibility on (`SemanticsBinding.instance.ensureSemantics()`, or a
   screen reader), the same click onto a table's cell does too: the hidden
   element above took the keyboard from the table.
+- A dialog that an item of a `Menu` opens has the keyboard: Escape closes it,
+  and Tab stays in it. The keyboard went back to the page as the menu left,
+  after the dialog had taken it, so Escape did nothing to the dialog and could
+  act on the page behind it. So it was from a submenu, a `ContextMenuRegion`
+  and a row's menu, for a page an item opens, and for a button of your own in a
+  `Popover` that closes it and opens a dialog: `PopoverController.close` now
+  gives the keyboard back at once.
 - Tab goes through a `Popover`'s content without leaving it halfway. With
   controls of the page beside the popover, it went from one to the other,
   row by row.
