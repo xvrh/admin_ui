@@ -18,6 +18,26 @@ const _demoSeeds = [
   Color(0xFFD97706),
 ];
 
+/// The palettes a theme draws its toasts in, where they are not the page's.
+/// Such a toast draws its action's label from the brand, and no button.
+final _toastPalettes = {
+  for (final theme in adminThemes) ...{
+    '${theme.name} Light toast': ?theme.tokens.feedback.toastPalette,
+    '${theme.name} Dark toast': ?theme.dark?.feedback.toastPalette,
+  },
+};
+
+/// Brand colours so dark that they merge with a dark page.
+const _darkSeeds = [
+  Color(0xFF111827),
+  Color(0xFF0A2540),
+  _black,
+  Color(0xFF4A154B),
+  Color(0xFF1E3A8A),
+  Color(0xFF14532D),
+  Color(0xFF7F1D1D),
+];
+
 void main() {
   final palettes = shippedPalettes;
   final themed = {
@@ -30,6 +50,7 @@ void main() {
   final random = math.Random(20260927);
   final seeds = [
     ..._demoSeeds,
+    ..._darkSeeds,
     for (var i = 0; i < 50; i++) Color(0xFF000000 | random.nextInt(0x1000000)),
   ];
 
@@ -431,10 +452,266 @@ void main() {
               lessThan(0.2),
               reason: why,
             );
+            _expectStandsOff(p, palette, _buttonSurfaces(p), why);
+            expect(
+              contrastRatio(p.tableRowSelected, p.surface),
+              greaterThan(1.25),
+              reason: '$why: the selected row on its card',
+            );
+          } else if (contrastRatio(p.foregroundOn(seed), seed) >= 4.5) {
+            expect(p.primary, seed, reason: why);
           }
         }
       });
+
+      if (palette.brightness == Brightness.dark) {
+        test('$name: a button stands off under the pointer too', () {
+          var (lifted, kept) = (0, 0);
+          for (var hue = 0.0; hue < 360; hue += 15) {
+            for (final saturation in const [0.15, 0.6, 1.0]) {
+              for (final lightness in const [0.03, 0.1, 0.2, 0.25, 0.3]) {
+                final seed = HSLColor.fromAHSL(
+                  1,
+                  hue,
+                  saturation,
+                  lightness,
+                ).toColor();
+                final p = palette.branded(seed);
+                final why = '$name + ${_hex(seed)}';
+                for (final surface in _buttonSurfaces(p)) {
+                  final own = contrastRatio(palette.primary, surface);
+                  final least = math.min(1.6, 0.56 * own);
+                  _expectAtLeast(p.primaryHover, [surface], least, why);
+                  _expectAtLeast(p.primaryActive, [surface], least, why);
+                }
+                if (relativeLuminance(p.primary) > relativeLuminance(seed)) {
+                  lifted++;
+                } else if (p.primaryActive != _baseOf(p).primaryActive) {
+                  kept++;
+                } else {
+                  continue;
+                }
+                _expectSmallSteps(p, palette, why);
+              }
+            }
+          }
+          expect(lifted, greaterThan(150));
+          expect(kept, greaterThan(10), reason: 'seeds that need no lift');
+        });
+      }
     }
+
+    for (final MapEntry(key: name, value: palette) in {
+      ...palettes,
+      ..._toastPalettes,
+    }.entries) {
+      test('$name keeps the kit accents and its own primary', () {
+        // Violet is lost on the two toasts a light page draws on a dark grey,
+        // so it moves there, by a hair.
+        const violet = Color(0xFF7C3AED);
+        final moved = {
+          'Material Light toast': const Color(0xFF8243EE),
+          'Carbon Light toast': const Color(0xFF874AEE),
+        }[name];
+        for (final seed in [...adminAccents.values, palette.primary]) {
+          final fill = seed == violet ? moved ?? seed : seed;
+          final branded = palette.branded(seed);
+          expect(branded.primary, fill, reason: _hex(seed));
+          expect(branded.branded(seed).primary, fill, reason: _hex(seed));
+          if (fill != seed) continue;
+          final derived = _baseOf(branded);
+          expect(branded.primaryHover, derived.primaryHover);
+          expect(branded.primaryActive, derived.primaryActive);
+        }
+      });
+    }
+
+    test('a light palette moves a seed for its text alone', () {
+      for (final MapEntry(key: name, value: palette) in palettes.entries) {
+        if (palette.brightness == Brightness.dark) continue;
+        for (final (seed, fill) in const [
+          (Color(0xFF808080), Color(0xFF818181)),
+          (Color(0xFF1E8E3E), Color(0xFF1D883B)),
+          (Color(0xFF2E8B57), Color(0xFF2C8553)),
+        ]) {
+          expect(palette.branded(seed).primary, fill, reason: name);
+        }
+        for (final seed in seeds) {
+          final p = palette.branded(seed);
+          final why = '$name + ${_hex(seed)}';
+          expect(p.primaryHover, _baseOf(p).primaryHover, reason: why);
+          expect(p.primaryActive, _baseOf(p).primaryActive, reason: why);
+        }
+      }
+    });
+
+    test('a dark palette lifts a dark seed the least, in its hue', () {
+      for (final (seed, fill) in const [
+        (Color(0xFF111827), Color(0xFF435E99)),
+        (Color(0xFF1F2937), Color(0xFF496182)),
+        (Color(0xFF1A1A2E), Color(0xFF58589B)),
+        (Color(0xFF0A2540), Color(0xFF1A61A8)),
+        (Color(0xFF4A154B), Color(0xFF9D2C9F)),
+        (Color(0xFF1E3A8A), Color(0xFF2D56CD)),
+        (Color(0xFF14532D), Color(0xFF1A6E3B)),
+        (Color(0xFF7F1D1D), Color(0xFFB52929)),
+        (_black, Color(0xFF606060)),
+        // Near black, HSL calls a slight tint fully saturated.
+        (Color(0xFF000001), Color(0xFF5E5E68)),
+        (Color(0xFF00000A), Color(0xFF5E5E68)),
+        (Color(0xFF00000B), Color(0xFF5E5E6D)),
+        (Color(0xFF030712), Color(0xFF545F7E)),
+        (Color(0xFF100000), Color(0xFF835252)),
+      ]) {
+        final p = irisDarkPalette.branded(seed);
+        expect(p.primary, fill, reason: _hex(seed));
+        _expectSmallSteps(p, irisDarkPalette, _hex(seed));
+      }
+    });
+
+    test('a dark seed that needs no lift takes the small steps too', () {
+      final dark = shippedDarkPalettes;
+      for (final (palette, seed, hover, pressed) in [
+        (dark['Iris']!, 0xFF00704A, 0xFF007D52, 0xFF008457),
+        (dark['shadcn']!, 0xFF00695C, 0xFF007667, 0xFF007D6E),
+        (dark['Ant']!, 0xFF0F766E, 0xFF0E6B63, 0xFF0C625B),
+        (dark['Fluent']!, 0xFF9F05B4, 0xFFB106C8, 0xFFBB06D4),
+        // The fill #111827 is lifted to: it steps as it did there.
+        (dark['Iris']!, 0xFF435E99, 0xFF4A68A9, 0xFF506FB2),
+      ]) {
+        final p = palette.branded(Color(seed));
+        final why = _hex(p.primary);
+        expect(p.primary, Color(seed));
+        expect(_hex(p.primaryHover), _hex(Color(hover)), reason: why);
+        expect(_hex(p.primaryActive), _hex(Color(pressed)), reason: why);
+        _expectSmallSteps(p, palette, why);
+      }
+    });
+
+    test('a checked control hovers lighter under a lifted brand alone', () {
+      final brand = irisDarkPalette.branded(const Color(0xFF111827));
+      expect(_hex(brand.controlAccentHover), '#FF5675B5');
+      for (final (palette, hover) in [
+        (irisPalette.branded(const Color(0x52FC2E6F)), '#52121212'),
+        (irisDarkPalette.branded(const Color(0xE40A1111)), '#E43C6666'),
+        // A palette's own lighter hover is its button's.
+        (
+          irisDarkPalette.copyWith(
+            primary: const Color(0xFF4338CA),
+            primaryHover: const Color(0xFF4F46E5),
+          ),
+          '#FF483ECB',
+        ),
+      ]) {
+        expect(_hex(palette.controlAccentHover), hover);
+      }
+    });
+
+    test('dark seeds one step apart are lifted to fills close by', () {
+      for (var i = 0; i < 4000; i++) {
+        final most = const [12, 24, 48, 96][i % 4];
+        final channels = [for (var c = 0; c < 3; c++) random.nextInt(most)];
+        Color branded() => irisDarkPalette
+            .branded(Color.fromARGB(255, channels[0], channels[1], channels[2]))
+            .primary;
+        final before = branded();
+        channels[random.nextInt(3)]++;
+        expect(
+          _distance(before, branded()),
+          lessThan(0.08),
+          reason: '$channels: ${_hex(before)}, ${_hex(branded())}',
+        );
+      }
+    });
+
+    test('a bright seed is as it was where the raised fills are light', () {
+      // A dark page and card over light menus, dialogs and sheets.
+      final p = materialPalette.copyWith(
+        surface: const Color(0xFF1E212C),
+        background: const Color(0xFF15171F),
+      );
+      expect(p.brightness, Brightness.dark);
+      expect(p.popoverSurface.computeLuminance(), greaterThan(0.8));
+      for (final seed in const [
+        Color(0xFFFACC15),
+        Color(0xFFFDE68A),
+        Color(0xFF86EFAC),
+        _white,
+      ]) {
+        final branded = p.branded(seed);
+        expect(branded.primary, seed);
+        expect(branded.primaryHover, _baseOf(branded).primaryHover);
+        expect(branded.primaryActive, _baseOf(branded).primaryActive);
+      }
+    });
+
+    test('a translucent seed is not lifted, and keeps the usual steps', () {
+      for (final seed in const [
+        Color(0xF200704A),
+        Color(0x80111827),
+        Color(0xCC111827),
+        Color(0xB3000000),
+      ]) {
+        final p = irisDarkPalette.branded(seed);
+        expect(p.primary, seed);
+        expect(p.primaryHover, _baseOf(p).primaryHover);
+        expect(p.primaryActive, _baseOf(p).primaryActive);
+      }
+    });
+
+    test('a primary that merges with its own dark palette is kept', () {
+      const navy = Color(0xFF111827);
+      final p = irisDarkPalette.copyWith(primary: navy);
+      expect(p.branded(navy).primary, navy);
+    });
+
+    test('a dark palette with fairly light surfaces', () {
+      final slate = irisDarkPalette.copyWith(
+        primary: const Color(0xFFA5B4FC),
+        background: const Color(0xFF374151),
+        surface: const Color(0xFF4B5563),
+        popoverSurface: const Color(0xFF6B7280),
+      );
+      expect(slate.brightness, Brightness.dark);
+      for (final seed in seeds) {
+        final p = slate.branded(seed);
+        _expectAtLeast(p.onPrimary, [p.primary], 4.5, _hex(seed));
+        _expectStandsOff(p, slate, _buttonSurfaces(p), _hex(seed));
+      }
+    });
+
+    test('a translucent raised fill counts as it shows over a card', () {
+      const veil = Color(0x14FFFFFF);
+      const glass = Color(0xCC2B2F3E);
+      final translucent = irisDarkPalette.copyWith(
+        popoverSurface: veil,
+        modalSurface: glass,
+      );
+      final opaque = irisDarkPalette.copyWith(
+        popoverSurface: Color.alphaBlend(veil, irisDarkPalette.surface),
+        modalSurface: Color.alphaBlend(glass, irisDarkPalette.surface),
+      );
+      for (final seed in seeds) {
+        final p = translucent.branded(seed);
+        expect(p.primary, opaque.branded(seed).primary, reason: _hex(seed));
+        _expectStandsOff(p, opaque, _buttonSurfaces(opaque), _hex(seed));
+      }
+    });
+
+    test('the text reads where no fill also stands off every surface', () {
+      // Only a mid grey, on which no text reads, stands off both.
+      final p = irisDarkPalette.copyWith(
+        primary: const Color(0xFF7A7A7A),
+        background: const Color(0xFF3D3D3D),
+        surface: const Color(0xFF3D3D3D),
+        sheetSurface: const Color(0xFFCBCBCB),
+      );
+      for (final seed in seeds) {
+        final branded = p.branded(seed);
+        _expectAtLeast(branded.onPrimary, [branded.primary], 4.5, _hex(seed));
+      }
+      expect(p.branded(_darkSeeds.first).primary, _darkSeeds.first);
+    });
 
     test('keeps a seed that already carries AA text', () {
       const violet = Color(0xFF7C3AED);
@@ -902,6 +1179,62 @@ void _expectAtLeast(
       reason: '$why ${_hex(color)} on ${_hex(surface)}',
     );
   }
+}
+
+/// What a button lies on: the page, a card, a menu, a dialog and a sheet.
+List<Color> _buttonSurfaces(AdminPalette p) => [
+  p.background,
+  p.surface,
+  p.popoverSurface,
+  p.modalSurface,
+  p.sheetSurface,
+];
+
+/// [branded]'s primary has with each of [surfaces] the contrast [base]'s own
+/// has, 2.5:1 at most.
+void _expectStandsOff(
+  AdminPalette branded,
+  AdminPalette base,
+  List<Color> surfaces,
+  String why,
+) {
+  for (final surface in surfaces) {
+    final floor = math.min(2.5, contrastRatio(base.primary, surface));
+    _expectAtLeast(branded.primary, [surface], floor, why);
+  }
+}
+
+/// [branded]'s primary still stands off when hovered and pressed, as far as
+/// [base]'s own does or by 2:1 and 1.7:1. Both steps go one way, can be seen
+/// and carry the text, and the control accent follows them.
+void _expectSmallSteps(AdminPalette branded, AdminPalette base, String why) {
+  final AdminPalette(:primary, :primaryHover, :primaryActive) = branded;
+  final steps =
+      '$why: ${_hex(primary)}, ${_hex(primaryHover)}, '
+      '${_hex(primaryActive)}';
+  for (final surface in _buttonSurfaces(base)) {
+    for (final (fill, own, floor) in [
+      (primaryHover, base.primaryHover, 2.0),
+      (primaryActive, base.primaryActive, 1.7),
+    ]) {
+      final least = math.min(floor, contrastRatio(own, surface));
+      _expectAtLeast(fill, [surface], least, steps);
+    }
+  }
+  _expectAtLeast(branded.onPrimary, [primaryHover, primaryActive], 4.5, steps);
+  // The smallest steps a shipped palette's own primary takes.
+  _expectAtLeast(primaryHover, [primary], 1.12, steps);
+  _expectAtLeast(primaryActive, [primaryHover], 1.03, steps);
+
+  double sign(Color from, Color to) =>
+      (relativeLuminance(to) - relativeLuminance(from)).sign;
+  final way = sign(primary, primaryHover);
+  expect(sign(primaryHover, primaryActive), way, reason: steps);
+  expect(
+    sign(branded.controlAccent, branded.controlAccentHover),
+    way,
+    reason: steps,
+  );
 }
 
 OutlineInputBorder _outline(Color color, double width, double radius) =>
