@@ -17,6 +17,7 @@ import '../../common/ui/popover.dart';
 import '../../common/ui/popover_menu.dart';
 import '../../common/ui/tip.dart';
 import '../../l10n/admin_ui_localizations.dart';
+import '../../l10n/bidi.dart';
 import '../../l10n/date_locale.dart';
 import '../../l10n/formats.dart';
 import '../../theme/field_style.dart';
@@ -74,6 +75,29 @@ enum DateEditorStyle { segmented, masked, inline }
 /// locale that writes the year first) changes nothing, and the editor says
 /// what it takes.
 ///
+/// **Bounds.** A date outside [min] and [max] is not reported, nor moved to
+/// the nearest day: it stays as typed, with a message that says which days
+/// the field takes, until it is corrected, a day is picked or the popover
+/// closes. A day picked then keeps the time typed with it. The day [value] was
+/// on as the keyboard came to the editor is taken all the same, also once
+/// another was typed or the field was emptied: the time of an old record can be
+/// corrected.
+///
+/// The segmented editor reports a date as each of its parts goes in, so one
+/// that ends outside can pass by others that do not: 07/2 on the way to 07/25.
+/// It then reports the value there was before that date, null for none. One
+/// typed before stays once the keyboard has been to its last part, or left the
+/// cells, or once it got Enter. The message waits while parts still to come can
+/// bring the date inside: with [min] in June, 01/05 has none until its year is
+/// in, or until Enter or the keyboard leaving the cells.
+///
+/// The other editors report a date once it is whole, and null as soon as their
+/// text is emptied: a date outside typed after that leaves the field empty.
+///
+/// **UTC.** What it reports is on [value]'s clock, a [DateTime.utc] for a
+/// value in UTC. Emptied, it keeps the clock of the value it had; one that
+/// never had a value reports local dates.
+///
 /// A null [onChanged] makes it read-only: the value stays at full contrast
 /// and focusable, but nothing opens and no chevron or clear shows. A disabled
 /// look, and a red outline, come from the enclosing [FieldStateScope].
@@ -83,13 +107,16 @@ class const DateBody({
   final ValueChanged<DateTime?>? onChanged,
 
   /// Reports a short message while the text of a [DateEditorStyle.inline]
-  /// field is no date, and null once it is one again, for a shell to show
-  /// under the field; see [MaskedDateField.onInvalid]. The other editors say
-  /// it in their popover.
+  /// field is no date, or one outside [min] and [max], and null once it is a
+  /// date the field takes, for a shell to show under the field; see
+  /// [MaskedDateField.onInvalid]. The other editors say it in their popover.
   final ValueChanged<String?>? onInvalid,
   final DateGranularity granularity = DateGranularity.date,
 
-  /// Selectable bounds; days outside are shown disabled in the calendar.
+  /// The first and the last day the field takes, both included, whatever
+  /// their time of day. Days outside are shown disabled in the calendar and
+  /// are not taken when typed or pasted. A time-only field has no use for
+  /// them.
   final DateTime? min,
   final DateTime? max,
 
@@ -118,49 +145,63 @@ class const DateBody({
   /// ([DateGranularity.dateTime]), or once only one of hour and minute is
   /// ([DateGranularity.time]).
   final TimeOfDay defaultTime = const TimeOfDay(hour: 0, minute: 0),
-}) extends StatelessWidget {
-  bool get _readOnly => onChanged == null;
+}) extends StatefulWidget {
+  @override
+  State<DateBody> createState() => _DateBodyState();
+}
+
+class _DateBodyState extends State<DateBody> {
+  /// The value, or the one the field had before it was emptied: a date
+  /// entered next is on its clock, and may be on its day.
+  DateTime? _last;
+
+  /// How many times the editor was told to show the value in place of what is
+  /// typed in it: for each day picked in the calendar, the value's own too, as
+  /// the field is cleared, and as its popover opens, which may be before it has
+  /// left the screen.
+  int _resets = 0;
+
+  /// The editor, for the time of a date it holds and the bounds refuse.
+  final _editor = GlobalKey();
+
+  bool get _readOnly => widget.onChanged == null;
+
+  @override
+  void initState() {
+    super.initState();
+    _last = widget.value;
+  }
+
+  @override
+  void didUpdateWidget(covariant DateBody old) {
+    super.didUpdateWidget(old);
+    _last = widget.value ?? _last;
+  }
 
   String _placeholder(BuildContext context) {
-    if (hint case final hint?) return hint;
+    if (widget.hint case final hint?) return hint;
     if (_readOnly) return '—';
     final messages = context.adminL10n.fields;
-    return switch (granularity) {
+    return switch (widget.granularity) {
       DateGranularity.date => messages.selectDate,
       DateGranularity.dateTime => messages.selectDateTime,
       DateGranularity.time => messages.selectTime,
     };
   }
 
-  // The explicit override, else the ambient Flutter locale, else Intl's default.
-  String? _localeFor(BuildContext context) =>
-      locale ?? Localizations.maybeLocaleOf(context)?.toString();
-
-  // Locale-aware skeletons — the part order localizes too (en: "Jun 18, 2026",
-  // fr: "18 juin 2026", ja: "2026年6月18日"), and so does the clock (en:
-  // "2:30 PM", fr: "14:30"), as a chart's time axis writes it — in the digits
-  // of the kit's numbers.
-  DateFormat _format(BuildContext context, String? loc) {
-    final formats = locale == null
-        ? context.adminFormats
-        : AdminFormats(locale!);
-    return formats.dateFormat(switch (granularity) {
-      DateGranularity.date => DateFormat.yMMMd(loc),
-      DateGranularity.dateTime => DateFormat.yMMMd(loc).add_jm(),
-      DateGranularity.time => DateFormat.jm(loc),
-    });
-  }
-
-  IconData _iconOf(BuildContext context) => granularity == DateGranularity.time
+  IconData _iconOf(BuildContext context) =>
+      widget.granularity == DateGranularity.time
       ? context.icons.time
       : context.icons.calendar;
 
-  DateTime get _today => DateUtils.dateOnly(today ?? DateTime.now());
+  DateTime get _today => DateUtils.dateOnly(widget.today ?? DateTime.now());
 
   @override
   Widget build(BuildContext context) {
-    var loc = dateLocaleOf(_localeFor(context));
-    if (editor == DateEditorStyle.inline) return _inline(context, loc);
+    var loc = dateLocaleOf(_localeOf(context, widget.locale));
+    if (widget.editor == DateEditorStyle.inline) {
+      return _scope(_inline(context, loc));
+    }
     return _PopoverFocus(
       builder: (context, content, focusFirst) => Popover(
         side: PopoverSide.bottom,
@@ -171,40 +212,51 @@ class const DateBody({
         // time-only editor.
         autofocus: false,
         closeOnFocusOut: true,
+        onOpenChanged: (open) {
+          if (open) setState(() => _resets++);
+        },
         anchor: (context, controller) => _trigger(
           context,
           controller,
-          loc,
-          granularity == DateGranularity.time ? focusFirst : null,
+          widget.granularity == DateGranularity.time ? focusFirst : null,
         ),
-        content: (context, controller) => content(_picker(context, loc)),
+        content: (context, controller) =>
+            _scope(content(_picker(context, loc))),
       ),
     );
   }
 
+  Widget _scope(Widget editor) =>
+      _DateBodyScope(last: _last, resets: _resets, child: editor);
+
   // Inline: the masked field is the control, with a calendar button alongside
   // (none for time-only). No read-only trigger.
   Widget _inline(BuildContext context, String? loc) {
+    final state = FieldStateScope.of(context).merge(readOnly: _readOnly);
+    final hasCalendar =
+        widget.granularity != DateGranularity.time && !state.readOnly;
     final field = MaskedDateField(
-      value: value,
-      onChanged: onChanged,
-      onInvalid: onInvalid,
-      granularity: granularity,
+      key: hasCalendar ? _editor : null,
+      value: widget.value,
+      onChanged: widget.onChanged,
+      onInvalid: widget.onInvalid,
+      granularity: widget.granularity,
+      min: widget.min,
+      max: widget.max,
       locale: loc,
     );
-    final state = FieldStateScope.of(context).merge(readOnly: _readOnly);
-    if (granularity == DateGranularity.time || state.readOnly) return field;
+    if (!hasCalendar) return field;
     return Row(
       children: [
         Expanded(child: field),
         const SizedBox(width: AdminSpacing.md),
         _CalendarButton(
-          value: value,
-          min: min,
-          max: max,
-          locale: locale,
-          today: today,
-          onChanged: (day) => onChanged!(_withDay(day)),
+          value: widget.value,
+          min: widget.min,
+          max: widget.max,
+          locale: widget.locale,
+          today: widget.today,
+          onChanged: _pick,
         ),
       ],
     );
@@ -213,18 +265,20 @@ class const DateBody({
   Widget _trigger(
     BuildContext context,
     PopoverController controller,
-    String? loc,
     VoidCallback? onKeyboardOpen,
   ) {
-    var v = value;
+    var v = widget.value;
     return FieldTrigger(
       controller: controller,
       readOnly: _readOnly,
       chevron: true,
       onKeyboardOpen: onKeyboardOpen,
-      trailing: clearable && v != null
+      trailing: widget.clearable && v != null
           ? ClearButton(
-              onPressed: () => onChanged?.call(null),
+              onPressed: () {
+                setState(() => _resets++);
+                widget.onChanged?.call(null);
+              },
               label: context.adminL10n.fields.clearDate,
             )
           : null,
@@ -245,7 +299,11 @@ class const DateBody({
                 child: Text(
                   v == null
                       ? _placeholder(context)
-                      : _format(context, loc).format(v),
+                      : _formatOf(
+                          context,
+                          widget.locale,
+                          widget.granularity,
+                        ).format(v),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: v == null
@@ -265,8 +323,8 @@ class const DateBody({
     // which needs more than the default 296; the calendar adds enough height
     // that a picker carrying one needs headroom past the default 360, and its
     // six touch-size week rows 48px more on a touch-first platform.
-    final hasTime = granularity != DateGranularity.date;
-    final hasCalendar = granularity != DateGranularity.time;
+    final hasTime = widget.granularity != DateGranularity.date;
+    final hasCalendar = widget.granularity != DateGranularity.time;
     return pickerSurface(
       width: hasTime && hasCalendar ? 340 : 296,
       maxHeight: hasCalendar ? (coarsePointerByDefault ? 456 : 408) : 360,
@@ -274,32 +332,48 @@ class const DateBody({
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (editor == DateEditorStyle.masked)
+          if (widget.editor == DateEditorStyle.masked)
             _MaskedEditor(
-              value: value,
-              granularity: granularity,
+              field: _editor,
+              value: widget.value,
+              granularity: widget.granularity,
+              min: widget.min,
+              max: widget.max,
               locale: loc,
-              onChanged: (dt) => onChanged!(dt),
+              onChanged: (dt) => widget.onChanged?.call(dt),
             )
           else
             _DateEditor(
-              value: value,
-              granularity: granularity,
+              key: _editor,
+              value: widget.value,
+              last: _last,
+              resets: _resets,
+              granularity: widget.granularity,
+              bounds: _DayBounds(
+                granularity: widget.granularity,
+                min: widget.min,
+                max: widget.max,
+                locale: widget.locale,
+              ),
               locale: loc,
               today: _today,
-              defaultTime: defaultTime,
-              onChanged: (dt) => onChanged!(dt),
+              defaultTime: widget.defaultTime,
+              onChanged: (dt) => widget.onChanged?.call(dt),
+              onRestored: (dt, last) {
+                _last = last;
+                widget.onChanged?.call(dt);
+              },
             ),
           if (hasCalendar) ...[
             const SizedBox(height: AdminSpacing.lg),
             Calendar(
-              value: value,
-              min: min,
-              max: max,
-              locale: locale,
-              today: today,
+              value: widget.value,
+              min: widget.min,
+              max: widget.max,
+              locale: widget.locale,
+              today: widget.today,
               autofocus: Popover.openedByKeyboard(context),
-              onChanged: (day) => onChanged!(_withDay(day)),
+              onChanged: _pick,
             ),
           ],
         ],
@@ -307,23 +381,55 @@ class const DateBody({
     );
   }
 
-  DateTime _withDay(DateTime day) {
-    var t = value;
-    return DateTime(
-      day.year,
-      day.month,
-      day.day,
-      t?.hour ?? defaultTime.hour,
-      t?.minute ?? defaultTime.minute,
+  /// Reports [day] at the time of day in the editor, which is the value's
+  /// unless the bounds refuse the date typed with it.
+  void _pick(DateTime day) {
+    final refused = switch (_editor.currentState) {
+      _DateEditorState(:final _draft) => _draft,
+      // A field without a time writes its dates at midnight.
+      _MaskedDateFieldState(:final _outside)
+          when widget.granularity == DateGranularity.dateTime =>
+        _outside,
+      _ => null,
+    };
+    setState(() => _resets++);
+    final t = refused ?? widget.value;
+    widget.onChanged?.call(
+      _dateOn(
+        day.year,
+        day.month,
+        day.day,
+        t?.hour ?? widget.defaultTime.hour,
+        t?.minute ?? widget.defaultTime.minute,
+        utc: (t ?? _last)?.isUtc ?? false,
+      ),
     );
   }
 }
 
+/// What a [DateBody] tells the [MaskedDateField] it is edited with.
+class const _DateBodyScope({
+  /// See [_DateBodyState._last]: the field of a popover is a new one each time
+  /// it opens.
+  required final DateTime? last,
+
+  /// See [_DateBodyState._resets].
+  required final int resets,
+  required super.child,
+}) extends InheritedWidget {
+  @override
+  bool updateShouldNotify(_DateBodyScope old) => resets != old.resets;
+}
+
 /// The [DateEditorStyle.masked] editor of a popover: the field, and under it
-/// why its text is no date.
+/// why its text is not taken.
 class const _MaskedEditor({
+  /// The key of the field.
+  required final GlobalKey field,
   required final DateTime? value,
   required final DateGranularity granularity,
+  required final DateTime? min,
+  required final DateTime? max,
   required final String? locale,
   required final ValueChanged<DateTime?> onChanged,
 }) extends StatefulWidget {
@@ -339,8 +445,11 @@ class _MaskedEditorState extends State<_MaskedEditor> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       MaskedDateField(
+        key: widget.field,
         value: widget.value,
         granularity: widget.granularity,
+        min: widget.min,
+        max: widget.max,
         locale: widget.locale,
         onChanged: widget.onChanged,
         onInvalid: (error) => setState(() => _error = error),
@@ -359,30 +468,96 @@ class _MaskedEditorState extends State<_MaskedEditor> {
 ///
 /// With no [value] the cells are blank, each showing its part's token; the
 /// first entry fills the parts not typed from [today] and [defaultTime].
+///
+/// What the cells hold is reported as each part goes in. A date outside
+/// [bounds] stays in them unreported, so that one typed a part at a time can go
+/// through it, and gives back the value there was before this entry. A message
+/// says so once the parts still to be typed cannot bring it inside.
+///
+/// An entry ends once the last part of the date is in or was left as it is, at
+/// Enter, with a paste, and as the keyboard leaves the cells.
 class const _DateEditor({
+  super.key,
   required final DateTime? value,
+
+  /// See [_DateBodyState._last].
+  required final DateTime? last,
+
+  /// See [_DateBodyState._resets].
+  required final int resets,
   required final DateGranularity granularity,
+  required final _DayBounds bounds,
   required final String? locale,
   required final DateTime today,
   required final TimeOfDay defaultTime,
   required final ValueChanged<DateTime> onChanged,
+
+  /// Called with the value the entry started from, once what is typed is
+  /// outside [bounds] and a part of it was reported; and with what [last] was
+  /// then.
+  required final void Function(DateTime? value, DateTime? last) onRestored,
 }) extends StatefulWidget {
   @override
   State<_DateEditor> createState() => _DateEditorState();
 }
 
 class _DateEditorState extends State<_DateEditor> {
-  /// The value the next edit starts from: the last one reported, until the
-  /// host has had a frame to answer it. Two keys may come within a frame,
-  /// and the second must not undo the first.
-  DateTime? _value;
+  /// The value the cells showed before the entry being typed: as they opened,
+  /// as they last took one that was not typed in them, or as an entry before
+  /// this one left it.
+  DateTime? _start;
+
+  /// Whether the last entry is over: the next key starts another.
+  bool _over = false;
+
+  /// The date the field held, or had before it was emptied, as the keyboard came
+  /// to the cells or since as another value did: its day is taken whatever the
+  /// bounds.
+  DateTime? _given;
+
+  /// What the host was last told, or [_start].
+  DateTime? _told;
+
+  /// Whether the host has yet to have a frame to answer what it was told. Two
+  /// keys may come within a frame, and the second must not undo the first.
+  bool _asked = false;
+
+  /// The date the cells hold while it is outside the bounds, which the next
+  /// edit starts from.
+  DateTime? _draft;
+
+  /// Whether the field says that [_draft] is outside: not while what is still
+  /// to be typed of it can bring it inside.
+  bool _said = false;
+
+  /// How many times the cells were told to show the date again in place of
+  /// what is typed in them.
+  int _resets = 0;
 
   /// The day typed, which the month it was typed under may not have:
   /// `31/07/2026` typed over a day in June passes by 30 June.
   int? _day;
 
-  /// Why the last entry was not taken.
+  /// The date last made of the parts, and the time it was made with, which it
+  /// does not have on a day whose clock skips it.
+  (DateTime, TimeOfDay)? _made;
+
+  /// Has the keyboard while one of the cells does.
+  final _cells = FocusNode(
+    debugLabel: 'Date cells',
+    canRequestFocus: false,
+    skipTraversal: true,
+  );
+
+  /// Why the last entry was not read.
   String? _error;
+
+  /// The value the next edit starts from. A host that kept another one than it
+  /// was told, or none, is what that edit is of.
+  DateTime? get _value => _asked ? _told : widget.value;
+
+  /// Whether the cells are on UTC's clock.
+  bool get _utc => (_draft ?? _value ?? widget.last)?.isUtc ?? false;
 
   bool get _hasDate => widget.granularity != DateGranularity.time;
   bool get _hasTime => widget.granularity != DateGranularity.date;
@@ -390,21 +565,53 @@ class _DateEditorState extends State<_DateEditor> {
   @override
   void initState() {
     super.initState();
-    _value = widget.value;
+    _begin();
+  }
+
+  @override
+  void dispose() {
+    _cells.dispose();
+    super.dispose();
+  }
+
+  /// Takes the value as the one the next entry starts from.
+  void _begin() {
+    _start = _told = widget.value;
+    _given = widget.last;
   }
 
   @override
   void didUpdateWidget(covariant _DateEditor old) {
     super.didUpdateWidget(old);
-    if (widget.value != old.value && widget.value != _value) {
+    final reset = widget.resets != old.resets;
+    final another = widget.value != old.value && widget.value != _told;
+    // The host may keep another value than the one it was just told. That is no
+    // start of another entry, and a date outside stays in the cells.
+    final answer = _asked && !reset;
+    if (reset || another && !(answer && _draft != null)) {
       _day = null;
       _error = null;
+      if (reset || _draft != null) _resets++;
+      _draft = null;
+      _said = false;
+      if (!answer) _begin();
     }
-    _value = widget.value;
+    // Bounds that moved may take in what is typed.
+    final draft = _draft;
+    if (draft != null && !_excludes(draft)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _draft == draft) _report(draft);
+      });
+    }
   }
 
+  bool _excludes(DateTime date) => widget.bounds.excludes(date, last: _given);
+
   void _emit({int? year, int? month, int? day, int? hour, int? minute}) {
-    final v = _value;
+    // A date outside is still to be corrected, and gives back the same value.
+    if (_over && _draft == null) _start = _told = _value;
+    _over = false;
+    final v = _draft ?? _value;
     final today = widget.today;
     if (day != null) _day = day;
     var y = (year ?? v?.year ?? today.year).clamp(1, 9999);
@@ -413,21 +620,56 @@ class _DateEditorState extends State<_DateEditor> {
       1,
       DateUtils.getDaysInMonth(y, mo),
     );
-    var h = (hour ?? v?.hour ?? widget.defaultTime.hour).clamp(0, 23);
-    var mi = (minute ?? v?.minute ?? widget.defaultTime.minute).clamp(0, 59);
-    _report(DateTime(y, mo, d, h, mi));
+    final time = switch (_made) {
+      (final date, final time) when date == v => time,
+      _ => v == null ? widget.defaultTime : TimeOfDay.fromDateTime(v),
+    };
+    var h = (hour ?? time.hour).clamp(0, 23);
+    var mi = (minute ?? time.minute).clamp(0, 59);
+    final next = _dateOn(y, mo, d, h, mi, utc: _utc);
+    _made = (next, TimeOfDay(hour: h, minute: mi));
+    if (!_excludes(next)) {
+      _report(next);
+      return;
+    }
+    setState(() {
+      _draft = next;
+      _error = null;
+    });
+    if (_told != _start) {
+      _tell(_start);
+      widget.onRestored(_start, _start ?? _given);
+    }
   }
 
   void _report(DateTime next) {
     setState(() {
-      _value = next;
+      _draft = null;
+      _said = false;
       _error = null;
     });
+    _tell(next);
     widget.onChanged(next);
-    // A host that kept another value, or none, is what the next edit is of.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _value = widget.value;
-    });
+  }
+
+  void _tell(DateTime? value) {
+    _told = value;
+    _asked = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _asked = false);
+  }
+
+  /// Ends the entry, unless its [rest] is still to be typed: the parts after a
+  /// cell that is full or was left. Says that the date is outside, if no rest
+  /// can bring it inside.
+  void _onWhole([List<DatePart> rest = const []]) {
+    if (rest.isEmpty) _over = true;
+    final draft = _draft;
+    if (draft == null ||
+        _said ||
+        widget.bounds.mayTake(draft, rest: rest, day: _day, last: _given)) {
+      return;
+    }
+    setState(() => _said = true);
   }
 
   void _onPaste(String text) {
@@ -436,7 +678,7 @@ class _DateEditorState extends State<_DateEditor> {
       text,
       locale: widget.locale,
       now: widget.today,
-      utc: _value?.isUtc ?? false,
+      utc: _utc,
     );
     if (reading == null) {
       _refuse();
@@ -450,6 +692,7 @@ class _DateEditorState extends State<_DateEditor> {
       hour: time?.hour,
       minute: time?.minute,
     );
+    _onWhole();
   }
 
   void _refuse() => setState(
@@ -463,7 +706,9 @@ class _DateEditorState extends State<_DateEditor> {
     ),
   );
 
-  void _clearError() {
+  void _onTyped({required bool past}) {
+    // 2026 typed on the 2025 of a cell passes by 2520, which ends no entry.
+    if (past) _over = false;
     if (_error != null) setState(() => _error = null);
   }
 
@@ -496,7 +741,13 @@ class _DateEditorState extends State<_DateEditor> {
   @override
   Widget build(BuildContext context) {
     var (order, sep) = dateLayoutOf(widget.locale);
-    var v = widget.value;
+    final draft = _draft;
+    var v = draft ?? widget.value;
+    final error =
+        _error ??
+        (draft != null && _said && _excludes(draft)
+            ? widget.bounds.errorOf(context)
+            : null);
     final messages = context.adminL10n.fields;
     final tokens = messages.dateTokens;
 
@@ -510,6 +761,7 @@ class _DateEditorState extends State<_DateEditor> {
       ValueChanged<int> onCh, {
       DateTime? today,
       bool last = false,
+      List<DatePart> rest = const [],
     }) => _Seg(
       value: value,
       min: min,
@@ -519,14 +771,19 @@ class _DateEditorState extends State<_DateEditor> {
       token: token,
       today: today,
       last: last,
+      resets: _resets,
       onChanged: onCh,
-      onTyped: _clearError,
+      onTyped: _onTyped,
+      // The keyboard out of the cells ends an entry wherever it is.
+      onWhole: () => _onWhole(_cells.hasFocus ? rest : const []),
+      onEntered: _onWhole,
       onPaste: _onPaste,
       onRefused: _refuse,
     );
 
     Widget cell(DatePart p) {
       final last = !_hasTime && p == order.last;
+      final rest = order.sublist(order.indexOf(p) + 1);
       return switch (p) {
         DatePart.year => seg(
           v?.year,
@@ -538,6 +795,7 @@ class _DateEditorState extends State<_DateEditor> {
           (n) => _emit(year: n),
           today: widget.today,
           last: last,
+          rest: rest,
         ),
         DatePart.month => seg(
           v?.month,
@@ -548,6 +806,7 @@ class _DateEditorState extends State<_DateEditor> {
           _partToken(p, tokens),
           (n) => _emit(month: n),
           last: last,
+          rest: rest,
         ),
         DatePart.day => seg(
           v?.day,
@@ -558,6 +817,7 @@ class _DateEditorState extends State<_DateEditor> {
           _partToken(p, tokens),
           (n) => _emit(day: n),
           last: last,
+          rest: rest,
         ),
       };
     }
@@ -609,9 +869,16 @@ class _DateEditorState extends State<_DateEditor> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(children: row),
+        Focus(
+          focusNode: _cells,
+          includeSemantics: false,
+          onFocusChange: (focused) {
+            if (focused) _given = widget.last;
+          },
+          child: Row(children: row),
+        ),
         const SizedBox(height: AdminSpacing.xs),
-        if (_error case final error?)
+        if (error != null)
           FieldMessage(error: error)
         else
           Text(
@@ -654,10 +921,21 @@ class const _Seg({
 
   /// Whether no cell comes after it.
   required final bool last,
+
+  /// See [_DateEditorState._resets].
+  required final int resets,
   required final ValueChanged<int> onChanged,
 
   /// Called as a key goes in, before what it makes of the cell is reported.
-  required final VoidCallback onTyped,
+  /// `past` is for a digit typed after the last one that fits.
+  required final void Function({required bool past}) onTyped,
+
+  /// Called once no digit more goes in the cell, or as it is left, after what
+  /// is in it was reported.
+  required final VoidCallback onWhole,
+
+  /// Called at Enter, after what is in the cell was reported.
+  required final VoidCallback onEntered,
 
   /// Called with a paste that is more than this cell's digits; the cell
   /// stays as it is.
@@ -702,13 +980,17 @@ class _SegState extends State<_Seg> {
   bool _grew = false;
 
   void _onFocus() {
-    if (!_focus.hasFocus) _commit();
+    if (!_focus.hasFocus) {
+      _commit();
+      widget.onWhole();
+    }
     setState(() {});
   }
 
   @override
   void didUpdateWidget(covariant _Seg old) {
     super.didUpdateWidget(old);
+    if (widget.resets != old.resets) _edited = false;
     final text = _format(widget.value);
     if (text == _controller.text || _focus.hasFocus && _edited) return;
     _controller.value = TextEditingValue(
@@ -743,6 +1025,7 @@ class _SegState extends State<_Seg> {
   /// value, as when the keyboard came to it.
   void _submit(String _) {
     _commit();
+    widget.onEntered();
     _selectAll();
   }
 
@@ -752,7 +1035,14 @@ class _SegState extends State<_Seg> {
   );
 
   void _onTyped(String character) {
-    widget.onTyped();
+    final digit = int.tryParse(asciiDigits(character)) != null;
+    widget.onTyped(
+      past:
+          digit &&
+          _edited &&
+          _isFull(_controller.text) &&
+          _controller.selection.isCollapsed,
+    );
     _grew = character.isNotEmpty;
     // A separator after digits typed here is done with them. One right after
     // the keyboard came by itself is the one that follows the cell before.
@@ -767,6 +1057,12 @@ class _SegState extends State<_Seg> {
 
   void _next() {
     if (!widget.last) _focus.nextFocus();
+  }
+
+  /// Whether no digit more fits after [digits].
+  bool _isFull(String digits) {
+    final n = int.tryParse(digits) ?? 0;
+    return digits.length == _maxLen || n > 0 && n * 10 > widget.max;
   }
 
   void _onChanged(String s) {
@@ -788,8 +1084,9 @@ class _SegState extends State<_Seg> {
     }
     // A year on its way to four digits, and the 0 of a 06, are none yet.
     if (n >= widget.min && (!_isYear || s.length == _maxLen)) _report(n);
-    final full = s.length == _maxLen || n > 0 && n * 10 > widget.max;
-    if (full && _grew) _next();
+    if (!_isFull(s)) return;
+    widget.onWhole();
+    if (_grew) _next();
   }
 
   void _report(int n) {
@@ -1055,6 +1352,118 @@ class _PopoverFocusState extends State<_PopoverFocus> {
       widget.builder(context, _wrap, _focusFirst);
 }
 
+/// The date of these parts on UTC's clock, or on the user's.
+DateTime _dateOn(
+  int year,
+  int month,
+  int day,
+  int hour,
+  int minute, {
+  required bool utc,
+}) => (utc ? DateTime.utc : DateTime.new)(year, month, day, hour, minute);
+
+/// [locale], a field's own, else the app's.
+String? _localeOf(BuildContext context, String? locale) =>
+    locale ?? Localizations.maybeLocaleOf(context)?.toString();
+
+/// How a field writes its value, in [locale] or in the app's.
+///
+/// The part order localizes too (en: "Jun 18, 2026", fr: "18 juin 2026", ja:
+/// "2026年6月18日"), and so does the clock (en: "2:30 PM", fr: "14:30"), as a
+/// chart's time axis writes it, in the digits of the kit's numbers.
+DateFormat _formatOf(
+  BuildContext context,
+  String? locale,
+  DateGranularity granularity,
+) {
+  final formats = locale == null ? context.adminFormats : AdminFormats(locale);
+  final dates = dateLocaleOf(_localeOf(context, locale));
+  return formats.dateFormat(switch (granularity) {
+    DateGranularity.date => DateFormat.yMMMd(dates),
+    DateGranularity.dateTime => DateFormat.yMMMd(dates).add_jm(),
+    DateGranularity.time => DateFormat.jm(dates),
+  });
+}
+
+/// The days a field of [granularity] takes: from [min] to [max], both
+/// included, their time of day left out as a [Calendar] leaves it out. A time
+/// of day alone has no bounds.
+class const _DayBounds({
+  required final DateGranularity granularity,
+  required final DateTime? min,
+  required final DateTime? max,
+
+  /// The field's own, which the message writes the days in; null is the
+  /// app's.
+  required final String? locale,
+}) {
+  /// Whether [date] is outside. The day of [last], the date the field holds
+  /// or had, never is.
+  bool excludes(DateTime date, {required DateTime? last}) {
+    if (granularity == DateGranularity.time ||
+        DateUtils.isSameDay(date, last)) {
+      return false;
+    }
+    final (day, min, max) = (DateUtils.dateOnly(date), this.min, this.max);
+    return min != null && day.isBefore(DateUtils.dateOnly(min)) ||
+        max != null && day.isAfter(DateUtils.dateOnly(max));
+  }
+
+  /// Whether [date] can still become one they take, with the [rest] of its
+  /// parts to come. Its day is the one typed, [day], or the last of a month too
+  /// short for it.
+  bool mayTake(
+    DateTime date, {
+    required List<DatePart> rest,
+    required int? day,
+    required DateTime? last,
+  }) {
+    // A day outside in the first year may be inside in the next.
+    final first = min?.year ?? (max?.year ?? date.year) - 1;
+    final years = rest.contains(DatePart.year)
+        ? [first, first + 1, ?last?.year]
+        : [date.year];
+    final months = rest.contains(DatePart.month)
+        ? [for (var m = 1; m <= 12; m++) m]
+        : [date.month];
+    for (final y in years) {
+      for (final m in months) {
+        final length = DateUtils.getDaysInMonth(y, m);
+        final days = rest.contains(DatePart.day)
+            ? [for (var d = 1; d <= length; d++) d]
+            : [math.min(day ?? date.day, length)];
+        if (days.any((d) => !excludes(DateTime(y, m, d), last: last))) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /// What a field says of a date they exclude.
+  String errorOf(BuildContext context) {
+    final messages = context.adminL10n.fields;
+    final format = _formatOf(context, locale, DateGranularity.date);
+    String written(DateTime day) {
+      final text = format.format(day);
+      // A date keeps its own order in a text that runs the other way.
+      final mixed =
+          Directionality.of(context) == TextDirection.rtl ||
+          Bidi.hasAnyRtl(text);
+      return mixed ? bidiIsolate(text) : text;
+    }
+
+    return switch ((min, max)) {
+      (final min?, final max?) => messages.dateBetween(
+        written(min),
+        written(max),
+      ),
+      (final min?, null) => messages.dateNotBefore(written(min)),
+      (_, final max) => messages.dateNotAfter(written(max!)),
+    };
+  }
+}
+
 /// What a field of [granularity] takes of [text]: the day, the time or both.
 /// Null when [text] does not say the day, or the time in a time-only field.
 ({DateTime? day, ({int hour, int minute})? time})? _readFor(
@@ -1119,6 +1528,12 @@ int _partValue(DatePart p, DateTime d) => switch (p) {
 /// [value] is kept. A year left at two digits is the near one, 2026 for 26.
 /// Enter reads the text as leaving the field does, and leaves the cursor in.
 ///
+/// **Bounds and UTC.** A date outside [min] and [max] stays as typed too, with
+/// the days the field takes for a message, and [value] is kept: none, if the
+/// text was emptied before it was typed. What it reports is on [value]'s clock,
+/// a [DateTime.utc] for a value in UTC; emptied, it keeps the clock of the value
+/// it had, and one that never had a value reports local dates.
+///
 /// **Pasting.** A paste is read as [DateBody] says, whatever its notation,
 /// and written in the mask's. One that says no date is refused whole: the
 /// text stays, and the field turns red until it is next edited. Part of a date
@@ -1130,10 +1545,18 @@ class const MaskedDateField({
   final ValueChanged<DateTime?>? onChanged,
 
   /// Reports a short message when the text left in the field, or pasted into
-  /// it, is no date, and null once it is one again or another [value] comes,
-  /// for a shell to show under the field.
+  /// it, is no date or is outside [min] and [max], and null once it is a date
+  /// the field takes or another [value] comes, for a shell to show under the
+  /// field.
   final ValueChanged<String?>? onInvalid,
   final DateGranularity granularity = DateGranularity.date,
+
+  /// The first and the last day the field takes, both included, whatever
+  /// their time of day. The day [value] was on as the keyboard came to the
+  /// field, or before it was emptied, is taken all the same, and a time-only
+  /// field has no use for them.
+  final DateTime? min,
+  final DateTime? max,
   final String? locale,
 }) extends StatefulWidget {
   @override
@@ -1157,15 +1580,30 @@ class _MaskedDateFieldState extends State<MaskedDateField> {
   /// what was typed coming back.
   DateTime? _known;
 
-  /// Why the text is no date, or the last paste was none.
+  /// The value, or the one the field had before it was emptied.
+  DateTime? _last;
+
+  /// What [_last] was as the keyboard came to the field, or since as another
+  /// value did: its day is taken whatever the bounds.
+  DateTime? _given;
+
+  /// The date the text writes, while the field says it is outside the bounds.
+  DateTime? _outside;
+
+  /// See [_DateBodyState._resets].
+  int? _resets;
+
+  /// Why the text is not taken, or the last paste was not.
   String? _invalid;
+
+  bool get _utc => _last?.isUtc ?? false;
 
   bool get _disabled => widget.onChanged == null;
 
   @override
   void initState() {
     super.initState();
-    _known = widget.value;
+    _known = _last = widget.value;
     _controller.addListener(_onText);
     _focus.addListener(_onFocus);
   }
@@ -1174,7 +1612,7 @@ class _MaskedDateFieldState extends State<MaskedDateField> {
   void _reshape() {
     final before = _shape;
     final shape = _shape = _DateShape.of(
-      _localeFor(context),
+      _localeOf(context, widget.locale),
       widget.granularity,
       context.adminL10n.fields.dateTokens,
     );
@@ -1194,12 +1632,17 @@ class _MaskedDateFieldState extends State<MaskedDateField> {
   /// Gives up what is being typed, so that the value shows again.
   void _drop() {
     _edited = false;
+    _outside = null;
     _setInvalid(null);
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final body = context.dependOnInheritedWidgetOfExactType<_DateBodyScope>();
+    _last ??= body?.last;
+    if (_resets != null && _resets != body?.resets) _drop();
+    _resets = body?.resets;
     _reshape();
     _syncText();
   }
@@ -1210,9 +1653,22 @@ class _MaskedDateFieldState extends State<MaskedDateField> {
     if (old.granularity != widget.granularity || old.locale != widget.locale) {
       _reshape();
     }
-    // Another value than the one typed: a day picked in the calendar.
-    if (widget.value != old.value && widget.value != _known) _drop();
+    final another = widget.value != old.value && widget.value != _known;
     _known = widget.value;
+    _last = widget.value ?? _last;
+    // Another value than the one typed: a day picked in the calendar.
+    if (another) {
+      _drop();
+      _given = _last;
+    }
+    // Bounds that moved may take in what is typed.
+    if (_outside case final date? when !_disabled && !_refuses(date)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _setInvalid(null);
+        _commit();
+      });
+    }
     _syncText();
   }
 
@@ -1224,9 +1680,6 @@ class _MaskedDateFieldState extends State<MaskedDateField> {
     _focus.dispose();
     super.dispose();
   }
-
-  String? _localeFor(BuildContext context) =>
-      widget.locale ?? Localizations.maybeLocaleOf(context)?.toString();
 
   /// Pulls the text back in line with the value, but never over what is typed:
   /// that is written out once it is a date and the field is left.
@@ -1248,7 +1701,11 @@ class _MaskedDateFieldState extends State<MaskedDateField> {
   }
 
   void _onFocus() {
-    if (!_focus.hasFocus) _commit();
+    if (_focus.hasFocus) {
+      _given = _last;
+    } else {
+      _commit();
+    }
   }
 
   /// Enter finishes the text as leaving the field does, and leaves the
@@ -1267,6 +1724,7 @@ class _MaskedDateFieldState extends State<MaskedDateField> {
     if (_suppress || _controller.text == _text) return;
     _text = _controller.text;
     _edited = true;
+    _outside = null;
     final digits = MaskFormatter.unmask(_shape!.mask, _text);
     if (digits.isEmpty) {
       _setInvalid(null);
@@ -1277,6 +1735,7 @@ class _MaskedDateFieldState extends State<MaskedDateField> {
     // says so at once.
     final whole = digits.length == _shape!.length;
     final dt = whole ? _parse(_text) : null;
+    if (dt != null && _refuses(dt)) return;
     _setInvalid(whole && dt == null ? _entryError(context, _shape!) : null);
     if (dt != null) _emit(dt);
   }
@@ -1286,7 +1745,23 @@ class _MaskedDateFieldState extends State<MaskedDateField> {
   DateTime? _parse(String text) => _shape!.parse(
     MaskFormatter.unmask(_shape!.mask, text),
     day: widget.value ?? DateTime.now(),
+    utc: _utc,
   );
+
+  /// Whether [date], which the text writes, is outside the bounds, which the
+  /// field then says.
+  bool _refuses(DateTime date) {
+    final bounds = _DayBounds(
+      granularity: widget.granularity,
+      min: widget.min,
+      max: widget.max,
+      locale: widget.locale,
+    );
+    final outside = bounds.excludes(date, last: _given);
+    _outside = outside ? date : null;
+    if (outside) _setInvalid(bounds.errorOf(context));
+    return outside;
+  }
 
   void _emit(DateTime? dt) {
     if (dt == _known) return;
@@ -1302,6 +1777,7 @@ class _MaskedDateFieldState extends State<MaskedDateField> {
       _setInvalid(_entryError(context, _shape!));
       return;
     }
+    if (dt != null && _refuses(dt)) return;
     // What a refused paste said stays: the text is a date, not the pasted one.
     _edited = false;
     if (dt == null) {
@@ -1319,12 +1795,15 @@ class _MaskedDateFieldState extends State<MaskedDateField> {
   /// '2026/06/1' in Japanese.
   DateTime? _parseShort(String text) {
     if (_shape!.hasTime) return null;
-    return _readFor(
+    final day = _readFor(
       widget.granularity,
       text,
-      locale: _localeFor(context),
-      utc: false,
+      locale: _localeOf(context, widget.locale),
+      utc: _utc,
     )?.day;
+    return day == null
+        ? null
+        : _dateOn(day.year, day.month, day.day, 0, 0, utc: _utc);
   }
 
   /// The digits of the date and time [text] says, in the mask's order, or
@@ -1333,24 +1812,32 @@ class _MaskedDateFieldState extends State<MaskedDateField> {
     final reading = _readFor(
       widget.granularity,
       text,
-      locale: _localeFor(context),
-      utc: widget.value?.isUtc ?? false,
+      locale: _localeOf(context, widget.locale),
+      utc: _utc,
     );
     if (reading == null) {
+      _outside = null;
       _setInvalid(_entryError(context, _shape!));
       return null;
     }
-    _setInvalid(null);
     final (:day, :time) = reading;
     final digits = MaskFormatter.unmask(_shape!.mask, _controller.text);
     final dateLength = _shape!.order.isEmpty ? 0 : 8;
-    return [
+    final whole = [
       if (day != null) _shape!.dateDigits(day),
       if (time != null)
         _shape!.timeDigits(time.hour, time.minute)
       else if (_shape!.hasTime && digits.length > dateLength)
         digits.substring(dateLength),
     ].join();
+    // Judged here: the date the field already holds leaves its text as it is.
+    final date = _shape!.parse(
+      whole,
+      day: widget.value ?? DateTime.now(),
+      utc: _utc,
+    );
+    if (date == null || !_refuses(date)) _setInvalid(null);
+    return whole;
   }
 
   void _setInvalid(String? message) {
@@ -1471,7 +1958,7 @@ class const _DateShape({
   /// The date that [digits] fill the mask with, or null while some are
   /// missing or when the calendar has no such day. A time-only shape puts the
   /// time on [day].
-  DateTime? parse(String digits, {required DateTime day}) {
+  DateTime? parse(String digits, {required DateTime day, required bool utc}) {
     if (digits.length != length) return null;
     var at = 0;
     int next(int width) => int.parse(digits.substring(at, at += width));
@@ -1482,13 +1969,16 @@ class const _DateShape({
     final y = parts[DatePart.year] ?? day.year;
     final m = parts[DatePart.month] ?? day.month;
     final d = parts[DatePart.day] ?? day.day;
-    return isRealDate(y, m, d) ? DateTime(y, m, d, hour, minute) : null;
+    return isRealDate(y, m, d)
+        ? _dateOn(y, m, d, hour, minute, utc: utc)
+        : null;
   }
 }
 
 /// A [MaskFormatter] that, while typing, clamps each completed numeric segment
 /// to its `(min, max)` (month `99→12`, day `99→31`) — Tier-1 of the imask-style
-/// "autofix" behaviour. A paste is [onPaste]'s to read.
+/// "autofix" behaviour. Those after the caret wait for the mask to be full. A
+/// paste is [onPaste]'s to read.
 class DateMaskFormatter(
   super.mask, {
 
@@ -1603,12 +2093,16 @@ class DateMaskFormatter(
     return newValue;
   }
 
-  // Clamp each fully-typed segment to its (min, max), in place.
+  // Clamp each fully-typed segment to its (min, max), in place. While digits are
+  // missing, those after the caret are not where they belong: over the month of
+  // 06/15/2026, a 0 makes it 01/52/026, and a 7 then 07/15/2026.
   TextEditingValue _clamp(TextEditingValue v) {
     final chars = v.text.split('');
+    final caret = v.selection.isValid ? v.selection.end : chars.length;
+    final typed = chars.length < mask.length ? caret : chars.length;
     var changed = false;
     for (final (start, width, min, max) in _segments) {
-      if (start + width > chars.length) break; // segment not fully typed yet
+      if (start + width > typed) break; // segment not fully typed yet
       final seg = chars.sublist(start, start + width).join();
       if (seg.codeUnits.any((c) => c < 0x30 || c > 0x39)) continue;
       final n = int.parse(seg).clamp(min, max);

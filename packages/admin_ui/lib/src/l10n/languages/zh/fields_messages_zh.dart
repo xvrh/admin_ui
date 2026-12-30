@@ -63,6 +63,15 @@ class const FieldsMessagesZh([super.localeName = 'zh']) extends FieldsMessages {
   String timeLike(String example) => '请输入时间，例如 $example';
 
   @override
+  String dateBetween(String min, String max) => '请输入$min到$max之间的日期';
+
+  @override
+  String dateNotBefore(String min) => '请输入$min或之后的日期';
+
+  @override
+  String dateNotAfter(String max) => '请输入$max或之前的日期';
+
+  @override
   String numberLike(String example) => '请输入数字，例如 $example';
 
   @override
