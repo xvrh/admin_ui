@@ -279,7 +279,7 @@ void main() {
             DateTime(2026, 3, 9),
             DateTime(here.year, here.month, here.day, here.hour, here.minute),
           ),
-          (DateTime.utc(2026, 3, 9), DateTime(2026, 6, 18, 23, 30)),
+          (DateTime.utc(2026, 3, 9), DateTime.utc(2026, 6, 18, 23, 30)),
         ]) {
           await _open(
             tester,
@@ -337,7 +337,7 @@ void main() {
         _Field(initial: DateTime.utc(2026, 3, 9), editor: editor),
       );
       await _paste(tester, '2026-06-18T23:30:00-02:00');
-      expect(_state(tester).reported, [DateTime(2026, 6, 18)]);
+      expect(_state(tester).reported, [DateTime.utc(2026, 6, 18)]);
     });
   }
 

@@ -12,6 +12,7 @@ import '../../theme/tokens.dart';
 import '../text_metrics.dart';
 import 'enter_keeps_focus.dart';
 import 'focus_ring.dart';
+import 'keyboard_focus.dart';
 import 'menu.dart';
 import 'popover.dart';
 import 'severity.dart';
@@ -622,10 +623,13 @@ class _ButtonState extends State<Button> {
             child: ink,
           );
           final focused = states.contains(WidgetState.focused);
-          final ringed = FocusRing(
-            focused: focused,
-            borderRadius: radius,
-            child: surface,
+          final ringed = FocusPin(
+            pinned: focused && !_focus.hasFocus,
+            child: FocusRing(
+              focused: focused,
+              borderRadius: radius,
+              child: surface,
+            ),
           );
           return faded
               ? Opacity(opacity: style.fadedOpacity, child: ringed)

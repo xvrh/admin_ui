@@ -1,9 +1,12 @@
 import 'package:admin_ui/admin_ui.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'shipped_palettes.dart';
+
+const _desktops = {TargetPlatform.macOS, TargetPlatform.windows};
 
 void main() {
   for (final MapEntry(key: name, value: palette) in shippedPalettes.entries) {
@@ -70,20 +73,36 @@ void main() {
         );
       });
 
-      testWidgets('Button drops the ring once the pointer takes over', (
-        tester,
-      ) async {
-        await pump(tester, const Button('Save', onPressed: _noop));
-        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-        await tester.pump();
-        expect(rings(), findsOneWidget);
+      for (final (what, kind, platforms) in [
+        (
+          'drops the ring once a finger takes over',
+          PointerDeviceKind.touch,
+          TargetPlatform.values.toSet(),
+        ),
+        (
+          'keeps the ring a key lit at a click',
+          PointerDeviceKind.mouse,
+          _desktops,
+        ),
+      ]) {
+        testWidgets('Button $what', (tester) async {
+          await pump(tester, const Button('Save', onPressed: _noop));
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+          expect(rings(), findsOneWidget);
 
-        // Still focused, but a pointer press switches to touch highlighting.
-        await tester.tap(find.text('Save'));
-        await tester.pump();
-        expect(FocusManager.instance.primaryFocus?.context, isNotNull);
-        expect(rings(), findsNothing);
-      });
+          await tester.tap(find.text('Save'), kind: kind);
+          await tester.pump();
+          expect(
+            Focus.of(tester.element(find.text('Save'))).hasPrimaryFocus,
+            isTrue,
+          );
+          expect(
+            rings(),
+            kind == PointerDeviceKind.touch ? findsNothing : findsOneWidget,
+          );
+        }, variant: TargetPlatformVariant(platforms));
+      }
 
       testWidgets('Tabs show a ring inside the focused tab', (tester) async {
         await pump(

@@ -12,6 +12,7 @@ import '../../l10n/shortcut_label.dart';
 import '../../theme/tokens.dart';
 import 'context_menu.dart';
 import 'focus_ring.dart';
+import 'keyboard_focus.dart';
 import 'menu.dart';
 
 /// Lay [SplitView] panes side by side ([horizontal]) or stacked ([vertical]).
@@ -522,13 +523,10 @@ class const _Divider({
   State<_Divider> createState() => _DividerState();
 }
 
-class _DividerState extends State<_Divider> {
+class _DividerState extends State<_Divider> with KeyboardFocusWatch<_Divider> {
   final _focusNode = FocusNode(debugLabel: 'split view divider');
   bool _hover = false;
   bool _active = false;
-
-  /// Whether the keyboard focus highlight shows on the divider.
-  bool _showsFocus = false;
 
   @override
   void initState() {
@@ -598,7 +596,8 @@ class _DividerState extends State<_Divider> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final horizontal = _horizontal;
-    final lit = _hover || _active || _showsFocus;
+    final showsFocus = this.showsFocus;
+    final lit = _hover || _active || showsFocus;
     final rtl = Directionality.of(context) == TextDirection.rtl;
     // Side by side, the end edge is the left one right to left.
     final endIsForward = !(horizontal && rtl);
@@ -617,13 +616,13 @@ class _DividerState extends State<_Divider> {
     // the room the ring takes around it.
     final reach = math.max(0.0, FocusRing.reachOf(context));
     final ringed = Padding(
-      padding: !_showsFocus
+      padding: !showsFocus
           ? EdgeInsets.zero
           : horizontal
           ? EdgeInsets.symmetric(vertical: reach)
           : EdgeInsets.symmetric(horizontal: reach),
       child: FocusRing(
-        focused: _showsFocus,
+        focused: showsFocus,
         radius: context.radii.radiusSmall,
         child: line,
       ),
@@ -721,7 +720,7 @@ class _DividerState extends State<_Divider> {
         child: FocusableActionDetector(
           focusNode: _focusNode,
           includeFocusSemantics: false,
-          onShowFocusHighlight: (shows) => setState(() => _showsFocus = shows),
+          onShowFocusHighlight: (shows) => setState(() => holdsFocus = shows),
           child: Semantics(
             container: true,
             slider: true,

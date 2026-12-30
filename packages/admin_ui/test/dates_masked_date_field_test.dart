@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'date_field.dart' as date;
+
 Object? _captured = #unset;
 
 Widget _host({
@@ -42,6 +44,21 @@ Future<void> _typeEach(WidgetTester tester, String chars) async {
     await tester.enterText(find.byType(TextField), cur + ch);
     await tester.pump();
   }
+}
+
+/// Double-clicks the part of the text at [offset], which selects it.
+Future<void> _doubleClick(WidgetTester tester, int offset) async {
+  final text = tester
+      .state<EditableTextState>(find.byType(EditableText))
+      .renderEditable;
+  final at = text.localToGlobal(
+    text.getLocalRectForCaret(TextPosition(offset: offset)).center,
+  );
+  for (var i = 0; i < 2; i++) {
+    await tester.tapAt(at, kind: .mouse);
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  await tester.pump(const Duration(milliseconds: 500));
 }
 
 void main() {
@@ -116,6 +133,125 @@ void main() {
     final field = tester.widget<TextField>(find.byType(TextField));
     expect(field.controller!.text, startsWith('06/31'));
   });
+
+  for (final (locale, text, parts) in [
+    (
+      'en_US',
+      '06/15/2026 14:30',
+      [
+        (0, '07', DateTime(2026, 7, 15, 14, 30)),
+        (3, '28', DateTime(2026, 6, 28, 14, 30)),
+        (6, '2027', DateTime(2027, 6, 15, 14, 30)),
+      ],
+    ),
+    (
+      'en_GB',
+      '15/06/2026 14:30',
+      [
+        (0, '07', DateTime(2026, 6, 7, 14, 30)),
+        (0, '28', DateTime(2026, 6, 28, 14, 30)),
+        (3, '12', DateTime(2026, 12, 15, 14, 30)),
+      ],
+    ),
+    (
+      'ja',
+      '2026/06/15 14:30',
+      [
+        (0, '2027', DateTime(2027, 6, 15, 14, 30)),
+        (5, '11', DateTime(2026, 11, 15, 14, 30)),
+        (8, '31', DateTime(2026, 6, 30, 14, 30)),
+      ],
+    ),
+  ]) {
+    testWidgets('a part double-clicked and typed over leaves the others as '
+        'they are, in $locale', (tester) async {
+      for (final time in [false, true]) {
+        for (final (offset, typed, expected) in parts) {
+          await date.openDate(
+            tester,
+            date.DateHost(
+              key: UniqueKey(),
+              initial: DateTime(2026, 6, 15, 14, 30),
+              editor: DateEditorStyle.inline,
+              granularity: time
+                  ? DateGranularity.dateTime
+                  : DateGranularity.date,
+              locale: locale,
+            ),
+          );
+          await _doubleClick(tester, offset + 1);
+          final selection = date.focusedText(tester).textEditingValue.selection;
+          final end = offset + typed.length;
+          expect(
+            (selection.start, selection.end),
+            (offset, end),
+            reason: text.substring(offset, end),
+          );
+          await date.typeKeys(tester, typed);
+          final field = date.hostOf(tester);
+          // No June has a 31st.
+          if (typed == '31') {
+            expect(field.reported, isEmpty);
+            expect(field.invalid, isNotNull);
+          } else {
+            expect(field.reported, [
+              if (time) expected else DateUtils.dateOnly(expected),
+            ]);
+            expect(field.invalid, isNull);
+          }
+          final shown = date.shownIn(tester).single;
+          expect(shown, startsWith(text.substring(0, offset) + typed));
+          expect(shown, contains(text.substring(end, 10)));
+          expect(shown, endsWith(time ? '14:30' : text.substring(end, 10)));
+        }
+      }
+    }, variant: date.desktop);
+  }
+
+  testWidgets('a part too great is clamped where others follow it', (
+    tester,
+  ) async {
+    await date.openDate(
+      tester,
+      date.DateHost(
+        initial: DateTime(2026, 6, 15),
+        editor: DateEditorStyle.inline,
+      ),
+    );
+    for (final (typed, expected) in [
+      ('99', '12/15/2026'),
+      ('00', '01/15/2026'),
+    ]) {
+      await _doubleClick(tester, 1);
+      await date.typeKeys(tester, typed);
+      expect(date.shownIn(tester), [expected]);
+    }
+  }, variant: date.desktop);
+
+  testWidgets('an hour typed before another one is no error on the way', (
+    tester,
+  ) async {
+    await date.openDate(
+      tester,
+      date.DateHost(
+        initial: DateTime(2026, 6, 15, 9),
+        editor: DateEditorStyle.inline,
+        granularity: DateGranularity.dateTime,
+      ),
+    );
+    await date.selectCell(tester);
+    final text = date.focusedText(tester);
+    text.updateEditingValue(
+      text.textEditingValue.copyWith(
+        selection: const TextSelection.collapsed(offset: 12),
+      ),
+    );
+    for (final key in ['2', '1']) {
+      await date.typeKeys(tester, key);
+      expect(date.hostOf(tester).invalid, isNull, reason: key);
+    }
+    expect(date.hostOf(tester).value!.hour, 21);
+  }, variant: date.desktop);
 
   testWidgets('single-digit parts: "1/1/2000" enters Jan 1 (separator pads)', (
     tester,

@@ -982,10 +982,20 @@ final tokens = shadcnTheme.tokens.branded(const Color(0xFFE11D48));
 ```
 
 `branded(seed)` makes the seed the primary colour. If needed, it nudges the
-seed's lightness until the text on a primary fill reaches 4.5:1. It then
-re-derives every role that comes from the primary: hover and pressed fills,
-text-safe primary, focus ring, selected navigation item, selected table row
-and the soft fill. It does the same in the sidebar and top-bar palettes a
+seed's lightness until the text on a primary fill reaches 4.5:1. On a dark
+palette it also lifts a dark seed, keeping its hue, until a primary button
+stands off the page, the cards, the menus, the dialogs and the sheets. The
+contrast it asks for is the one the theme's own primary has there, 2.5:1 at
+most. `Color(0xFF111827)` becomes a slate blue in Iris dark, and black becomes
+a grey. A lifted fill takes small steps when hovered and pressed: lighter, or
+darker where its text would not read on the lighter ones. So does a dark seed
+that needs no lift, where the usual steps would send its button back into the
+card. On a light palette a seed moves for its text alone, and on a dark one so
+does a translucent seed.
+
+It then re-derives every role that comes from the primary: hover and pressed
+fills, text-safe primary, focus ring, selected navigation item, selected table
+row and the soft fill. It does the same in the sidebar and top-bar palettes a
 theme's shell carries (Ant's dark sider, Carbon's header). Surfaces, text,
 status colours, the field and neutral fills, radii, typography and chart
 colours are left unchanged.
@@ -1182,7 +1192,7 @@ A few roles are always derived, and follow whatever the roles above resolve to:
 | Role | Derived from |
 |---|---|
 | `onControlAccent` | `onPrimary` while `controlAccent` is `primary`, otherwise white or near-black on it; for the check glyph and a toggle's knob |
-| `controlAccentHover` | `primaryHover` while `controlAccent` is `primary`, otherwise `controlAccent` stepped the way `primaryHover` steps `primary` |
+| `controlAccentHover` | `primaryHover` while `controlAccent` is `primary`, otherwise `controlAccent` stepped as its own content asks, or, where `branded` made `primaryHover` lighter, by as small a step |
 | `foregroundMutedOnTint` | `foregroundMuted`, adjusted to 4.5:1 on every tinted fill (`surfaceMuted`, `primarySubtle`, `primaryFaint`, `listHighlight`, the selected table rows, a hovered `surface`); for captions and SKUs in selected or highlighted rows |
 
 `palette.colorScheme` maps every role to Material's `ColorScheme`, so stock
@@ -2352,11 +2362,24 @@ the field:
 Numbers are read in the order of the reader's language, so `6/8/2026` is
 the 6th of August in French, and months by their names in that language or
 in English. A date-and-time field takes the time as well; one written with
-its zone lands on the user's clock.
+its zone lands on the field's clock, the user's unless the field is in UTC.
 
-The editor in the popover shows that message itself. A `DateBody` with
+`min` and `max` are the first and the last day a field takes, whatever
+their time of day. The calendar disables the others. One typed or pasted
+stays in the editor, which says "Enter a date from Jun 10, 2026 to Jun 20,
+2026" once nothing still to be typed can bring it inside, and the form is left
+with the date it had before that one, or with none if the field was empty. A
+day then picked in the calendar keeps the time that was typed. The day a field
+had as the keyboard came to it is always taken, so that the time of an old
+record can be corrected.
+
+A field writes its dates on the clock of the one it holds: a `DateTime` in
+UTC stays in UTC, also when the field is emptied and filled again. A field
+that never had a date writes local ones.
+
+The editor in the popover shows its messages itself. A `DateBody` with
 `editor: DateEditorStyle.inline`, or a bare `MaskedDateField`, has no room
-for it: it turns red and hands the message to `onInvalid`, for the app to
+for them: it turns red and hands the message to `onInvalid`, for the app to
 show under the field.
 
 ### Spell check

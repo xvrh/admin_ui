@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'painted_ring.dart';
+
 class const _Product(
   final int id,
   final String name,
@@ -233,6 +235,46 @@ void main() {
       expect(focused(find.text('Cedar Throw Blanket')), isTrue);
       handle.dispose();
     });
+
+    // A browser asks for it as a click lands on the cell, too.
+    testWidgets('a cell that assistive technology moves to has a ring, after a '
+        'click from the next key on', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pump(tester);
+      final rings = paintedRings(defaultTokens);
+      // A click on it does nothing else: it opens no row and sorts none.
+      final header = find.text('Updated');
+      Future<void> moveThere() async {
+        final node = cellOf(tester, header);
+        node.owner!.performAction(node.id, SemanticsAction.focus);
+        await tester.pumpAndSettle();
+        expect(
+          FocusManager.instance.primaryFocus?.debugLabel,
+          'CollectionTable',
+        );
+      }
+
+      Future<void> moveAway() async {
+        Focus.of(tester.element(find.text('Before'))).requestFocus();
+        await tester.pumpAndSettle();
+      }
+
+      await clickOn(tester, header);
+      await moveThere();
+      expect(rings, findsNothing);
+      await moveAway();
+      await moveThere();
+      expect(rings, findsNothing);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyX);
+      await tester.pumpAndSettle();
+      expect(rings, findsOneWidget);
+      await moveAway();
+      expect(rings, findsNothing);
+      await moveThere();
+      expect(rings, findsOneWidget);
+      handle.dispose();
+    }, variant: TargetPlatformVariant.desktop());
 
     testWidgets('a table that comes to lie deeper keeps its cells in place', (
       tester,

@@ -76,6 +76,18 @@ abstract class const FieldsMessages(super.localeName) extends AdminMessages {
   /// as "14:30".
   String timeLike(String example);
 
+  /// A date field was given a day outside the ones it takes, which go from
+  /// [min] to [max], both included. They come formatted, such as
+  /// "Jun 18, 2026" or "18. Juni 2026": word it so that neither has to be
+  /// inflected.
+  String dateBetween(String min, String max);
+
+  /// A date field was given a day before [min], the first one it takes.
+  String dateNotBefore(String min);
+
+  /// A date field was given a day after [max], the last one it takes.
+  String dateNotAfter(String max);
+
   /// A number field holds text that is not a number in the app's notation;
   /// [example] is one that is, such as "1,234.5".
   String numberLike(String example);
@@ -409,6 +421,16 @@ class const FieldsMessagesEn([super.localeName = 'en']) extends FieldsMessages {
 
   @override
   String timeLike(String example) => 'Enter a time like $example';
+
+  @override
+  String dateBetween(String min, String max) =>
+      'Enter a date from $min to $max';
+
+  @override
+  String dateNotBefore(String min) => 'Enter $min or later';
+
+  @override
+  String dateNotAfter(String max) => 'Enter $max or earlier';
 
   @override
   String numberLike(String example) => 'Enter a number like $example';

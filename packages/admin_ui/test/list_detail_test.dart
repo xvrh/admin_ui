@@ -1,7 +1,16 @@
+import 'dart:async';
+
 import 'package:admin_ui/admin_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'painted_ring.dart';
+
+const _desktops = TargetPlatformVariant({
+  TargetPlatform.macOS,
+  TargetPlatform.windows,
+});
 
 Future<void> _window(
   WidgetTester tester,
@@ -152,26 +161,67 @@ void main() {
     expect(find.text('Detail of 1'), findsOneWidget);
   });
 
-  testWidgets('without ringOnReturn, the row a click opened has no ring after, '
-      'and the one the keyboard opened has', (tester) async {
-    final ring = find.byWidgetPredicate((w) => w is FocusRing && w.focused);
-    await _window(tester, const Size(1200, 600), ringOnReturn: false);
-    await tester.tap(find.text('Order 4'));
+  for (final (what, size) in [
+    ('covered it', const Size(700, 600)),
+    ('was beside it', const Size(1200, 600)),
+  ]) {
+    testWidgets(
+      'back by a click from a detail that $what, the row a click opened has '
+      'the ring, but not without ringOnReturn',
+      (tester) async {
+        final ring = paintedRings(defaultTokens);
+        for (final ringOnReturn in [true, false]) {
+          await _window(tester, size, ringOnReturn: ringOnReturn);
+          await clickOn(tester, find.text('Order 4'));
+          expect(ring, findsNothing);
+          await clickOn(tester, find.byType(TextField));
+          await clickOn(tester, find.text('Back'));
+          expect(ring, ringOnReturn ? findsOneWidget : findsNothing);
+          if (ringOnReturn) {
+            expect(
+              tester
+                  .getRect(ring)
+                  .contains(tester.getCenter(find.text('Order 4'))),
+              isTrue,
+            );
+          }
+
+          // The keyboard left from the row, and so finds its ring there.
+          await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          await tester.pumpAndSettle();
+          expect(find.text('Detail of 5'), findsOneWidget);
+          await clickOn(tester, find.text('Back'));
+          expect(ring, findsOneWidget);
+        }
+      },
+      variant: _desktops,
+    );
+  }
+
+  testWidgets('an open row has no ring as a dialog that a click closed gives '
+      'the list the focus back', (tester) async {
+    final ring = paintedRings(defaultTokens);
+    await _window(tester, const Size(1200, 600));
+    await clickOn(tester, find.text('Order 4'));
+    final list = FocusManager.instance.primaryFocus;
+    await clickOn(tester, find.text('Detail of 4'));
+    unawaited(
+      showConfirmDialog(
+        tester.element(find.text('Detail of 4')),
+        title: 'Go on?',
+        message: 'As before.',
+      ),
+    );
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(TextField));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Back'));
-    await tester.pumpAndSettle();
+    await clickOn(tester, find.text('Cancel'));
+    expect(FocusManager.instance.primaryFocus, list);
     expect(ring, findsNothing);
 
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.pumpAndSettle();
-    expect(find.text('Detail of 5'), findsOneWidget);
-    await tester.tap(find.text('Back'));
-    await tester.pumpAndSettle();
+    // Back from the row, it has one.
+    await clickOn(tester, find.text('Back'));
     expect(ring, findsOneWidget);
-  });
+  }, variant: _desktops);
 
   testWidgets('the open row is filled and announced as selected', (
     tester,

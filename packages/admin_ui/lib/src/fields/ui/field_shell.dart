@@ -10,6 +10,7 @@ import '../../common/ui/field_feedback_scope.dart';
 import '../../common/ui/field_presence.dart';
 import '../../common/ui/field_registry.dart';
 import '../../common/ui/icon_action.dart';
+import '../../common/ui/keyboard_focus.dart';
 import '../../common/ui/labeled_field.dart';
 import '../../common/ui/popover.dart';
 import '../../common/ui/tabs.dart';
@@ -225,10 +226,10 @@ class _FieldShellState extends State<FieldShell> {
     return box.localToGlobal(Offset.zero) & box.size;
   }
 
-  void _focusBody() {
-    var focusable = _bodyFocus.traversalDescendants;
-    if (focusable.isNotEmpty) focusable.first.requestFocus();
-  }
+  /// The first control of the body.
+  FocusNode? get _control => _bodyFocus.traversalDescendants.firstOrNull;
+
+  void _focusBody() => _control?.requestFocus();
 
   /// Frame the body with a remote peer's ring + name badge while they edit this
   /// field. No-op (returns [body] untouched) when presence is off or the
@@ -272,7 +273,11 @@ class _FieldShellState extends State<FieldShell> {
 
   void _scrollIntoView() {
     if (!mounted) return;
-    _focusBody();
+    // Sent here by a click on a message or on Save, the user finds the control
+    // by its focus.
+    if (_control case final control?) {
+      KeyboardFocus.instance.show(control..requestFocus());
+    }
     // A zero duration (reduced motion) jumps.
     Scrollable.ensureVisible(
       context,

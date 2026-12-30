@@ -65,6 +65,16 @@ class const FieldsMessagesIt([super.localeName = 'it']) extends FieldsMessages {
   String timeLike(String example) => 'Inserisci un’ora nel formato $example';
 
   @override
+  String dateBetween(String min, String max) =>
+      'Inserisci una data compresa tra $min e $max';
+
+  @override
+  String dateNotBefore(String min) => 'Inserisci $min o una data successiva';
+
+  @override
+  String dateNotAfter(String max) => 'Inserisci $max o una data precedente';
+
+  @override
   String numberLike(String example) =>
       'Inserisci un numero nel formato $example';
 

@@ -1082,13 +1082,19 @@ class const OptionalField(
 }
 
 /// A date/time field. A non-null date is never cleared; for a clearable,
-/// optional date use [OptionalDateField].
+/// optional date use [OptionalDateField]. What it writes to the cell is on
+/// the clock of the date there: a [DateTime.utc] for one in UTC, else a local
+/// date.
 class const DateField(
   final Cell<DateTime> cell, {
   super.key,
   required final String label,
   final Widget? help,
   final DateGranularity granularity = DateGranularity.date,
+
+  /// The first and the last day the field takes; see [DateBody.min].
+  final DateTime? min,
+  final DateTime? max,
   final bool required = false,
   final String? description,
   final bool enabled = true,
@@ -1113,6 +1119,8 @@ class const DateField(
       builder: (_, v, _) => DateBody(
         value: v,
         granularity: granularity,
+        min: min,
+        max: max,
         clearable: false,
         onChanged: readOnly ? null : (d) => lane.set(d ?? v),
       ),
@@ -1121,12 +1129,19 @@ class const DateField(
 }
 
 /// A date/time field whose value is optional — clearing it sets `null` (unset).
+/// What it writes to the cell is on the clock of the date there, a
+/// [DateTime.utc] for one in UTC, and stays on it once cleared; a field that
+/// never had a date writes local ones.
 class const OptionalDateField(
   final Cell<DateTime?> cell, {
   super.key,
   required final String label,
   final Widget? help,
   final DateGranularity granularity = DateGranularity.date,
+
+  /// The first and the last day the field takes; see [DateBody.min].
+  final DateTime? min,
+  final DateTime? max,
 
   /// Shows a × that clears the date while there is one. False for a date that
   /// may start unset and then only changes.
@@ -1155,6 +1170,8 @@ class const OptionalDateField(
       builder: (_, v, _) => DateBody(
         value: v,
         granularity: granularity,
+        min: min,
+        max: max,
         clearable: clearable,
         // A day picked into an empty date & time lands at the start of the
         // working day rather than at midnight.

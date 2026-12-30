@@ -63,6 +63,15 @@ class const FieldsMessagesKo([super.localeName = 'ko']) extends FieldsMessages {
   String timeLike(String example) => '$example 형식의 시간을 입력하세요';
 
   @override
+  String dateBetween(String min, String max) => '$min부터 $max까지의 날짜를 입력하세요';
+
+  @override
+  String dateNotBefore(String min) => '$min 또는 그 이후 날짜를 입력하세요';
+
+  @override
+  String dateNotAfter(String max) => '$max 또는 그 이전 날짜를 입력하세요';
+
+  @override
   String numberLike(String example) => '$example 형식의 숫자를 입력하세요';
 
   @override

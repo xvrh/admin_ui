@@ -23,6 +23,7 @@ import '../../common/ui/delayed_loading.dart';
 import '../../common/ui/empty_state.dart';
 import '../../common/ui/focus_ring.dart';
 import '../../common/ui/icon_action.dart';
+import '../../common/ui/keyboard_focus.dart';
 import '../../common/ui/menu.dart';
 import '../../common/ui/menu_press.dart';
 import '../../common/ui/popover.dart';
@@ -542,9 +543,8 @@ class CollectionTable<T> extends StatefulWidget {
 
   /// Whether the cell [initialPosition] puts the focus back on, or the one
   /// of the [openRow] just closed, shows its ring, however the row was
-  /// opened: the mark of where the user came from, until their next click.
-  /// With false it shows only when the keyboard opened the row, as a browser
-  /// shows focus.
+  /// opened: the mark of where the user came from. With false it shows only
+  /// when the keyboard opened the row, as a browser shows focus.
   final bool ringOnReturn;
 
   /// What names the rows asked for — a page, a sort, a search, filters.
@@ -1165,7 +1165,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
   /// The row opened last, by its key, and whether the keyboard opened it.
   ({Object? key, bool keyboard})? _opened;
 
-  /// Whether a pointer rather than a key last moved the focused cell: the
+  /// Whether a pointer last moved the focused cell, with no key since: the
   /// ring then stays hidden, as `:focus-visible` would have it.
   bool _pointerFocus = false;
 
@@ -1895,6 +1895,11 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
   void _onRowClosed() {
     _pointerFocus = !widget.ringOnReturn && !(_opened?.keyboard ?? false);
     _syncRing();
+    // The grid may have kept the focus beside the detail, and its ring cannot
+    // be told to show during a build.
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (mounted) KeyboardFocus.instance.show(_grid);
+    });
   }
 
   /// The [CollectionTable.openRow] the focused cell has been put on.
@@ -2136,6 +2141,12 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
       return KeyEventResult.ignored;
     }
 
+    // Any key shows where the next one goes, whatever it does here.
+    if (!KeyboardFocus.isModifier(key)) {
+      _pointerFocus = false;
+      _syncRing();
+    }
+
     // Text selected in a cell grows with Shift, as elsewhere on the page.
     if (shift && !alt && _growsText(key) && hasSelectedText(context)) {
       return KeyEventResult.ignored;
@@ -2219,10 +2230,7 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
       default:
         handled = false;
     }
-    if (!handled) return KeyEventResult.ignored;
-    _pointerFocus = false;
-    _syncRing();
-    return KeyEventResult.handled;
+    return handled ? KeyEventResult.handled : KeyEventResult.ignored;
   }
 
   /// Whether Shift with [key] grows a selection of text.
@@ -2240,7 +2248,8 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
   }
 
   /// Assistive technology moved its focus to [cell]: the grid takes focus
-  /// there, as the keyboard would put it.
+  /// there. A browser says the same of a click, so after one the ring waits
+  /// for the next key, as on any control.
   void _focusCell(_Cell cell) {
     _signals.cursor = cell;
     _focusGrid();
@@ -2282,6 +2291,9 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
 
   void _open(T row, {required bool keyboard}) {
     _opened = (key: _keyOf(row), keyboard: keyboard);
+    if (widget.ringOnReturn || keyboard) {
+      KeyboardFocus.instance.showOnReturn(_grid);
+    }
     widget.onRowTap!(row);
   }
 
@@ -2363,7 +2375,10 @@ class _CollectionTableState<T> extends State<CollectionTable<T>> {
         col: math.min(_selectable ? 1 : 0, _cols.length - 1),
       );
     });
-    focusOnReturn(context, _grid.requestFocus);
+    focusOnReturn(
+      context,
+      () => KeyboardFocus.instance.show(_grid..requestFocus()),
+    );
   }
 
   bool _opens(T row) =>
