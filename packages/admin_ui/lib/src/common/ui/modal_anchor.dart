@@ -170,6 +170,18 @@ class const ModalAnchor({
   State<ModalAnchor> createState() => _ModalAnchorState();
 }
 
+/// Whether a portal modal open on [route] is over [context], which is
+/// somewhere on [route]: one that [context] is not in. A modal that is closing
+/// is no longer over the page, and what is in it is on its way out.
+@internal
+bool isUnderPortalModal(BuildContext context, Route<Object?> route) {
+  for (final modal in ModalAnchor._modalsOn(route)._open.reversed) {
+    if (modal._holds(context)) return modal._closing;
+    if (!modal._closing) return true;
+  }
+  return false;
+}
+
 /// The portal modals open on a route, in the order they opened.
 class _RouteModals {
   final _open = <_ModalAnchorState>[];
@@ -350,6 +362,17 @@ class _ModalAnchorState extends State<ModalAnchor>
     _anim.forward(from: 0);
     _countOpen(route);
     return completer.future.then((v) => v as T?);
+  }
+
+  /// Whether [context] is in the open modal, not in the page around it.
+  bool _holds(BuildContext context) {
+    var inside = false;
+    context.visitAncestorElements((element) {
+      final widget = element.widget;
+      inside = widget is PopUpGuardScope && widget.guards == _guards;
+      return !inside;
+    });
+    return inside;
   }
 
   /// Whether a back press is this modal's to answer by asking its guards: it

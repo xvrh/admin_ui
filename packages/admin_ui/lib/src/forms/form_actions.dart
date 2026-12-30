@@ -1,4 +1,7 @@
+/// @docImport '../common/ui/panel.dart';
 /// @docImport '../shell/ui/page_header.dart';
+/// @docImport 'value_fields.dart';
+/// @docImport 'value_form.dart';
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -18,6 +21,10 @@ import 'form_shortcuts.dart';
 /// hint, Cmd+S / Ctrl+S) but with no full-width strip, so it drops into a
 /// [PageHeader]'s `actions`. Place secondary [actions] (history, a mode toggle)
 /// before the save controls.
+///
+/// Cards that each save on their own hold one each. Cmd+S / Ctrl+S then saves
+/// the card being edited where each is a [Panel], or has a [ValueForm] or a
+/// [FormErrorsScope] of its own; [FormShortcuts] says how it chooses.
 class const FormActions({
   super.key,
   required final FormController controller,

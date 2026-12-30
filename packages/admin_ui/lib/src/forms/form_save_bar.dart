@@ -25,7 +25,8 @@ SaveState saveStateFor(FormStatus status) => switch (status) {
 /// invalid field among [fields] — each showing its message when the form
 /// sits in a `FormErrorsScope` of the same controller; a failed submit shows
 /// [FormController.submitError], or [FormController.submitFailure] in words.
-/// Cmd+S / Ctrl+S saves from anywhere on the page (see [FormShortcuts]).
+/// Cmd+S / Ctrl+S saves from anywhere on the page; [FormShortcuts] says which
+/// form it saves on a page with several.
 class const FormSaveBar({
   super.key,
   required final FormController controller,

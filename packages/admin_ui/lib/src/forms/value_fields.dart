@@ -1,3 +1,5 @@
+/// @docImport '../common/ui/panel.dart';
+/// @docImport 'form_shortcuts.dart';
 /// @docImport 'value_form_controller.dart';
 library;
 
@@ -142,6 +144,11 @@ class const FieldErrorsScope({
 /// A [FieldErrorsScope] of [controller]'s [FormController.errors], kept
 /// current as they change: what an editing screen puts around its form, so
 /// a field the save status counts as invalid shows why.
+///
+/// It also tells the save key which fields are the form's: with the focus in
+/// here, Cmd+S / Ctrl+S saves [controller]. A card in here that saves on its
+/// own has a scope of its own too, unless it is a [Panel]; [FormShortcuts]
+/// says how the key chooses.
 class const FormErrorsScope({
   super.key,
   required final FormController controller,
