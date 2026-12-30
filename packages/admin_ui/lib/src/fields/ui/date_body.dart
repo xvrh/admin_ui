@@ -79,14 +79,20 @@ enum DateEditorStyle { segmented, masked, inline }
 /// the nearest day: it stays as typed, with a message that says which days
 /// the field takes, until it is corrected, a day is picked or the popover
 /// closes. A day picked then keeps the time typed with it. The day [value] was
-/// on before the typing is taken all the same, also once the field was emptied:
-/// the time of an old record can be corrected.
+/// on as the keyboard came to the editor is taken all the same, also once
+/// another was typed or the field was emptied: the time of an old record can be
+/// corrected.
 ///
 /// The segmented editor reports a date as each of its parts goes in, so one
 /// that ends outside can pass by others that do not: 07/2 on the way to 07/25.
-/// It then reports the value there was before the typing, null for none: the
-/// one the popover opened on, or the last day picked or [value] given since.
-/// The other editors report a date once it is whole.
+/// It then reports the value there was before that date, null for none. One
+/// typed before stays once the keyboard has been to its last part, or left the
+/// cells, or once it got Enter. The message waits while parts still to come can
+/// bring the date inside: with [min] in June, 01/05 has none until its year is
+/// in, or until Enter or the keyboard leaving the cells.
+///
+/// The other editors report a date once it is whole, and null as soon as their
+/// text is emptied: a date outside typed after that leaves the field empty.
 ///
 /// **UTC.** What it reports is on [value]'s clock, a [DateTime.utc] for a
 /// value in UTC. Emptied, it keeps the clock of the value it had; one that
@@ -465,8 +471,11 @@ class _MaskedEditorState extends State<_MaskedEditor> {
 ///
 /// What the cells hold is reported as each part goes in. A date outside
 /// [bounds] stays in them unreported, so that one typed a part at a time can go
-/// through it, and gives back the value there was before the typing. A message
-/// says so once the part typed is whole.
+/// through it, and gives back the value there was before this entry. A message
+/// says so once the parts still to be typed cannot bring it inside.
+///
+/// An entry ends once the last part of the date is in or was left as it is, at
+/// Enter, with a paste, and as the keyboard leaves the cells.
 class const _DateEditor({
   super.key,
   required final DateTime? value,
@@ -483,7 +492,7 @@ class const _DateEditor({
   required final TimeOfDay defaultTime,
   required final ValueChanged<DateTime> onChanged,
 
-  /// Called with the value the typing started from, once what is typed is
+  /// Called with the value the entry started from, once what is typed is
   /// outside [bounds] and a part of it was reported; and with what [last] was
   /// then.
   required final void Function(DateTime? value, DateTime? last) onRestored,
@@ -493,13 +502,18 @@ class const _DateEditor({
 }
 
 class _DateEditorState extends State<_DateEditor> {
-  /// The value the cells showed before they were typed in: as they opened, or
-  /// as they last took one that was not typed in them.
+  /// The value the cells showed before the entry being typed: as they opened,
+  /// as they last took one that was not typed in them, or as an entry before
+  /// this one left it.
   DateTime? _start;
 
-  /// The date the field held then, or had before it was emptied, whose day is
-  /// taken whatever the bounds.
-  DateTime? _startLast;
+  /// Whether the last entry is over: the next key starts another.
+  bool _over = false;
+
+  /// The date the field held, or had before it was emptied, as the keyboard came
+  /// to the cells or since as another value did: its day is taken whatever the
+  /// bounds.
+  DateTime? _given;
 
   /// What the host was last told, or [_start].
   DateTime? _told;
@@ -512,8 +526,8 @@ class _DateEditorState extends State<_DateEditor> {
   /// edit starts from.
   DateTime? _draft;
 
-  /// Whether the field says that [_draft] is outside: not before the digits of
-  /// a part are all in, as the 1 of an 18 is no day yet.
+  /// Whether the field says that [_draft] is outside: not while what is still
+  /// to be typed of it can bring it inside.
   bool _said = false;
 
   /// How many times the cells were told to show the date again in place of
@@ -523,6 +537,17 @@ class _DateEditorState extends State<_DateEditor> {
   /// The day typed, which the month it was typed under may not have:
   /// `31/07/2026` typed over a day in June passes by 30 June.
   int? _day;
+
+  /// The date last made of the parts, and the time it was made with, which it
+  /// does not have on a day whose clock skips it.
+  (DateTime, TimeOfDay)? _made;
+
+  /// Has the keyboard while one of the cells does.
+  final _cells = FocusNode(
+    debugLabel: 'Date cells',
+    canRequestFocus: false,
+    skipTraversal: true,
+  );
 
   /// Why the last entry was not read.
   String? _error;
@@ -543,10 +568,16 @@ class _DateEditorState extends State<_DateEditor> {
     _begin();
   }
 
-  /// Takes the value as the one the next typing starts from.
+  @override
+  void dispose() {
+    _cells.dispose();
+    super.dispose();
+  }
+
+  /// Takes the value as the one the next entry starts from.
   void _begin() {
     _start = _told = widget.value;
-    _startLast = widget.last;
+    _given = widget.last;
   }
 
   @override
@@ -555,7 +586,7 @@ class _DateEditorState extends State<_DateEditor> {
     final reset = widget.resets != old.resets;
     final another = widget.value != old.value && widget.value != _told;
     // The host may keep another value than the one it was just told. That is no
-    // start of another typing, and a date outside stays in the cells.
+    // start of another entry, and a date outside stays in the cells.
     final answer = _asked && !reset;
     if (reset || another && !(answer && _draft != null)) {
       _day = null;
@@ -574,10 +605,12 @@ class _DateEditorState extends State<_DateEditor> {
     }
   }
 
-  bool _excludes(DateTime date) =>
-      widget.bounds.excludes(date, last: _startLast);
+  bool _excludes(DateTime date) => widget.bounds.excludes(date, last: _given);
 
   void _emit({int? year, int? month, int? day, int? hour, int? minute}) {
+    // A date outside is still to be corrected, and gives back the same value.
+    if (_over && _draft == null) _start = _told = _value;
+    _over = false;
     final v = _draft ?? _value;
     final today = widget.today;
     if (day != null) _day = day;
@@ -587,9 +620,14 @@ class _DateEditorState extends State<_DateEditor> {
       1,
       DateUtils.getDaysInMonth(y, mo),
     );
-    var h = (hour ?? v?.hour ?? widget.defaultTime.hour).clamp(0, 23);
-    var mi = (minute ?? v?.minute ?? widget.defaultTime.minute).clamp(0, 59);
+    final time = switch (_made) {
+      (final date, final time) when date == v => time,
+      _ => v == null ? widget.defaultTime : TimeOfDay.fromDateTime(v),
+    };
+    var h = (hour ?? time.hour).clamp(0, 23);
+    var mi = (minute ?? time.minute).clamp(0, 59);
     final next = _dateOn(y, mo, d, h, mi, utc: _utc);
+    _made = (next, TimeOfDay(hour: h, minute: mi));
     if (!_excludes(next)) {
       _report(next);
       return;
@@ -600,7 +638,7 @@ class _DateEditorState extends State<_DateEditor> {
     });
     if (_told != _start) {
       _tell(_start);
-      widget.onRestored(_start, _startLast);
+      widget.onRestored(_start, _start ?? _given);
     }
   }
 
@@ -620,10 +658,18 @@ class _DateEditorState extends State<_DateEditor> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _asked = false);
   }
 
-  /// Says that the date in the cells is outside, if it is: the part typed is
-  /// whole, or is left as it is.
-  void _onWhole() {
-    if (_draft != null && !_said) setState(() => _said = true);
+  /// Ends the entry, unless its [rest] is still to be typed: the parts after a
+  /// cell that is full or was left. Says that the date is outside, if no rest
+  /// can bring it inside.
+  void _onWhole([List<DatePart> rest = const []]) {
+    if (rest.isEmpty) _over = true;
+    final draft = _draft;
+    if (draft == null ||
+        _said ||
+        widget.bounds.mayTake(draft, rest: rest, day: _day, last: _given)) {
+      return;
+    }
+    setState(() => _said = true);
   }
 
   void _onPaste(String text) {
@@ -660,7 +706,9 @@ class _DateEditorState extends State<_DateEditor> {
     ),
   );
 
-  void _clearError() {
+  void _onTyped({required bool past}) {
+    // 2026 typed on the 2025 of a cell passes by 2520, which ends no entry.
+    if (past) _over = false;
     if (_error != null) setState(() => _error = null);
   }
 
@@ -713,6 +761,7 @@ class _DateEditorState extends State<_DateEditor> {
       ValueChanged<int> onCh, {
       DateTime? today,
       bool last = false,
+      List<DatePart> rest = const [],
     }) => _Seg(
       value: value,
       min: min,
@@ -724,14 +773,17 @@ class _DateEditorState extends State<_DateEditor> {
       last: last,
       resets: _resets,
       onChanged: onCh,
-      onTyped: _clearError,
-      onWhole: _onWhole,
+      onTyped: _onTyped,
+      // The keyboard out of the cells ends an entry wherever it is.
+      onWhole: () => _onWhole(_cells.hasFocus ? rest : const []),
+      onEntered: _onWhole,
       onPaste: _onPaste,
       onRefused: _refuse,
     );
 
     Widget cell(DatePart p) {
       final last = !_hasTime && p == order.last;
+      final rest = order.sublist(order.indexOf(p) + 1);
       return switch (p) {
         DatePart.year => seg(
           v?.year,
@@ -743,6 +795,7 @@ class _DateEditorState extends State<_DateEditor> {
           (n) => _emit(year: n),
           today: widget.today,
           last: last,
+          rest: rest,
         ),
         DatePart.month => seg(
           v?.month,
@@ -753,6 +806,7 @@ class _DateEditorState extends State<_DateEditor> {
           _partToken(p, tokens),
           (n) => _emit(month: n),
           last: last,
+          rest: rest,
         ),
         DatePart.day => seg(
           v?.day,
@@ -763,6 +817,7 @@ class _DateEditorState extends State<_DateEditor> {
           _partToken(p, tokens),
           (n) => _emit(day: n),
           last: last,
+          rest: rest,
         ),
       };
     }
@@ -814,7 +869,14 @@ class _DateEditorState extends State<_DateEditor> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(children: row),
+        Focus(
+          focusNode: _cells,
+          includeSemantics: false,
+          onFocusChange: (focused) {
+            if (focused) _given = widget.last;
+          },
+          child: Row(children: row),
+        ),
         const SizedBox(height: AdminSpacing.xs),
         if (error != null)
           FieldMessage(error: error)
@@ -865,11 +927,15 @@ class const _Seg({
   required final ValueChanged<int> onChanged,
 
   /// Called as a key goes in, before what it makes of the cell is reported.
-  required final VoidCallback onTyped,
+  /// `past` is for a digit typed after the last one that fits.
+  required final void Function({required bool past}) onTyped,
 
-  /// Called once no digit more goes in the cell, or as it is left or gets
-  /// Enter, after what is in it was reported.
+  /// Called once no digit more goes in the cell, or as it is left, after what
+  /// is in it was reported.
   required final VoidCallback onWhole,
+
+  /// Called at Enter, after what is in the cell was reported.
+  required final VoidCallback onEntered,
 
   /// Called with a paste that is more than this cell's digits; the cell
   /// stays as it is.
@@ -914,7 +980,10 @@ class _SegState extends State<_Seg> {
   bool _grew = false;
 
   void _onFocus() {
-    if (!_focus.hasFocus) _finish();
+    if (!_focus.hasFocus) {
+      _commit();
+      widget.onWhole();
+    }
     setState(() {});
   }
 
@@ -955,13 +1024,9 @@ class _SegState extends State<_Seg> {
   /// Enter finishes the cell as leaving it does. The next key is then a new
   /// value, as when the keyboard came to it.
   void _submit(String _) {
-    _finish();
-    _selectAll();
-  }
-
-  void _finish() {
     _commit();
-    widget.onWhole();
+    widget.onEntered();
+    _selectAll();
   }
 
   void _set(String t) => _controller.value = TextEditingValue(
@@ -970,7 +1035,14 @@ class _SegState extends State<_Seg> {
   );
 
   void _onTyped(String character) {
-    widget.onTyped();
+    final digit = int.tryParse(asciiDigits(character)) != null;
+    widget.onTyped(
+      past:
+          digit &&
+          _edited &&
+          _isFull(_controller.text) &&
+          _controller.selection.isCollapsed,
+    );
     _grew = character.isNotEmpty;
     // A separator after digits typed here is done with them. One right after
     // the keyboard came by itself is the one that follows the cell before.
@@ -985,6 +1057,12 @@ class _SegState extends State<_Seg> {
 
   void _next() {
     if (!widget.last) _focus.nextFocus();
+  }
+
+  /// Whether no digit more fits after [digits].
+  bool _isFull(String digits) {
+    final n = int.tryParse(digits) ?? 0;
+    return digits.length == _maxLen || n > 0 && n * 10 > widget.max;
   }
 
   void _onChanged(String s) {
@@ -1006,8 +1084,7 @@ class _SegState extends State<_Seg> {
     }
     // A year on its way to four digits, and the 0 of a 06, are none yet.
     if (n >= widget.min && (!_isYear || s.length == _maxLen)) _report(n);
-    final full = s.length == _maxLen || n > 0 && n * 10 > widget.max;
-    if (!full) return;
+    if (!_isFull(s)) return;
     widget.onWhole();
     if (_grew) _next();
   }
@@ -1332,6 +1409,37 @@ class const _DayBounds({
         max != null && day.isAfter(DateUtils.dateOnly(max));
   }
 
+  /// Whether [date] can still become one they take, with the [rest] of its
+  /// parts to come. Its day is the one typed, [day], or the last of a month too
+  /// short for it.
+  bool mayTake(
+    DateTime date, {
+    required List<DatePart> rest,
+    required int? day,
+    required DateTime? last,
+  }) {
+    // A day outside in the first year may be inside in the next.
+    final first = min?.year ?? (max?.year ?? date.year) - 1;
+    final years = rest.contains(DatePart.year)
+        ? [first, first + 1, ?last?.year]
+        : [date.year];
+    final months = rest.contains(DatePart.month)
+        ? [for (var m = 1; m <= 12; m++) m]
+        : [date.month];
+    for (final y in years) {
+      for (final m in months) {
+        final length = DateUtils.getDaysInMonth(y, m);
+        final days = rest.contains(DatePart.day)
+            ? [for (var d = 1; d <= length; d++) d]
+            : [math.min(day ?? date.day, length)];
+        if (days.any((d) => !excludes(DateTime(y, m, d), last: last))) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
   /// What a field says of a date they exclude.
   String errorOf(BuildContext context) {
     final messages = context.adminL10n.fields;
@@ -1421,10 +1529,10 @@ int _partValue(DatePart p, DateTime d) => switch (p) {
 /// Enter reads the text as leaving the field does, and leaves the cursor in.
 ///
 /// **Bounds and UTC.** A date outside [min] and [max] stays as typed too, with
-/// the days the field takes for a message, and [value] is kept. What it reports
-/// is on [value]'s clock, a [DateTime.utc] for a value in UTC; emptied, it
-/// keeps the clock of the value it had, and one that never had a value reports
-/// local dates.
+/// the days the field takes for a message, and [value] is kept: none, if the
+/// text was emptied before it was typed. What it reports is on [value]'s clock,
+/// a [DateTime.utc] for a value in UTC; emptied, it keeps the clock of the value
+/// it had, and one that never had a value reports local dates.
 ///
 /// **Pasting.** A paste is read as [DateBody] says, whatever its notation,
 /// and written in the mask's. One that says no date is refused whole: the
@@ -1444,8 +1552,9 @@ class const MaskedDateField({
   final DateGranularity granularity = DateGranularity.date,
 
   /// The first and the last day the field takes, both included, whatever
-  /// their time of day. The day [value] is on, or was before the field was
-  /// emptied, is taken all the same, and a time-only field has no use for them.
+  /// their time of day. The day [value] was on as the keyboard came to the
+  /// field, or before it was emptied, is taken all the same, and a time-only
+  /// field has no use for them.
   final DateTime? min,
   final DateTime? max,
   final String? locale,
@@ -1473,6 +1582,10 @@ class _MaskedDateFieldState extends State<MaskedDateField> {
 
   /// The value, or the one the field had before it was emptied.
   DateTime? _last;
+
+  /// What [_last] was as the keyboard came to the field, or since as another
+  /// value did: its day is taken whatever the bounds.
+  DateTime? _given;
 
   /// The date the text writes, while the field says it is outside the bounds.
   DateTime? _outside;
@@ -1540,10 +1653,14 @@ class _MaskedDateFieldState extends State<MaskedDateField> {
     if (old.granularity != widget.granularity || old.locale != widget.locale) {
       _reshape();
     }
-    // Another value than the one typed: a day picked in the calendar.
-    if (widget.value != old.value && widget.value != _known) _drop();
+    final another = widget.value != old.value && widget.value != _known;
     _known = widget.value;
     _last = widget.value ?? _last;
+    // Another value than the one typed: a day picked in the calendar.
+    if (another) {
+      _drop();
+      _given = _last;
+    }
     // Bounds that moved may take in what is typed.
     if (_outside case final date? when !_disabled && !_refuses(date)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1584,7 +1701,11 @@ class _MaskedDateFieldState extends State<MaskedDateField> {
   }
 
   void _onFocus() {
-    if (!_focus.hasFocus) _commit();
+    if (_focus.hasFocus) {
+      _given = _last;
+    } else {
+      _commit();
+    }
   }
 
   /// Enter finishes the text as leaving the field does, and leaves the
@@ -1636,7 +1757,7 @@ class _MaskedDateFieldState extends State<MaskedDateField> {
       max: widget.max,
       locale: widget.locale,
     );
-    final outside = bounds.excludes(date, last: _last);
+    final outside = bounds.excludes(date, last: _given);
     _outside = outside ? date : null;
     if (outside) _setInvalid(bounds.errorOf(context));
     return outside;
@@ -1856,7 +1977,8 @@ class const _DateShape({
 
 /// A [MaskFormatter] that, while typing, clamps each completed numeric segment
 /// to its `(min, max)` (month `99→12`, day `99→31`) — Tier-1 of the imask-style
-/// "autofix" behaviour. A paste is [onPaste]'s to read.
+/// "autofix" behaviour. Those after the caret wait for the mask to be full. A
+/// paste is [onPaste]'s to read.
 class DateMaskFormatter(
   super.mask, {
 
@@ -1971,12 +2093,16 @@ class DateMaskFormatter(
     return newValue;
   }
 
-  // Clamp each fully-typed segment to its (min, max), in place.
+  // Clamp each fully-typed segment to its (min, max), in place. While digits are
+  // missing, those after the caret are not where they belong: over the month of
+  // 06/15/2026, a 0 makes it 01/52/026, and a 7 then 07/15/2026.
   TextEditingValue _clamp(TextEditingValue v) {
     final chars = v.text.split('');
+    final caret = v.selection.isValid ? v.selection.end : chars.length;
+    final typed = chars.length < mask.length ? caret : chars.length;
     var changed = false;
     for (final (start, width, min, max) in _segments) {
-      if (start + width > chars.length) break; // segment not fully typed yet
+      if (start + width > typed) break; // segment not fully typed yet
       final seg = chars.sublist(start, start + width).join();
       if (seg.codeUnits.any((c) => c < 0x30 || c > 0x39)) continue;
       final n = int.parse(seg).clamp(min, max);

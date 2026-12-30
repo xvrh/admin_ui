@@ -14,6 +14,9 @@ final _min = DateTime(2026, 6, 10, 14, 30);
 final _max = DateTime(2026, 6, 20);
 final _value = DateTime(2026, 6, 15);
 
+final _july = DateTime(2026, 7);
+final _endOfJuly = DateTime(2026, 7, 31);
+
 const _message = 'Enter a date from Jun 10, 2026 to Jun 20, 2026';
 
 DateHost _host(
@@ -111,6 +114,58 @@ void main() {
         expect(messageOf(tester), isNull);
       }, variant: desktop);
 
+      // Each way to finish a date, then to enter one outside.
+      for (final (how, finish)
+          in <(String, Future<void> Function(WidgetTester))>[
+            ('typed', (t) => typeDate(t, '07/18/2026')),
+            ('pasted', (t) => pasteDate(t, 'Jul 18, 2026')),
+            (
+              'typed with a year of two digits, and Enter',
+              (t) async {
+                await typeDate(t, '7/18/26');
+                await t.sendKeyEvent(LogicalKeyboardKey.enter);
+                await t.testTextInput.receiveAction(TextInputAction.done);
+                await t.pump();
+              },
+            ),
+            (
+              'typed with a year of two digits, and left',
+              (t) async {
+                await typeDate(t, '7/18/26');
+                await leaveField(t);
+              },
+            ),
+          ]) {
+        testWidgets('one outside leaves the date $how before it', (
+          tester,
+        ) async {
+          for (final initial in [_value, null]) {
+            for (final outside in [typeDate, pasteDate]) {
+              await openDate(
+                tester,
+                DateHost(
+                  key: UniqueKey(),
+                  initial: initial,
+                  min: _min,
+                  max: DateTime(2026, 7, 20),
+                  editor: editor,
+                ),
+              );
+              await finish(tester);
+              final value = hostOf(tester).value;
+              expect(DateUtils.isSameDay(value, DateTime(2026, 7, 18)), isTrue);
+              await outside(tester, '07/25/2026');
+              expect(messageOf(tester), isNotNull);
+              expect(hostOf(tester).value, value);
+              // It is still that one after a second one outside.
+              await outside(tester, '08/01/2026');
+              expect(hostOf(tester).value, value);
+              expect(shownIn(tester), parts('08/01/2026'));
+            }
+          }
+        }, variant: desktop);
+      }
+
       testWidgets('one bound alone is what the message says', (tester) async {
         final june = DateTime(2026, 6, 15);
         for (final (min, max, message) in [
@@ -145,16 +200,31 @@ void main() {
         expect(messageOf(tester), isNull);
         expect(hostOf(tester).value, old);
 
-        // Once it has another day, that one is gone: for the cells, once they
-        // open on the other.
+        // Over another one too, until the keyboard leaves that one.
         await typeDate(tester, '06/18/2026');
-        if (editor == DateEditorStyle.segmented) {
-          await openEditor(tester);
-          await openEditor(tester);
-        }
+        expect(hostOf(tester).value, DateTime(2026, 6, 18));
+        await typeDate(tester, '03/09/2026');
+        expect(messageOf(tester), isNull);
+        expect(hostOf(tester).value, old);
+        await typeDate(tester, '06/18/2026');
+        await leaveField(tester);
         await typeDate(tester, '03/09/2026');
         expect(messageOf(tester), _message);
         expect(hostOf(tester).value, DateTime(2026, 6, 18));
+      }, variant: desktop);
+
+      testWidgets('the day of a value given while it is typed in is taken', (
+        tester,
+      ) async {
+        await openDate(tester, _host(editor));
+        await typeDate(tester, '06/18/2026');
+        final given = DateTime(2026, 3, 9);
+        hostOf(tester).put(given);
+        await tester.pump();
+        await typeDate(tester, '06/18/2026');
+        await typeDate(tester, '03/09/2026');
+        expect(hostOf(tester).value, given);
+        expect(messageOf(tester), isNull);
       }, variant: desktop);
 
       testWidgets('the time of a date outside can be corrected', (
@@ -211,6 +281,19 @@ void main() {
         expect(DateUtils.isSameDay(hostOf(tester).value, old), isTrue);
         expect(messageOf(tester), isNull);
       }, variant: desktop);
+
+      if (editor != DateEditorStyle.segmented) {
+        testWidgets('a field emptied first stays empty over one outside', (
+          tester,
+        ) async {
+          await openDate(tester, _host(editor));
+          await emptyText(tester);
+          await typeDate(tester, '06/25/2026');
+          expect(messageOf(tester), _message);
+          await leaveField(tester);
+          expect(hostOf(tester).reported, [null]);
+        }, variant: desktop);
+      }
 
       testWidgets('another value takes the place of what is typed', (
         tester,
@@ -439,8 +522,6 @@ void main() {
         await selectCell(tester);
         await typeKeys(tester, '01', frames: frames);
         expect(shownIn(tester), ['01', '15', '2026']);
-        expect(messageOf(tester), 'Enter Jun 10, 2026 or later');
-        expect(find.text('MM / DD / YYYY'), findsNothing);
         await typeKeys(tester, '05', frames: frames);
         expect(shownIn(tester), ['01', '05', '2026']);
         // The closed field and the calendar stay on the value.
@@ -499,7 +580,7 @@ void main() {
   });
 
   // Typed over 15 June, 07/25/2026 passes by 15 July and 2 July, which are
-  // inside.
+  // inside, and are no date that was entered.
   group('a date outside that passes by others', () {
     final last = DateTime(2026, 7, 20);
 
@@ -519,7 +600,7 @@ void main() {
     );
 
     for (final frames in [true, false]) {
-      testWidgets('gives back the value the typing started from'
+      testWidgets('gives back the value there was before it'
           '${frames ? '' : ', faster than a frame'}', (tester) async {
         for (final initial in [_value, null]) {
           await openDate(tester, host(initial: initial));
@@ -541,24 +622,52 @@ void main() {
           // The text stays, to be corrected.
           expect(shownIn(tester), ['07', '25', '2026']);
           expect(messageOf(tester), startsWith('Enter a date from'));
-          await typeDate(tester, '18', cell: 1, frames: frames);
-          expect(state.value, DateTime(2026, 7, 18, initial == null ? 9 : 0));
-          expect(messageOf(tester), isNull);
-          await typeDate(tester, '25', cell: 1, frames: frames);
+          await typeDate(tester, '28', cell: 1, frames: frames);
           expect(state.value, initial);
+          await typeDate(tester, '18', cell: 1, frames: frames);
+          final corrected = DateTime(2026, 7, 18, initial == null ? 9 : 0);
+          expect(state.value, corrected);
+          expect(messageOf(tester), isNull);
+          // By 2 July again.
+          await typeDate(tester, '25', cell: 1, frames: frames);
+          expect(state.value, corrected);
           expect(messageOf(tester), startsWith('Enter a date from'));
         }
       }, variant: desktop);
     }
 
-    testWidgets('gives it back once pasted', (tester) async {
+    testWidgets('gives it back once pasted over a part of another', (
+      tester,
+    ) async {
       for (final initial in [_value, null]) {
         await openDate(tester, host(initial: initial));
-        await pasteDate(tester, 'Jul 18, 2026');
+        await typeDate(tester, '07/2');
         expect(hostOf(tester).value, isNot(initial));
-        await pasteDate(tester, 'Jul 25, 2026');
+        await pasteDate(tester, 'Jul 25, 2026', cell: 1);
         expect(hostOf(tester).value, initial);
         expect(shownIn(tester), ['07', '25', '2026']);
+      }
+    }, variant: desktop);
+
+    testWidgets('gives it back over a year typed on another', (tester) async {
+      for (final initial in [_value, null]) {
+        await openDate(
+          tester,
+          DateHost(key: UniqueKey(), initial: initial, min: _min),
+        );
+        // Outside, then by 0252, 2520 and 5202.
+        await typeDate(tester, '01/05/2025');
+        await typeKeys(tester, '2026');
+        final state = hostOf(tester);
+        expect(state.reported.map((d) => d?.year), containsAll([2520, 5202]));
+        expect(shownIn(tester), ['01', '05', '2026']);
+        expect(state.value, initial);
+        // One corrected is entered.
+        await typeKeys(tester, '2027');
+        final entered = DateTime(2027, 1, 5, initial == null ? 9 : 0);
+        expect(state.value, entered);
+        await typeDate(tester, '2026', cell: 2);
+        expect(state.value, entered);
       }
     }, variant: desktop);
 
@@ -568,17 +677,21 @@ void main() {
         tester,
         host(initial: initial, granularity: DateGranularity.dateTime),
       );
-      await typeDate(tester, '1645', cell: 3);
-      expect(hostOf(tester).value, DateTime(2026, 6, 15, 16, 45));
       await typeDate(tester, '07/25/2026');
       expect(hostOf(tester).value, initial);
-      expect(shownIn(tester), ['07', '25', '2026', '16', '45']);
-      await typeDate(tester, '1700', cell: 3);
+      await typeDate(tester, '1645', cell: 3);
       expect(hostOf(tester).value, initial);
+      expect(shownIn(tester), ['07', '25', '2026', '16', '45']);
       // Back on the day it had.
       await typeDate(tester, '06/15/2026');
-      expect(hostOf(tester).value, DateTime(2026, 6, 15, 17));
+      final corrected = DateTime(2026, 6, 15, 16, 45);
+      expect(hostOf(tester).value, corrected);
       expect(messageOf(tester), isNull);
+      // A time typed on a day inside is no part of the date typed next.
+      await typeDate(tester, '1700', cell: 3);
+      await typeDate(tester, '07/25/2026');
+      expect(hostOf(tester).value, DateTime(2026, 6, 15, 17));
+      expect(shownIn(tester), ['07', '25', '2026', '17', '00']);
     }, variant: desktop);
 
     testWidgets('takes the day of that value, outside too', (tester) async {
@@ -647,6 +760,8 @@ void main() {
         }
         await typeDate(tester, '03/09/2026');
         expect(hostOf(tester).value, DateTime.utc(2026, 3, 9, 9));
+        await tester.tap(find.bySemanticsLabel('Clear date'), kind: .mouse);
+        await tester.pumpAndSettle();
         await typeDate(tester, '07/25/2026');
         expect(hostOf(tester).value, isNull);
       }
@@ -673,9 +788,17 @@ void main() {
             keep: keep,
           ),
         );
-        await pasteDate(tester, 'Jul 18, 2026 12:15');
+        await typeDate(tester, '07/2');
         await pasteDate(tester, 'Jul 25, 2026 12:15');
         expect(hostOf(tester).value, keep(initial));
+        expect(shownIn(tester), ['07', '25', '2026', '12', '15']);
+        expect(messageOf(tester), isNotNull);
+        // The one it kept of a date entered.
+        final entered = DateTime(2026, 7, 18, 12, 15);
+        await pasteDate(tester, 'Jul 18, 2026 12:15');
+        expect(hostOf(tester).value, keep(entered));
+        await pasteDate(tester, 'Jul 25, 2026 12:15');
+        expect(hostOf(tester).value, keep(entered));
         expect(shownIn(tester), ['07', '25', '2026', '12', '15']);
         expect(messageOf(tester), isNotNull);
       }
@@ -696,35 +819,162 @@ void main() {
       expect(hostOf(tester).value, _value);
       expect(shownIn(tester), ['07', '25', '2026']);
       expect(messageOf(tester), isNotNull);
+      // A second one, typed before the answer to the first.
+      await typeDate(tester, '07/2');
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(hostOf(tester).value, DateTime(2026, 7, 2));
+      await typeKeys(tester, '5/2026');
+      await typeDate(tester, '28', cell: 1);
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(hostOf(tester).value, _value);
     }, variant: desktop);
   });
 
   group('the cells say that a date is outside', () {
-    testWidgets('not while the digits of a part are still to come', (
+    testWidgets('not while what is still to come can bring it inside', (
       tester,
     ) async {
-      for (final (min, max, text) in [
-        // 1 June, on the way to the 18th.
-        (_min, _max, '06/18/2026'),
-        // January, on the way to December.
-        (_min, null, '12/18/2026'),
-      ]) {
+      for (final (locale, initial, min, max, text)
+          in <(String, DateTime?, DateTime?, DateTime?, String)>[
+            // 1 June, on the way to the 18th.
+            ('en_US', _value, _min, _max, '06/18/2026'),
+            // January, on the way to December.
+            ('en_US', _value, _min, null, '12/18/2026'),
+            // 19 June, and 31 June, which is the 30th.
+            ('en_GB', _value, _july, _endOfJuly, '19/07/2026'),
+            ('en_GB', _value, _july, _endOfJuly, '31/07/2026'),
+            ('en_GB', _value, _endOfJuly, _endOfJuly, '31/07/2026'),
+            // January, then 5 January, of this year.
+            ('en_US', null, _min, null, '01/05/2027'),
+            ('en_US', _value, _min, null, '1/5/2027'),
+            ('en_US', _value, _min, DateTime(2027, 1, 5), '01/05/2027'),
+            ('en_US', null, null, DateTime(2026, 6, 5), '06/18/2025'),
+            // Other days of this year.
+            ('ja', DateTime(2026, 12, 20), null, _endOfJuly, '2026/07/31'),
+            ('ja', _value, DateTime(2027, 3, 5), null, '2027/03/05'),
+          ]) {
         await openDate(
           tester,
-          DateHost(key: UniqueKey(), initial: _value, min: min, max: max),
+          DateHost(
+            key: UniqueKey(),
+            initial: initial,
+            min: min,
+            max: max,
+            locale: locale,
+          ),
         );
         final calendar = tester.getTopLeft(find.byType(Calendar));
         await selectCell(tester);
         for (final (i, key) in text.split('').indexed) {
           await typeKeys(tester, key);
-          final typed = text.substring(0, i + 1);
+          final typed = '$locale ${text.substring(0, i + 1)}';
           expect(messageOf(tester), isNull, reason: typed);
           expect(tester.getTopLeft(find.byType(Calendar)), calendar);
         }
       }
     }, variant: desktop);
 
-    testWidgets('once they are, until the date is inside', (tester) async {
+    testWidgets('not at Tab from a cell to the next either', (tester) async {
+      await openDate(tester, DateHost(initial: _value, min: _min));
+      await typeDate(tester, '1');
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(messageOf(tester), isNull);
+      await typeKeys(tester, '2');
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(shownIn(tester), ['01', '02', '2026']);
+      expect(messageOf(tester), isNull);
+      await typeKeys(tester, '2027');
+      expect(messageOf(tester), isNull);
+      expect(hostOf(tester).value, DateTime(2027, 1, 2));
+    }, variant: desktop);
+
+    testWidgets('not on the way back to the day the field had', (tester) async {
+      await openDate(
+        tester,
+        _host(DateEditorStyle.segmented, initial: DateTime(2020, 3, 9)),
+      );
+      await typeDate(tester, '06/18/2026');
+      await selectCell(tester);
+      for (final key in '03/09/2020'.split('')) {
+        await typeKeys(tester, key);
+        expect(messageOf(tester), isNull);
+      }
+      expect(hostOf(tester).value, DateTime(2020, 3, 9));
+    }, variant: desktop);
+
+    testWidgets('as soon as nothing can', (tester) async {
+      final last = DateTime(2026, 7, 20);
+      for (final (locale, min, max, text, said) in [
+        // No January and no 25 July, whatever the year.
+        ('en_US', _min, last, '01/05/2026', '01'),
+        ('en_US', _min, last, '07/25/2026', '07/25'),
+        ('en_GB', _min, last, '25/07/2026', '25/07'),
+        ('ja', _min, last, '2027/07/18', '2027'),
+        ('ja', _min, last, '2026/07/25', '2026/07/25'),
+        // 31 June is the 30th, not 1 July.
+        ('en_GB', _july, _endOfJuly, '31/06/2026', '31/06'),
+        // With no last day, a year to come has them all.
+        ('en_US', _min, null, '06/05/2026', '06/05/2026'),
+      ]) {
+        await openDate(
+          tester,
+          DateHost(
+            key: UniqueKey(),
+            initial: _value,
+            min: min,
+            max: max,
+            locale: locale,
+          ),
+        );
+        await selectCell(tester);
+        for (final (i, key) in text.split('').indexed) {
+          await typeKeys(tester, key);
+          final typed = text.substring(0, i + 1);
+          expect(
+            messageOf(tester),
+            typed.length < said.length ? isNull : isNotNull,
+            reason: '$locale $typed',
+          );
+        }
+        expect(hostOf(tester).value, _value);
+      }
+    }, variant: desktop);
+
+    testWidgets('once nothing is to come: at Enter, or as the keyboard leaves '
+        'them', (tester) async {
+      for (final (how, leave) in <(String, Future<void> Function())>[
+        (
+          'Enter',
+          () => tester.testTextInput.receiveAction(TextInputAction.done),
+        ),
+        ('no keyboard', () => leaveField(tester)),
+        ('Tab', () => tester.sendKeyEvent(LogicalKeyboardKey.tab)),
+      ]) {
+        for (final (cell, typed) in [(1, '05'), (0, '1')]) {
+          await openDate(
+            tester,
+            DateHost(key: UniqueKey(), initial: _value, min: _min),
+          );
+          // The day hands the keyboard on to the year, the last one. A month
+          // of one digit keeps it.
+          await typeDate(tester, typed, cell: cell);
+          expect(messageOf(tester), isNull, reason: how);
+          await leave();
+          await tester.pumpAndSettle();
+          final within = how == 'Tab' && cell == 0;
+          expect(
+            messageOf(tester),
+            within ? isNull : 'Enter Jun 10, 2026 or later',
+            reason: '$how after $typed',
+          );
+          expect(hostOf(tester).value, _value);
+        }
+      }
+    }, variant: desktop);
+
+    testWidgets('from then on, until the date is inside', (tester) async {
       await openDate(tester, _host(DateEditorStyle.segmented));
       await typeDate(tester, '06/2');
       expect(messageOf(tester), isNull);

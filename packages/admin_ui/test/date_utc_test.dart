@@ -4,6 +4,7 @@
 //
 //   TZ=Europe/Paris fvm flutter test test/date_utc_test.dart
 //   TZ=America/New_York fvm flutter test test/date_utc_test.dart
+//   TZ=America/Santiago fvm flutter test test/date_utc_test.dart
 
 import 'package:admin_ui/admin_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -271,6 +272,90 @@ void main() {
       }
     }, variant: desktop);
   }
+
+  for (final editor in DateEditorStyle.values) {
+    testWidgets('${editor.name}: a date typed keeps the time there was, by a '
+        'day whose clock skips it', (tester) async {
+      final time = editor == DateEditorStyle.segmented ? '' : '0230';
+      for (final (initial, first, last, typed, expected)
+          in <(DateTime, DateTime?, DateTime?, String, DateTime)>[
+            // By 29 March in Paris, outside too.
+            for (final last in [null, DateTime(2026, 3, 20)])
+              (
+                DateTime(2026, 1, 29, 2, 30),
+                DateTime(2026),
+                last,
+                '03/12/2026',
+                DateTime(2026, 3, 12, 2, 30),
+              ),
+            // By 8 March in New York.
+            (
+              DateTime(2026, 1, 8, 2, 30),
+              null,
+              null,
+              '03/12/2026',
+              DateTime(2026, 3, 12, 2, 30),
+            ),
+            // By 6 September in Santiago, which starts at 1.
+            (
+              DateTime(2026, 8, 6),
+              null,
+              null,
+              '09/12/2026',
+              DateTime(2026, 9, 12),
+            ),
+          ]) {
+        final midnight = initial.hour == 0;
+        await openDate(
+          tester,
+          DateHost(
+            key: UniqueKey(),
+            initial: initial,
+            min: first,
+            max: last,
+            editor: editor,
+            granularity: midnight
+                ? DateGranularity.date
+                : DateGranularity.dateTime,
+          ),
+        );
+        await typeDate(tester, midnight ? typed : '$typed$time');
+        expect(hostOf(tester).value, expected);
+        // A date typed on that day finds it again too.
+        if (midnight || last != null) continue;
+        final skipped = initial.day == 29 ? '03/29/2026' : '03/08/2026';
+        await typeDate(tester, '$skipped$time');
+        await leaveField(tester);
+        if (editor == DateEditorStyle.segmented) {
+          await typeDate(tester, '03/12/2026');
+          expect(hostOf(tester).value, expected);
+        }
+      }
+    }, variant: desktop);
+  }
+
+  testWidgets('the cells take the time typed, on a day whose clock skips it '
+      'too', (tester) async {
+    for (final day in [29, 8]) {
+      await openDate(
+        tester,
+        DateHost(
+          key: UniqueKey(),
+          initial: DateTime(2026, 3, day, 9),
+          granularity: DateGranularity.dateTime,
+        ),
+      );
+      await typeDate(tester, '0215', cell: 3);
+      expect(hostOf(tester).value, DateTime(2026, 3, day, 2, 15));
+      await typeDate(tester, '12', cell: 1);
+      expect(hostOf(tester).value, DateTime(2026, 3, 12, 2, 15));
+      // One the app gives is the one to start from.
+      hostOf(tester).put(DateTime(2026, 3, day, 3, 15));
+      await tester.pumpAndSettle();
+      await typeDate(tester, '12', cell: 1);
+      expect(hostOf(tester).value, DateTime(2026, 3, 12, 3, 15));
+    }
+  }, variant: desktop);
 
   testWidgets('the cells keep the clock of a date outside, with an app that '
       'keeps what it is told on another', (tester) async {
