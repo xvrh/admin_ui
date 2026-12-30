@@ -58,7 +58,9 @@ class const _Entry<T>(final _Phase phase, [final T? value]);
 ///
 /// With [maxItems] 1 it holds one reference: the chosen row carries a Replace
 /// button, which opens the picker with that row marked, and another pick
-/// takes its place. Escape hands focus back to the button. A pick that closes
+/// takes its place. A list's picker stays open for the next pick, from its
+/// first record on, until the list is full or a record was made with
+/// [onCreate]. Escape hands focus back to the button. A pick that closes
 /// the picker leaves it on the button that adds another or, with no room for
 /// one, on Replace. A list has none: the focus is then on its last row, where
 /// Enter does nothing and from which Tab goes to the row's buttons. What the
@@ -143,6 +145,10 @@ class _ReferenceBodyState<T, K extends Object>
 
   /// The button that opens the picker to add a reference.
   final _addFocus = FocusNode(debugLabel: 'ReferenceBody add');
+
+  /// The same button under the rows as in an empty field, so that its picker
+  /// stays open when the first row comes and when the last one goes.
+  final _addKey = GlobalKey(debugLabel: 'ReferenceBody add');
 
   /// The Replace button of a single reference, or the last row of a list: one
   /// that Enter does not press, as that would undo the pick.
@@ -420,6 +426,7 @@ class _ReferenceBodyState<T, K extends Object>
 
   Widget _trigger() {
     return Popover(
+      key: _addKey,
       side: PopoverSide.bottom,
       align: PopoverAlign.start,
       autofocus: false,

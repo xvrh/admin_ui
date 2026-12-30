@@ -345,15 +345,6 @@ void main() {
       expect(picker.tops, 0);
     }, variant: _desktop);
 
-    testWidgets('the button that adds another, in a list that was empty', (
-      tester,
-    ) async {
-      final picker = _Picker(tester);
-      final at = await pick(tester, picker);
-      expect(picker.linked, ['Alpha']);
-      expect(at.contains(tester.getCenter(find.text('Link…'))), isTrue);
-    }, variant: _desktop);
-
     testWidgets('the last row of a list that is full, where Enter does nothing '
         'and from which Tab goes to its button', (tester) async {
       final picker = _Picker(tester, linked: ['Delta'], maxItems: 2);
@@ -654,6 +645,136 @@ void main() {
     expect(picker.isOpen, isTrue);
     expect(picker.typing, isTrue);
   }, variant: _desktop);
+
+  for (final mouse in [false, true]) {
+    final how = mouse ? 'with the mouse' : 'with the keys';
+
+    testWidgets('a list that was empty stays open as it takes its first and '
+        'drops its last, $how', (tester) async {
+      final picker = _Picker(tester);
+      await picker.open(mouse: mouse);
+      Future<void> pick(String name) async {
+        if (mouse) {
+          await tester.tap(picker.row(name), kind: PointerDeviceKind.mouse);
+        } else {
+          while (!picker.lit.contains(name)) {
+            await picker.key(LogicalKeyboardKey.arrowDown);
+          }
+          await picker.enter();
+        }
+        await tester.pumpAndSettle();
+        expect(picker.isOpen, isTrue);
+        expect(picker.typing, isTrue);
+      }
+
+      await pick('Alpha');
+      expect(picker.linked, ['Alpha']);
+      await pick('Beta');
+      expect(picker.linked, ['Alpha', 'Beta']);
+      await pick('Alpha');
+      await pick('Beta');
+      expect(picker.linked, isEmpty);
+      await pick('Gamma');
+      expect(picker.linked, ['Gamma']);
+
+      // The button is under the row by now.
+      await picker.key(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(picker.isOpen, isFalse);
+      expect(picker.linked, ['Gamma']);
+      expect(Focus.of(tester.element(find.text('Link…'))).hasFocus, isTrue);
+      await picker.enter();
+      await tester.pumpAndSettle();
+      expect(picker.typing, isTrue, reason: 'it opens the picker again');
+      expect(picker.tops, 0);
+    }, variant: _desktop);
+
+    testWidgets('a list that was empty closes once it is full, and leaves the '
+        'keyboard on its last row, $how', (tester) async {
+      final picker = _Picker(tester, maxItems: 2);
+      await picker.open(mouse: mouse);
+      for (final name in ['Alpha', 'Beta']) {
+        expect(picker.typing, isTrue);
+        if (mouse) {
+          await tester.tap(picker.row(name), kind: PointerDeviceKind.mouse);
+        } else {
+          if (name == 'Beta') await picker.key(LogicalKeyboardKey.arrowDown);
+          await picker.enter();
+        }
+        await tester.pumpAndSettle();
+      }
+      expect(picker.linked, ['Alpha', 'Beta']);
+      expect(picker.isOpen, isFalse);
+      final at = FocusManager.instance.primaryFocus!.rect;
+      expect(at.contains(tester.getCenter(find.text('Beta'))), isTrue);
+      expect(picker.tops, 0);
+    }, variant: _desktop);
+  }
+
+  // In the middle of a page 800 wide.
+  for (final (how, left, width, around)
+      in <(String, double, double, Widget Function(Widget))>[
+        // Which gives no width for the rows of records.
+        ('its own width in a row', 0, 100, (field) => Row(children: [field])),
+        (
+          'its own width in the middle of a column',
+          350,
+          100,
+          (field) => Column(children: [field]),
+        ),
+        (
+          'all of a width it is given',
+          100,
+          600,
+          (field) => SizedBox(width: 600, child: field),
+        ),
+      ]) {
+    testWidgets('an empty list takes $how, and stays open from there', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = const Size(800, 600)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      var linked = <String>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildAppTheme(defaultTokens),
+          home: Scaffold(
+            body: Center(
+              child: around(
+                StatefulBuilder(
+                  builder: (context, setState) => ReferenceBody<String, String>(
+                    value: linked,
+                    idOf: (name) => name,
+                    resolve: (ids) async => [...ids],
+                    search: (_, {cursor}) async => const ReferencePage(_names),
+                    tile: (_, name) => Text(name),
+                    onChanged: (v) => setState(() => linked = v),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      final field = tester.getRect(find.byType(ReferenceBody<String, String>));
+      expect(tester.getRect(find.byType(AddRowButton)), field);
+      expect(field.size, Size(width, 28));
+      expect(field.left, left);
+      if (left == 0) return;
+
+      await tester.tap(find.text('Link…'), kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      for (final name in ['Alpha', 'Beta']) {
+        await tester.tap(find.text(name).last, kind: PointerDeviceKind.mouse);
+        await tester.pumpAndSettle();
+        expect(find.byType(PopoverMenuSurface), findsOneWidget);
+      }
+      expect(linked, ['Alpha', 'Beta']);
+    }, variant: _desktop);
+  }
 
   testWidgets('at the cap the highlight goes through what is picked', (
     tester,
