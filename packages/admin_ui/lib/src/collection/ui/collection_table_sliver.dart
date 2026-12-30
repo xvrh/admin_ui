@@ -570,7 +570,6 @@ extension _SliverTable<T> on _CollectionTableState<T> {
     if (index == null) return;
     _opened = (key: start.opened, keyboard: start.openedByKeyboard);
     _pointerFocus = !widget.ringOnReturn && !start.openedByKeyboard;
-    _marksReturn = !_pointerFocus;
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _signals.cursor = (
@@ -578,7 +577,10 @@ extension _SliverTable<T> on _CollectionTableState<T> {
         col: math.min(_selectable ? 1 : 0, _cols.length - 1),
       );
     });
-    focusOnReturn(context, _grid.requestFocus);
+    focusOnReturn(
+      context,
+      () => KeyboardFocus.instance.show(_grid..requestFocus()),
+    );
   }
 
   /// Scrolls a page that has gone past the table's top back to it, under

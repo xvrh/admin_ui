@@ -173,8 +173,8 @@ void main() {
     expect(_ringOn(tester, 'row 21'), isTrue);
   }, variant: _desktops);
 
-  testWidgets('the ring of the row come back to stays until the next click, '
-      'and a key shows it again', (tester) async {
+  testWidgets('the ring of the row come back to stays through a click beside, '
+      'and goes with the focus', (tester) async {
     final rows = _controller();
     addTearDown(rows.dispose);
     await _pump(
@@ -186,6 +186,13 @@ void main() {
     expect(_ringOn(tester, 'row 5'), isTrue);
 
     await clickOn(tester, find.text('Every row'));
+    expect(_gridFocused, isTrue);
+    expect(_ringOn(tester, 'row 5'), isTrue);
+
+    final grid = FocusManager.instance.primaryFocus!..unfocus();
+    await tester.pumpAndSettle();
+    grid.requestFocus();
+    await tester.pumpAndSettle();
     expect(_gridFocused, isTrue);
     expect(_ring, findsNothing);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
@@ -223,36 +230,155 @@ void main() {
     );
   }
 
+  /// Four cards to tick, whose tap calls [onCardTap], under what [above] puts
+  /// there.
+  Widget cards({
+    required void Function(BuildContext) onCardTap,
+    Widget Function(BuildContext)? above,
+    Widget Function(_Row row)? trailing,
+  }) => Builder(
+    builder: (context) => Column(
+      children: [
+        ?above?.call(context),
+        const Text('Every row'),
+        Expanded(
+          child: CollectionCards<_Row>(
+            rows: [for (var i = 0; i < 4; i++) _Row(i, 'row $i')],
+            rowKey: (r) => r.id,
+            cardBuilder: (context, row) => SizedBox(
+              height: 60,
+              child: Row(children: [Text(row.name), ?trailing?.call(row)]),
+            ),
+            selected: const {},
+            onSelectionChanged: (_) {},
+            onCardTap: (_) => onCardTap(context),
+          ),
+        ),
+      ],
+    ),
+  );
+
   testWidgets('cards to tick that a card\'s page was pushed over have the ring '
-      'on that card after, until the next click', (tester) async {
-    final rows = [for (var i = 0; i < 4; i++) _Row(i, 'row $i')];
+      'on that card after, until the focus moves', (tester) async {
+    await _pump(tester, cards(onCardTap: _pushPage));
+    await clickOn(tester, find.text('row 1'));
+    expect(_ring, findsNothing);
+    await clickOn(tester, find.text('Back'));
+    expect(_ringOn(tester, 'row 1'), isTrue);
+    await clickOn(tester, find.text('Every row'));
+    expect(_ringOn(tester, 'row 1'), isTrue);
+    await clickOn(tester, find.text('row 2'));
+    expect(_ring, findsNothing);
+  }, variant: _desktops);
+
+  testWidgets('a control in a card that had the focus as the page opened has '
+      'no ring after, nor has the card', (tester) async {
     await _pump(
       tester,
+      cards(
+        onCardTap: _pushPage,
+        trailing: (row) => MenuButton(
+          icon: Icons.more_horiz,
+          entries: [MenuItem('Copy', onSelect: () {})],
+        ),
+      ),
+    );
+    await clickOn(tester, find.byType(MenuButton).at(1));
+    await clickOn(tester, find.text('Every row'));
+    await clickOn(tester, find.text('row 1'));
+    await clickOn(tester, find.text('Back'));
+    expect(_ring, findsNothing);
+    Focus.of(tester.element(find.text('row 1'))).requestFocus();
+    await tester.pumpAndSettle();
+    expect(_ring, findsNothing);
+  }, variant: _desktops);
+
+  testWidgets('a card has no ring at a click on it, once Back gave the focus '
+      'to something else', (tester) async {
+    final search = FocusNode();
+    addTearDown(search.dispose);
+    await _pump(
+      tester,
+      cards(
+        above: (_) => InputField(value: '', focusNode: search),
+        onCardTap: _pushPage,
+      ),
+    );
+    await clickOn(tester, find.text('row 1'));
+    search.requestFocus();
+    await tester.pumpAndSettle();
+    Navigator.of(tester.element(find.text('Back'))).pop();
+    await tester.pumpAndSettle();
+    expect(search.hasFocus, isTrue);
+
+    await clickOn(tester, find.text('row 1'));
+    await tester.pumpAndSettle();
+    expect(_ring, findsNothing);
+  }, variant: _desktops);
+
+  Widget ask(BuildContext context) => Button(
+    'Ask',
+    onPressed: () =>
+        showConfirmDialog(context, title: 'Go on?', message: 'As before.'),
+  );
+  for (final (what, list) in [
+    ('card', cards(above: ask, onCardTap: (_) {})),
+    (
+      'row',
       Builder(
         builder: (context) => Column(
           children: [
+            ask(context),
             const Text('Every row'),
             Expanded(
-              child: CollectionCards<_Row>(
-                rows: rows,
+              child: CollectionTable<_Row>(
+                rows: [for (var i = 0; i < 4; i++) _Row(i, 'row $i')],
                 rowKey: (r) => r.id,
-                cardBuilder: (context, row) =>
-                    SizedBox(height: 60, child: Text(row.name)),
-                selected: const {},
-                onSelectionChanged: (_) {},
-                onCardTap: (_) => _pushPage(context),
+                columns: _columns,
+                onRowTap: (_) {},
               ),
             ),
           ],
         ),
       ),
-    );
-    await clickOn(tester, find.text('row 1'));
-    await clickOn(tester, find.text('Back'));
-    expect(_ringOn(tester, 'row 1'), isTrue);
-    await clickOn(tester, find.text('Every row'));
-    expect(_ring, findsNothing);
-  }, variant: _desktops);
+    ),
+  ]) {
+    testWidgets('a $what whose tap opened no page has no ring as something '
+        'else gives the focus back', (tester) async {
+      await _pump(tester, list);
+      await clickOn(tester, find.text('row 1'));
+      final focus = FocusManager.instance.primaryFocus!;
+      void expectNoRing() {
+        expect(FocusManager.instance.primaryFocus, focus);
+        expect(_ring, findsNothing);
+      }
+
+      // Another window.
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+        await tester.pumpAndSettle();
+      }
+      expectNoRing();
+
+      // A dialog that a click opened.
+      await clickOn(tester, find.text('Ask'));
+      await clickOn(tester, find.text('Cancel'));
+      expectNoRing();
+
+      // The app, once a key has moved the focus on.
+      await clickOn(tester, find.text('row 1'));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(focus.hasPrimaryFocus, isFalse);
+      await clickOn(tester, find.text('Every row'));
+      focus.requestFocus();
+      await tester.pumpAndSettle();
+      expectNoRing();
+    }, variant: _desktops);
+  }
 
   testWidgets('without ringOnReturn, a row a click opened comes back focused '
       'but not ringed', (tester) async {

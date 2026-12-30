@@ -141,7 +141,7 @@ class _AdminScopeState extends State<AdminScope> {
     super.initState();
     _focus.addListener(_onFocus);
     // Hears a click on a page that has none of the kit's controls.
-    KeyboardFocus.instance.addReader();
+    KeyboardFocus.watch();
     _window = AppLifecycleListener(onResume: _onReturn);
   }
 
@@ -179,7 +179,6 @@ class _AdminScopeState extends State<AdminScope> {
   @override
   void dispose() {
     _focus.removeListener(_onFocus);
-    KeyboardFocus.instance.removeReader();
     _window.dispose();
     _ownCommands?.dispose();
     _ownLeaveGuards?.dispose();

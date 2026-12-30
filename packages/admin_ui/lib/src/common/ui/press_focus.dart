@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'keyboard_focus.dart';
+
 /// Gives [node] the keyboard on a press that landed on its widget, to be
 /// called as the pointer goes down.
 ///
@@ -13,6 +15,7 @@ import 'package:flutter/widgets.dart';
 /// is called just before it does.
 @internal
 void focusOnPress(FocusNode node, {VoidCallback? again}) {
+  KeyboardFocus.instance.forget(node);
   if (!node.hasFocus) node.requestFocus();
   scheduleMicrotask(() {
     if (node.context?.mounted != true) return;

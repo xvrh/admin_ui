@@ -18,12 +18,13 @@ import 'keyboard_focus.dart';
 /// flush ring with a `context.focus.innerWidth` lays a `surface` band that
 /// wide just inside it, over the child's edge: Fluent's two-tone ring.
 ///
-/// Shown while [focused], unless the user's last input was a click or a tap: a
-/// press never lights it, not even where the app then moves the focus, as to
-/// a dialog's button, and hides the one that is up. The next key shows it
-/// where the focus is by then, a modifier key alone aside. It is not shown on
-/// a touch screen. In an app that sets [FocusManager.highlightStrategy] to
-/// [FocusHighlightStrategy.alwaysTraditional], a press leaves it up.
+/// Shown while [focused], as a browser's `:focus-visible` is: not where a
+/// click brought the focus, nor where the app moved it after one, as to a
+/// dialog's button, but from the next key on, a modifier key alone aside. A
+/// click that leaves the focus where it is hides nothing: Enter still goes
+/// there. A finger hides it, until a key. In an app that sets
+/// [FocusManager.highlightStrategy] to
+/// [FocusHighlightStrategy.alwaysTraditional], it shows after a press too.
 ///
 /// Painted over and around the child without taking space or changing the
 /// child's constraints, so showing it never moves anything. Every focusable
@@ -81,6 +82,11 @@ class _FocusRingState extends State<FocusRing>
 
   @override
   Widget build(BuildContext context) {
+    final shows =
+        showsFocus ||
+        widget.focused &&
+            FocusPin.of(context) &&
+            KeyboardFocus.instance.highlights;
     final spec = context.focus;
     final colors = context.colors;
     final offset = FocusRing._offsetOf(context);
@@ -118,7 +124,7 @@ class _FocusRingState extends State<FocusRing>
       clipBehavior: Clip.none,
       children: [
         widget.child,
-        if (showsFocus) ...[
+        if (shows) ...[
           if (offset > 0)
             band(offset, offset, colors.surface)
           else if (offset < 0)

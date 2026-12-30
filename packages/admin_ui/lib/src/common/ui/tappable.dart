@@ -387,9 +387,11 @@ class _TappableState extends State<Tappable> with KeyboardFocusWatch<Tappable> {
   void initState() {
     super.initState();
     _syncStates();
+    // The node may come with the focus, as a sidebar's does while its rail
+    // opens over the page.
+    _syncFocusHighlight();
     _states.addListener(_onStatesChanged);
     _focusNode.addListener(_onFocusNode);
-    _syncHoldsFocus();
   }
 
   @override
@@ -489,16 +491,12 @@ class _TappableState extends State<Tappable> with KeyboardFocusWatch<Tappable> {
   @override
   void onKeyboardFocus() => _syncFocusHighlight();
 
-  /// Whether the target itself holds focus, not a focusable inside it.
-  void _syncHoldsFocus() =>
-      holdsFocus = _focusNode.hasPrimaryFocus && _canFocus;
-
-  /// Reports [WidgetState.focused] while the target holds focus and it shows.
-  /// Read on every change rather than cached: a connected mouse can switch
-  /// Flutter's highlight mode without notifying. Only a change is written, so
-  /// a pinned focus stays.
+  /// Reports [WidgetState.focused] while the target itself holds focus, not a
+  /// focusable inside it, and it shows. Read on every change rather than
+  /// cached: a connected mouse can switch Flutter's highlight mode without
+  /// notifying. Only a change is written, so a pinned focus stays.
   void _syncFocusHighlight() {
-    _syncHoldsFocus();
+    holdsFocus = _focusNode.hasPrimaryFocus && _canFocus;
     final shows = showsFocus;
     if (shows == _reportedFocus) return;
     _reportedFocus = shows;
@@ -607,6 +605,11 @@ class _TappableState extends State<Tappable> with KeyboardFocusWatch<Tappable> {
         child: child,
       );
     }
+
+    child = FocusPin(
+      pinned: states.contains(WidgetState.focused) && !_reportedFocus,
+      child: child,
+    );
 
     final tracksPress = _tracksPress;
     final content = child;

@@ -777,9 +777,9 @@ class _TabState extends State<_Tab> {
   void _onFocusChange() => setState(() {});
 
   void _activate() {
-    // A pointer tap leaves focus where it was, so the next key would light
-    // the tab the keyboard was on, not the one just picked; drop it.
-    // Enter/Space come from the focused tab itself.
+    // A pointer tap leaves focus where it was, so a tab that keyboard focus
+    // lit keeps its ring after a click elsewhere; drop it, keeping the ring
+    // keyboard-only. Enter/Space come from the focused tab itself.
     if (!widget.node.hasPrimaryFocus) {
       FocusManager.instance.primaryFocus?.unfocus();
     }

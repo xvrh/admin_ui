@@ -99,11 +99,7 @@ class _TipState extends State<Tip> {
 
   bool _focused = false;
 
-  @override
-  void initState() {
-    super.initState();
-    KeyboardFocus.instance.addReader();
-  }
+  final _keyboardFocus = KeyboardFocus.instance;
 
   @override
   void didUpdateWidget(Tip old) {
@@ -116,7 +112,6 @@ class _TipState extends State<Tip> {
 
   @override
   void dispose() {
-    KeyboardFocus.instance.removeReader();
     _placement.dispose();
     super.dispose();
   }
@@ -135,7 +130,8 @@ class _TipState extends State<Tip> {
 
   void _showForFocus() {
     if (!mounted || !_focused || _shownForFocus) return;
-    if (!KeyboardFocus.instance.shows) return;
+    // The focus may show after a click too, which opens none.
+    if (_keyboardFocus.pressed || !_keyboardFocus.shows) return;
     _shownForFocus = _tooltip.currentState?.ensureTooltipVisible() ?? false;
   }
 

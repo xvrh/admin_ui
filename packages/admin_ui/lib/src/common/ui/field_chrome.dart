@@ -617,8 +617,8 @@ class _FieldTriggerState extends State<FieldTrigger> {
 /// Tells [builder] whether the focus of [node] shows on the border of a
 /// field's trigger. It does as on an input's: after a click too, such as the
 /// one on an option, which gives the trigger the focus back. A
-/// `Tappable.states` reports it to a [FocusRing], which a click never lights.
-/// On a touch screen neither shows.
+/// `Tappable.states` reports the focus as a [FocusRing] shows it, which a
+/// click never lights. A finger hides both, until a key.
 @internal
 class const FieldFocus({
   super.key,

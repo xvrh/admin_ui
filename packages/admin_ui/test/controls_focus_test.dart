@@ -73,13 +73,19 @@ void main() {
         );
       });
 
-      for (final (pointer, kind, platforms) in [
-        ('a finger', PointerDeviceKind.touch, TargetPlatform.values.toSet()),
-        ('the mouse', PointerDeviceKind.mouse, _desktops),
+      for (final (what, kind, platforms) in [
+        (
+          'drops the ring once a finger takes over',
+          PointerDeviceKind.touch,
+          TargetPlatform.values.toSet(),
+        ),
+        (
+          'keeps the ring a key lit at a click',
+          PointerDeviceKind.mouse,
+          _desktops,
+        ),
       ]) {
-        testWidgets('Button drops the ring once $pointer takes over', (
-          tester,
-        ) async {
+        testWidgets('Button $what', (tester) async {
           await pump(tester, const Button('Save', onPressed: _noop));
           await tester.sendKeyEvent(LogicalKeyboardKey.tab);
           await tester.pump();
@@ -91,7 +97,10 @@ void main() {
             Focus.of(tester.element(find.text('Save'))).hasPrimaryFocus,
             isTrue,
           );
-          expect(rings(), findsNothing);
+          expect(
+            rings(),
+            kind == PointerDeviceKind.touch ? findsNothing : findsOneWidget,
+          );
         }, variant: TargetPlatformVariant(platforms));
       }
 

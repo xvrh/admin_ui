@@ -66,7 +66,7 @@ import 'view_support.dart';
 /// it opened, and is built again when that page is left, can stand where it
 /// stood: [onLeave] says where that is as it goes, and [initialPosition]
 /// starts the new one there, scrolled as it was and with the focus on that
-/// card, ringed until the next click to say where the user came from.
+/// card, ringed to say where the user came from.
 class const CollectionCards<T>({
   super.key,
   required final List<T> rows,
@@ -215,8 +215,7 @@ class _CollectionCardsState<T> extends State<CollectionCards<T>> {
       focusOnReturn(context, () {
         final card = _tileFocus[opened];
         if (card == null) return;
-        card.requestFocus();
-        KeyboardFocus.instance.showUntilPress();
+        KeyboardFocus.instance.show(card..requestFocus());
       });
     }
   }
@@ -539,7 +538,8 @@ class const _CardTile({
 /// A Tab stop that Enter opens and Space selects. Its selection checkbox —
 /// the next Tab stop — shows under the pointer and while focus is on the card
 /// or on it; the card's ring stays off while that checkbox holds focus.
-class _CardTileState extends State<_CardTile> {
+class _CardTileState extends State<_CardTile>
+    with KeyboardFocusWatch<_CardTile> {
   /// Holds the card's Tab stop and its checkbox's as siblings: the checkbox
   /// sits inside the card's [Tappable] on screen, but is a Tab stop of its
   /// own, not a second stop on the card.
@@ -548,38 +548,18 @@ class _CardTileState extends State<_CardTile> {
   /// The card's own Tab stop.
   final _focus = FocusNode(debugLabel: 'card');
 
-  bool _focusWithin = false;
-
-  /// Whether it is a press that gave the card the keyboard, which shows
-  /// nothing of it then: neither the ring nor the checkbox.
-  bool _pressed = false;
-
-  /// Whether the card was opened: its ring shows as the focus comes back to
-  /// it, although a click brought the user back.
-  bool _marksReturn = false;
-
   /// A mouse press on a card that can be ticked takes the keyboard there, for
   /// the keys that tick others with it. A finger, which scrolls the cards too,
   /// leaves it to the field that has it, and the screen's keyboard up.
   void _onPointerDown(PointerDownEvent event) {
     if (isCoarsePointer(event.kind)) return;
-    setState(() => _pressed = true);
-    _marksReturn = false;
-    focusOnPress(_focus, again: () => _pressed = true);
+    focusOnPress(_focus);
   }
 
-  void _onFocusWithin(bool focused) {
-    setState(() {
-      _focusWithin = focused;
-      if (!focused) _pressed = false;
-    });
-    if (!focused || !_marksReturn) return;
-    _marksReturn = false;
-    KeyboardFocus.instance.showUntilPress();
-  }
-
+  /// Back on the card, the user finds it by its ring, although a click brought
+  /// them back.
   void _open() {
-    _marksReturn = true;
+    KeyboardFocus.instance.showOnReturn(_focus);
     widget.onOpen!();
   }
 
@@ -588,13 +568,7 @@ class _CardTileState extends State<_CardTile> {
     if (_focus.hasFocus && !_focus.hasPrimaryFocus) {
       return KeyEventResult.ignored;
     }
-    final result = widget.onKey(event);
-    if (_pressed &&
-        (result == KeyEventResult.handled ||
-            event.logicalKey == LogicalKeyboardKey.tab)) {
-      setState(() => _pressed = false);
-    }
-    return result;
+    return widget.onKey(event);
   }
 
   @override
@@ -658,7 +632,7 @@ class _CardTileState extends State<_CardTile> {
             states.contains(WidgetState.hovered) &&
             (widget.onOpen != null || toggle != null);
         return FocusRing(
-          focused: states.contains(WidgetState.focused) && !_pressed,
+          focused: states.contains(WidgetState.focused),
           radius: radius,
           child: AnimatedContainer(
             duration: context.motion.fast,
@@ -696,10 +670,7 @@ class _CardTileState extends State<_CardTile> {
                     top: _checkInset,
                     start: _checkInset,
                     child: _reveal(
-                      widget.showCheck ||
-                          hovered ||
-                          selected ||
-                          (_focusWithin && !_pressed),
+                      widget.showCheck || hovered || selected || showsFocus,
                       Focus(
                         parentNode: _within,
                         canRequestFocus: false,
@@ -736,7 +707,7 @@ class _CardTileState extends State<_CardTile> {
       focusNode: _within,
       canRequestFocus: false,
       skipTraversal: true,
-      onFocusChange: _onFocusWithin,
+      onFocusChange: (within) => setState(() => holdsFocus = within),
       onKeyEvent: _onKey,
       child: tile,
     );

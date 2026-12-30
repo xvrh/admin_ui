@@ -1,9 +1,16 @@
+import 'dart:async';
+
 import 'package:admin_ui/admin_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'painted_ring.dart';
+
+const _desktops = TargetPlatformVariant({
+  TargetPlatform.macOS,
+  TargetPlatform.windows,
+});
 
 Future<void> _window(
   WidgetTester tester,
@@ -188,12 +195,33 @@ void main() {
           expect(ring, findsOneWidget);
         }
       },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.macOS,
-        TargetPlatform.windows,
-      }),
+      variant: _desktops,
     );
   }
+
+  testWidgets('an open row has no ring as a dialog that a click closed gives '
+      'the list the focus back', (tester) async {
+    final ring = paintedRings(defaultTokens);
+    await _window(tester, const Size(1200, 600));
+    await clickOn(tester, find.text('Order 4'));
+    final list = FocusManager.instance.primaryFocus;
+    await clickOn(tester, find.text('Detail of 4'));
+    unawaited(
+      showConfirmDialog(
+        tester.element(find.text('Detail of 4')),
+        title: 'Go on?',
+        message: 'As before.',
+      ),
+    );
+    await tester.pumpAndSettle();
+    await clickOn(tester, find.text('Cancel'));
+    expect(FocusManager.instance.primaryFocus, list);
+    expect(ring, findsNothing);
+
+    // Back from the row, it has one.
+    await clickOn(tester, find.text('Back'));
+    expect(ring, findsOneWidget);
+  }, variant: _desktops);
 
   testWidgets('the open row is filled and announced as selected', (
     tester,

@@ -398,11 +398,8 @@ class _KeyboardHighlightState extends State<KeyboardHighlight> {
     if (_mounted++ == 0) _previous = FocusManager.instance.highlightStrategy;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      // By way of the other one: a page that a click opened is in the keyboard
-      // highlight already, and a strategy that keeps it tells no control.
-      FocusManager.instance
-        ..highlightStrategy = FocusHighlightStrategy.alwaysTouch
-        ..highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
+      FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.alwaysTraditional;
     });
   }
 

@@ -1013,7 +1013,7 @@ void main() {
       expect(crop, outline);
       await (await _press(tester, 200, 100)).up();
       await tester.pump();
-      expect(crop, isNot(outline));
+      expect(crop, outline);
     }, variant: _desktops);
   }
 }
