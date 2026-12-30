@@ -434,6 +434,76 @@ class ChartDemo extends StatelessWidget {
   }
 }
 
+/// Values a series does not have, `double.nan`: a line breaks there, and the
+/// lone reading between two of them is a dot; a bar is left out; a row of a
+/// bar list has a dash. The line's values move little, so its ticks take the
+/// digits that tell them apart.
+class ChartGapsDemo extends StatelessWidget {
+  @Preview(name: 'Charts / missing values', wrapper: adminUiPreview)
+  const ChartGapsDemo({super.key});
+
+  static const _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  static const _trend = <double>[4, 7, 5, double.nan, 8, double.nan, 9, 11];
+
+  @override
+  Widget build(BuildContext context) {
+    return const DemoPage(
+      maxWidth: 720,
+      children: [
+        DemoSection('Line — no value on Wednesday and Friday'),
+        LineChart(
+          height: 140,
+          series: [
+            ChartSeries('Average order', [
+              12010,
+              12095,
+              double.nan,
+              12060,
+              double.nan,
+              12120,
+              12180,
+            ]),
+          ],
+          labels: _days,
+        ),
+        Gap(AdminSpacing.xl),
+        DemoSection('Bars — the same days'),
+        BarChart(
+          height: 120,
+          series: [
+            ChartSeries('Online', [120, 190, double.nan, 140, 210, 90, 160]),
+            ChartSeries('Shop', [80, 95, 70, 110, double.nan, 120, 60]),
+          ],
+          labels: _days,
+        ),
+        Gap(AdminSpacing.xl),
+        DemoSection('Sparklines'),
+        Wrap(
+          spacing: 32,
+          runSpacing: 16,
+          children: [
+            _Mini('Line', Sparkline(_trend)),
+            _Mini('Bars', BarSparkline(_trend)),
+            _Mini(
+              'No last value',
+              BarSparkline([4, 7, 5, 9, 8, double.nan], highlightLast: true),
+            ),
+          ],
+        ),
+        Gap(AdminSpacing.xl),
+        DemoSection('Bar list — a shop with no order'),
+        BarList(
+          items: [
+            BarListItem('North', 48),
+            BarListItem('South', double.nan),
+            BarListItem('West', 31),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 /// A [ChartCard] whose `trailing` is a four-option [Segmented] picking the
 /// breakdown it charts. On a card in a column of two, about 480 wide, the
 /// control goes under the title; on a card the page's width it stays beside

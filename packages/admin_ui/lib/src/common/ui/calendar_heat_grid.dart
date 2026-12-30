@@ -30,11 +30,13 @@ import 'tip.dart';
 /// range's weeks after [today] are left out.
 ///
 /// **Values.** [values] maps a day to its value; a key's time of day is
-/// ignored, and two keys on one day add up. A day with no value above zero
-/// is empty: a faint square, which shows on a card and on the page alike.
-/// Any other takes one of [levels] fills, by its share of [max]: [color] at
-/// its lightest for the smallest share, [color] itself for the largest. For
-/// days used or not, give each day used a value of 1 and set [levels] to 1.
+/// ignored, and two keys on one day add up. A value that is not finite, such
+/// as the average of a day with no order (`0 / 0`), is no value: it is left
+/// out. A day with no value above zero is empty: a faint square, which shows
+/// on a card and on the page alike. Any other takes one of [levels] fills, by
+/// its share of [max]: [color] at its lightest for the smallest share,
+/// [color] itself for the largest. For days used or not, give each day used a
+/// value of 1 and set [levels] to 1.
 ///
 /// **Labels.** Each month is named above the first week that starts in it,
 /// and every second day of the week at the side; [showLegend] adds the
@@ -53,7 +55,8 @@ import 'tip.dart';
 /// a drag, opening on the latest week, while the names of the days stay at
 /// its side. Right to left, it mirrors: the weeks run from the right.
 class CalendarHeatGrid extends StatefulWidget {
-  /// Each day's value; see [CalendarHeatGrid].
+  /// Each day's value; one that is not finite is left out, as if its day were
+  /// not in the map. See [CalendarHeatGrid].
   final Map<DateTime, num> values;
 
   /// How many weeks [CalendarHeatGrid.new] shows, [today]'s the last; null
@@ -68,8 +71,8 @@ class CalendarHeatGrid extends StatefulWidget {
   /// days used or not.
   final int levels;
 
-  /// The value that takes the fullest fill, as do those above it; null takes
-  /// the largest value shown.
+  /// The value that takes the fullest fill, as do those above it; null, or
+  /// NaN, takes the largest value shown.
   final num? max;
 
   /// The fullest fill; null takes the theme's first chart colour
@@ -280,10 +283,14 @@ class _CalendarHeatGridState extends State<CalendarHeatGrid> {
 
     final values = <int, num>{};
     for (final MapEntry(:key, :value) in widget.values.entries) {
+      if (!value.isFinite) continue;
       final slot = _between(days.first, key);
       if (days.shows(slot)) values[slot] = (values[slot] ?? 0) + value;
     }
-    final top = widget.max ?? values.values.fold<num>(0, math.max);
+    final top = switch (widget.max) {
+      final max? when !max.isNaN => max,
+      _ => values.values.fold<num>(0, math.max),
+    };
     int levelOf(num value) => value <= 0 || top <= 0
         ? 0
         : (value / top * widget.levels).ceil().clamp(1, widget.levels);
