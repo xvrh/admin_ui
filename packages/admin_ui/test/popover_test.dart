@@ -182,6 +182,38 @@ void main() {
     expect(find.text('more'), findsNothing);
   });
 
+  testWidgets('a dialog that a button in the content opens as it closes the '
+      'popover takes focus, and Escape closes it', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        Popover(
+          anchor: (context, c) =>
+              ElevatedButton(onPressed: c.toggle, child: const Text('open')),
+          content: (context, c) => ElevatedButton(
+            onPressed: () {
+              c.close();
+              showDialog<void>(
+                context: context,
+                builder: (_) => const Dialog(child: Text('dialog')),
+              );
+            },
+            child: const Text('more'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('more'));
+    await tester.pumpAndSettle();
+    expect(find.text('more'), findsNothing);
+    expect(find.text('dialog'), findsOneWidget);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('dialog'), findsNothing);
+  });
+
   testWidgets('Tab goes through the content without the page beside it', (
     tester,
   ) async {

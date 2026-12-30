@@ -316,6 +316,39 @@ void main() {
     expect(find.text('Rename'), findsNothing);
   });
 
+  testWidgets('a dialog an item in the submenu opens takes focus, and Escape '
+      'closes it', (tester) async {
+    late BuildContext page;
+    await tester.pumpWidget(
+      _host(
+        entries: () => [
+          MenuItem('Rename', onSelect: () {}),
+          MenuSubmenu(
+            'Move to',
+            entries: [
+              MenuItem(
+                'New folder',
+                onSelect: () => showModal<void>(
+                  page,
+                  builder: (_) => const Modal(body: Text('Dialog')),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+    page = tester.element(find.text('Actions'));
+    await _toSubmenuRow(tester);
+    await _key(tester, LogicalKeyboardKey.arrowRight);
+    await _key(tester, LogicalKeyboardKey.enter);
+    expect(find.text('Dialog'), findsOneWidget);
+
+    await _key(tester, LogicalKeyboardKey.escape);
+    expect(find.text('Dialog'), findsNothing);
+    expect(_hasFocus(tester, 'Actions'), isTrue);
+  });
+
   testWidgets('the arrows move on past a submenu row, closing its open '
       'submenu, and skip a disabled one', (tester) async {
     await tester.pumpWidget(_host());
