@@ -1,4 +1,5 @@
 import 'package:admin_ui/admin_ui.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -79,6 +80,85 @@ void main() {
     await tester.pumpAndSettle();
     expect(FocusManager.instance.highlightMode, FocusHighlightMode.touch);
     expect(find.text('Settings'), findsNothing);
+  });
+
+  testWidgets(
+    'a menu closed by a click gives the focus back and opens no '
+    'tip; one closed by Escape does',
+    (tester) async {
+      await tester.pumpWidget(
+        _host(
+          MenuButton(
+            icon: Icons.more_horiz,
+            entries: [MenuItem('Copy', onSelect: () {})],
+          ),
+        ),
+      );
+      Future<void> click(Offset at) async {
+        await tester.tapAt(at, kind: PointerDeviceKind.mouse);
+        await tester.pumpAndSettle();
+      }
+
+      final more = tester.getCenter(find.byType(MenuButton));
+      await click(more);
+      expect(find.text('Copy'), findsOneWidget);
+      await click(const Offset(20, 20));
+      expect(find.text('Copy'), findsNothing);
+      expect(
+        FocusManager.instance.primaryFocus!.context!
+            .findAncestorWidgetOfExactType<MenuButton>(),
+        isNotNull,
+      );
+      expect(find.text('More'), findsNothing);
+
+      await click(more);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.text('Copy'), findsNothing);
+      expect(find.text('More'), findsOneWidget);
+
+      // Given back later, with no key down any more, and by a click again.
+      for (final byKey in [true, false]) {
+        FocusManager.instance.primaryFocus!.unfocus();
+        await tester.pumpAndSettle();
+        expect(find.text('More'), findsNothing);
+        byKey
+            ? await tester.sendKeyEvent(LogicalKeyboardKey.enter)
+            : await click(const Offset(20, 20));
+        // As for a switch to another window.
+        await tester.sendKeyEvent(LogicalKeyboardKey.metaLeft);
+        await tester.pump(const Duration(seconds: 1));
+        Focus.of(tester.element(find.byIcon(Icons.more_horiz))).requestFocus();
+        await tester.pumpAndSettle();
+        expect(find.text('More'), byKey ? findsOneWidget : findsNothing);
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.macOS,
+      TargetPlatform.windows,
+    }),
+  );
+
+  testWidgets('a message that comes while the keyboard is on the child opens '
+      'it', (tester) async {
+    Widget tip(String message) => _host(
+      Tip(
+        message: message,
+        child: Button('Open', onPressed: () {}),
+      ),
+    );
+    await tester.pumpWidget(tip(''));
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    for (final message in ['Settings', 'Help']) {
+      await tester.pumpWidget(tip(message));
+      await tester.pumpAndSettle();
+      expect(find.text(message), findsOneWidget);
+      expect(Focus.of(tester.element(find.text('Open'))).hasFocus, isTrue);
+      await tester.pumpWidget(tip(''));
+      await tester.pumpAndSettle();
+      expect(find.text(message), findsNothing);
+    }
   });
 
   testWidgets('excludeFromSemantics keeps the message out of the tree', (
