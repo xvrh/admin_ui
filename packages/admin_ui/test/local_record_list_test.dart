@@ -57,6 +57,25 @@ void main() {
     scope.dispose();
   });
 
+  test('a record keeps what tells it from the others wherever it goes', () {
+    final scope = LocalScope();
+    final phones = ContactFields(scope).phones;
+    for (var i = 0; i < 3; i++) {
+      phones.add();
+    }
+    final [a, b, c] = [for (var i = 0; i < 3; i++) phones.idAt(i)];
+    expect({a, b, c}, hasLength(3));
+
+    phones.elements[1].number.set('222');
+    expect([for (var i = 0; i < 3; i++) phones.idAt(i)], [a, b, c]);
+    phones.move(2, 0);
+    expect([for (var i = 0; i < 3; i++) phones.idAt(i)], [c, a, b]);
+    phones.removeAt(1);
+    expect([for (var i = 0; i < 2; i++) phones.idAt(i)], [c, b]);
+
+    scope.dispose();
+  });
+
   test('cells are stable across elements rebuilds and keyed per element', () {
     final scope = LocalScope();
     final contact = ContactFields(scope);

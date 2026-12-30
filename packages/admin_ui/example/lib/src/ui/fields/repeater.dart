@@ -54,7 +54,8 @@ extension type _Link(RecordScope _e) {
 
 /// A [RecordListField] whose `ListRules` want a row: empty, it is marked
 /// required and says so under the list, and its add button is where a
-/// summary's link takes focus.
+/// summary's link takes focus. Its rows can be put in another order once there
+/// are two.
 class const _RequiredList() extends StatefulWidget {
   @override
   State<_RequiredList> createState() => _RequiredListState();
@@ -83,6 +84,7 @@ class _RequiredListState extends State<_RequiredList> {
         label: 'Footer links',
         description: 'Shown under every page.',
         addLabel: 'Add link',
+        reorderable: true,
         item: (link) => Field(link.url, label: 'Address', hint: 'https://…'),
       ),
     );

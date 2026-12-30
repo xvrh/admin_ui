@@ -2222,6 +2222,13 @@ whole, use `ValueFormController`:
   enums, lists, a `map(field)` for a `KeyValueField`, asset references
   and record lists. The controller tracks each the same way, so a map
   field is dirty, discarded and saved with the rest.
+- Records that belong to the value, such as a product's sizes or a page's
+  questions, are the rows of a `RecordListField`: `item` builds the fields of
+  one, and the field adds and removes them. With `reorderable: true`, for a
+  list whose order means something, a row is dragged by its handle into
+  another place, and `read` gets the records in the new order. A record list
+  of your own says which record is which with `idAt`, so that a row that moves
+  keeps the keyboard and what its fields hold.
 - A related record is its id. A `ReferenceField` links a list of them,
   capped by `maxItems`, and a `SingleReferenceField` holds one in a
   nullable cell (`textOrNull`, `numberOrNull`): the record's row with a

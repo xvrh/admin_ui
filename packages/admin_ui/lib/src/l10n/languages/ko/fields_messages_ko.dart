@@ -157,6 +157,9 @@ class const FieldsMessagesKo([super.localeName = 'ko']) extends FieldsMessages {
   String removeItemAt(int position) => '${number(position)}번째 항목 제거';
 
   @override
+  String moveItemAt(int position) => '${number(position)}번째 항목 이동';
+
+  @override
   String get noItemsYet => '아직 항목이 없습니다.';
 
   @override

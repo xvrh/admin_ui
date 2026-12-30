@@ -572,6 +572,8 @@ class const _DetailsView({
               key: CatalogueKeys.variants,
               label: strings.fieldVariants,
               addLabel: strings.addVariant,
+              // The shop offers the sizes in this order.
+              reorderable: true,
               itemLabel: (v, i) =>
                   v.size.value.isEmpty ? strings.variantSize : v.size.value,
               item: (v) => FormGrid(

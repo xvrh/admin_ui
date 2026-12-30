@@ -16,6 +16,7 @@ import '../comments/comment_anchors.dart'
 import '../comments/ui/comment_field_button.dart';
 import '../common/ui/enter_keeps_focus.dart';
 import '../common/ui/field_chrome.dart';
+import '../common/ui/field_feedback_scope.dart';
 import '../common/ui/input_decoration.dart';
 import '../common/ui/kept_selection.dart';
 import '../common/ui/select.dart';
@@ -43,6 +44,7 @@ import '../theme/tokens.dart';
 import 'cell.dart';
 import 'field_binder.dart';
 import 'form_controller.dart';
+import 'relayed_scopes.dart';
 import 'value_form.dart';
 
 // ── L1 capability scopes: ambient, optional, keyed by capability id ─────────
@@ -1729,6 +1731,15 @@ class const SingleReferenceField<T, K extends Object>(
 /// required, or folded away while hidden. A `ListRules` over [cell] counts
 /// its rows: "Add at least 1 item" shows under the list, and its link in a
 /// `ValidationSummary` takes focus to the add button of an empty list.
+///
+/// With [reorderable], for a list whose order means something, each row has a
+/// handle to drag it to another place, once there are two and while the field
+/// can be edited. The row takes its values, its messages and its change marks
+/// with it, and the cell gives the records in their new order. While it is
+/// dragged a row is drawn over the page, where the kit's fields still show
+/// their messages, their marks and their languages, without their comment
+/// buttons, and a widget of the app's own in [item] finds only what the app
+/// puts above its `Navigator`.
 class const RecordListField<H>(
   final RecordListCell<H> cell, {
   super.key,
@@ -1739,6 +1750,9 @@ class const RecordListField<H>(
   /// The add button's label; "Add item" in the app's language when null.
   final String? addLabel,
   final String Function(H element, int index)? itemLabel,
+
+  /// Whether the rows can be dragged into another order.
+  final bool reorderable = false,
   final bool required = false,
   final String? description,
   final bool enabled = true,
@@ -1775,15 +1789,24 @@ class const RecordListField<H>(
           readOnly: readOnly,
           errorText: message,
           warning: warning,
-          child: Repeater(
-            itemCount: elements.length,
-            itemBuilder: (_, i) => item(elements[i]),
-            onAdd: editable ? cell.add : null,
-            onRemove: editable ? cell.removeAt : null,
-            removeLabel: name == null
-                ? null
-                : (i) => context.adminL10n.removeItem(name(elements[i], i)),
-            addLabel: addLabel ?? context.adminL10n.addItem,
+          child: _RecordKeys(
+            ids: [
+              if (reorderable)
+                for (var i = 0; i < elements.length; i++) cell.idAt(i),
+            ],
+            builder: (keys) => Repeater(
+              itemCount: elements.length,
+              itemBuilder: (_, i) => item(elements[i]),
+              keyForItem: reorderable ? (i) => keys[i] : null,
+              onAdd: editable ? cell.add : null,
+              onRemove: editable ? cell.removeAt : null,
+              onReorder: reorderable ? cell.move : null,
+              aroundDragged: _aroundDragged,
+              removeLabel: name == null
+                  ? null
+                  : (i) => context.adminL10n.removeItem(name(elements[i], i)),
+              addLabel: addLabel ?? context.adminL10n.addItem,
+            ),
           ),
         );
       },
@@ -1794,4 +1817,72 @@ class const RecordListField<H>(
       child: field,
     );
   }
+}
+
+/// Keeps a key for each record of [ids], the rows of a list that reorders.
+class const _RecordKeys({
+  required final List<Object> ids,
+  required final Widget Function(List<Key> keys) builder,
+}) extends StatefulWidget {
+  @override
+  State<_RecordKeys> createState() => _RecordKeysState();
+}
+
+class _RecordKeysState extends State<_RecordKeys> {
+  var _keys = <Object, Key>{};
+
+  @override
+  Widget build(BuildContext context) {
+    final ids = widget.ids;
+    // A form can write a value by emptying the list and filling it again. The
+    // records are then all new, and each takes the row that was in its place.
+    final rows = ids.any(_keys.containsKey) ? <Key>[] : [..._keys.values];
+    _keys = {
+      for (final (i, id) in ids.indexed)
+        id: _keys[id] ?? rows.elementAtOrNull(i) ?? UniqueKey(),
+    };
+    return widget.builder([for (final id in ids) _keys[id]!]);
+  }
+}
+
+/// Reads the scopes around [list] that the fields of a row need while it is
+/// dragged, for them to keep their state, their height, their message and their
+/// marks, and returns what puts them around the row.
+Widget Function(Widget row) _aroundDragged(BuildContext list) {
+  X? scope<X extends InheritedWidget>() =>
+      list.getInheritedWidgetOfExactType<X>();
+  final opener = OpenerScopes.of(list);
+  final form = scope<ValueFormScope>();
+  final errors = scope<FieldErrorsScope>();
+  final feedback = scope<FieldFeedbackScope>();
+  final changes = scope<ChangeScope>();
+  return (row) {
+    if (changes != null) {
+      row = ChangeScope(
+        index: changes.index,
+        revision: changes.revision,
+        read: changes.read,
+        onRevertField: changes.onRevertField,
+        language: changes.language,
+        mark: changes.mark,
+        child: row,
+      );
+    }
+    if (feedback != null) {
+      row = FieldFeedbackScope(
+        reserveErrorLine: feedback.reserveErrorLine,
+        validated: feedback.validated,
+        pending: feedback.pending,
+        markOptional: feedback.markOptional,
+        child: row,
+      );
+    }
+    if (errors != null) {
+      row = FieldErrorsScope(errors: errors.errors, child: row);
+    }
+    if (form != null) {
+      row = ValueFormScope(controller: form.controller, child: row);
+    }
+    return RelayedScopes(opener: opener, child: row);
+  };
 }

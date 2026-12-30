@@ -157,6 +157,9 @@ class const FieldsMessagesZh([super.localeName = 'zh']) extends FieldsMessages {
   String removeItemAt(int position) => '移除第 ${number(position)} 项';
 
   @override
+  String moveItemAt(int position) => '移动第 ${number(position)} 项';
+
+  @override
   String get noItemsYet => '暂无项目。';
 
   @override

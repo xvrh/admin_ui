@@ -162,6 +162,9 @@ class const FieldsMessagesTr([super.localeName = 'tr']) extends FieldsMessages {
   String removeItemAt(int position) => '${number(position)}. öğeyi kaldır';
 
   @override
+  String moveItemAt(int position) => '${number(position)}. öğeyi taşı';
+
+  @override
   String get noItemsYet => 'Henüz öğe yok.';
 
   @override
