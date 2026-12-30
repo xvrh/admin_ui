@@ -18,6 +18,15 @@ const _demoSeeds = [
   Color(0xFFD97706),
 ];
 
+/// The palettes a theme draws its toasts in, where they are not the page's.
+/// Such a toast draws its action's label from the brand, and no button.
+final _toastPalettes = {
+  for (final theme in adminThemes) ...{
+    '${theme.name} Light toast': ?theme.tokens.feedback.toastPalette,
+    '${theme.name} Dark toast': ?theme.dark?.feedback.toastPalette,
+  },
+};
+
 /// Brand colours so dark that they merge with a dark page.
 const _darkSeeds = [
   Color(0xFF111827),
@@ -455,11 +464,51 @@ void main() {
         }
       });
 
+      if (palette.brightness == Brightness.dark) {
+        test('$name: a lifted button stands off under the pointer too', () {
+          var lifted = 0;
+          for (var hue = 0.0; hue < 360; hue += 15) {
+            for (final saturation in const [0.15, 0.6, 1.0]) {
+              for (final lightness in const [0.03, 0.1, 0.2]) {
+                final seed = HSLColor.fromAHSL(
+                  1,
+                  hue,
+                  saturation,
+                  lightness,
+                ).toColor();
+                final p = palette.branded(seed);
+                if (p.primary == seed) continue;
+                lifted++;
+                _expectLiftedSteps(p, palette, '$name + ${_hex(seed)}');
+              }
+            }
+          }
+          expect(lifted, greaterThan(150));
+        });
+      }
+    }
+
+    for (final MapEntry(key: name, value: palette) in {
+      ...palettes,
+      ..._toastPalettes,
+    }.entries) {
       test('$name keeps the kit accents and its own primary', () {
+        // Violet is lost on the two toasts a light page draws on a dark grey,
+        // so it moves there, by a hair.
+        const violet = Color(0xFF7C3AED);
+        final moved = {
+          'Material Light toast': const Color(0xFF8243EE),
+          'Carbon Light toast': const Color(0xFF874AEE),
+        }[name];
         for (final seed in [...adminAccents.values, palette.primary]) {
+          final fill = seed == violet ? moved ?? seed : seed;
           final branded = palette.branded(seed);
-          expect(branded.primary, seed, reason: _hex(seed));
-          expect(branded.branded(seed).primary, seed, reason: _hex(seed));
+          expect(branded.primary, fill, reason: _hex(seed));
+          expect(branded.branded(seed).primary, fill, reason: _hex(seed));
+          if (fill != seed) continue;
+          final derived = _baseOf(branded);
+          expect(branded.primaryHover, derived.primaryHover);
+          expect(branded.primaryActive, derived.primaryActive);
         }
       });
     }
@@ -480,14 +529,67 @@ void main() {
     test('a dark palette lifts a dark seed the least, in its hue', () {
       for (final (seed, fill) in const [
         (Color(0xFF111827), Color(0xFF435E99)),
+        (Color(0xFF1F2937), Color(0xFF496182)),
+        (Color(0xFF1A1A2E), Color(0xFF58589B)),
+        (Color(0xFF0A2540), Color(0xFF1A61A8)),
+        (Color(0xFF4A154B), Color(0xFF9D2C9F)),
+        (Color(0xFF1E3A8A), Color(0xFF2D56CD)),
+        (Color(0xFF14532D), Color(0xFF1A6E3B)),
         (Color(0xFF7F1D1D), Color(0xFFB52929)),
         (_black, Color(0xFF606060)),
+        // Near black, HSL calls a slight tint fully saturated.
+        (Color(0xFF000001), Color(0xFF5E5E68)),
+        (Color(0xFF00000A), Color(0xFF5E5E68)),
+        (Color(0xFF00000B), Color(0xFF5E5E6D)),
+        (Color(0xFF030712), Color(0xFF545F7E)),
+        (Color(0xFF100000), Color(0xFF835252)),
       ]) {
-        expect(irisDarkPalette.branded(seed).primary, fill);
+        final p = irisDarkPalette.branded(seed);
+        expect(p.primary, fill, reason: _hex(seed));
+        _expectLiftedSteps(p, irisDarkPalette, _hex(seed));
       }
-      // One blue step above black, which HSL calls fully saturated.
-      final p = irisDarkPalette.branded(const Color(0xFF000001)).primary;
-      expect(p.b - p.r, lessThan(0.05), reason: _hex(p));
+    });
+
+    test('dark seeds one step apart are lifted to fills close by', () {
+      for (var i = 0; i < 4000; i++) {
+        final most = const [12, 24, 48, 96][i % 4];
+        final channels = [for (var c = 0; c < 3; c++) random.nextInt(most)];
+        Color branded() => irisDarkPalette
+            .branded(Color.fromARGB(255, channels[0], channels[1], channels[2]))
+            .primary;
+        final before = branded();
+        channels[random.nextInt(3)]++;
+        expect(
+          _distance(before, branded()),
+          lessThan(0.08),
+          reason: '$channels: ${_hex(before)}, ${_hex(branded())}',
+        );
+      }
+    });
+
+    test('a bright seed is not darkened where the raised fills are light', () {
+      // A dark page and card over light menus, dialogs and sheets.
+      final p = materialPalette.copyWith(
+        surface: const Color(0xFF1E212C),
+        background: const Color(0xFF15171F),
+      );
+      expect(p.brightness, Brightness.dark);
+      expect(p.popoverSurface.computeLuminance(), greaterThan(0.8));
+      for (final seed in const [Color(0xFFFACC15), Color(0xFF86EFAC), _white]) {
+        expect(p.branded(seed).primary, seed);
+      }
+    });
+
+    test('a translucent seed is not lifted', () {
+      for (final seed in const [
+        Color(0x80111827),
+        Color(0xCC111827),
+        Color(0xB3000000),
+      ]) {
+        final p = irisDarkPalette.branded(seed);
+        expect(p.primary, seed);
+        expect(p.primaryHover, _baseOf(p).primaryHover);
+      }
     });
 
     test('a primary that merges with its own dark palette is kept', () {
@@ -1033,6 +1135,39 @@ void _expectStandsOff(
     final floor = math.min(2.5, contrastRatio(base.primary, surface));
     _expectAtLeast(branded.primary, [surface], floor, why);
   }
+}
+
+/// [branded]'s lifted primary still stands off when hovered and pressed, as
+/// far as [base]'s own does or by 2:1 and 1.7:1. Both steps go one way, can be
+/// seen and carry the text, and the control accent follows them.
+void _expectLiftedSteps(AdminPalette branded, AdminPalette base, String why) {
+  final AdminPalette(:primary, :primaryHover, :primaryActive) = branded;
+  final steps =
+      '$why: ${_hex(primary)}, ${_hex(primaryHover)}, '
+      '${_hex(primaryActive)}';
+  for (final surface in _buttonSurfaces(base)) {
+    for (final (fill, own, floor) in [
+      (primaryHover, base.primaryHover, 2.0),
+      (primaryActive, base.primaryActive, 1.7),
+    ]) {
+      final least = math.min(floor, contrastRatio(own, surface));
+      _expectAtLeast(fill, [surface], least, steps);
+    }
+  }
+  _expectAtLeast(branded.onPrimary, [primaryHover, primaryActive], 4.5, steps);
+  // The smallest steps a shipped palette's own primary takes.
+  _expectAtLeast(primaryHover, [primary], 1.12, steps);
+  _expectAtLeast(primaryActive, [primaryHover], 1.03, steps);
+
+  double sign(Color from, Color to) =>
+      (relativeLuminance(to) - relativeLuminance(from)).sign;
+  final way = sign(primary, primaryHover);
+  expect(sign(primaryHover, primaryActive), way, reason: steps);
+  expect(
+    sign(branded.controlAccent, branded.controlAccentHover),
+    way,
+    reason: steps,
+  );
 }
 
 OutlineInputBorder _outline(Color color, double width, double radius) =>

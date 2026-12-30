@@ -327,8 +327,9 @@ class const AdminPalette({
 
   /// The [controlAccent] fill while hovered: [primaryHover] while
   /// [controlAccent] is [primary], otherwise [controlAccent] stepped the way
-  /// [primaryHover] steps [primary], so [onControlAccent] keeps its contrast.
-  /// Like [primaryHover], it may stand nearer [surface] than the rest fill.
+  /// [primaryHover] steps [primary], lighter or darker, with [onControlAccent]
+  /// at 3:1 or more on it. Like [primaryHover], it may stand nearer [surface]
+  /// than the rest fill.
   Color get controlAccentHover => _derived.controlAccentHover;
 
   /// Input placeholder text, at least 4.5:1 on [surface]: [foregroundMuted]
@@ -1015,14 +1016,20 @@ class const AdminPalette({
   ///
   /// The seed's lightness is nudged, minimally, until white or near-black
   /// reads on it at 4.5:1, so the primary fill is AA for any seed. On a dark
-  /// palette it also moves until the fill stands off every surface a button
-  /// lies on ([background], [surface], [popoverSurface], [modalSurface] and
-  /// [sheetSurface]) by the contrast this palette's own [primary] has with
-  /// it, 2.5:1 at most. So a very dark seed is lifted, its hue kept, and a
-  /// black or dark grey one becomes a lighter grey. Where no lightness does
-  /// both, the text reads. A light palette takes a very dark seed as it is.
+  /// palette an opaque seed is then lifted, its hue kept, until the fill also
+  /// stands off every surface a button lies on ([background], [surface],
+  /// [popoverSurface], [modalSurface] and [sheetSurface]) by the contrast this
+  /// palette's own [primary] has with it, 2.5:1 at most. The nearer the seed
+  /// is to a grey, the less of its saturation the fill keeps: black becomes a
+  /// grey. Where nothing lighter does both, the text reads. A light palette
+  /// lifts no seed, nor does a dark one a translucent seed.
   ///
-  /// [primaryStrong] is recomputed from it, [primarySubtle] and
+  /// A lifted fill has a [primaryHover] and a [primaryActive] of its own, one
+  /// and two small steps lighter, or darker where its text would not read on
+  /// the lighter ones, so a button does not merge with its card under the
+  /// pointer either.
+  ///
+  /// [primaryStrong] is recomputed from the fill, [primarySubtle] and
   /// [primaryFaint] tint it toward this palette's own [surface] (dark tints in
   /// a dark theme), and the authored primary-derived roles ([onPrimary],
   /// [primaryText], [primaryHover], [primaryActive], [focusRing],
@@ -1045,7 +1052,10 @@ class const AdminPalette({
   /// [modalSurface], [sheetSurface]) are kept. [chart] is kept: charts don't
   /// follow the brand. So is the [stateLayer].
   AdminPalette branded(Color seed) {
-    final fill = _brandFill(seed);
+    final (fill, :lifted) = _brandFill(seed);
+    final (Color? hover, Color? pressed) = lifted
+        ? _liftedSteps(fill)
+        : (null, null);
     final dark = brightness == Brightness.dark;
     final selection = _navSelectedFill;
     final (Color? navFill, Color? navText) = switch (selection) {
@@ -1088,6 +1098,8 @@ class const AdminPalette({
       dangerText: _dangerText,
       successText: _successText,
       infoText: _infoText,
+      primaryHover: hover,
+      primaryActive: pressed,
       dangerHover: _dangerHover,
       dangerActive: _dangerActive,
       controlBorder: _controlBorder,
@@ -1118,15 +1130,17 @@ class const AdminPalette({
     );
   }
 
-  /// [seed] with its lightness moved the least distance (either way) that
-  /// lets [foregroundOn] reach 4.5:1 on it and, on a dark palette, stands it
-  /// off the surfaces a button lies on. Where no lightness does both, the
-  /// one that reads.
-  Color _brandFill(Color seed) {
+  /// [seed] with its lightness moved the least distance, either way, that lets
+  /// [foregroundOn] reach 4.5:1 on it. On a dark palette an opaque one is then
+  /// lifted, never darkened, until it also stands off the surfaces a button
+  /// lies on; where nothing lighter does both, it is not lifted.
+  (Color, {bool lifted}) _brandFill(Color seed) {
     bool reads(Color c) => contrastRatio(foregroundOn(c), c) >= _textContrast;
-    var hsl = HSLColor.fromColor(seed);
+    final hsl = HSLColor.fromColor(seed);
     final readable = reads(seed) ? seed : _nearestLightness(hsl, reads) ?? seed;
-    if (brightness == Brightness.light) return readable;
+    if (brightness == Brightness.light || seed.a < 1) {
+      return (readable, lifted: false);
+    }
 
     final card = Color.alphaBlend(surface, background);
     final floors = [
@@ -1142,12 +1156,32 @@ class const AdminPalette({
     ];
     bool standsOff(Color c) =>
         floors.every((f) => contrastRatio(c, f.$1) >= f.$2);
-    if (standsOff(readable)) return readable;
+    if (standsOff(readable)) return (readable, lifted: false);
 
-    if (_isNeutral(seed)) {
-      hsl = hsl.withSaturation(math.min(hsl.saturation, _greySaturation));
-    }
-    return _nearestLightness(hsl, (c) => standsOff(c) && reads(c)) ?? readable;
+    // Near black, one step of one channel is a full saturation, so what a seed
+    // keeps of it grows with its spread.
+    final kept = 0.05 + 8 * math.max(0, _spread(seed) - _neutralSpread);
+    final lifted = _nearestLightness(
+      hsl.withSaturation(math.min(hsl.saturation, kept)),
+      (c) => standsOff(c) && reads(c),
+      ways: const [1],
+    );
+    return (lifted ?? readable, lifted: lifted != null);
+  }
+
+  /// The hovered and pressed fills of [fill], one that [_brandFill] lifted.
+  /// The shade other fills take under light content would send it back into
+  /// its card. So it steps lighter, or, where its text would not read on the
+  /// lighter pressed fill, darker by as little.
+  (Color, Color) _liftedSteps(Color fill) {
+    final pressed = _stepped(fill, _liftedPressed, lighter: true);
+    final lighter =
+        pressed != null &&
+        contrastRatio(foregroundOn(fill), pressed) >= _textContrast;
+    return (
+      _stepped(fill, _liftedHover, lighter: lighter)!,
+      _stepped(fill, _liftedPressed, lighter: lighter)!,
+    );
   }
 
   /// The authored colours, in declaration order: the required roles, then the
@@ -1256,16 +1290,21 @@ const _sameColour = 1.1;
 
 /// Whether [color] is a grey: its channels within a few steps of each other,
 /// with no hue a brand would recolour.
-bool _isNeutral(Color color) {
+bool _isNeutral(Color color) => _spread(color) < _neutralSpread;
+const _neutralSpread = 0.04;
+
+/// How far apart [color]'s channels are, from 0, a grey, to 1.
+double _spread(Color color) {
   final channels = [color.r, color.g, color.b];
-  return channels.reduce(math.max) - channels.reduce(math.min) < 0.04;
+  return channels.reduce(math.max) - channels.reduce(math.min);
 }
 
-/// The most saturation a grey keeps as [AdminPalette.branded] lifts it: near
-/// black, one step of one channel is a full saturation.
-const _greySaturation = 0.05;
-
 const _stateStep = 0.07;
+
+/// The contrast that the hovered and the pressed fill have with the one at
+/// rest, where [AdminPalette.branded] lifted it.
+const _liftedHover = 1.15;
+const _liftedPressed = 1.28;
 
 /// How much further from the page a selected table row stands than a hovered
 /// stripe, as a contrast ratio: enough that the two never read as one.
@@ -1408,6 +1447,10 @@ class _DerivedRoles(final AdminPalette p) {
               p.controlAccent,
               p.onControlAccent,
             )?.at(_hoverLayer) ??
+            // Lighter where the button's is, as under a lifted brand.
+            (relativeLuminance(p.primaryHover) > relativeLuminance(p.primary)
+                ? _stepped(p.controlAccent, _liftedHover, lighter: true)
+                : null) ??
             _shadeAway(p.controlAccent, p.onControlAccent, _stateStep);
 
   late final Color placeholder =
@@ -1621,12 +1664,16 @@ Color _shadeAway(Color fill, Color on, double amount) {
   return hsl.withLightness(lightness.clamp(0.0, 1.0)).toColor();
 }
 
-/// [color] with its lightness moved the least distance, either way, that
-/// passes [test]. Null where no lightness does.
-Color? _nearestLightness(HSLColor color, bool Function(Color) test) {
+/// [color] with its lightness moved the least distance that passes [test],
+/// darker (-1) or lighter (1) as [ways] allows. Null where no lightness does.
+Color? _nearestLightness(
+  HSLColor color,
+  bool Function(Color) test, {
+  List<int> ways = const [-1, 1],
+}) {
   for (var step = 1; step <= 200; step++) {
-    for (final delta in [-step * 0.005, step * 0.005]) {
-      final lightness = color.lightness + delta;
+    for (final way in ways) {
+      final lightness = color.lightness + way * step * 0.005;
       if (lightness < 0 || lightness > 1) continue;
       final candidate = color.withLightness(lightness).toColor();
       if (test(candidate)) return candidate;
@@ -1634,6 +1681,15 @@ Color? _nearestLightness(HSLColor color, bool Function(Color) test) {
   }
   return null;
 }
+
+/// [fill] made lighter or darker until it has [contrast] with [fill] as it
+/// was. Null where white or black comes first.
+Color? _stepped(Color fill, double contrast, {required bool lighter}) =>
+    _nearestLightness(
+      HSLColor.fromColor(fill),
+      (c) => contrastRatio(c, fill) >= contrast,
+      ways: [lighter ? 1 : -1],
+    );
 
 /// The lowest contrast [color] has against any of [surfaces] — as computed,
 /// and as both are painted, so a colour found right at a threshold still
