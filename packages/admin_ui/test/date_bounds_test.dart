@@ -636,6 +636,48 @@ void main() {
       }, variant: desktop);
     }
 
+    // The part typed in, the first, the middle or the last of its cells, and
+    // what is typed in it: a day inside, then one that is not.
+    for (final (locale, cell, inside, outside, kept) in [
+      ('fr', 0, '18', '25', DateTime(2026, 6, 18)),
+      ('ar', 0, '18', '25', DateTime(2026, 6, 18)),
+      ('en', 1, '18', '25', DateTime(2026, 6, 18)),
+      ('ja', 2, '18', '25', DateTime(2026, 6, 18)),
+      ('ja', 2, '18', '2525', DateTime(2026, 6, 18)),
+      ('ja', 2, '1119', '25', DateTime(2026, 6, 19)),
+      ('ja', 1, '07', '08', DateTime(2026, 7, 15)),
+      ('en', 2, '2026', '2027', _value),
+    ]) {
+      testWidgets('keeps $inside typed in cell $cell in $locale when $outside '
+          'is typed over it', (tester) async {
+        for (final again in [
+          // Back in the cell, with a click.
+          () => tester.tap(find.byType(EditableText).at(cell), kind: .mouse),
+          // Straight on, in the last one.
+          if (cell == 2) () async {},
+        ]) {
+          for (final frames in [true, false]) {
+            await openDate(
+              tester,
+              DateHost(
+                key: UniqueKey(),
+                initial: _value,
+                min: _min,
+                max: inside == '07' ? last : _max,
+                locale: locale,
+              ),
+            );
+            await typeDate(tester, inside, cell: cell, frames: frames);
+            expect(hostOf(tester).value, kept);
+            await again();
+            await tester.pump();
+            await typeKeys(tester, outside, frames: frames);
+            expect(hostOf(tester).value, kept);
+          }
+        }
+      }, variant: desktop);
+    }
+
     testWidgets('gives it back once pasted over a part of another', (
       tester,
     ) async {

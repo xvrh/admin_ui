@@ -327,10 +327,10 @@ class const AdminPalette({
 
   /// The [controlAccent] fill while hovered: [primaryHover] while
   /// [controlAccent] is [primary]. Otherwise it takes the step its own content
-  /// asks for, as [primaryHover] does by [onPrimary], and a lighter one where
-  /// [branded] made [primaryHover] lighter. [onControlAccent] keeps 3:1 or
-  /// more on it. Like [primaryHover], it may stand nearer [surface] than the
-  /// rest fill.
+  /// asks for, as [primaryHover] does by [onPrimary]. Where [branded] made
+  /// [primaryHover] lighter it is a small step, lighter too if
+  /// [onControlAccent] still reads on it at 4.5:1. Like [primaryHover], it may
+  /// stand nearer [surface] than the rest fill.
   Color get controlAccentHover => _derived.controlAccentHover;
 
   /// Input placeholder text, at least 4.5:1 on [surface]: [foregroundMuted]
@@ -1030,10 +1030,9 @@ class const AdminPalette({
   /// the lighter ones, so a button does not merge with its card under the
   /// pointer either. So has an opaque seed that needs no lift, where the
   /// pressed fill it derives would stand off one of those surfaces by less
-  /// than 1.6:1, or than 0.56 of the contrast this palette's own [primary]
-  /// has with it where that is lower, and the small steps would not. A
-  /// [copyWith] of the [primary] alone keeps these two fills: to change the
-  /// colour again, call [branded] again.
+  /// than 1.6:1, or than this palette's own [primary] does, and the small
+  /// steps would not. A [copyWith] of the [primary] alone keeps these two
+  /// fills: to change the colour again, call [branded] again.
   ///
   /// [primaryStrong] is recomputed from the fill, [primarySubtle] and
   /// [primaryFaint] tint it toward this palette's own [surface] (dark tints in
@@ -1064,7 +1063,7 @@ class const AdminPalette({
       return branded;
     }
     final (hover, pressed) = _smallSteps(fill);
-    final standsOff = _standsOff(_pressedContrast, share: _pressedShare);
+    final standsOff = _standsOff(_pressedContrast);
     return lifted || !standsOff(branded.primaryActive) && standsOff(pressed)
         ? branded.copyWith(primaryHover: hover, primaryActive: pressed)
         : branded;
@@ -1170,9 +1169,9 @@ class const AdminPalette({
     return (lifted ?? readable, lifted: lifted != null);
   }
 
-  /// Whether a fill stands off every surface a button lies on, by [share] of
-  /// the contrast [primary] has with it, [most] at most.
-  bool Function(Color fill) _standsOff(double most, {double share = 1}) {
+  /// Whether a fill stands off every surface a button lies on, by the contrast
+  /// [primary] has with it, [most] at most.
+  bool Function(Color fill) _standsOff(double most) {
     final card = Color.alphaBlend(surface, background);
     final floors = [
       for (final under in {
@@ -1183,7 +1182,7 @@ class const AdminPalette({
           for (final under in [background, card])
             Color.alphaBlend(raised, under),
       })
-        (under, math.min(most, share * contrastRatio(primary, under))),
+        (under, math.min(most, contrastRatio(primary, under))),
     ];
     return (fill) => floors.every((f) => contrastRatio(fill, f.$1) >= f.$2);
   }
@@ -1300,13 +1299,9 @@ const _uiContrast = 3.0;
 /// dark palette, where the palette's own primary has as much.
 const _fillContrast = 2.5;
 
-/// The least the pressed fill of a seed that needs no lift has with them: a
-/// little less than the kit's accents have on every dark page, so they keep
-/// their steps. Where the palette's own primary stands nearer a surface, a
-/// share of what it has there, low enough that a theme branded with its own
-/// primary keeps the usual steps.
+/// The same for the pressed fill of a seed that needs no lift: a little less
+/// than the kit's accents have on every dark page, so they keep their steps.
 const _pressedContrast = 1.6;
-const _pressedShare = 0.56;
 
 /// The opacity [AdminPalette.heatFill] lays its accent at for a share of 0.
 const _heatFloor = 0.06;
@@ -1474,11 +1469,22 @@ class _DerivedRoles(final AdminPalette p) {
               p.controlAccent,
               p.onControlAccent,
             )?.at(_hoverLayer) ??
-            // Lighter where [AdminPalette.branded] made the button's so.
-            (p.primaryHover == _stepped(p.primary, _smallHover, lighter: true)
-                ? _stepped(p.controlAccent, _smallHover, lighter: true)
-                : null) ??
-            _shadeAway(p.controlAccent, p.onControlAccent, _stateStep);
+            _controlAccentHoverStep();
+
+  /// The step the accent takes under light content: where
+  /// [AdminPalette.branded] made the button lighter, as small and lighter too,
+  /// or darker if its content would not read there.
+  Color _controlAccentHoverStep() {
+    final AdminPalette(:primary, :primaryHover, :controlAccent) = p;
+    if (primaryHover != _stepped(primary, _smallHover, lighter: true)) {
+      return _shadeAway(controlAccent, p.onControlAccent, _stateStep);
+    }
+    final lighter = _stepped(controlAccent, _smallHover, lighter: true);
+    return lighter != null &&
+            contrastRatio(p.onControlAccent, lighter) >= _textContrast
+        ? lighter
+        : _stepped(controlAccent, _smallHover, lighter: false)!;
+  }
 
   late final Color placeholder =
       contrastRatio(p.foregroundMuted, p.surface) >= _textContrast

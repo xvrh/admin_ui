@@ -2757,9 +2757,9 @@
   29, 2:30 AM went by March 29 and ended on 3:30 AM in Paris, and a date without
   a time could end on 1 AM where the clock changes at midnight, as in Santiago.
 - In a `MaskedDateField`, and a `DateBody` whose `editor` is `inline` or
-  `masked`, the month, the day or the year can be double-clicked and typed over,
-  and the rest of the date stays. 07 typed over the month of 06/15/2026 gave
-  July 13, 1026, with no message.
+  `masked`, the month, the day or the year can be selected and typed over, and
+  the rest of the date stays. 07 typed over the month of 06/15/2026 gave July
+  13, 1026, with no message.
 - `WidgetState.focused` is reported only while a focus ring would show, in the
   states a `Tappable.states` builds from and in the `statesController` of
   `Tappable`, `IconAction`, `Toggle`, `Check`, `ChoiceOption`, `SegmentOption`,
@@ -3351,8 +3351,9 @@
   darker where its label would not read on the lighter ones. It went darker by
   larger steps: with `Color(0xFF14532D)` or `Color(0xFF00704A)` in Iris dark,
   the pressed button was as dark as the card it lay on. Where the button gets
-  lighter, a checked checkbox and the other controls filled with the accent do
-  too when hovered. After `branded(seed)`, a `copyWith(primary: …)` keeps the
+  lighter, a checked checkbox, a picked day and the other controls filled with
+  the accent take as small a step when hovered, lighter too where what is drawn
+  on them still reads. After `branded(seed)`, a `copyWith(primary: …)` keeps the
   hovered and pressed fills of the seed: call `branded` again to change the
   colour.
 - Light palettes are as they were for every brand colour. So are, in dark mode,
@@ -3360,17 +3361,17 @@
   the `adminAccents`. Of these Violet alone moves, by a hair, in the dark toasts
   that light Material and light Carbon draw.
 - A mouse click lights no focus ring, as in a browser. One showed wherever a
-  click brought the focus: on Cancel in a dialog that a click opened, on the
-  first button of a `Modal` or a `SideSheet`, on the button of a menu closed by
-  a click, and on a `ZoomView`, the divider of a `SplitView`, a crop or a line
-  of a `JsonView` under the mouse. The next key shows it there, a modifier key
-  alone aside. A ring that a key lit stays while the focus does: after Tab to
-  Delete and a click on Refresh, Enter still runs Delete, and Delete keeps its
-  ring. A field that a click on Save or on an entry of a `ValidationSummary`
-  leads to still shows its ring, and so does the row or the card the user comes
-  back to, both until the focus moves on. A text field, a `Select` and a date
-  field keep their focused edge after a click, and a finger still hides every
-  ring until a key. An app that wants the ring after a click too sets
+  click brought the focus: on Cancel in a dialog that a click opened, on a
+  button with `autofocus` in a `Modal` or a `SideSheet`, on the button of a menu
+  closed by a click, and on a `ZoomView`, the divider of a `SplitView` or a crop
+  under the mouse. The next key shows it there, a modifier key alone aside. A
+  ring that a key lit stays while the focus does: after Tab to Delete and a
+  click on Refresh, Enter still runs Delete, and Delete keeps its ring. A field
+  that a click on Save or on an entry of a `ValidationSummary` leads to still
+  shows its ring, and so does the row or the card the user comes back to, both
+  until the focus moves on. A text field, a `Select` and a date field keep their
+  focused edge after a click, and a finger still hides every ring until a key.
+  An app that wants the ring after a click too, but on a table's cell, sets
   `FocusManager.instance.highlightStrategy` to
   `FocusHighlightStrategy.alwaysTraditional`.
 - After a click on a cell of a `CollectionTable` or a `SliverCollectionTable`,

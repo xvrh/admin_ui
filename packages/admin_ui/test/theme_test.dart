@@ -519,6 +519,17 @@ void main() {
           expect(branded.primary, fill, reason: _hex(seed));
           expect(branded.branded(seed).primary, fill, reason: _hex(seed));
           if (fill != seed) continue;
+          // A toast draws no button. Fluent's own dark blue would press into
+          // its card, and goes lighter, as the hover Fluent gives it does.
+          if (_toastPalettes.containsKey(name)) continue;
+          if (name == 'Fluent Dark' && seed == palette.primary) {
+            expect(
+              relativeLuminance(branded.primaryHover),
+              greaterThan(relativeLuminance(seed)),
+            );
+            _expectSmallSteps(branded, palette, _hex(seed));
+            continue;
+          }
           final derived = _baseOf(branded);
           expect(branded.primaryHover, derived.primaryHover);
           expect(branded.primaryActive, derived.primaryActive);
@@ -1206,7 +1217,7 @@ void _expectStandsOff(
 
 /// [branded]'s primary still stands off when hovered and pressed, as far as
 /// [base]'s own does or by 2:1 and 1.7:1. Both steps go one way, can be seen
-/// and carry the text, and the control accent follows them.
+/// and carry the text, and so does the control accent when hovered.
 void _expectSmallSteps(AdminPalette branded, AdminPalette base, String why) {
   final AdminPalette(:primary, :primaryHover, :primaryActive) = branded;
   final steps =
@@ -1230,11 +1241,20 @@ void _expectSmallSteps(AdminPalette branded, AdminPalette base, String why) {
       (relativeLuminance(to) - relativeLuminance(from)).sign;
   final way = sign(primary, primaryHover);
   expect(sign(primaryHover, primaryActive), way, reason: steps);
-  expect(
-    sign(branded.controlAccent, branded.controlAccentHover),
-    way,
-    reason: steps,
-  );
+
+  // A picked day's number is drawn on the accent, and a checked box beside a
+  // button that gets lighter stays as clear as it.
+  final AdminPalette(:controlAccent, :controlAccentHover) = branded;
+  final accent = '$steps; ${_hex(controlAccent)}, ${_hex(controlAccentHover)}';
+  _expectAtLeast(branded.onControlAccent, [controlAccentHover], 4.5, accent);
+  if (way > 0) {
+    _expectAtLeast(
+      controlAccentHover,
+      [branded.surface, branded.background],
+      2.5,
+      accent,
+    );
+  }
 }
 
 OutlineInputBorder _outline(Color color, double width, double radius) =>

@@ -86,10 +86,11 @@ enum DateEditorStyle { segmented, masked, inline }
 /// The segmented editor reports a date as each of its parts goes in, so one
 /// that ends outside can pass by others that do not: 07/2 on the way to 07/25.
 /// It then reports the value there was before that date, null for none. One
-/// typed before stays once the keyboard has been to its last part, or left the
-/// cells, or once it got Enter. The message waits while parts still to come can
-/// bring the date inside: with [min] in June, 01/05 has none until its year is
-/// in, or until Enter or the keyboard leaving the cells.
+/// typed before stays once the keyboard has been to its last part or left the
+/// cells, once it got Enter, or as one of its parts is typed again. The message
+/// waits while parts still to come can bring the date inside: with [min] in
+/// June, 01/05 has none until its year is in, or until Enter or the keyboard
+/// leaving the cells.
 ///
 /// The other editors report a date once it is whole, and null as soon as their
 /// text is emptied: a date outside typed after that leaves the field empty.
@@ -474,8 +475,9 @@ class _MaskedEditorState extends State<_MaskedEditor> {
 /// through it, and gives back the value there was before this entry. A message
 /// says so once the parts still to be typed cannot bring it inside.
 ///
-/// An entry ends once the last part of the date is in or was left as it is, at
-/// Enter, with a paste, and as the keyboard leaves the cells.
+/// An entry ends once the last part of the date is in or was left as it is, as
+/// a part of it is typed again, at Enter, with a paste, and as the keyboard
+/// leaves the cells.
 class const _DateEditor({
   super.key,
   required final DateTime? value,
@@ -509,6 +511,9 @@ class _DateEditorState extends State<_DateEditor> {
 
   /// Whether the last entry is over: the next key starts another.
   bool _over = false;
+
+  /// The parts typed in this entry.
+  final _typed = <DatePart>{};
 
   /// The date the field held, or had before it was emptied, as the keyboard came
   /// to the cells or since as another value did: its day is taken whatever the
@@ -576,6 +581,7 @@ class _DateEditorState extends State<_DateEditor> {
 
   /// Takes the value as the one the next entry starts from.
   void _begin() {
+    _typed.clear();
     _start = _told = widget.value;
     _given = widget.last;
   }
@@ -609,8 +615,16 @@ class _DateEditorState extends State<_DateEditor> {
 
   void _emit({int? year, int? month, int? day, int? hour, int? minute}) {
     // A date outside is still to be corrected, and gives back the same value.
-    if (_over && _draft == null) _start = _told = _value;
+    if (_over && _draft == null) {
+      _typed.clear();
+      _start = _told = _value;
+    }
     _over = false;
+    _typed.addAll([
+      if (year != null) DatePart.year,
+      if (month != null) DatePart.month,
+      if (day != null) DatePart.day,
+    ]);
     final v = _draft ?? _value;
     final today = widget.today;
     if (day != null) _day = day;
@@ -706,9 +720,14 @@ class _DateEditorState extends State<_DateEditor> {
     ),
   );
 
-  void _onTyped({required bool past}) {
-    // 2026 typed on the 2025 of a cell passes by 2520, which ends no entry.
-    if (past) _over = false;
+  void _onTyped(DatePart? part, {required bool anew, required bool past}) {
+    if (anew && _draft == null && _typed.contains(part)) {
+      // The date it was typed in was taken: what comes is another entry.
+      _over = true;
+    } else if (past) {
+      // 2026 typed on the 2025 of a cell passes by 2520, which ends no entry.
+      _over = false;
+    }
     if (_error != null) setState(() => _error = null);
   }
 
@@ -761,6 +780,7 @@ class _DateEditorState extends State<_DateEditor> {
       ValueChanged<int> onCh, {
       DateTime? today,
       bool last = false,
+      DatePart? part,
       List<DatePart> rest = const [],
     }) => _Seg(
       value: value,
@@ -773,7 +793,8 @@ class _DateEditorState extends State<_DateEditor> {
       last: last,
       resets: _resets,
       onChanged: onCh,
-      onTyped: _onTyped,
+      onTyped: ({required anew, required past}) =>
+          _onTyped(part, anew: anew, past: past),
       // The keyboard out of the cells ends an entry wherever it is.
       onWhole: () => _onWhole(_cells.hasFocus ? rest : const []),
       onEntered: _onWhole,
@@ -795,6 +816,7 @@ class _DateEditorState extends State<_DateEditor> {
           (n) => _emit(year: n),
           today: widget.today,
           last: last,
+          part: p,
           rest: rest,
         ),
         DatePart.month => seg(
@@ -806,6 +828,7 @@ class _DateEditorState extends State<_DateEditor> {
           _partToken(p, tokens),
           (n) => _emit(month: n),
           last: last,
+          part: p,
           rest: rest,
         ),
         DatePart.day => seg(
@@ -817,6 +840,7 @@ class _DateEditorState extends State<_DateEditor> {
           _partToken(p, tokens),
           (n) => _emit(day: n),
           last: last,
+          part: p,
           rest: rest,
         ),
       };
@@ -927,8 +951,10 @@ class const _Seg({
   required final ValueChanged<int> onChanged,
 
   /// Called as a key goes in, before what it makes of the cell is reported.
-  /// `past` is for a digit typed after the last one that fits.
-  required final void Function({required bool past}) onTyped,
+  /// `past` is for a digit typed after the last one that fits, and `anew` for
+  /// the first digit of a value typed in place of another.
+  required final void Function({required bool anew, required bool past})
+  onTyped,
 
   /// Called once no digit more goes in the cell, or as it is left, after what
   /// is in it was reported.
@@ -975,6 +1001,10 @@ class _SegState extends State<_Seg> {
 
   /// What typing in it last reported.
   int? _reported;
+
+  /// How many digits of a value typed on past a full cell are in, 0 once all
+  /// are: 2026 on the 2025 of a cell is four, each of which leaves it full.
+  int _past = 0;
 
   /// Whether the last edit put a digit in, rather than took one out.
   bool _grew = false;
@@ -1036,13 +1066,13 @@ class _SegState extends State<_Seg> {
 
   void _onTyped(String character) {
     final digit = int.tryParse(asciiDigits(character)) != null;
-    widget.onTyped(
-      past:
-          digit &&
-          _edited &&
-          _isFull(_controller.text) &&
-          _controller.selection.isCollapsed,
-    );
+    final past =
+        digit &&
+        _edited &&
+        _isFull(_controller.text) &&
+        _controller.selection.isCollapsed;
+    widget.onTyped(anew: digit && (!_edited || past && _past == 0), past: past);
+    _past = digit && (past || _past > 0) ? (_past + 1) % _maxLen : 0;
     _grew = character.isNotEmpty;
     // A separator after digits typed here is done with them. One right after
     // the keyboard came by itself is the one that follows the cell before.
@@ -1096,6 +1126,7 @@ class _SegState extends State<_Seg> {
   }
 
   void _commit() {
+    _past = 0;
     if (!_edited) return;
     _edited = false;
     final text = _controller.text;

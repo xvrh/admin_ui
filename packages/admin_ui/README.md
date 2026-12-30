@@ -1192,7 +1192,7 @@ A few roles are always derived, and follow whatever the roles above resolve to:
 | Role | Derived from |
 |---|---|
 | `onControlAccent` | `onPrimary` while `controlAccent` is `primary`, otherwise white or near-black on it; for the check glyph and a toggle's knob |
-| `controlAccentHover` | `primaryHover` while `controlAccent` is `primary`, otherwise `controlAccent` stepped the way `primaryHover` steps `primary` |
+| `controlAccentHover` | `primaryHover` while `controlAccent` is `primary`, otherwise `controlAccent` stepped as its own content asks, or, where `branded` made `primaryHover` lighter, by as small a step |
 | `foregroundMutedOnTint` | `foregroundMuted`, adjusted to 4.5:1 on every tinted fill (`surfaceMuted`, `primarySubtle`, `primaryFaint`, `listHighlight`, the selected table rows, a hovered `surface`); for captions and SKUs in selected or highlighted rows |
 
 `palette.colorScheme` maps every role to Material's `ColorScheme`, so stock
