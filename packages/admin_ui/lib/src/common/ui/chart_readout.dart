@@ -123,6 +123,9 @@ class _ChartReadoutState extends State<ChartReadout>
   /// The place under the pointer or the finger.
   int? _pointed;
 
+  /// Where the pointer was on the screen as [_pointed] was read.
+  Offset _pointer = Offset.zero;
+
   /// It was a finger: the place stays read once it is lifted.
   bool _held = false;
 
@@ -141,7 +144,7 @@ class _ChartReadoutState extends State<ChartReadout>
   late final _escape = DragEscape(
     () => _change(() {
       _pointerAway = _pointed != null;
-      _keysAway = true;
+      _keysAway = holdsFocus;
     }),
   );
 
@@ -194,10 +197,12 @@ class _ChartReadoutState extends State<ChartReadout>
     _place != null ? _escape.start() : _escape.end();
   }
 
-  void _read(Offset position, {bool held = false}) {
+  /// Reads what is at [pointer], a point of the screen.
+  void _read(Offset pointer, {bool held = false}) {
     if (!widget.enabled) return;
-    final size = (context.findRenderObject()! as RenderBox).size;
-    final place = widget.places.at(position, size);
+    _pointer = pointer;
+    final box = context.findRenderObject()! as RenderBox;
+    final place = widget.places.at(box.globalToLocal(pointer), box.size);
     if (place == _pointed && held == _held) return;
     _change(() {
       _pointed = place;
@@ -219,22 +224,45 @@ class _ChartReadoutState extends State<ChartReadout>
       _pointed = null;
       _held = _pointerAway = _keysAway = false;
     });
-    // Scrolled into view, along a chart wider than what it scrolls in.
+    _reveal(place);
+  }
+
+  /// Scrolls [place] into view, along a chart wider than what it scrolls in.
+  void _reveal(int place) {
     final box = context.findRenderObject()! as RenderBox;
     box.showOnScreen(rect: widget.places.anchorOf(place, box.size));
   }
 
   @override
-  void onKeyboardFocus() => _change(() {});
+  void onKeyboardFocus() => _change(() {
+    // Escape shows a focus that was hidden, as any key does. With no card to
+    // put away it is the page's.
+    if (!_portal.isShowing &&
+        HardwareKeyboard.instance.isLogicalKeyPressed(
+          LogicalKeyboardKey.escape,
+        )) {
+      _keysAway = true;
+    }
+  });
 
   /// Goes by the chart's own focus, not that of a button in a donut's centre.
   void _onFocusChange(bool _) {
     final focused = _node.hasPrimaryFocus;
     if (focused == holdsFocus) return;
+    final manager = FocusManager.instance;
+    final tab = HardwareKeyboard.instance.isLogicalKeyPressed(
+      LogicalKeyboardKey.tab,
+    );
     _change(() {
       holdsFocus = focused;
-      _keysAway = false;
+      // Not for another window, which gives the focus back as it was.
+      if (tab || !focused && manager.primaryFocus != manager.rootScope) {
+        _keysAway = false;
+      }
     });
+    // Tab shows one end of a chart wider than its scroll view. The focus given
+    // back by a dialog or a window scrolls nothing.
+    if (_focused case final place? when tab) _reveal(place);
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
@@ -278,6 +306,13 @@ class _ChartReadoutState extends State<ChartReadout>
   Widget _card(BuildContext context, OverlayChildLayoutInfo info) {
     final place = _place;
     if (place == null) return const SizedBox.shrink();
+    // Scrolled sideways or given other data, the chart may have another place
+    // under a pointer at rest.
+    if (place == _pointed && !_held) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _pointed != null && !_held) _read(_pointer);
+      });
+    }
     final places = widget.places;
     final (side, align) = places.sideOf(place);
     final anchor = MatrixUtils.transformRect(
@@ -357,7 +392,7 @@ class _ChartReadoutState extends State<ChartReadout>
             // A browser has a finger hover where it was lifted, and nothing
             // tells that it has left.
             if (event.kind != PointerDeviceKind.touch) {
-              _read(event.localPosition);
+              _read(event.position);
             }
           },
           onExit: (_) => _leave(),
@@ -371,11 +406,11 @@ class _ChartReadoutState extends State<ChartReadout>
               onLongPressStart: enabled
                   ? (press) {
                       _pointerAway = false;
-                      _read(press.localPosition, held: true);
+                      _read(press.globalPosition, held: true);
                     }
                   : null,
               onLongPressMoveUpdate: enabled
-                  ? (press) => _read(press.localPosition, held: true)
+                  ? (press) => _read(press.globalPosition, held: true)
                   : null,
               child: OverlayPortal.overlayChildLayoutBuilder(
                 controller: _portal,
@@ -435,15 +470,16 @@ class const _MarksPainter({
   /// seconds to put in order, and no one listens to them all.
   static const _maxNodes = 300;
 
-  /// Past [_maxNodes] places, evenly spread ones, the last among them, and the
-  /// one the keyboard is on.
+  /// Past [_maxNodes] places, evenly spread ones, the last, and the one the
+  /// keyboard is on. Counted from the first: one more at the end of a live
+  /// chart leaves the others' nodes, and a reader's place among them.
   @override
   SemanticsBuilderCallback get semanticsBuilder => (size) {
     final last = places.length - 1;
     final step = (places.length / _maxNodes).ceil();
     return [
       for (var i = 0; i <= last; i++)
-        if ((last - i) % step == 0 || i == focused)
+        if (i % step == 0 || i == last || i == focused)
           // A chart as its panel opens may have no room for its plot yet.
           if (places.boxOf(i, size) case final box when !box.isEmpty)
             CustomPainterSemantics(

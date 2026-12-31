@@ -2804,7 +2804,8 @@
 ### Looks
 
 - The lowest value on the axis of a `LineChart` or a `BarChart` without `labels`
-  shows whole. Its lower half was cut at the chart's edge.
+  shows whole. Its lower half was cut at the chart's edge. So does the dot of a
+  `LineChart`'s last point there, with `showDots`.
 - A card picked up on a `KanbanBoard`, with the mouse or a finger, stays under
   the pointer where it was taken, tips around that point and is as wide as it
   was in its column. It jumped to hang from its top left corner, as wide as

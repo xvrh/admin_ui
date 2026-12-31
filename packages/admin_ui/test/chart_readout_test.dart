@@ -329,6 +329,68 @@ void main() {
       expect(_card(tester), isEmpty);
     });
 
+    testWidgets('a pointer at rest reads what comes under it, as the chart is '
+        'scrolled sideways or has more points', (tester) async {
+      final along = ScrollController();
+      addTearDown(along.dispose);
+      await tester.pumpWidget(
+        _host(
+          SingleChildScrollView(
+            controller: along,
+            scrollDirection: Axis.horizontal,
+            child: const SizedBox(
+              width: 2000,
+              child: LineChart(series: _one, labels: _months),
+            ),
+          ),
+          width: 400,
+        ),
+      );
+      final mouse = await _mouse(tester);
+      await mouse.moveTo(Offset(300, _drawn<LineChart>(tester).center.dy));
+      await tester.pump();
+      expect(_card(tester).first, 'Jan');
+      for (final (offset, month) in [
+        (300.0, 'Feb'),
+        (700.0, 'Mar'),
+        (0.0, 'Jan'),
+      ]) {
+        along.jumpTo(offset);
+        await tester.pump();
+        await tester.pump();
+        expect(_card(tester).first, month);
+      }
+      expect(tester.binding.hasScheduledFrame, isFalse);
+
+      Widget points(int n) => _host(
+        LineChart(
+          series: [
+            ChartSeries('Load', [for (var i = 0; i < n; i++) i + 1.0]),
+          ],
+          labels: [for (var i = 0; i < n; i++) 'P$i'],
+        ),
+      );
+      await tester.pumpWidget(points(7));
+      final at = _over<LineChart>(tester, 'P3');
+      await mouse.moveTo(at);
+      await tester.pump();
+      expect(_card(tester).first, 'P3');
+      await tester.pumpWidget(points(31));
+      await tester.pump();
+      expect(_card(tester).first, 'P15');
+      await mouse.moveTo(Offset.zero);
+      await tester.pump();
+
+      // A finger is no longer there to go by.
+      await tester.pumpWidget(points(7));
+      await tester.longPressAt(at);
+      await tester.pump();
+      expect(_card(tester).first, 'P3');
+      await tester.pumpWidget(points(31));
+      await tester.pump();
+      expect(_card(tester).first, 'P3');
+    });
+
     testWidgets('new data is read in place, and none puts the card away', (
       tester,
     ) async {
@@ -368,6 +430,33 @@ void main() {
   });
 
   group('marks', () {
+    testWidgets('nothing of a chart too narrow for its names is drawn beside '
+        'it', (tester) async {
+      Clip clip() => tester
+          .widget<Stack>(
+            find
+                .ancestor(
+                  of: _drawing(find.byType(BarChart)),
+                  matching: find.byType(Stack),
+                )
+                .first,
+          )
+          .clipBehavior;
+      for (final (width, label, expected) in [
+        (400.0, 'Shop', Clip.none),
+        (20.0, 'Shop', Clip.hardEdge),
+        (200.0, 'Online store, all countries', Clip.hardEdge),
+      ]) {
+        await tester.pumpWidget(
+          _host(
+            BarChart(series: _one, labels: ['', '', '', '', label]),
+            width: width,
+          ),
+        );
+        expect(clip(), expected, reason: '$width $label');
+      }
+    });
+
     testWidgets('a line with a rule through the point and a dot on each '
         'series, in either direction', (tester) async {
       final mouse = await _mouse(tester);
@@ -874,6 +963,47 @@ void main() {
       }
     });
 
+    testWidgets('writes what a sum of zero left as zero, and as many decimals '
+        'as the axis', (tester) async {
+      for (final (chart, told) in [
+        (
+          const BarChart(
+            series: [
+              ChartSeries('Net', [
+                1234.10 - 1000 - 234.10,
+                930.2,
+                59.97 - 19.99 - 39.98,
+                0.3 - 0.1 - 0.2,
+              ]),
+            ],
+            labels: ['Mon', 'Tue', 'Wed', 'Thu'],
+          ),
+          ['Mon: 0', 'Tue: 930.2', 'Wed: 0', 'Thu: 0'],
+        ),
+        (
+          const LineChart(
+            series: [
+              ChartSeries('Rate', [1.0834, 1.0836, 1.0839]),
+            ],
+            labels: ['Mon', 'Tue', 'Wed'],
+          ),
+          ['Mon: 1.0834', 'Tue: 1.0836', 'Wed: 1.0839'],
+        ),
+        (
+          const DonutChart(
+            slices: [
+              ChartSlice('Online', 50),
+              ChartSlice('Phone', 100.3 - 50.1 - 50.2),
+            ],
+          ),
+          ['Online: 50, 100%', 'Phone: 0'],
+        ),
+      ]) {
+        await tester.pumpWidget(_host(chart));
+        expect(_named().map((n) => n.label), told);
+      }
+    });
+
     testWidgets('it follows the app’s language', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -944,27 +1074,107 @@ void main() {
       }
     });
 
-    testWidgets('scrolls the point it goes to into view', (tester) async {
-      await tester.pumpWidget(
-        _host(
-          const SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: SizedBox(
-              width: 2000,
-              child: LineChart(series: _one, labels: _months),
+    testWidgets('scrolls the point it reads into view', (tester) async {
+      Future<void> tab({bool back = false}) async {
+        if (back) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+        await _key(tester, LogicalKeyboardKey.tab);
+        if (back) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.pumpAndSettle();
+      }
+
+      for (final direction in TextDirection.values) {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          _host(
+            Column(
+              children: [
+                const SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: SizedBox(
+                    width: 2000,
+                    child: LineChart(series: _one, labels: _months),
+                  ),
+                ),
+                Button('Next', onPressed: () {}),
+              ],
+            ),
+            direction: direction,
+          ),
+        );
+        void expectRead(String month) {
+          expect(_card(tester).first, month);
+          expect(
+            _over<LineChart>(tester, month).dx,
+            inInclusiveRange(100, 700),
+            reason: '$month, $direction',
+          );
+          expect(_cardRect(tester).left, greaterThanOrEqualTo(0));
+          expect(_cardRect(tester).right, lessThanOrEqualTo(800));
+        }
+
+        // As Tab comes to it, from either side, and as a key moves on.
+        await tab();
+        expectRead('May');
+        await _key(tester, LogicalKeyboardKey.home);
+        await tester.pumpAndSettle();
+        expectRead('Jan');
+        await tab();
+        expect(_card(tester), isEmpty);
+        await tab(back: true);
+        expectRead('Jan');
+      }
+    });
+
+    testWidgets(
+      'another window and back scrolls no page, and shows no card that Escape '
+      'put away',
+      (tester) async {
+        final page = ScrollController();
+        addTearDown(page.dispose);
+        await tester.pumpWidget(
+          _host(
+            SingleChildScrollView(
+              controller: page,
+              child: Column(
+                children: [
+                  const LineChart(series: _one, labels: _months),
+                  Button('Next', onPressed: () {}),
+                  const SizedBox(height: 3000),
+                ],
+              ),
             ),
           ),
-        ),
-      );
-      await _key(tester, LogicalKeyboardKey.tab);
-      await _key(tester, LogicalKeyboardKey.home);
-      await tester.pumpAndSettle();
-      expect(_card(tester).first, 'Jan');
-      final view = tester.getRect(find.byType(Scaffold));
-      final jan = _over<LineChart>(tester, 'Jan').dx;
-      expect(jan, inInclusiveRange(view.left, view.right));
-      expect(_cardRect(tester).left, greaterThan(jan));
-    });
+        );
+        Future<void> leaveAndReturn() async {
+          for (final state in [
+            AppLifecycleState.inactive,
+            AppLifecycleState.resumed,
+          ]) {
+            tester.binding.handleAppLifecycleStateChanged(state);
+            await tester.pumpAndSettle();
+          }
+        }
+
+        await _key(tester, LogicalKeyboardKey.tab);
+        page.jumpTo(1500);
+        await tester.pump();
+        await leaveAndReturn();
+        expect(page.offset, 1500);
+        page.jumpTo(0);
+        await tester.pump();
+        expect(_card(tester).first, 'May');
+
+        await _key(tester, LogicalKeyboardKey.escape);
+        await leaveAndReturn();
+        expect(_card(tester), isEmpty);
+        await _key(tester, LogicalKeyboardKey.tab);
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+        await _key(tester, LogicalKeyboardKey.tab);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+        expect(_card(tester).first, 'May');
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+    );
 
     testWidgets('is left to a button in the centre of a donut', (tester) async {
       final heard = <LogicalKeyboardKey>[];
@@ -1310,6 +1520,40 @@ void main() {
       expect(find.byType(LineChart), findsNothing);
     });
 
+    testWidgets('Escape is the dialog’s where the chart has a focus that does '
+        'not show', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          Builder(
+            builder: (context) => Button(
+              'Open',
+              onPressed: () => showModal<void>(
+                context,
+                builder: (_) => const Modal(
+                  title: 'Sales',
+                  body: LineChart(series: _one, labels: _months),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open'), kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 5 && _card(tester).isEmpty; i++) {
+        await _key(tester, LogicalKeyboardKey.tab);
+      }
+      expect(_card(tester).first, 'May');
+      // A press hides the focus that the chart keeps.
+      await tester.tap(find.text('Sales'));
+      await tester.pumpAndSettle();
+      expect(_card(tester), isEmpty);
+      expect(FocusManager.instance.primaryFocus!.debugLabel, 'Chart');
+      await _key(tester, LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.byType(LineChart), findsNothing);
+    });
+
     testWidgets('a chart gone while it is read leaves Escape to the page', (
       tester,
     ) async {
@@ -1534,6 +1778,36 @@ void main() {
       await _key(tester, LogicalKeyboardKey.arrowLeft);
       expect(_card(tester).last, '19,999');
       expect(_named().map((n) => n.label), contains(endsWith(': 19,999')));
+      semantics.dispose();
+    });
+
+    testWidgets('keeps its place in a long series that gets one point more', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      Future<Map<String, int>> nodes(int n) async {
+        await tester.pumpWidget(
+          _host(
+            LineChart(
+              series: [
+                ChartSeries('Load', [for (var i = 0; i < n; i++) i + 1.0]),
+              ],
+              labels: [for (var i = 0; i < n; i++) 'P$i'],
+            ),
+          ),
+        );
+        return {for (final node in _named()) node.label: node.id};
+      }
+
+      final before = await nodes(400);
+      final after = await nodes(401);
+      expect(before, hasLength(201));
+      expect(after, containsPair('P400: 401', anything));
+      // All but the last, which is told only as the last.
+      before.remove('P399: 400');
+      for (final MapEntry(:key, :value) in before.entries) {
+        expect(after[key], value, reason: key);
+      }
       semantics.dispose();
     });
 

@@ -316,7 +316,14 @@ class LineChart extends StatelessWidget {
                   : _CategoryReadings(series, labels),
               names: names,
               colors: colors,
-              format: formatValue ?? formatY ?? _exact(context.adminFormats),
+              format:
+                  formatValue ??
+                  formatY ??
+                  _exact(
+                    context.adminFormats,
+                    reach: layout.scale.reach,
+                    step: layout.scale.step,
+                  ),
               surface: palette.surface,
               rule: palette.controlBorder,
             ),
@@ -434,7 +441,14 @@ class const BarChart({
               _CategoryReadings(series, labels),
               names: [for (final s in series) s.label],
               colors: colors,
-              format: formatValue ?? formatY ?? _exact(context.adminFormats),
+              format:
+                  formatValue ??
+                  formatY ??
+                  _exact(
+                    context.adminFormats,
+                    reach: layout.scale.reach,
+                    step: layout.scale.step,
+                  ),
               band: palette.tableRowHover,
             ),
             painter: (layout) => _BarChartPainter(
@@ -504,7 +518,17 @@ class const DonutChart({
               colors: colors,
               thickness: thickness,
               formats: context.adminFormats,
-              format: formatValue ?? _exact(context.adminFormats),
+              format:
+                  formatValue ??
+                  _exact(
+                    context.adminFormats,
+                    reach: slices.fold(
+                      0,
+                      (most, s) => s.value.isFinite
+                          ? math.max(most, s.value.abs())
+                          : most,
+                    ),
+                  ),
               textDirection: Directionality.of(context),
             ),
             builder: (marks) => CustomPaint(
@@ -1517,6 +1541,9 @@ class const _Scale(final double min, final double max, final double step) {
     );
   }
 
+  /// The farthest it goes from zero.
+  double get reach => math.max(min.abs(), max.abs());
+
   /// The multiples of [step] from [min] to [max].
   Iterable<double> get gridLines sync* {
     // Leeway for the rounding in min / step.
@@ -1801,7 +1828,7 @@ class const _AxisChart({
             builder: (marks) => Stack(
               // The dot on the last point, and half the lowest value's name
               // where no names are under it, reach over the edge.
-              clipBehavior: Clip.none,
+              clipBehavior: layout.fits ? Clip.none : Clip.hardEdge,
               children: [
                 Positioned.fill(
                   child: CustomPaint(
@@ -2054,6 +2081,15 @@ class _AxisLayout {
       ..translate(width, 0)
       ..scale(-1, 1);
   }
+
+  /// Whether there is a plot and no name is wider than the chart. Past a pixel:
+  /// a name set against the edge can be off it by a double's rounding.
+  bool get fits =>
+      !plot.isEmpty &&
+      [
+        ...yLabels,
+        ...xLabels,
+      ].every((l) => l.$2.left > -1 && l.$2.right < width + 1);
 
   /// The x of [at]: a category's centre, or an instant on a time axis.
   double x(double at) {
@@ -2457,13 +2493,20 @@ class _InstantReadings(
 }
 
 /// Writes a value exactly, where [AdminFormats.compact] is for an axis: up to
-/// three decimals, more for one so small that they would not show it.
-String Function(double) _exact(AdminFormats formats) => (value) {
+/// three decimals, more for one so small that they would not show it, and more
+/// than the ticks [step] apart need. [reach] is the chart's largest value: one
+/// that is nothing beside it is the rounding a sum of zero left, and is
+/// written as zero.
+String Function(double) _exact(
+  AdminFormats formats, {
+  required double reach,
+  double step = 1,
+}) => (value) {
   final size = value.abs();
-  final decimals = size == 0 || size >= 1
-      ? 3
-      : math.min(15, 2 - (math.log(size) / math.ln10).floor());
-  return formats.decimal(value, maxFractionDigits: decimals);
+  if (size < math.max(reach, 1e-3) * 1e-12) return formats.decimal(0);
+  int power(double of) => (math.log(of) / math.ln10).floor();
+  final decimals = math.max(1 - power(step), size < 1 ? 2 - power(size) : 3);
+  return formats.decimal(value, maxFractionDigits: decimals.clamp(3, 15));
 };
 
 /// [value] as [format] writes it where a chart is read, a dash where there is

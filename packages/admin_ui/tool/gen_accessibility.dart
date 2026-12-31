@@ -160,7 +160,12 @@ const components = [
         'Of more than 300 points, a screen reader is told of evenly spread '
         'ones; the arrow keys read every one.',
   ),
-  Component('BarChart'),
+  Component(
+    'BarChart',
+    gap:
+        'Of more than 300 categories, a screen reader is told of evenly spread '
+        'ones; the arrow keys read every one.',
+  ),
   Component('DonutChart'),
   Component('FieldShell'),
   Component(
