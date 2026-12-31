@@ -379,7 +379,9 @@ class const AdminPalette({
 
   /// The selected item's fill: authored, or [primarySubtle] — deepened toward
   /// [primary] where it would otherwise stand closer to [background] than
-  /// [navHoverFill] does, so selection never reads weaker than hover.
+  /// [navHoverFill] does, so selection never reads weaker than hover. On a
+  /// light palette it stops at a clear tint: a yellow, which gains next to no
+  /// contrast, would go all the way to [primary].
   Color get navSelectedFill => _navSelectedFill ?? _derived.navSelectedFill;
 
   /// An item's fill under the pointer: authored, or [foreground] laid over
@@ -414,7 +416,8 @@ class const AdminPalette({
   /// [surface] at 10% (18% in a dark theme) — pushed further toward [primary]
   /// where it would otherwise stand closer to [surface] than [tableRowHover]
   /// over [tableRowStripe] does, so selection never reads weaker than a
-  /// hovered stripe.
+  /// hovered stripe. On a light palette it stops at a clear tint, as
+  /// [navSelectedFill] does.
   Color get tableRowSelected => _tableRowSelected ?? _derived.tableRowSelected;
 
   /// A selected row under the pointer: authored, or [tableRowHover] laid over
@@ -1022,8 +1025,15 @@ class const AdminPalette({
   /// [popoverSurface], [modalSurface] and [sheetSurface]) by the contrast this
   /// palette's own [primary] has with it, 2.5:1 at most. The nearer the seed
   /// is to a grey, the less of its saturation the fill keeps: black becomes a
-  /// grey. Where nothing lighter does both, the text reads. A light palette
-  /// lifts no seed, nor does a dark one a translucent seed.
+  /// grey. Where nothing lighter does both, the text reads.
+  ///
+  /// On a light palette an opaque seed so pale that its button would be lost
+  /// on one of those surfaces is made darker in the same way, until the fill
+  /// looks as unlike each of them as a light grey (`#CDCDCD`) looks unlike
+  /// white, or as this palette's own [primary] does where that is less: white
+  /// becomes a grey, and a cream a light yellow. Hue counts as well as
+  /// lightness, so a bright yellow or a cyan is kept, though its contrast with
+  /// white is low. A translucent seed is neither lifted nor made darker.
   ///
   /// A lifted fill has a [primaryHover] and a [primaryActive] of its own, one
   /// and two small steps lighter, or darker where its text would not read on
@@ -1059,9 +1069,8 @@ class const AdminPalette({
   AdminPalette branded(Color seed) {
     final (fill, :lifted) = _brandFill(seed);
     final branded = _withPrimary(fill);
-    if (!lifted && (brightness == Brightness.light || seed.a < 1)) {
-      return branded;
-    }
+    // On a light palette the usual steps of a pale fill go away from the page.
+    if (brightness == Brightness.light || !lifted && seed.a < 1) return branded;
     final (hover, pressed) = _smallSteps(fill);
     final standsOff = _standsOff(_pressedContrast);
     return lifted || !standsOff(branded.primaryActive) && standsOff(pressed)
@@ -1144,34 +1153,47 @@ class const AdminPalette({
   }
 
   /// [seed] with its lightness moved the least distance, either way, that lets
-  /// [foregroundOn] reach 4.5:1 on it. On a dark palette an opaque one is then
-  /// lifted, never darkened, until it also stands off the surfaces a button
-  /// lies on; where nothing lighter does both, it is not lifted.
+  /// [foregroundOn] reach 4.5:1 on it. An opaque one is then `lifted` until it
+  /// also stands off the surfaces a button lies on: lighter on a dark palette,
+  /// never darker, and darker on a light one, never lighter. Where nothing that
+  /// way does both, it is not.
   (Color, {bool lifted}) _brandFill(Color seed) {
     bool reads(Color c) => contrastRatio(foregroundOn(c), c) >= _textContrast;
     final hsl = HSLColor.fromColor(seed);
     final readable = reads(seed) ? seed : _nearestLightness(hsl, reads) ?? seed;
-    if (brightness == Brightness.light || seed.a < 1) {
-      return (readable, lifted: false);
-    }
+    if (seed.a < 1) return (readable, lifted: false);
 
-    final standsOff = _standsOff(_fillContrast);
+    final dark = brightness == Brightness.dark;
+    final standsOff = dark
+        ? _standsOff(_fillContrast)
+        : _standsOff(_fillDifference, by: _difference);
     if (standsOff(readable)) return (readable, lifted: false);
 
-    // Near black, one step of one channel is a full saturation, so what a seed
-    // keeps of it grows with its spread.
-    final kept = 0.05 + 8 * math.max(0, _spread(seed) - _neutralSpread);
+    // Near black or white, one step of one channel is a full saturation, so
+    // what a seed keeps of it grows with its tint. Near white the channels lie
+    // close together, more so in a purple than in a yellow, and Oklab tells a
+    // tint from a grey better than their spread.
+    final kept =
+        0.05 +
+        (dark
+            ? 8 * math.max(0, _spread(seed) - _neutralSpread)
+            : 45 * math.max(0, _chroma(seed) - _neutralChroma));
     final lifted = _nearestLightness(
       hsl.withSaturation(math.min(hsl.saturation, kept)),
       (c) => standsOff(c) && reads(c),
-      ways: const [1],
+      ways: [dark ? 1 : -1],
     );
     return (lifted ?? readable, lifted: lifted != null);
   }
 
-  /// Whether a fill stands off every surface a button lies on, by the contrast
-  /// [primary] has with it, [most] at most.
-  bool Function(Color fill) _standsOff(double most) {
+  /// Whether a fill stands off every surface a button lies on, as [by] measures
+  /// it: as far as [primary] does, [most] at most. A dark surface of a light
+  /// palette does not count: a fill goes no lighter there, and a dark seed
+  /// would turn black.
+  bool Function(Color fill) _standsOff(
+    double most, {
+    double Function(Color fill, Color under) by = contrastRatio,
+  }) {
     final card = Color.alphaBlend(surface, background);
     final floors = [
       for (final under in {
@@ -1182,9 +1204,10 @@ class const AdminPalette({
           for (final under in [background, card])
             Color.alphaBlend(raised, under),
       })
-        (under, math.min(most, contrastRatio(primary, under))),
+        if (brightness == Brightness.dark || _isLight(under))
+          (under, math.min(most, by(primary, under))),
     ];
-    return (fill) => floors.every((f) => contrastRatio(fill, f.$1) >= f.$2);
+    return (fill) => floors.every((f) => by(fill, f.$1) >= f.$2);
   }
 
   /// The hovered and pressed fills of [fill], where the shade other fills take
@@ -1303,6 +1326,11 @@ const _fillContrast = 2.5;
 /// than the kit's accents have on every dark page, so they keep their steps.
 const _pressedContrast = 1.6;
 
+/// The [_difference] that a fill has with the surfaces of a light palette.
+/// Contrast alone would turn a bright yellow, plain to see on white, to
+/// mustard.
+const _fillDifference = 0.15;
+
 /// The opacity [AdminPalette.heatFill] lays its accent at for a share of 0.
 const _heatFloor = 0.06;
 
@@ -1314,6 +1342,12 @@ const _sameColour = 1.1;
 /// with no hue a brand would recolour.
 bool _isNeutral(Color color) => _spread(color) < _neutralSpread;
 const _neutralSpread = 0.04;
+
+/// The [_chroma] under which a colour near white is a grey.
+const _neutralChroma = 0.004;
+
+bool _isLight(Color color) =>
+    ThemeData.estimateBrightnessForColor(color) == Brightness.light;
 
 /// How far apart [color]'s channels are, from 0, a grey, to 1.
 double _spread(Color color) {
@@ -1329,8 +1363,18 @@ const _smallHover = 1.15;
 const _smallPressed = 1.28;
 
 /// How much further from the page a selected table row stands than a hovered
-/// stripe, as a contrast ratio: enough that the two never read as one.
+/// stripe, as a contrast ratio: enough that the two never read as one. On a
+/// light palette a tint that differs by its hue needs no such lead.
 const _selectionLead = 1.04;
+
+/// The most [_difference] a selection's tint is given with the surface of a
+/// light palette: what the tint of a blue, a red or a green has at the contrast
+/// it is given, and a little more.
+const _tintDifference = 0.08;
+
+/// How much further that is than a hovered fill, where an app's own hover is
+/// strong: a grey brand has no hue to tell the two apart.
+const _tintLead = 1.25;
 
 /// Material's hover and pressed state-layer opacities.
 const _hoverLayer = 0.08;
@@ -1584,6 +1628,7 @@ class _DerivedRoles(final AdminPalette p) {
     (t) => Color.lerp(p.primarySubtle, p.primary, t)!,
     [p.background],
     contrastRatio(p.navHoverFill, p.background),
+    enough: _clearTint(p.navHoverFill, p.background),
   );
 
   late final Color fieldRule = p.readableOn(
@@ -1617,10 +1662,21 @@ class _DerivedRoles(final AdminPalette p) {
   late final Color tableRowSelected = () {
     final start = Color.lerp(p.surface, p.primary, _dark ? 0.18 : 0.10)!;
     final hoveredStripe = Color.alphaBlend(p.tableRowHover, p.tableRowStripe);
-    return _search(start, (t) => Color.lerp(start, p.primary, t)!, [
-      p.surface,
-    ], contrastRatio(hoveredStripe, p.surface) * _selectionLead);
+    return _search(
+      start,
+      (t) => Color.lerp(start, p.primary, t)!,
+      [p.surface],
+      contrastRatio(hoveredStripe, p.surface) * _selectionLead,
+      enough: _clearTint(hoveredStripe, p.surface),
+    );
   }();
+
+  /// The [_difference] with [under] at which a selection's tint shows by its
+  /// hue, whatever its contrast. The [hovered] fill has less, also where an app
+  /// makes it stronger.
+  double _clearTint(Color hovered, Color under) => _dark
+      ? double.infinity
+      : math.max(_tintDifference, _tintLead * _difference(hovered, under));
 
   bool get _dark => p.brightness == Brightness.dark;
 
@@ -1757,25 +1813,67 @@ Color _readable(Color accent, List<Color> surfaces, double minContrast) {
   );
 }
 
+/// How unlike two colours look, hue and lightness alike: their distance in
+/// Oklab, 0 for the same colour and 1 from black to white. [under] is taken as
+/// opaque, as in [contrastRatio].
+double _difference(Color fill, Color under) {
+  under = under.withValues(alpha: 1);
+  final (l1, a1, b1) = _oklab(
+    fill.a < 1 ? Color.alphaBlend(fill, under) : fill,
+  );
+  final (l2, a2, b2) = _oklab(under);
+  final (l, a, b) = (l1 - l2, a1 - a2, b1 - b2);
+  return math.sqrt(l * l + a * a + b * b);
+}
+
+/// How far [color] is from a grey, in Oklab: 0 for one, about 0.3 for a pure
+/// colour.
+double _chroma(Color color) {
+  final (_, a, b) = _oklab(color);
+  return math.sqrt(a * a + b * b);
+}
+
+/// [color] in Oklab, https://bottosson.github.io/posts/oklab/.
+(double, double, double) _oklab(Color color) {
+  double linear(double c) =>
+      c <= 0.04045 ? c / 12.92 : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
+  final (r, g, b) = (linear(color.r), linear(color.g), linear(color.b));
+  double cone(double red, double green, double blue) =>
+      math.pow(red * r + green * g + blue * b, 1 / 3).toDouble();
+  final l = cone(0.4122214708, 0.5363325363, 0.0514459929);
+  final m = cone(0.2119034982, 0.6806995451, 0.1073969566);
+  final s = cone(0.0883024619, 0.2817188376, 0.6299787005);
+  return (
+    0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s,
+  );
+}
+
 /// The colour along [path] (t from 0 at [start] to 1) closest to [start] that
 /// reaches [minContrast] against every one of [surfaces]: coarse steps to the
 /// first passing point, then a bisection back toward the last failing one.
+/// A colour with a [_difference] of [enough] with each of them passes too.
 /// Returns the far end when nothing along the path passes.
 Color _search(
   Color start,
   Color Function(double t) path,
   List<Color> surfaces,
-  double minContrast,
-) {
-  if (_worst(start, surfaces) >= minContrast) return start;
+  double minContrast, {
+  double enough = double.infinity,
+}) {
+  bool passes(Color c) =>
+      _worst(c, surfaces) >= minContrast ||
+      enough.isFinite && surfaces.every((s) => _difference(c, s) >= enough);
+  if (passes(start)) return start;
   const step = 0.02;
   for (var t = step; t < 1 + step / 2; t += step) {
     final hi = math.min(t, 1.0);
-    if (_worst(path(hi), surfaces) < minContrast) continue;
+    if (!passes(path(hi))) continue;
     var (lo, pass) = (hi - step, hi);
     for (var i = 0; i < 8; i++) {
       final mid = (lo + pass) / 2;
-      if (_worst(path(mid), surfaces) >= minContrast) {
+      if (passes(path(mid))) {
         pass = mid;
       } else {
         lo = mid;

@@ -3365,10 +3365,37 @@
   on them still reads. After `branded(seed)`, a `copyWith(primary: …)` keeps the
   hovered and pressed fills of the seed: call `branded` again to change the
   colour.
-- Light palettes are as they were for every brand colour. So are, in dark mode,
-  translucent brands, brands that stand off the page at rest and pressed, and
-  the `adminAccents`. Of these Violet alone moves, by a hair, in the dark toasts
-  that light Material and light Carbon draw.
+- Dark palettes are as they were for translucent brands, brands that stand off
+  the page at rest and pressed, and the `adminAccents`. Of these Violet alone
+  moves, by a hair, in the dark toasts that light Material and light Carbon
+  draw.
+- A pale brand colour is made darker in light mode, by `branded(seed)` and by
+  the `accent` of an `AdminAppearance`. With `Color(0xFFFEF9C3)`, a cream, or
+  `Color(0xFFF5F5F5)`, a primary button was a label with next to no button
+  around it, and the loading line over a table, a spinner or the edge of a
+  selected option could hardly be seen. The brand now gets darker, its hue kept,
+  until it looks as unlike the page, the cards, the menus, the dialogs and the
+  sheets as a light grey does. In Iris light the cream becomes a light yellow,
+  `#FDF175`, `Color(0xFFE0F2FE)` a light blue, `#9BD5FC`, and white a grey,
+  `#C6C6C6`. What follows the brand moves with it: links, checked controls,
+  selected rows and the selected item of the sidebar. The hue counts, so the
+  light colours that are plain to see on all of these are kept, such as
+  `Color(0xFFFFE600)` and `Color(0xFF00FFFF)`. So are translucent brands and the
+  `adminAccents`. Brands that are light but not very pale move less, and most in
+  Material, whose page and dialogs are tinted: `Color(0xFFC7D2FE)` becomes
+  `#BDCAFE` in Iris light and `#ABBCFE` in Material light. The light toasts that
+  dark Material and dark Carbon draw follow the same rule. Nothing is to be
+  done.
+- In light mode, a selected table row, card or list row, and the selected item
+  of a sidebar that tints it with the brand, are lighter under a brand such as a
+  yellow, a lime, a cyan or a bright green. They were made stronger until they
+  had the contrast of a hovered row, which such a colour hardly gains on white,
+  so a selected row came near the primary button, or was filled like it. They
+  now stop at a clear tint. With `Color(0xFFFFE600)` in Iris light a selected
+  row goes from `#FFEF5B` to `#FFF9BE`, and the sidebar's item from `#FFF062` to
+  `#FFF8BC`. The rows of most other brands, of the `adminAccents` and of the
+  themes themselves are as they were, and so is dark mode. Nothing is to be
+  done.
 - A mouse click lights no focus ring, as in a browser. One showed wherever a
   click brought the focus: on Cancel in a dialog that a click opened, on a
   button with `autofocus` in a `Modal` or a `SideSheet`, on the button of a menu

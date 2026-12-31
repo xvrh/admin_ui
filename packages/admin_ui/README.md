@@ -990,8 +990,16 @@ most. `Color(0xFF111827)` becomes a slate blue in Iris dark, and black becomes
 a grey. A lifted fill takes small steps when hovered and pressed: lighter, or
 darker where its text would not read on the lighter ones. So does a dark seed
 that needs no lift, where the usual steps would send its button back into the
-card. On a light palette a seed moves for its text alone, and on a dark one so
-does a translucent seed.
+card.
+
+On a light palette it makes a pale seed darker, keeping its hue, until a primary
+button is plain to see on the page, the cards, the menus, the dialogs and the
+sheets. In Iris light, white becomes a light grey, and the cream
+`Color(0xFFFEF9C3)` a light yellow. A light colour that is plain to see on all
+of them already, such as a bright yellow, is kept as it is.
+
+A translucent seed moves for its text alone, on a light palette and on a dark
+one.
 
 It then re-derives every role that comes from the primary: hover and pressed
 fills, text-safe primary, focus ring, selected navigation item, selected table
@@ -1182,8 +1190,8 @@ is not the look you want:
 | `popoverSurface`, `modalSurface`, `sheetSurface` | `surface`, `surface` and `modalSurface`: what a popover, a modal and a side sheet are filled with (see [Anatomy](#anatomy)) |
 | `placeholder` | `foregroundMuted`, or `foregroundSubtle` adjusted to 4.5:1 |
 | `listHighlight`, `separator` | `foreground` over `surface` at 6% (8% dark), and the stronger of `border` and `borderSubtle`: menu hover rows and overlay dividers |
-| `navHoverFill`, `navSelectedFill`, `navSelectedText`, `navIndicator` | `foreground` over `background`, `primarySubtle`, `primaryText` and `primary`, each held to its contrast floor: the sidebar's items |
-| `tableRowStripe`, `tableRowHover`, `tableRowSelected`, `tableRowSelectedHover` | Neutral `foreground` washes, and `primary` mixed into `surface`: a data table's row fills |
+| `navHoverFill`, `navSelectedFill`, `navSelectedText`, `navIndicator` | `foreground` over `background`, `primarySubtle`, `primaryText` and `primary`, each held to its contrast floor, the selected fill to a clear tint where a yellow would not reach it: the sidebar's items |
+| `tableRowStripe`, `tableRowHover`, `tableRowSelected`, `tableRowSelectedHover` | Neutral `foreground` washes, and `primary` mixed into `surface`, never more than a clear tint on a light palette: a data table's row fills |
 | `scrim`, `shadow` | Black at 45% (60% in dark mode), and black |
 | `chart` | An 8-colour categorical ramp, each at 3:1 on `surface` and `background` |
 
