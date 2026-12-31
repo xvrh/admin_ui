@@ -378,6 +378,14 @@
   and a row's menu, for a page an item opens, and for a button of your own in a
   `Popover` that closes it and opens a dialog: `PopoverController.close` now
   gives the keyboard back at once.
+- A field picked in the command palette keeps the keyboard. It had it as the
+  palette started to close, then lost it to whatever had it before the palette
+  opened. So it was for a control given focus on closing any pop-up of a
+  `ModalAnchor`: `ModalAnchorController.close` now gives the keyboard back at
+  once, before the pop-up has left.
+- A pop-up of a `ModalAnchor` shown as another of the same kind closes starts
+  anew. A command palette opened in place of another kept its sources and what
+  was typed in it.
 - Tab goes through a `Popover`'s content without leaving it halfway. With
   controls of the page beside the popover, it went from one to the other,
   row by row.

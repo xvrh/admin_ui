@@ -396,6 +396,10 @@ class _ModalAnchorState extends State<ModalAnchor>
     if (completer == null || _closing) return;
     _closing = true;
     _removeHistory();
+    // At once: a control the page gives focus to next keeps it.
+    final restore = _restoreTo;
+    _restoreTo = null;
+    if (restore != null && restore.context != null) restore.requestFocus();
     await _anim.reverse();
     // The anchor may have been disposed mid-exit (dispose resolved the future).
     if (!mounted || completer.isCompleted) return;
@@ -406,9 +410,6 @@ class _ModalAnchorState extends State<ModalAnchor>
     });
     completer.complete(result);
     _countClosed();
-    final restore = _restoreTo;
-    _restoreTo = null;
-    if (restore != null && restore.context != null) restore.requestFocus();
   }
 
   Widget _overlay(BuildContext context) {
@@ -457,6 +458,9 @@ class _ModalAnchorState extends State<ModalAnchor>
     // this container (outside it, it blanks the modal too); build() hides the
     // page instead.
     return Semantics(
+      // One modal may follow another in the same frame: it takes over nothing
+      // of its state.
+      key: ObjectKey(_completer),
       container: true,
       scopesRoute: true,
       explicitChildNodes: true,

@@ -22,6 +22,7 @@ class _HostState extends State<_Host> {
   final triggerFocus = FocusNode();
   final pickFocus = FocusNode(debugLabel: 'pick');
   final otherFocus = FocusNode(debugLabel: 'other');
+  final pageFocus = FocusNode(debugLabel: 'page');
   int n = 0;
   Future<String?>? result;
 
@@ -55,6 +56,7 @@ class _HostState extends State<_Host> {
     triggerFocus.dispose();
     pickFocus.dispose();
     otherFocus.dispose();
+    pageFocus.dispose();
     super.dispose();
   }
 
@@ -73,6 +75,11 @@ class _HostState extends State<_Host> {
                     focusNode: triggerFocus,
                     onPressed: _open,
                     child: const Text('open'),
+                  ),
+                  TextButton(
+                    focusNode: pageFocus,
+                    onPressed: () {},
+                    child: const Text('page'),
                   ),
                 ],
               ),
@@ -137,6 +144,26 @@ void main() {
     host.controller.close('second');
     await tester.pumpAndSettle();
     expect(await next, 'second');
+  });
+
+  testWidgets('a modal shown while one like it closes starts anew', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const _Host());
+    final controller = tester.state<_HostState>(find.byType(_Host)).controller;
+    void show() => controller.show<void>(
+      builder: (_) => const Material(child: TextField(autofocus: true)),
+    );
+    show();
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'typed in the first');
+
+    controller.close();
+    show();
+    await tester.pumpAndSettle();
+    final field = tester.widget<EditableText>(find.byType(EditableText));
+    expect(field.controller.text, isEmpty);
+    expect(field.focusNode.hasFocus, isTrue);
   });
 
   testWidgets('tapping the barrier dismisses with null', (tester) async {
@@ -345,6 +372,24 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(host.triggerFocus.hasPrimaryFocus, isTrue);
+  });
+
+  testWidgets('a control given focus as the modal closes keeps it', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const _Host());
+    final host = tester.state<_HostState>(find.byType(_Host));
+    host.triggerFocus.requestFocus();
+    await tester.pump();
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    // As picking a field in a palette does: close, then go to the field.
+    host.controller.close();
+    host.pageFocus.requestFocus();
+    await tester.pumpAndSettle();
+    expect(find.text('pick'), findsNothing);
+    expect(host.pageFocus.hasPrimaryFocus, isTrue);
   });
 
   testWidgets('assistive technology reaches the open modal, not the page '
