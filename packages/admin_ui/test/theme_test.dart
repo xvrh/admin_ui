@@ -787,6 +787,76 @@ void main() {
       });
     }
 
+    test('a selection in most brands goes by contrast alone', () {
+      for (final (palette, row, item) in [
+        (irisPalette, '#FFEAEAFA', '#FFEBEBFA'),
+        (irisPalette.branded(const Color(0xFF2563EB)), '#FFE5ECFD', null),
+        (
+          irisPalette.branded(const Color(0xFFDC2626)),
+          '#FFFBE7E7',
+          '#FFFBE5E5',
+        ),
+        (
+          irisPalette.branded(const Color(0xFF16A34A)),
+          '#FFDCF1E4',
+          '#FFDDF1E4',
+        ),
+        // And a yellow by its hue.
+        (
+          irisPalette.branded(const Color(0xFFFFE600)),
+          '#FFFFF9BE',
+          '#FFFFF8BC',
+        ),
+      ]) {
+        expect(_hex(palette.tableRowSelected), row);
+        expect(_hex(palette.navSelectedFill), item ?? row);
+      }
+    });
+
+    test('a selection reads over a stronger hover of the app', () {
+      final ink = irisPalette.foreground;
+      final strong = irisPalette.copyWith(
+        tableRowHover: ink.withValues(alpha: 0.1),
+        navHoverFill: Color.alphaBlend(
+          ink.withValues(alpha: 0.12),
+          irisPalette.background,
+        ),
+      );
+      for (final seed in [
+        ..._demoSeeds,
+        ..._brightSeeds,
+        _black,
+        _white,
+        const Color(0xFF2563EB),
+      ]) {
+        final p = strong.branded(seed);
+        final stripe = Color.alphaBlend(p.tableRowHover, p.tableRowStripe);
+        for (final (fill, hover, under) in [
+          (p.tableRowSelected, stripe, p.surface),
+          (p.navSelectedFill, p.navHoverFill, p.background),
+        ]) {
+          final why = '${_hex(seed)}: ${_hex(fill)} beside ${_hex(hover)}';
+          expect(
+            _unlike(fill, under),
+            greaterThan(_unlike(hover, under)),
+            reason: why,
+          );
+          expect(_hex(fill), isNot(_hex(p.primary)), reason: why);
+        }
+        expect(
+          _unlike(p.tableRowSelected, stripe),
+          greaterThan(0.01),
+          reason: _hex(seed),
+        );
+      }
+    });
+
+    test('a translucent surface counts as opaque under a selection', () {
+      final glass = irisPalette.copyWith(surface: const Color(0x40FFFFFF));
+      final p = glass.branded(const Color(0xFF2563EB));
+      expect(_hex(p.tableRowSelected), '#73C5D5FA');
+    });
+
     test('a selection in a dark palette goes by contrast alone', () {
       final p = irisDarkPalette.branded(const Color(0xFFFFE600));
       expect(_hex(p.tableRowSelected), '#FF474424');

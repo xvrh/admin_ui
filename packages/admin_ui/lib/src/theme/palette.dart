@@ -1363,13 +1363,18 @@ const _smallHover = 1.15;
 const _smallPressed = 1.28;
 
 /// How much further from the page a selected table row stands than a hovered
-/// stripe, as a contrast ratio: enough that the two never read as one.
+/// stripe, as a contrast ratio: enough that the two never read as one. On a
+/// light palette a tint that differs by its hue needs no such lead.
 const _selectionLead = 1.04;
 
 /// The most [_difference] a selection's tint is given with the surface of a
 /// light palette: what the tint of a blue, a red or a green has at the contrast
 /// it is given, and a little more.
 const _tintDifference = 0.08;
+
+/// How much further that is than a hovered fill, where an app's own hover is
+/// strong: a grey brand has no hue to tell the two apart.
+const _tintLead = 1.25;
 
 /// Material's hover and pressed state-layer opacities.
 const _hoverLayer = 0.08;
@@ -1623,7 +1628,7 @@ class _DerivedRoles(final AdminPalette p) {
     (t) => Color.lerp(p.primarySubtle, p.primary, t)!,
     [p.background],
     contrastRatio(p.navHoverFill, p.background),
-    enough: _clearTint,
+    enough: _clearTint(p.navHoverFill, p.background),
   );
 
   late final Color fieldRule = p.readableOn(
@@ -1662,13 +1667,16 @@ class _DerivedRoles(final AdminPalette p) {
       (t) => Color.lerp(start, p.primary, t)!,
       [p.surface],
       contrastRatio(hoveredStripe, p.surface) * _selectionLead,
-      enough: _clearTint,
+      enough: _clearTint(hoveredStripe, p.surface),
     );
   }();
 
-  /// The [_difference] at which a selection's tint shows by its hue, whatever
-  /// its contrast.
-  double get _clearTint => _dark ? double.infinity : _tintDifference;
+  /// The [_difference] with [under] at which a selection's tint shows by its
+  /// hue, whatever its contrast. The [hovered] fill has less, also where an app
+  /// makes it stronger.
+  double _clearTint(Color hovered, Color under) => _dark
+      ? double.infinity
+      : math.max(_tintDifference, _tintLead * _difference(hovered, under));
 
   bool get _dark => p.brightness == Brightness.dark;
 
@@ -1806,8 +1814,10 @@ Color _readable(Color accent, List<Color> surfaces, double minContrast) {
 }
 
 /// How unlike two colours look, hue and lightness alike: their distance in
-/// Oklab, 0 for the same colour and 1 from black to white.
+/// Oklab, 0 for the same colour and 1 from black to white. [under] is taken as
+/// opaque, as in [contrastRatio].
 double _difference(Color fill, Color under) {
+  under = under.withValues(alpha: 1);
   final (l1, a1, b1) = _oklab(
     fill.a < 1 ? Color.alphaBlend(fill, under) : fill,
   );
