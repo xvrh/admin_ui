@@ -330,6 +330,39 @@ void main() {
       expect(_cardRect(tester).right, lessThan(may.dx - 5));
     });
 
+    testWidgets('stands off the ring all the way around it', (tester) async {
+      final mouse = await _mouse(tester);
+      for (final direction in TextDirection.values) {
+        await tester.pumpWidget(
+          _host(
+            DonutChart(
+              showLegend: false,
+              slices: [
+                for (var i = 0; i < 24; i++) ChartSlice('Slice number $i', 1),
+              ],
+            ),
+            direction: direction,
+          ),
+        );
+        final ring = tester.getCenter(_ring);
+        for (var i = 0; i < 24; i++) {
+          await mouse.moveTo(_onRing(tester, (i + 0.5) / 24));
+          await tester.pump();
+          expect(_card(tester).first, 'Slice number $i');
+          final card = _cardRect(tester);
+          final nearest = Offset(
+            ring.dx.clamp(card.left, card.right),
+            ring.dy.clamp(card.top, card.bottom),
+          );
+          expect(
+            (nearest - ring).distance,
+            greaterThan(80),
+            reason: '$direction, slice $i',
+          );
+        }
+      }
+    });
+
     testWidgets('lets the pointer through, and is no text of the page', (
       tester,
     ) async {

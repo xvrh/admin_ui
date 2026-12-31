@@ -72,10 +72,9 @@ abstract class const ChartPlaces() {
   /// What [place] takes of the chart, for a screen reader to outline.
   Rect boxOf(int place, Size size);
 
-  /// What the card about [place] stands beside, on [sideOf] it.
+  /// What the card about [place] stands beside, and where.
   Rect anchorOf(int place, Size size);
-  PopoverSide sideOf(int place);
-  PopoverAlign get align;
+  (PopoverSide, PopoverAlign) sideOf(int place);
 
   ChartReading read(int place);
 
@@ -276,6 +275,7 @@ class _ChartReadoutState extends State<ChartReadout>
     final place = _place;
     if (place == null) return const SizedBox.shrink();
     final places = widget.places;
+    final (side, align) = places.sideOf(place);
     final anchor = MatrixUtils.transformRect(
       info.childPaintTransform,
       places.anchorOf(place, info.childSize),
@@ -289,8 +289,8 @@ class _ChartReadoutState extends State<ChartReadout>
           child: CustomSingleChildLayout(
             delegate: _CardLayout(
               anchor: anchor,
-              side: places.sideOf(place),
-              align: places.align,
+              side: side,
+              align: align,
               textDirection: Directionality.of(context),
             ),
             child: _ReadingCard(places.read(place)),

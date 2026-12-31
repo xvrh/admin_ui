@@ -2526,10 +2526,8 @@ class _AxisPlaces(
   }
 
   @override
-  PopoverSide sideOf(int place) => PopoverSide.end;
-
-  @override
-  PopoverAlign get align => PopoverAlign.start;
+  (PopoverSide, PopoverAlign) sideOf(int place) =>
+      (PopoverSide.end, PopoverAlign.start);
 
   @override
   ChartReading read(int place) => ChartReading(title: readings.title(place), [
@@ -2580,9 +2578,9 @@ class _DonutPlaces(
   required final String Function(double) format,
   required final TextDirection textDirection,
 }) extends ChartPlaces {
-  /// How far off the ring a pointer still reads it, and how far a marked
-  /// slice reaches out of it on either side.
-  static const _reach = 3.0;
+  /// How far off the ring a pointer still reads it, and how much thicker a
+  /// marked slice is: inward, where no focus ring or edge of a card is.
+  static const _reach = 4.0;
 
   late final double _total = slices.fold(
     0,
@@ -2644,25 +2642,31 @@ class _DonutPlaces(
 
   @override
   Rect anchorOf(int place, Size size) =>
-      size.center(
-        Offset.fromDirection(_middle(place), size.shortestSide / 2 + _reach),
-      ) &
+      size.center(Offset.fromDirection(_middle(place), size.shortestSide / 2)) &
       Size.zero;
 
+  /// Outward from the middle of the slice, away from the ring on both axes.
   @override
-  PopoverSide sideOf(int place) {
-    final toward = Offset.fromDirection(_middle(place));
-    if (toward.dy.abs() > toward.dx.abs()) {
-      return toward.dy < 0 ? PopoverSide.top : PopoverSide.bottom;
-    }
-    // Physical: the ring runs clockwise in either direction.
-    return (toward.dx > 0) == (textDirection == TextDirection.ltr)
-        ? PopoverSide.end
-        : PopoverSide.start;
+  (PopoverSide, PopoverAlign) sideOf(int place) {
+    final Offset(:dx, :dy) = Offset.fromDirection(_middle(place));
+    // The ring runs clockwise in either reading direction.
+    final toEnd = (dx > 0) == (textDirection == TextDirection.ltr);
+    final vertical = dy.abs() > dx.abs();
+    return (
+      switch ((vertical, vertical ? dy > 0 : toEnd)) {
+        (true, false) => PopoverSide.top,
+        (true, true) => PopoverSide.bottom,
+        (false, false) => PopoverSide.start,
+        (false, true) => PopoverSide.end,
+      },
+      switch (vertical ? dx : dy) {
+        // Straight off the ring, near enough to stand clear of it.
+        > -0.25 && < 0.25 => PopoverAlign.center,
+        _ =>
+          (vertical ? toEnd : dy > 0) ? PopoverAlign.start : PopoverAlign.end,
+      },
+    );
   }
-
-  @override
-  PopoverAlign get align => PopoverAlign.center;
 
   @override
   ChartReading read(int place) {
@@ -2686,14 +2690,17 @@ class _DonutPlaces(
     final sweep = share * 2 * math.pi - _DonutPainter.gapOf(slices);
     if (sweep <= 0) return;
     canvas.drawArc(
-      Rect.fromCircle(center: size.center(Offset.zero), radius: _radius(size)),
+      Rect.fromCircle(
+        center: size.center(Offset.zero),
+        radius: _radius(size) - _reach / 2,
+      ),
       _middle(place) - sweep / 2,
       sweep,
       false,
       Paint()
         ..color = colors[place]
         ..style = PaintingStyle.stroke
-        ..strokeWidth = thickness + 2 * _reach,
+        ..strokeWidth = thickness + _reach,
     );
   }
 }
