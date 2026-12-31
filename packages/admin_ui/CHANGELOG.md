@@ -2656,17 +2656,20 @@
   one opens a card beside that place with its category or its date and the value
   of each series there, or the slice's value and its share, and marks the place
   on the chart. Only the axis told them before. A finger held on the chart shows
-  them too, and nothing is to be done. The card writes a value as the axis does
-  where the chart has a `formatY`, and exactly without it: the new `formatValue`
-  gives it a form of its own, such as '€1,234.50' beside a tick of '€1.2K', and
-  `LineChart.time` takes a `formatTime` that names an instant, such as 'June
-  2026' for a month's total.
+  them too, and no longer opens a `ContextMenuRegion` around it there.
+- The card writes a value as the axis does where the chart has a `formatY`, and
+  exactly without it. The new `formatValue` gives it a form of its own, such as
+  '€1,234.50' beside a tick of '€1.2K', and `LineChart.time` takes a
+  `formatTime` that names an instant, such as 'June 2026' for a month's total.
+  A category whose label was left blank to thin the axis is read without a name:
+  give it its name, as the axis leaves out those it has no room for.
 - With the keyboard, those three charts are a Tab stop each, on their latest
   point: the left and right arrows, Home and End read the others, and Escape puts
-  the card away. A screen reader is told every point and slice with its values,
-  where it was told the names on the axes and in the donut's legend.
-  `showReadout: false` leaves a chart without the card and the Tab stop, for one
-  whose values stand beside it.
+  the card away. A screen reader is told the points and the slices with their
+  values, where it was told the names on the axes and in the donut's legend; of
+  more than 300 points, evenly spread ones.
+- `showReadout: false` leaves a chart without the card and the Tab stop, for one
+  whose values stand beside it. A screen reader is told them all the same.
 - A chart can have a missing value: give one that is not finite, such as
   `double.nan` or an average of nothing (`0 / 0`). The line of a `LineChart` and
   its fill break there, and a lone reading between two gaps is a dot. A bar or a
@@ -2800,6 +2803,8 @@
 
 ### Looks
 
+- The lowest value on the axis of a `LineChart` or a `BarChart` without `labels`
+  shows whole. Its lower half was cut at the chart's edge.
 - A card picked up on a `KanbanBoard`, with the mouse or a finger, stays under
   the pointer where it was taken, tips around that point and is as wide as it
   was in its column. It jumped to hang from its top left corner, as wide as

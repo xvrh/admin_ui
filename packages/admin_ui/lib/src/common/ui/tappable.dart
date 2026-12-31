@@ -20,6 +20,13 @@ import 'focus_ring.dart';
 import 'keyboard_focus.dart';
 import 'touch_target_adjustment.dart';
 
+/// The focus of a widget that is a Tab stop to be read, not pressed, such as a
+/// chart. A [Tappable] around it is another stop, however much of it it takes.
+@internal
+class ReadingFocusNode extends FocusNode {
+  ReadingFocusNode({super.debugLabel});
+}
+
 /// Ripple-free tap target — the house alternative to [InkWell]. Components paint
 /// their own borders and fills for hover/selected state, so Material's ink would
 /// only muddy them. A [GestureDetector] (opaque hit test) wrapped in a
@@ -64,7 +71,8 @@ import 'touch_target_adjustment.dart';
 /// debug build reports that as a [FlutterError] after the first frame the
 /// target can take focus, when a Tab stop inside it covers half of it or
 /// more; a small control of its own inside the target (a chip's remove
-/// button, a tab's menu caret) is a separate stop and is left alone.
+/// button, a tab's menu caret) is a separate stop and is left alone, and so
+/// is a chart, whose arrow keys read its values.
 /// `focusable: false` also refuses programmatic focus; for roving focus (one
 /// Tab stop, arrows between items) pass a [focusNode] whose `skipTraversal`
 /// is set instead. A row that is a Tab stop and holds its own actions keeps
@@ -530,6 +538,7 @@ class _TappableState extends State<Tappable> with KeyboardFocusWatch<Tappable> {
       final area = node.rect.width * node.rect.height;
       if (area <= 0) return;
       final inner = _tabStopsUnder(node).where((inner) {
+        if (inner is ReadingFocusNode) return false;
         final innerBox = inner.context?.findRenderObject();
         if (innerBox is! RenderBox || !innerBox.hasSize) return false;
         final covered = node.rect.intersect(inner.rect);

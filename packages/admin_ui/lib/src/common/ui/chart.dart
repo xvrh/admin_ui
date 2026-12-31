@@ -102,8 +102,9 @@ List<Color> _resolve(List<Color?> own, AdminPalette palette) {
 /// the left and right arrows go from point to point, Home and End to the
 /// first and the last, and Escape puts the card away. A finger held on the
 /// chart reads it too. A screen reader is told each point as its name and its
-/// values, in place of the names on the axes. [formatValue] writes the values;
-/// [showReadout] turns the card and the Tab stop off.
+/// values, in place of the names on the axes; of more than 300 points, evenly
+/// spread ones. [formatValue] writes the values; [showReadout] turns the card
+/// and the Tab stop off.
 ///
 /// This constructor spaces the points evenly, one per category label: months,
 /// quarters, one value a day. Readings taken at irregular times go to
@@ -113,7 +114,8 @@ List<Color> _resolve(List<Color?> own, AdminPalette palette) {
 /// A category axis too crowded to name every point names every second, third
 /// or further one, counted back from the last so the latest point is named;
 /// the labels shown are evenly spaced. An empty label is not shown and not
-/// counted.
+/// counted, and its point is read without a name: name every category, and the
+/// axis leaves out those it has no room for.
 ///
 /// The value axis fits the data in round steps; [minY] and [maxY] fix either
 /// end instead, as for a score out of 10 that reads against 10 when no value
@@ -491,26 +493,31 @@ class const DonutChart({
     final ring = SizedBox(
       width: size,
       height: size,
-      child: ChartReadout(
-        enabled: showReadout,
-        radius: size / 2,
-        places: _DonutPlaces(
-          slices,
-          colors: colors,
-          thickness: thickness,
-          formats: context.adminFormats,
-          format: formatValue ?? _exact(context.adminFormats),
-          textDirection: Directionality.of(context),
-        ),
-        builder: (marks) => CustomPaint(
-          painter: _DonutPainter(
-            slices: slices,
-            colors: colors,
-            thickness: thickness,
-            track: context.colors.border,
+      // Square where the ring has to shrink too, for the focus ring around it.
+      child: Center(
+        child: AspectRatio(
+          aspectRatio: 1,
+          child: ChartReadout(
+            enabled: showReadout,
+            places: _DonutPlaces(
+              slices,
+              colors: colors,
+              thickness: thickness,
+              formats: context.adminFormats,
+              format: formatValue ?? _exact(context.adminFormats),
+              textDirection: Directionality.of(context),
+            ),
+            builder: (marks) => CustomPaint(
+              painter: _DonutPainter(
+                slices: slices,
+                colors: colors,
+                thickness: thickness,
+                track: context.colors.border,
+              ),
+              foregroundPainter: marks,
+              child: center == null ? null : Center(child: center),
+            ),
           ),
-          foregroundPainter: marks,
-          child: center == null ? null : Center(child: center),
         ),
       ),
     );
@@ -1790,9 +1797,11 @@ class const _AxisChart({
           );
           return ChartReadout(
             enabled: showReadout,
-            radius: context.radii.radiusSmall,
             places: places(layout),
             builder: (marks) => Stack(
+              // The dot on the last point, and half the lowest value's name
+              // where no names are under it, reach over the edge.
+              clipBehavior: Clip.none,
               children: [
                 Positioned.fill(
                   child: CustomPaint(
@@ -2027,15 +2036,9 @@ class _AxisLayout {
     }
 
     if (rtl) {
-      Rect flip(Rect r) => Rect.fromLTRB(
-        size.width - r.right,
-        r.top,
-        size.width - r.left,
-        r.bottom,
-      );
       for (final list in [frame.yLabels, frame.xLabels]) {
         for (var i = 0; i < list.length; i++) {
-          list[i] = (list[i].$1, flip(list[i].$2));
+          list[i] = (list[i].$1, frame.mirrored(list[i].$2));
         }
       }
     }
@@ -2356,6 +2359,10 @@ class _BarChartPainter({
 abstract class _Readings {
   int get length;
 
+  /// Told without counting the instants of a chart over time, which sorts
+  /// them.
+  bool get isEmpty;
+
   /// The x of a place in the axis' terms, growing from one to the next.
   double x(int place);
   String? title(int place);
@@ -2372,6 +2379,9 @@ class _CategoryReadings(
 ) extends _Readings {
   @override
   int get length => series.first.values.length;
+
+  @override
+  bool get isEmpty => length == 0;
 
   @override
   double x(int place) => place.toDouble();
@@ -2403,8 +2413,16 @@ class _InstantReadings(
     return at.values.toList()..sort((a, b) => a.$1.compareTo(b.$1));
   }();
 
+  /// Whether [t] is as early as its day gets. Not whether it is midnight: a
+  /// clock that goes forward at midnight starts that day at one.
+  static bool _startsDay(DateTime t) =>
+      t ==
+      (t.isUtc
+          ? DateTime.utc(t.year, t.month, t.day)
+          : DateTime(t.year, t.month, t.day));
+
   /// A date with its weekday, and as much of the time of day as tells the
-  /// readings apart: none for one reading a day at midnight.
+  /// readings apart, to the second: none for one reading as each day starts.
   late final String Function(DateTime) _name =
       name ??
       () {
@@ -2416,7 +2434,7 @@ class _InstantReadings(
         };
         if (minutes.length < _instants.length) {
           date.add_jms();
-        } else if (_instants.any((i) => i.$1.hour != 0 || i.$1.minute != 0)) {
+        } else if (!_instants.every((i) => _startsDay(i.$1))) {
           date.add_jm();
         }
         return formats.dateFormat(date).format;
@@ -2424,6 +2442,9 @@ class _InstantReadings(
 
   @override
   int get length => _instants.length;
+
+  @override
+  bool get isEmpty => series.every((s) => s.points.isEmpty);
 
   @override
   double x(int place) => _instant(_instants[place].$1);
@@ -2444,6 +2465,11 @@ String Function(double) _exact(AdminFormats formats) => (value) {
       : math.min(15, 2 - (math.log(size) / math.ln10).floor());
   return formats.decimal(value, maxFractionDigits: decimals);
 };
+
+/// [value] as [format] writes it where a chart is read, a dash where there is
+/// none. A zero is given without the sign a negated one has.
+String _written(double value, String Function(double) format) =>
+    value.isFinite ? format(value == 0 ? 0 : value) : '—';
 
 /// The categories or the instants of an axis chart, each a column of the plot.
 class _AxisPlaces(
@@ -2470,6 +2496,9 @@ class _AxisPlaces(
 
   @override
   int get length => readings.length;
+
+  @override
+  bool get isEmpty => readings.isEmpty;
 
   double _x(int place) => layout.x(readings.x(place));
 
@@ -2533,7 +2562,7 @@ class _AxisPlaces(
   ChartReading read(int place) => ChartReading(title: readings.title(place), [
     for (final (i, value) in readings.values(place))
       ChartFigure(
-        value.isFinite ? format(value) : '—',
+        _written(value, format),
         // The only series is what the chart is about, and its name shows
         // nowhere on it.
         name: names.length > 1 ? names[i] : null,
@@ -2609,6 +2638,9 @@ class _DonutPlaces(
   int get length => slices.length;
 
   @override
+  bool get round => true;
+
+  @override
   int? at(Offset position, Size size) {
     final from = position - size.center(Offset.zero);
     if ((from.distance - _radius(size)).abs() > thickness / 2 + _reach) {
@@ -2625,9 +2657,17 @@ class _DonutPlaces(
   @override
   Rect boxOf(int place, Size size) {
     final (start, share) = _arc(place);
+    final radius = _radius(size);
+    // One left out of the ring, where it would be on it.
+    if (share == 0) {
+      return Rect.fromCircle(
+        center: size.center(Offset.fromDirection(_middle(place), radius)),
+        radius: thickness / 2,
+      );
+    }
     final ring = Rect.fromCircle(
       center: size.center(Offset.zero),
-      radius: _radius(size),
+      radius: radius,
     );
     final arc = Path()
       ..addArc(ring, (start - 0.25) * 2 * math.pi, share * 2 * math.pi);
@@ -2674,7 +2714,7 @@ class _DonutPlaces(
     final share = _share(place);
     return ChartReading([
       ChartFigure(
-        value.isFinite ? format(value) : '—',
+        _written(value, format),
         name: label,
         color: colors[place],
         share: share == 0

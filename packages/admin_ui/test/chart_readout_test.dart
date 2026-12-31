@@ -75,17 +75,29 @@ List<String> _card(WidgetTester tester) => [
 Rect _cardRect(WidgetTester tester) =>
     tester.getRect(find.byType(IntrinsicWidth));
 
-/// Where the chart draws, its axes included.
-Rect _drawn<T extends Widget>(WidgetTester tester) => tester.getRect(
-  find.descendant(of: find.byType(T), matching: find.byType(CustomPaint)).first,
+/// What draws the chart and its marks, and not what draws the card's edge.
+Finder _drawing(Finder chart) => find.descendant(
+  of: chart,
+  matching: find.byWidgetPredicate(
+    (w) => w is CustomPaint && w.painter != null && w.foregroundPainter != null,
+  ),
 );
 
-/// A point of the chart over the category named [label] on its axis.
-Offset _over<T extends Widget>(WidgetTester tester, String label) => Offset(
-  // The card may name it too.
-  tester.getCenter(find.text(label).first).dx,
-  _drawn<T>(tester).center.dy,
-);
+/// Where the chart draws, its axes included.
+Rect _drawn<T extends Widget>(WidgetTester tester) =>
+    tester.getRect(_drawing(find.byType(T)));
+
+/// A point of the chart over the category named [label] on its axis, not in
+/// the card.
+Offset _over<T extends Widget>(WidgetTester tester, String label) {
+  final named = find.byElementPredicate(
+    (e) =>
+        e.widget is Text &&
+        (e.widget as Text).data == label &&
+        e.findAncestorWidgetOfExactType<IntrinsicWidth>() == null,
+  );
+  return Offset(tester.getCenter(named).dx, _drawn<T>(tester).center.dy);
+}
 
 /// The point [turn] around the ring of a 160 wide donut, from its top.
 Offset _onRing(WidgetTester tester, double turn) =>
@@ -107,14 +119,44 @@ List<String> _spoken<T extends Widget>(WidgetTester tester) {
     children.forEach(visit);
   }
 
-  visit(
-    tester.getSemantics(
-      find
-          .descendant(of: find.byType(T), matching: find.byType(CustomPaint))
-          .first,
-    ),
-  );
+  visit(tester.getSemantics(_drawing(find.byType(T))));
   return labels;
+}
+
+/// The nodes of a screen reader with a name, on the whole page.
+List<SemanticsNode> _named() => [
+  ...find.semantics.byPredicate((node) => node.label.isNotEmpty).evaluate(),
+];
+
+/// Where a screen reader finds what it says as [label].
+Rect _rectOf(WidgetTester tester, String label) {
+  final node = find.semantics.byLabel(label).evaluate().single;
+  var rect = node.rect;
+  for (SemanticsNode? at = node; at != null; at = at.parent) {
+    if (at.transform case final transform?) {
+      rect = MatrixUtils.transformRect(transform, rect);
+    }
+  }
+  // In the screen's own pixels.
+  final ratio = tester.view.devicePixelRatio;
+  return rect.topLeft / ratio & rect.size / ratio;
+}
+
+/// What marks the place being read over the chart.
+List<(Symbol, List<dynamic>)> _marks<T extends Widget>() {
+  final calls = <(Symbol, List<dynamic>)>[];
+  expect(
+    _drawing(find.byType(T)),
+    paints..everything((method, args) {
+      calls.add((method, args));
+      return true;
+    }),
+  );
+  // Each painter draws between a save and a restore, the marks' last.
+  return calls.sublist(
+    calls.lastIndexWhere((c) => c.$1 == #save) + 1,
+    calls.length - 1,
+  );
 }
 
 Future<void> _key(WidgetTester tester, LogicalKeyboardKey key) async {
@@ -308,7 +350,194 @@ void main() {
     });
   });
 
+  group('marks', () {
+    testWidgets('a line with a rule through the point and a dot on each '
+        'series, in either direction', (tester) async {
+      final mouse = await _mouse(tester);
+      for (final direction in TextDirection.values) {
+        await tester.pumpWidget(
+          _host(
+            const LineChart(series: _two, labels: _months),
+            direction: direction,
+          ),
+        );
+        for (final (month, dots) in [('Feb', 2), ('Mar', 1)]) {
+          final at = _over<LineChart>(tester, month);
+          await mouse.moveTo(at);
+          await tester.pump();
+          final marks = _marks<LineChart>();
+          final flipped = marks.any((c) => c.$1 == #scale);
+          expect(flipped, direction == TextDirection.rtl);
+          final box = _drawn<LineChart>(tester);
+          double shown(double x) => flipped ? box.right - x : box.left + x;
+          final rule = marks.singleWhere((c) => c.$1 == #drawLine).$2;
+          expect(shown((rule[0] as Offset).dx), moreOrLessEquals(at.dx));
+          expect((rule[1] as Offset).dy, greaterThan((rule[0] as Offset).dy));
+          // Each on a ring that keeps it off its line.
+          final circles = marks.where((c) => c.$1 == #drawCircle).toList();
+          expect(circles, hasLength(2 * dots), reason: month);
+          for (final circle in circles) {
+            expect(shown((circle.$2[0] as Offset).dx), moreOrLessEquals(at.dx));
+          }
+        }
+        await mouse.moveTo(Offset.zero);
+        await tester.pump();
+        expect(_marks<LineChart>(), isEmpty);
+      }
+    });
+
+    testWidgets('the whole column of a category of bars', (tester) async {
+      await tester.pumpWidget(
+        _host(const BarChart(series: _one, labels: _months)),
+      );
+      final mouse = await _mouse(tester);
+      final feb = _over<BarChart>(tester, 'Feb');
+      await mouse.moveTo(feb);
+      await tester.pump();
+      final band = _marks<BarChart>().singleWhere((c) => c.$1 == #drawRect);
+      final rect = (band.$2[0] as Rect).shift(_drawn<BarChart>(tester).topLeft);
+      expect(rect.center.dx, moreOrLessEquals(feb.dx));
+      final mar = _over<BarChart>(tester, 'Mar');
+      expect(rect.width, moreOrLessEquals(mar.dx - feb.dx));
+      expect(_cardRect(tester).left, greaterThan(rect.right));
+    });
+
+    testWidgets('a slice, thicker than it was', (tester) async {
+      await tester.pumpWidget(_host(const DonutChart(slices: _slices)));
+      final mouse = await _mouse(tester);
+      await mouse.moveTo(_onRing(tester, 0.75));
+      await tester.pump();
+      final marks = _marks<DonutChart>();
+      final [_, start as double, sweep as double, _, paint as Paint] = marks
+          .singleWhere((c) => c.$1 == #drawArc)
+          .$2;
+      // The shop's 45% after the half of the online store.
+      expect(start / (2 * 3.14159265) + 0.25, closeTo(0.5, 0.01));
+      expect(sweep / (2 * 3.14159265), closeTo(0.45, 0.01));
+      expect(paint.strokeWidth, greaterThan(22));
+    });
+  });
+
   group('the card', () {
+    testWidgets('of a slice never lies over the ring, at either edge of a '
+        'narrow screen', (tester) async {
+      tester.view
+        ..physicalSize = const Size(360, 700)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final mouse = await _mouse(tester);
+      for (final alignment in [
+        Alignment.centerLeft,
+        Alignment.center,
+        Alignment.centerRight,
+      ]) {
+        await tester.pumpWidget(
+          _host(
+            Align(
+              alignment: alignment,
+              child: DonutChart(
+                showLegend: false,
+                slices: [
+                  for (var i = 0; i < 12; i++)
+                    ChartSlice('Slice number $i', 1000),
+                ],
+              ),
+            ),
+            width: 360,
+          ),
+        );
+        final ring = tester.getCenter(_ring);
+        for (var i = 0; i < 12; i++) {
+          await mouse.moveTo(_onRing(tester, (i + 0.5) / 12));
+          await tester.pump();
+          expect(_card(tester).first, 'Slice number $i');
+          final card = _cardRect(tester);
+          final nearest = Offset(
+            ring.dx.clamp(card.left, card.right),
+            ring.dy.clamp(card.top, card.bottom),
+          );
+          expect(
+            (nearest - ring).distance,
+            greaterThan(80),
+            reason: '$alignment, slice $i',
+          );
+        }
+      }
+    });
+
+    testWidgets('goes over the chart where neither side has room', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = const Size(320, 700)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        _host(
+          const LineChart(
+            showLegend: false,
+            series: [
+              ChartSeries('Orders of the online store', [1, 2, 3]),
+              ChartSeries('Orders of the market stall', [3, 2, 1]),
+            ],
+            labels: ['Jan', 'Feb', 'Mar'],
+          ),
+          width: 300,
+        ),
+      );
+      // Lower on the screen than the top, for a card to stand over it.
+      final mouse = await _mouse(tester);
+      await mouse.moveTo(_over<LineChart>(tester, 'Feb'));
+      await tester.pump();
+      final chart = _drawn<LineChart>(tester);
+      final card = _cardRect(tester);
+      expect(
+        card.bottom <= chart.top || card.top >= chart.bottom,
+        isTrue,
+        reason: '$card over $chart',
+      );
+    });
+
+    testWidgets('a value too long to stand after a name goes under it', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = const Size(375, 700)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final mouse = await _mouse(tester);
+      Future<(Rect, Rect)> name(String value) async {
+        await tester.pumpWidget(
+          _host(
+            DonutChart(
+              showLegend: false,
+              slices: _slices,
+              formatValue: (_) => value,
+            ),
+            width: 375,
+          ),
+        );
+        await mouse.moveTo(_onRing(tester, 0.25));
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+        return (
+          tester.getRect(find.text('Online')),
+          tester.getRect(find.text(value)),
+        );
+      }
+
+      final (short, beside) = await name('1,234');
+      expect(beside.top, lessThan(short.bottom));
+      expect(beside.left, greaterThan(short.right));
+      for (final value in [
+        '1,234 hours 35 minutes',
+        '1,234 hours 35 minutes, 12 seconds and a half of one',
+      ]) {
+        final (above, under) = await name(value);
+        expect(under.top, greaterThanOrEqualTo(above.bottom));
+      }
+    });
+
     testWidgets('stands beside the point, on the side with room', (
       tester,
     ) async {
@@ -567,16 +796,7 @@ void main() {
         await tester.pumpWidget(_host(chart));
         await mouse.moveTo(Offset.zero);
         await tester.pump();
-        await mouse.moveTo(
-          tester.getCenter(
-            find
-                .descendant(
-                  of: find.byWidget(chart),
-                  matching: find.byType(CustomPaint),
-                )
-                .first,
-          ),
-        );
+        await mouse.moveTo(tester.getCenter(_drawing(find.byWidget(chart))));
         await tester.pump();
         return _card(tester).last;
       }
@@ -602,6 +822,12 @@ void main() {
         ),
         '1235 EUR',
       );
+      expect(
+        await value(
+          LineChart(series: series, labels: const ['Jan'], formatY: axis),
+        ),
+        '1235 EUR',
+      );
       for (final (number, text) in [
         (0.000412, '0.000412'),
         (0.05, '0.05'),
@@ -609,6 +835,7 @@ void main() {
         (0.1 + 0.2, '0.3'),
         (1234567.0, '1,234,567'),
         (0.0, '0'),
+        (-0.0, '0'),
       ]) {
         expect(
           await value(
@@ -646,6 +873,248 @@ void main() {
   });
 
   group('the keyboard', () {
+    testWidgets('its ring clears the names on the axes and the last dot, and '
+        'is a circle around a donut that had to shrink', (tester) async {
+      for (final tokens in [defaultTokens, carbonTheme.tokens]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildAppTheme(tokens),
+            home: Scaffold(
+              body: Column(
+                children: [
+                  _june(),
+                  const SizedBox(
+                    width: 200,
+                    height: 150,
+                    child: DonutChart(slices: _slices),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final line = tester.getRect(
+          find.descendant(
+            of: find.byType(LineChart),
+            matching: find.byType(FocusRing),
+          ),
+        );
+        // The ring is drawn from [FocusRing.reachOf] outside its box inward.
+        final inset = tokens.focus.offset < 0 ? 3.0 : 0.0;
+        expect(
+          line.deflate(inset).right - _drawn<LineChart>(tester).right,
+          greaterThanOrEqualTo(5),
+        );
+        expect(
+          _drawn<LineChart>(tester).left - line.deflate(inset).left,
+          greaterThanOrEqualTo(5),
+        );
+        final donut = tester.getSize(
+          find.descendant(
+            of: find.byType(DonutChart),
+            matching: find.byType(FocusRing),
+          ),
+        );
+        expect(donut.height, lessThan(160));
+        expect(donut.width, donut.height);
+      }
+    });
+
+    testWidgets('scrolls the point it goes to into view', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          const SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SizedBox(
+              width: 2000,
+              child: LineChart(series: _one, labels: _months),
+            ),
+          ),
+        ),
+      );
+      await _key(tester, LogicalKeyboardKey.tab);
+      await _key(tester, LogicalKeyboardKey.home);
+      await tester.pumpAndSettle();
+      expect(_card(tester).first, 'Jan');
+      final view = tester.getRect(find.byType(Scaffold));
+      final jan = _over<LineChart>(tester, 'Jan').dx;
+      expect(jan, inInclusiveRange(view.left, view.right));
+      expect(_cardRect(tester).left, greaterThan(jan));
+    });
+
+    testWidgets('is left to a button in the centre of a donut', (tester) async {
+      final heard = <LogicalKeyboardKey>[];
+      await tester.pumpWidget(
+        _host(
+          Focus(
+            canRequestFocus: false,
+            onKeyEvent: (_, event) {
+              if (event is KeyDownEvent) heard.add(event.logicalKey);
+              return KeyEventResult.ignored;
+            },
+            child: DonutChart(
+              slices: _slices,
+              center: Button('All', onPressed: () {}),
+            ),
+          ),
+        ),
+      );
+      await _key(tester, LogicalKeyboardKey.tab);
+      expect(_card(tester).first, 'Phone');
+      await _key(tester, LogicalKeyboardKey.tab);
+      expect(_card(tester), isEmpty);
+      expect(
+        [
+          for (final ring in tester.widgetList<FocusRing>(
+            find.byType(FocusRing),
+          ))
+            ring.focused,
+        ].where((focused) => focused),
+        hasLength(1),
+      );
+      heard.clear();
+      await _key(tester, LogicalKeyboardKey.arrowLeft);
+      expect(heard, [LogicalKeyboardKey.arrowLeft]);
+    });
+
+    testWidgets('passes over a donut with no slice', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          Column(
+            children: [
+              const DonutChart(slices: []),
+              Button('Next', onPressed: () {}),
+            ],
+          ),
+        ),
+      );
+      await _key(tester, LogicalKeyboardKey.tab);
+      expect(
+        tester
+            .widget<FocusRing>(
+              find.descendant(
+                of: find.byType(DonutChart),
+                matching: find.byType(FocusRing),
+              ),
+            )
+            .focused,
+        isFalse,
+      );
+      expect(FocusManager.instance.primaryFocus!.debugLabel, isNot('Chart'));
+    });
+
+    testWidgets('stops on a chart inside a clickable card and on the card, '
+        'which still opens', (tester) async {
+      var opened = 0;
+      await tester.pumpWidget(
+        _host(
+          Tappable(
+            onTap: () => opened++,
+            child: const Panel(
+              child: LineChart(series: _one, labels: _months),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      await tester.tapAt(_over<LineChart>(tester, 'Feb'));
+      expect(opened, 1);
+      await _key(tester, LogicalKeyboardKey.tab);
+      expect(_card(tester), isEmpty);
+      await _key(tester, LogicalKeyboardKey.tab);
+      expect(_card(tester).first, 'May');
+    });
+
+    testWidgets('after Escape, the pointer reads as it comes and shows '
+        'nothing as it goes', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          Column(
+            children: [
+              const LineChart(series: _one, labels: _months),
+              Button('Next', onPressed: () {}),
+            ],
+          ),
+        ),
+      );
+      final mouse = await _mouse(tester);
+      final feb = _over<LineChart>(tester, 'Feb');
+      await _key(tester, LogicalKeyboardKey.tab);
+      await _key(tester, LogicalKeyboardKey.escape);
+      expect(_card(tester), isEmpty);
+      await mouse.moveTo(feb);
+      await tester.pump();
+      expect(_card(tester).first, 'Feb');
+      await mouse.moveTo(Offset.zero);
+      await tester.pump();
+      expect(_card(tester), isEmpty);
+      await _key(tester, LogicalKeyboardKey.arrowLeft);
+      expect(_card(tester).first, 'Apr');
+
+      // Put away under a pointer at rest, it stays so as the focus leaves.
+      await mouse.moveTo(feb);
+      await tester.pump();
+      await _key(tester, LogicalKeyboardKey.escape);
+      expect(_card(tester), isEmpty);
+      await _key(tester, LogicalKeyboardKey.tab);
+      expect(_card(tester), isEmpty);
+    });
+
+    testWidgets('an arrow held down goes on from point to point', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(const LineChart(series: _one, labels: _months)),
+      );
+      await _key(tester, LogicalKeyboardKey.tab);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.sendKeyRepeatEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.sendKeyRepeatEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.pump();
+      expect(_card(tester).first, 'Feb');
+    });
+
+    testWidgets('fewer points leave it on the last, and none leaves Escape to '
+        'the page', (tester) async {
+      final heard = <LogicalKeyboardKey>[];
+      Future<void> pump(List<double> values) async {
+        await tester.pumpWidget(
+          _host(
+            Focus(
+              autofocus: true,
+              onKeyEvent: (_, event) {
+                if (event is KeyDownEvent) heard.add(event.logicalKey);
+                return KeyEventResult.ignored;
+              },
+              child: DonutChart(
+                slices: [
+                  for (final (i, value) in values.indexed)
+                    ChartSlice('Slice $i', value),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+      }
+
+      await pump([1, 2, 3, 4]);
+      await _key(tester, LogicalKeyboardKey.tab);
+      await _key(tester, LogicalKeyboardKey.home);
+      await _key(tester, LogicalKeyboardKey.end);
+      expect(_card(tester).first, 'Slice 3');
+      await pump([1, 2]);
+      expect(_card(tester).first, 'Slice 1');
+      await pump([]);
+      expect(_card(tester), isEmpty);
+      heard.clear();
+      await _key(tester, LogicalKeyboardKey.escape);
+      expect(heard, [LogicalKeyboardKey.escape]);
+    });
+
     testWidgets('one Tab stop, the latest point; the arrows, Home and End '
         'read the others', (tester) async {
       await tester.pumpWidget(
@@ -790,7 +1259,10 @@ void main() {
       await tester.pump();
       expect(_card(tester), isNotEmpty);
 
-      await _key(tester, LogicalKeyboardKey.escape);
+      // Held down, it is still the one press.
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.escape);
+      await tester.sendKeyRepeatEvent(LogicalKeyboardKey.escape);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
       expect(_card(tester), isEmpty);
       expect(find.byType(LineChart), findsOneWidget);
@@ -857,6 +1329,13 @@ void main() {
       await tester.tapAt(const Offset(5, 5));
       await tester.pump();
       expect(_card(tester), isEmpty);
+
+      await tester.longPressAt(feb);
+      await tester.pump();
+      expect(_card(tester).first, 'Feb');
+      await tester.tapAt(_over<LineChart>(tester, 'Apr'));
+      await tester.pump();
+      expect(_card(tester), isEmpty, reason: 'touched on the chart itself');
     });
 
     testWidgets('hovers in a browser once it is lifted, which reads nothing '
@@ -917,6 +1396,7 @@ void main() {
         'Apr: 2,300',
         'May: 2,100',
       ]);
+      expect(_named(), hasLength(5), reason: 'the names on the axes');
       await tester.pumpWidget(
         _host(
           const LineChart(series: _two, labels: _months, showLegend: false),
@@ -953,6 +1433,101 @@ void main() {
         ['Online', 'Shop', 'Phone'],
       );
       expect(find.semantics.byLabel('Shop'), findsNothing);
+      semantics.dispose();
+    });
+
+    testWidgets('finds each point and slice where it is drawn', (tester) async {
+      final semantics = tester.ensureSemantics();
+      for (final direction in TextDirection.values) {
+        await tester.pumpWidget(
+          _host(
+            const LineChart(series: _one, labels: _months),
+            direction: direction,
+          ),
+        );
+        for (final (month, label) in [
+          ('Feb', 'Feb: 1,900'),
+          ('Apr', 'Apr: 2,300'),
+        ]) {
+          expect(
+            _rectOf(tester, label).center.dx,
+            moreOrLessEquals(_over<LineChart>(tester, month).dx),
+          );
+        }
+      }
+      await tester.pumpWidget(
+        _host(
+          const DonutChart(
+            showLegend: false,
+            slices: [
+              ChartSlice('A', 50),
+              ChartSlice('None', 0),
+              ChartSlice('Unknown', double.nan),
+              ChartSlice('B', 50),
+            ],
+          ),
+        ),
+      );
+      final ring = tester.getRect(_ring);
+      expect(
+        _rectOf(tester, 'A: 50, 50%').left,
+        greaterThan(ring.center.dx - 12),
+      );
+      expect(
+        _rectOf(tester, 'B: 50, 50%').right,
+        lessThan(ring.center.dx + 12),
+      );
+      for (final label in ['None: 0', 'Unknown: —']) {
+        expect(
+          _rectOf(tester, label).center,
+          offsetMoreOrLessEquals(_onRing(tester, 0.5), epsilon: 1),
+        );
+      }
+      semantics.dispose();
+    });
+
+    testWidgets('is told of thousands of readings a few hundred at most, the '
+        'last and the one the keyboard is on among them', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _host(
+          LineChart.time(
+            series: [
+              ChartTimeSeries('Load', [
+                for (var i = 0; i < 20000; i++)
+                  (DateTime.utc(2026, 6).add(Duration(minutes: i)), 1.0 + i),
+              ]),
+            ],
+          ),
+        ),
+      );
+      expect(_named().length, inInclusiveRange(200, 300));
+      expect(_named().map((n) => n.label), contains(endsWith(': 20,000')));
+      await _key(tester, LogicalKeyboardKey.tab);
+      await _key(tester, LogicalKeyboardKey.arrowLeft);
+      expect(_card(tester).last, '19,999');
+      expect(_named().map((n) => n.label), contains(endsWith(': 19,999')));
+      semantics.dispose();
+    });
+
+    testWidgets('a chart with no room for its plot is no error', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      for (final width in [1.0, 20.0, 40.0, 80.0]) {
+        await tester.pumpWidget(
+          _host(
+            const Column(
+              children: [
+                LineChart(series: _one, labels: _months),
+                BarChart(series: _one, labels: _months),
+              ],
+            ),
+            width: width,
+          ),
+        );
+        expect(tester.takeException(), isNull, reason: '$width wide');
+      }
       semantics.dispose();
     });
 

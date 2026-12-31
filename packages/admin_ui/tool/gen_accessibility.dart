@@ -154,7 +154,12 @@ const components = [
   Component('NotificationCenter'),
   Component('UploadZone'),
   Component('StatCard'),
-  Component('LineChart'),
+  Component(
+    'LineChart',
+    gap:
+        'Of more than 300 points, a screen reader is told of evenly spread '
+        'ones; the arrow keys read every one.',
+  ),
   Component('BarChart'),
   Component('DonutChart'),
   Component('FieldShell'),
