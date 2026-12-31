@@ -383,6 +383,9 @@
   opened. So it was for a control given focus on closing any pop-up of a
   `ModalAnchor`: `ModalAnchorController.close` now gives the keyboard back at
   once, before the pop-up has left.
+- A pop-up of a `ModalAnchor` shown as another of the same kind closes starts
+  anew. A command palette opened in place of another kept its sources and what
+  was typed in it.
 - Tab goes through a `Popover`'s content without leaving it halfway. With
   controls of the page beside the popover, it went from one to the other,
   row by row.

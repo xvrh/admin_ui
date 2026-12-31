@@ -458,6 +458,9 @@ class _ModalAnchorState extends State<ModalAnchor>
     // this container (outside it, it blanks the modal too); build() hides the
     // page instead.
     return Semantics(
+      // One modal may follow another in the same frame: it takes over nothing
+      // of its state.
+      key: ObjectKey(_completer),
       container: true,
       scopesRoute: true,
       explicitChildNodes: true,

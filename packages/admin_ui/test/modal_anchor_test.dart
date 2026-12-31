@@ -146,6 +146,26 @@ void main() {
     expect(await next, 'second');
   });
 
+  testWidgets('a modal shown while one like it closes starts anew', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const _Host());
+    final controller = tester.state<_HostState>(find.byType(_Host)).controller;
+    void show() => controller.show<void>(
+      builder: (_) => const Material(child: TextField(autofocus: true)),
+    );
+    show();
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'typed in the first');
+
+    controller.close();
+    show();
+    await tester.pumpAndSettle();
+    final field = tester.widget<EditableText>(find.byType(EditableText));
+    expect(field.controller.text, isEmpty);
+    expect(field.focusNode.hasFocus, isTrue);
+  });
+
   testWidgets('tapping the barrier dismisses with null', (tester) async {
     final host = await _open(tester);
 
