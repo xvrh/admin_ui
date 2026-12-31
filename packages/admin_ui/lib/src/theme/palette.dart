@@ -1167,10 +1167,14 @@ class const AdminPalette({
     if (standsOff(readable)) return (readable, lifted: false);
 
     // Near black or white, one step of one channel is a full saturation, so
-    // what a seed keeps of it grows with its spread. A pale fill has half the
-    // room for colour, so its saturation can grow twice as fast.
-    final tint = math.max(0, _spread(seed) - _neutralSpread);
-    final kept = 0.05 + (dark ? 8 : 16) * tint;
+    // what a seed keeps of it grows with its tint. Near white the channels lie
+    // close together, more so in a purple than in a yellow, and Oklab tells a
+    // tint from a grey better than their spread.
+    final kept =
+        0.05 +
+        (dark
+            ? 8 * math.max(0, _spread(seed) - _neutralSpread)
+            : 45 * math.max(0, _chroma(seed) - _neutralChroma));
     final lifted = _nearestLightness(
       hsl.withSaturation(math.min(hsl.saturation, kept)),
       (c) => standsOff(c) && reads(c),
@@ -1179,8 +1183,10 @@ class const AdminPalette({
     return (lifted ?? readable, lifted: lifted != null);
   }
 
-  /// Whether a fill stands off every surface a button lies on, measured [by]
-  /// its contrast with each: as far as [primary] does, [most] at most.
+  /// Whether a fill stands off every surface a button lies on, as [by] measures
+  /// it: as far as [primary] does, [most] at most. A dark surface of a light
+  /// palette does not count: a fill goes no lighter there, and a dark seed
+  /// would turn black.
   bool Function(Color fill) _standsOff(
     double most, {
     double Function(Color fill, Color under) by = contrastRatio,
@@ -1195,7 +1201,8 @@ class const AdminPalette({
           for (final under in [background, card])
             Color.alphaBlend(raised, under),
       })
-        (under, math.min(most, by(primary, under))),
+        if (brightness == Brightness.dark || _isLight(under))
+          (under, math.min(most, by(primary, under))),
     ];
     return (fill) => floors.every((f) => by(fill, f.$1) >= f.$2);
   }
@@ -1332,6 +1339,12 @@ const _sameColour = 1.1;
 /// with no hue a brand would recolour.
 bool _isNeutral(Color color) => _spread(color) < _neutralSpread;
 const _neutralSpread = 0.04;
+
+/// The [_chroma] under which a colour near white is a grey.
+const _neutralChroma = 0.004;
+
+bool _isLight(Color color) =>
+    ThemeData.estimateBrightnessForColor(color) == Brightness.light;
 
 /// How far apart [color]'s channels are, from 0, a grey, to 1.
 double _spread(Color color) {
@@ -1784,6 +1797,13 @@ double _difference(Color fill, Color under) {
   final (l2, a2, b2) = _oklab(under);
   final (l, a, b) = (l1 - l2, a1 - a2, b1 - b2);
   return math.sqrt(l * l + a * a + b * b);
+}
+
+/// How far [color] is from a grey, in Oklab: 0 for one, about 0.3 for a pure
+/// colour.
+double _chroma(Color color) {
+  final (_, a, b) = _oklab(color);
+  return math.sqrt(a * a + b * b);
 }
 
 /// [color] in Oklab, https://bottosson.github.io/posts/oklab/.

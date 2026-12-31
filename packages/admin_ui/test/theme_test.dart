@@ -602,14 +602,17 @@ void main() {
         (Color(0xFFF5F5F5), Color(0xFFC6C6C6)),
         // Near white, HSL calls a slight tint fully saturated.
         (Color(0xFFFFFFFE), Color(0xFFC7C7C1)),
-        (Color(0xFFF5F5FF), Color(0xFFC6C6CB)),
-        (Color(0xFFFFF7ED), Color(0xFFE3C5A1)),
+        (Color(0xFFF5F5FF), Color(0xFFC5C5EA)),
+        (Color(0xFFF8FAFC), Color(0xFFC4C7CA)),
+        (Color(0xFFFAF5FF), Color(0xFFD5C0EA)),
+        (Color(0xFFFDF2F8), Color(0xFFE8BAD3)),
+        (Color(0xFFFFF7ED), Color(0xFFE5C69E)),
         (Color(0xFFFFF8E1), Color(0xFFFFDE73)),
         (Color(0xFFFEF9C3), Color(0xFFFDF175)),
         (Color(0xFFE0F2FE), Color(0xFF9BD5FC)),
         (Color(0xFFD1FAE5), Color(0xFF8EF3BF)),
-        (Color(0xFFFCE7F3), Color(0xFFF4B9DB)),
-        (Color(0xFFEDE9FE), Color(0xFFCDC3F6)),
+        (Color(0xFFFCE7F3), Color(0xFFF6B7DB)),
+        (Color(0xFFEDE9FE), Color(0xFFCFC4FC)),
         (Color(0xFFFFE4C4), Color(0xFFFFC989)),
         (Color(0xFFD4D4D4), Color(0xFFC6C6C6)),
       ]) {
@@ -824,6 +827,23 @@ void main() {
         final p = palette.copyWith(primary: primary);
         expect(p.branded(primary).primary, primary);
       }
+      // A translucent one counts as it shows.
+      final p = irisPalette.copyWith(primary: const Color(0x40155EEF));
+      expect(_hex(p.branded(_white).primary), '#FFCCCCCC');
+    });
+
+    test('a light palette leaves a dark seed on its dark surfaces', () {
+      for (final p in [
+        irisPalette.copyWith(popoverSurface: const Color(0xFF1F2937)),
+        irisPalette.copyWith(popoverSurface: const Color(0xFF18181B)),
+        irisPalette.copyWith(background: const Color(0xFF111827)),
+      ]) {
+        expect(p.brightness, Brightness.light);
+        for (final seed in _darkSeeds) {
+          expect(p.branded(seed).primary, seed);
+        }
+        expect(p.branded(_white).primary, isNot(_white));
+      }
     });
 
     test('a light palette with fairly dark surfaces', () {
@@ -838,6 +858,18 @@ void main() {
         _expectAtLeast(p.onPrimary, [p.primary], 4.5, _hex(seed));
         _expectLooksApart(p, _buttonSurfaces(p), _hex(seed));
       }
+
+      // Text barely reads on what stands off a mid grey.
+      const grey = Color(0xFFA0A0A0);
+      final mid = irisPalette.copyWith(background: grey, surface: grey);
+      expect(mid.brightness, Brightness.light);
+      for (final seed in [...seeds, const Color(0xFF53B7B7)]) {
+        final p = mid.branded(seed);
+        _expectAtLeast(p.onPrimary, [p.primary], 4.5, _hex(seed));
+      }
+      // Never lighter, though that is nearer.
+      final sage = mid.branded(const Color(0xFFC3CFC9));
+      expect(relativeLuminance(sage.primary), lessThan(0.2));
     });
 
     test('a dark palette with fairly light surfaces', () {
