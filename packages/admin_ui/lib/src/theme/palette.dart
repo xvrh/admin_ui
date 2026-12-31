@@ -1022,8 +1022,15 @@ class const AdminPalette({
   /// [popoverSurface], [modalSurface] and [sheetSurface]) by the contrast this
   /// palette's own [primary] has with it, 2.5:1 at most. The nearer the seed
   /// is to a grey, the less of its saturation the fill keeps: black becomes a
-  /// grey. Where nothing lighter does both, the text reads. A light palette
-  /// lifts no seed, nor does a dark one a translucent seed.
+  /// grey. Where nothing lighter does both, the text reads.
+  ///
+  /// On a light palette an opaque seed so pale that its button would be lost
+  /// on one of those surfaces is made darker in the same way, until the fill
+  /// looks as unlike each of them as a light grey (`#CDCDCD`) looks unlike
+  /// white, or as this palette's own [primary] does where that is less: white
+  /// becomes a grey, and a cream a light yellow. Hue counts as well as
+  /// lightness, so a bright yellow or a cyan is kept, though its contrast with
+  /// white is low. A translucent seed is neither lifted nor made darker.
   ///
   /// A lifted fill has a [primaryHover] and a [primaryActive] of its own, one
   /// and two small steps lighter, or darker where its text would not read on
@@ -1059,9 +1066,8 @@ class const AdminPalette({
   AdminPalette branded(Color seed) {
     final (fill, :lifted) = _brandFill(seed);
     final branded = _withPrimary(fill);
-    if (!lifted && (brightness == Brightness.light || seed.a < 1)) {
-      return branded;
-    }
+    // On a light palette the usual steps of a pale fill go away from the page.
+    if (brightness == Brightness.light || !lifted && seed.a < 1) return branded;
     final (hover, pressed) = _smallSteps(fill);
     final standsOff = _standsOff(_pressedContrast);
     return lifted || !standsOff(branded.primaryActive) && standsOff(pressed)
@@ -1144,34 +1150,41 @@ class const AdminPalette({
   }
 
   /// [seed] with its lightness moved the least distance, either way, that lets
-  /// [foregroundOn] reach 4.5:1 on it. On a dark palette an opaque one is then
-  /// lifted, never darkened, until it also stands off the surfaces a button
-  /// lies on; where nothing lighter does both, it is not lifted.
+  /// [foregroundOn] reach 4.5:1 on it. An opaque one is then `lifted` until it
+  /// also stands off the surfaces a button lies on: lighter on a dark palette,
+  /// never darker, and darker on a light one, never lighter. Where nothing that
+  /// way does both, it is not.
   (Color, {bool lifted}) _brandFill(Color seed) {
     bool reads(Color c) => contrastRatio(foregroundOn(c), c) >= _textContrast;
     final hsl = HSLColor.fromColor(seed);
     final readable = reads(seed) ? seed : _nearestLightness(hsl, reads) ?? seed;
-    if (brightness == Brightness.light || seed.a < 1) {
-      return (readable, lifted: false);
-    }
+    if (seed.a < 1) return (readable, lifted: false);
 
-    final standsOff = _standsOff(_fillContrast);
+    final dark = brightness == Brightness.dark;
+    final standsOff = dark
+        ? _standsOff(_fillContrast)
+        : _standsOff(_fillDifference, by: _difference);
     if (standsOff(readable)) return (readable, lifted: false);
 
-    // Near black, one step of one channel is a full saturation, so what a seed
-    // keeps of it grows with its spread.
-    final kept = 0.05 + 8 * math.max(0, _spread(seed) - _neutralSpread);
+    // Near black or white, one step of one channel is a full saturation, so
+    // what a seed keeps of it grows with its spread. A pale fill has half the
+    // room for colour, so its saturation can grow twice as fast.
+    final tint = math.max(0, _spread(seed) - _neutralSpread);
+    final kept = 0.05 + (dark ? 8 : 16) * tint;
     final lifted = _nearestLightness(
       hsl.withSaturation(math.min(hsl.saturation, kept)),
       (c) => standsOff(c) && reads(c),
-      ways: const [1],
+      ways: [dark ? 1 : -1],
     );
     return (lifted ?? readable, lifted: lifted != null);
   }
 
-  /// Whether a fill stands off every surface a button lies on, by the contrast
-  /// [primary] has with it, [most] at most.
-  bool Function(Color fill) _standsOff(double most) {
+  /// Whether a fill stands off every surface a button lies on, measured [by]
+  /// its contrast with each: as far as [primary] does, [most] at most.
+  bool Function(Color fill) _standsOff(
+    double most, {
+    double Function(Color fill, Color under) by = contrastRatio,
+  }) {
     final card = Color.alphaBlend(surface, background);
     final floors = [
       for (final under in {
@@ -1182,9 +1195,9 @@ class const AdminPalette({
           for (final under in [background, card])
             Color.alphaBlend(raised, under),
       })
-        (under, math.min(most, contrastRatio(primary, under))),
+        (under, math.min(most, by(primary, under))),
     ];
-    return (fill) => floors.every((f) => contrastRatio(fill, f.$1) >= f.$2);
+    return (fill) => floors.every((f) => by(fill, f.$1) >= f.$2);
   }
 
   /// The hovered and pressed fills of [fill], where the shade other fills take
@@ -1302,6 +1315,11 @@ const _fillContrast = 2.5;
 /// The same for the pressed fill of a seed that needs no lift: a little less
 /// than the kit's accents have on every dark page, so they keep their steps.
 const _pressedContrast = 1.6;
+
+/// The [_difference] that a fill has with the surfaces of a light palette.
+/// Contrast alone would turn a bright yellow, plain to see on white, to
+/// mustard.
+const _fillDifference = 0.15;
 
 /// The opacity [AdminPalette.heatFill] lays its accent at for a share of 0.
 const _heatFloor = 0.06;
@@ -1754,6 +1772,34 @@ Color _readable(Color accent, List<Color> surfaces, double minContrast) {
         .toColor(),
     surfaces,
     minContrast,
+  );
+}
+
+/// How unlike two colours look, hue and lightness alike: their distance in
+/// Oklab, 0 for the same colour and 1 from black to white.
+double _difference(Color fill, Color under) {
+  final (l1, a1, b1) = _oklab(
+    fill.a < 1 ? Color.alphaBlend(fill, under) : fill,
+  );
+  final (l2, a2, b2) = _oklab(under);
+  final (l, a, b) = (l1 - l2, a1 - a2, b1 - b2);
+  return math.sqrt(l * l + a * a + b * b);
+}
+
+/// [color] in Oklab, https://bottosson.github.io/posts/oklab/.
+(double, double, double) _oklab(Color color) {
+  double linear(double c) =>
+      c <= 0.04045 ? c / 12.92 : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
+  final (r, g, b) = (linear(color.r), linear(color.g), linear(color.b));
+  double cone(double red, double green, double blue) =>
+      math.pow(red * r + green * g + blue * b, 1 / 3).toDouble();
+  final l = cone(0.4122214708, 0.5363325363, 0.0514459929);
+  final m = cone(0.2119034982, 0.6806995451, 0.1073969566);
+  final s = cone(0.0883024619, 0.2817188376, 0.6299787005);
+  return (
+    0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s,
   );
 }
 

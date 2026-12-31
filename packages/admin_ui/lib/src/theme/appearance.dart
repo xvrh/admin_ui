@@ -40,8 +40,8 @@ class const AdminAppearance({
   final ThemeMode mode = ThemeMode.system,
 
   /// The brand colour laid over [theme] with [AdminTokens.branded], which
-  /// draws one too dark to stand off a dark page lighter there; null keeps
-  /// the theme's own primary.
+  /// draws one too dark to stand off a dark page lighter there, and one too
+  /// pale to stand off a light page darker; null keeps the theme's own primary.
   final Color? accent,
 
   /// How tightly the app's tables pack their rows. It changes no token: the

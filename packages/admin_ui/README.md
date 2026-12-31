@@ -990,8 +990,13 @@ most. `Color(0xFF111827)` becomes a slate blue in Iris dark, and black becomes
 a grey. A lifted fill takes small steps when hovered and pressed: lighter, or
 darker where its text would not read on the lighter ones. So does a dark seed
 that needs no lift, where the usual steps would send its button back into the
-card. On a light palette a seed moves for its text alone, and on a dark one so
-does a translucent seed.
+card.
+
+On a light palette it makes a very pale seed darker, keeping its hue, until a
+primary button no longer looks like the page it lies on. In Iris light, white
+becomes a light grey, and the cream `Color(0xFFFEF9C3)` a light yellow. A bright
+yellow, a cyan or a light pink that is plain to see on white is kept as it is.
+A translucent seed, light or dark, moves for its text alone.
 
 It then re-derives every role that comes from the primary: hover and pressed
 fills, text-safe primary, focus ring, selected navigation item, selected table

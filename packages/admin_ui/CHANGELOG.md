@@ -3365,10 +3365,22 @@
   on them still reads. After `branded(seed)`, a `copyWith(primary: …)` keeps the
   hovered and pressed fills of the seed: call `branded` again to change the
   colour.
-- Light palettes are as they were for every brand colour. So are, in dark mode,
-  translucent brands, brands that stand off the page at rest and pressed, and
-  the `adminAccents`. Of these Violet alone moves, by a hair, in the dark toasts
-  that light Material and light Carbon draw.
+- Dark palettes are as they were for translucent brands, brands that stand off
+  the page at rest and pressed, and the `adminAccents`. Of these Violet alone
+  moves, by a hair, in the dark toasts that light Material and light Carbon
+  draw.
+- A very pale brand colour is made darker in light mode, by `branded(seed)` and
+  by the `accent` of an `AdminAppearance`. With `Color(0xFFFEF9C3)`, a cream, or
+  `Color(0xFFF5F5F5)`, a primary button was a label with next to no button
+  around it, and a progress bar, a spinner or the edge of a selected option
+  could hardly be seen. The brand now gets darker, its hue kept, until it looks
+  as unlike the page, the cards, the menus, the dialogs and the sheets as a
+  light grey does. In Iris light the cream becomes a light yellow, `#FDF175`,
+  `Color(0xFFE0F2FE)` a light blue, `#9BD5FC`, and white a grey, `#C6C6C6`. The
+  hue counts, so bright yellows, cyans and greens that are plain to see on white
+  are kept, `Color(0xFFFFE600)` and `Color(0xFF00FFFF)` among them. So are
+  translucent brands and the `adminAccents`. The light toasts that dark Material
+  and dark Carbon draw follow the same rule. Nothing is to be done.
 - A mouse click lights no focus ring, as in a browser. One showed wherever a
   click brought the focus: on Cancel in a dialog that a click opened, on a
   button with `autofocus` in a `Modal` or a `SideSheet`, on the button of a menu

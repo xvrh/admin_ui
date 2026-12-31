@@ -38,6 +38,29 @@ const _darkSeeds = [
   Color(0xFF7F1D1D),
 ];
 
+/// Brand colours so pale that they merge with a light page.
+const _paleSeeds = [
+  _white,
+  Color(0xFFF5F5F5),
+  Color(0xFFFEF9C3),
+  Color(0xFFE0F2FE),
+  Color(0xFFD1FAE5),
+  Color(0xFFFCE7F3),
+  Color(0xFFEDE9FE),
+  Color(0xFFFFE4C4),
+];
+
+/// Light ones that their hue sets apart from a white page, at a low contrast.
+const _brightSeeds = [
+  Color(0xFFFFFC00),
+  Color(0xFFFFE600),
+  Color(0xFFFDE047),
+  Color(0xFFFFCC00),
+  Color(0xFF00FFFF),
+  Color(0xFF00FF7F),
+  Color(0xFFFDA4AF),
+];
+
 void main() {
   final palettes = shippedPalettes;
   final themed = {
@@ -51,6 +74,8 @@ void main() {
   final seeds = [
     ..._demoSeeds,
     ..._darkSeeds,
+    ..._paleSeeds,
+    ..._brightSeeds,
     for (var i = 0; i < 50; i++) Color(0xFF000000 | random.nextInt(0x1000000)),
   ];
 
@@ -458,8 +483,12 @@ void main() {
               greaterThan(1.25),
               reason: '$why: the selected row on its card',
             );
-          } else if (contrastRatio(p.foregroundOn(seed), seed) >= 4.5) {
-            expect(p.primary, seed, reason: why);
+          } else {
+            _expectLooksApart(p, _buttonSurfaces(p), why);
+            if (contrastRatio(p.foregroundOn(seed), seed) >= 4.5 &&
+                _buttonSurfaces(p).every((s) => _unlike(seed, s) >= 0.15)) {
+              expect(p.primary, seed, reason: why);
+            }
           }
         }
       });
@@ -537,24 +566,119 @@ void main() {
       });
     }
 
-    test('a light palette moves a seed for its text alone', () {
-      for (final MapEntry(key: name, value: palette) in palettes.entries) {
-        if (palette.brightness == Brightness.dark) continue;
-        for (final (seed, fill) in const [
-          (Color(0xFF808080), Color(0xFF818181)),
-          (Color(0xFF1E8E3E), Color(0xFF1D883B)),
-          (Color(0xFF2E8B57), Color(0xFF2C8553)),
-        ]) {
-          expect(palette.branded(seed).primary, fill, reason: name);
+    final lightPalettes = {
+      for (final MapEntry(:key, :value) in palettes.entries)
+        if (value.brightness == Brightness.light) key: value,
+    };
+
+    test(
+      'a light palette moves a seed that is not pale for its text alone',
+      () {
+        for (final MapEntry(key: name, value: palette)
+            in lightPalettes.entries) {
+          for (final (seed, fill) in const [
+            (Color(0xFF808080), Color(0xFF818181)),
+            (Color(0xFF1E8E3E), Color(0xFF1D883B)),
+            (Color(0xFF2E8B57), Color(0xFF2C8553)),
+          ]) {
+            expect(palette.branded(seed).primary, fill, reason: name);
+          }
+          for (final seed in [..._brightSeeds, ..._darkSeeds]) {
+            expect(palette.branded(seed).primary, seed, reason: name);
+          }
+          for (final seed in seeds) {
+            final p = palette.branded(seed);
+            final why = '$name + ${_hex(seed)}';
+            expect(p.primaryHover, _baseOf(p).primaryHover, reason: why);
+            expect(p.primaryActive, _baseOf(p).primaryActive, reason: why);
+          }
         }
-        for (final seed in seeds) {
-          final p = palette.branded(seed);
-          final why = '$name + ${_hex(seed)}';
-          expect(p.primaryHover, _baseOf(p).primaryHover, reason: why);
-          expect(p.primaryActive, _baseOf(p).primaryActive, reason: why);
+      },
+    );
+
+    test('a light palette darkens a pale seed the least, in its hue', () {
+      for (final (seed, fill) in const [
+        (_white, Color(0xFFC6C6C6)),
+        (Color(0xFFF5F5F5), Color(0xFFC6C6C6)),
+        // Near white, HSL calls a slight tint fully saturated.
+        (Color(0xFFFFFFFE), Color(0xFFC7C7C1)),
+        (Color(0xFFF5F5FF), Color(0xFFC6C6CB)),
+        (Color(0xFFFFF7ED), Color(0xFFE3C5A1)),
+        (Color(0xFFFFF8E1), Color(0xFFFFDE73)),
+        (Color(0xFFFEF9C3), Color(0xFFFDF175)),
+        (Color(0xFFE0F2FE), Color(0xFF9BD5FC)),
+        (Color(0xFFD1FAE5), Color(0xFF8EF3BF)),
+        (Color(0xFFFCE7F3), Color(0xFFF4B9DB)),
+        (Color(0xFFEDE9FE), Color(0xFFCDC3F6)),
+        (Color(0xFFFFE4C4), Color(0xFFFFC989)),
+        (Color(0xFFD4D4D4), Color(0xFFC6C6C6)),
+      ]) {
+        final p = irisPalette.branded(seed);
+        expect(_hex(p.primary), _hex(fill), reason: _hex(seed));
+        expect(p.branded(seed).primary, p.primary, reason: _hex(seed));
+        expect(p.onPrimary, p.foregroundOn(p.primary), reason: _hex(seed));
+        if (HSLColor.fromColor(p.primary).saturation > 0.1) {
+          expect(
+            _hueGap(
+              HSLColor.fromColor(p.primary).hue,
+              HSLColor.fromColor(seed).hue,
+            ),
+            lessThan(1),
+            reason: _hex(seed),
+          );
         }
       }
     });
+
+    for (final MapEntry(key: name, value: palette) in lightPalettes.entries) {
+      test('$name: a pale button stands off under the pointer too', () {
+        var darker = 0;
+        for (var hue = 0.0; hue < 360; hue += 15) {
+          for (final saturation in const [0.0, 0.15, 0.6, 1.0]) {
+            for (final lightness in const [0.7, 0.8, 0.88, 0.94, 0.98]) {
+              final seed = HSLColor.fromAHSL(
+                1,
+                hue,
+                saturation,
+                lightness,
+              ).toColor();
+              final p = palette.branded(seed);
+              final why = '$name + ${_hex(seed)}: ${_hex(p.primary)}';
+              _expectLooksApart(p, _buttonSurfaces(p), why);
+              // A darker yellow is a little less of a yellow.
+              for (final fill in [p.primaryHover, p.primaryActive]) {
+                for (final surface in _buttonSurfaces(p)) {
+                  expect(
+                    _unlike(fill, surface),
+                    greaterThan(0.145),
+                    reason: why,
+                  );
+                }
+              }
+              _expectAtLeast(
+                p.onPrimary,
+                [p.primary, p.primaryHover, p.primaryActive],
+                4.5,
+                why,
+              );
+              if (p.primary == seed) continue;
+              darker++;
+              expect(
+                relativeLuminance(p.primary),
+                lessThan(relativeLuminance(seed)),
+                reason: why,
+              );
+              expect(
+                relativeLuminance(p.primaryHover),
+                lessThan(relativeLuminance(p.primary)),
+                reason: why,
+              );
+            }
+          }
+        }
+        expect(darker, greaterThan(150));
+      });
+    }
 
     test('a dark palette lifts a dark seed the least, in its hue', () {
       for (final (seed, fill) in const [
@@ -635,6 +759,25 @@ void main() {
       }
     });
 
+    test('pale seeds one step apart are darkened to fills close by', () {
+      for (var i = 0; i < 4000; i++) {
+        final most = const [12, 24, 48, 96][i % 4];
+        final channels = [
+          for (var c = 0; c < 3; c++) 255 - random.nextInt(most),
+        ];
+        Color branded() => irisPalette
+            .branded(Color.fromARGB(255, channels[0], channels[1], channels[2]))
+            .primary;
+        final before = branded();
+        channels[random.nextInt(3)]--;
+        expect(
+          _distance(before, branded()),
+          lessThan(0.08),
+          reason: '$channels: ${_hex(before)}, ${_hex(branded())}',
+        );
+      }
+    });
+
     test('a bright seed is as it was where the raised fills are light', () {
       // A dark page and card over light menus, dialogs and sheets.
       final p = materialPalette.copyWith(
@@ -668,12 +811,33 @@ void main() {
         expect(p.primaryHover, _baseOf(p).primaryHover);
         expect(p.primaryActive, _baseOf(p).primaryActive);
       }
+      for (final seed in const [Color(0xF2FEF9C3), Color(0x80FFFFFF)]) {
+        expect(irisPalette.branded(seed).primary, seed);
+      }
     });
 
-    test('a primary that merges with its own dark palette is kept', () {
-      const navy = Color(0xFF111827);
-      final p = irisDarkPalette.copyWith(primary: navy);
-      expect(p.branded(navy).primary, navy);
+    test('a primary that merges with its own palette is kept', () {
+      for (final (palette, primary) in const [
+        (irisDarkPalette, Color(0xFF111827)),
+        (irisPalette, Color(0xFFFEF9C3)),
+      ]) {
+        final p = palette.copyWith(primary: primary);
+        expect(p.branded(primary).primary, primary);
+      }
+    });
+
+    test('a light palette with fairly dark surfaces', () {
+      final sand = irisPalette.copyWith(
+        background: const Color(0xFFC9C2B4),
+        surface: const Color(0xFFD9D3C7),
+        popoverSurface: const Color(0xFFE6E1D8),
+      );
+      expect(sand.brightness, Brightness.light);
+      for (final seed in seeds) {
+        final p = sand.branded(seed);
+        _expectAtLeast(p.onPrimary, [p.primary], 4.5, _hex(seed));
+        _expectLooksApart(p, _buttonSurfaces(p), _hex(seed));
+      }
     });
 
     test('a dark palette with fairly light surfaces', () {
@@ -1267,6 +1431,49 @@ OutlineInputBorder _outline(Color color, double width, double radius) =>
 double _distance(Color a, Color b) => math.sqrt(
   math.pow(a.r - b.r, 2) + math.pow(a.g - b.g, 2) + math.pow(a.b - b.b, 2),
 );
+
+/// [p]'s primary looks as unlike each of [surfaces] as #CDCDCD does white.
+void _expectLooksApart(AdminPalette p, Iterable<Color> surfaces, String why) {
+  for (final surface in surfaces) {
+    expect(
+      _unlike(p.primary, surface),
+      greaterThanOrEqualTo(0.15),
+      reason: '$why: ${_hex(p.primary)} on ${_hex(surface)}',
+    );
+  }
+}
+
+/// The distance of two opaque colours in Oklab.
+double _unlike(Color a, Color b) {
+  List<double> lab(Color c) {
+    final rgb = [
+      for (final v in [c.r, c.g, c.b])
+        v <= 0.04045 ? v / 12.92 : math.pow((v + 0.055) / 1.055, 2.4),
+    ];
+    List<double> times(List<List<double>> rows, List<num> by) => [
+      for (final row in rows) row[0] * by[0] + row[1] * by[1] + row[2] * by[2],
+    ];
+    final cones = times(const [
+      [0.4122214708, 0.5363325363, 0.0514459929],
+      [0.2119034982, 0.6806995451, 0.1073969566],
+      [0.0883024619, 0.2817188376, 0.6299787005],
+    ], rgb);
+    return times(
+      const [
+        [0.2104542553, 0.7936177850, -0.0040720468],
+        [1.9779984951, -2.4285922050, 0.4505937099],
+        [0.0259040371, 0.7827717662, -0.8086757660],
+      ],
+      [for (final v in cones) math.pow(v, 1 / 3)],
+    );
+  }
+
+  final (x, y) = (lab(a), lab(b));
+  return math.sqrt(
+    [for (var i = 0; i < 3; i++) math.pow(x[i] - y[i], 2)]
+        .reduce((a, b) => a + b),
+  );
+}
 
 double _hueGap(double a, double b) {
   final gap = (a - b).abs() % 360;
