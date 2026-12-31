@@ -3386,6 +3386,16 @@
   `#BDCAFE` in Iris light and `#ABBCFE` in Material light. The light toasts that
   dark Material and dark Carbon draw follow the same rule. Nothing is to be
   done.
+- In light mode, a selected table row, card or list row, and the selected item
+  of a sidebar that tints it with the brand, are lighter under a brand such as a
+  yellow, a lime, a cyan or a bright green. They were made stronger until they
+  had the contrast of a hovered row, which such a colour hardly gains on white,
+  so a selected row came near the primary button, or was filled like it. They
+  now stop at a clear tint. With `Color(0xFFFFE600)` in Iris light a selected
+  row goes from `#FFEF5B` to `#FFF9BE`, and the sidebar's item from `#FFF062` to
+  `#FFF8BC`. The rows of most other brands, of the `adminAccents` and of the
+  themes themselves are as they were, and so is dark mode. Nothing is to be
+  done.
 - A mouse click lights no focus ring, as in a browser. One showed wherever a
   click brought the focus: on Cancel in a dialog that a click opened, on a
   button with `autofocus` in a `Modal` or a `SideSheet`, on the button of a menu

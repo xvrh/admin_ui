@@ -379,7 +379,9 @@ class const AdminPalette({
 
   /// The selected item's fill: authored, or [primarySubtle] — deepened toward
   /// [primary] where it would otherwise stand closer to [background] than
-  /// [navHoverFill] does, so selection never reads weaker than hover.
+  /// [navHoverFill] does, so selection never reads weaker than hover. On a
+  /// light palette it stops at a clear tint: a yellow, which gains next to no
+  /// contrast, would go all the way to [primary].
   Color get navSelectedFill => _navSelectedFill ?? _derived.navSelectedFill;
 
   /// An item's fill under the pointer: authored, or [foreground] laid over
@@ -414,7 +416,8 @@ class const AdminPalette({
   /// [surface] at 10% (18% in a dark theme) — pushed further toward [primary]
   /// where it would otherwise stand closer to [surface] than [tableRowHover]
   /// over [tableRowStripe] does, so selection never reads weaker than a
-  /// hovered stripe.
+  /// hovered stripe. On a light palette it stops at a clear tint, as
+  /// [navSelectedFill] does.
   Color get tableRowSelected => _tableRowSelected ?? _derived.tableRowSelected;
 
   /// A selected row under the pointer: authored, or [tableRowHover] laid over
@@ -1363,6 +1366,11 @@ const _smallPressed = 1.28;
 /// stripe, as a contrast ratio: enough that the two never read as one.
 const _selectionLead = 1.04;
 
+/// The most [_difference] a selection's tint is given with the surface of a
+/// light palette: what the tint of a blue, a red or a green has at the contrast
+/// it is given, and a little more.
+const _tintDifference = 0.08;
+
 /// Material's hover and pressed state-layer opacities.
 const _hoverLayer = 0.08;
 const _pressedLayer = 0.12;
@@ -1615,6 +1623,7 @@ class _DerivedRoles(final AdminPalette p) {
     (t) => Color.lerp(p.primarySubtle, p.primary, t)!,
     [p.background],
     contrastRatio(p.navHoverFill, p.background),
+    enough: _clearTint,
   );
 
   late final Color fieldRule = p.readableOn(
@@ -1648,10 +1657,18 @@ class _DerivedRoles(final AdminPalette p) {
   late final Color tableRowSelected = () {
     final start = Color.lerp(p.surface, p.primary, _dark ? 0.18 : 0.10)!;
     final hoveredStripe = Color.alphaBlend(p.tableRowHover, p.tableRowStripe);
-    return _search(start, (t) => Color.lerp(start, p.primary, t)!, [
-      p.surface,
-    ], contrastRatio(hoveredStripe, p.surface) * _selectionLead);
+    return _search(
+      start,
+      (t) => Color.lerp(start, p.primary, t)!,
+      [p.surface],
+      contrastRatio(hoveredStripe, p.surface) * _selectionLead,
+      enough: _clearTint,
+    );
   }();
+
+  /// The [_difference] at which a selection's tint shows by its hue, whatever
+  /// its contrast.
+  double get _clearTint => _dark ? double.infinity : _tintDifference;
 
   bool get _dark => p.brightness == Brightness.dark;
 
@@ -1826,22 +1843,27 @@ double _chroma(Color color) {
 /// The colour along [path] (t from 0 at [start] to 1) closest to [start] that
 /// reaches [minContrast] against every one of [surfaces]: coarse steps to the
 /// first passing point, then a bisection back toward the last failing one.
+/// A colour with a [_difference] of [enough] with each of them passes too.
 /// Returns the far end when nothing along the path passes.
 Color _search(
   Color start,
   Color Function(double t) path,
   List<Color> surfaces,
-  double minContrast,
-) {
-  if (_worst(start, surfaces) >= minContrast) return start;
+  double minContrast, {
+  double enough = double.infinity,
+}) {
+  bool passes(Color c) =>
+      _worst(c, surfaces) >= minContrast ||
+      enough.isFinite && surfaces.every((s) => _difference(c, s) >= enough);
+  if (passes(start)) return start;
   const step = 0.02;
   for (var t = step; t < 1 + step / 2; t += step) {
     final hi = math.min(t, 1.0);
-    if (_worst(path(hi), surfaces) < minContrast) continue;
+    if (!passes(path(hi))) continue;
     var (lo, pass) = (hi - step, hi);
     for (var i = 0; i < 8; i++) {
       final mid = (lo + pass) / 2;
-      if (_worst(path(mid), surfaces) >= minContrast) {
+      if (passes(path(mid))) {
         pass = mid;
       } else {
         lo = mid;

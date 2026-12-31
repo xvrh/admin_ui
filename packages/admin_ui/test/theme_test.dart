@@ -762,6 +762,37 @@ void main() {
       }
     });
 
+    for (final MapEntry(key: name, value: palette) in lightPalettes.entries) {
+      test('$name: a selection in a light brand is a tint, not the button', () {
+        const lime = Color(0xFF84CC16);
+        for (final seed in [..._brightSeeds, ..._paleSeeds, lime]) {
+          final p = palette.branded(seed);
+          final hovered = Color.alphaBlend(p.tableRowHover, p.tableRowStripe);
+          final items = _baseOf(p);
+          for (final (what, fill, under, hover) in [
+            ('row', p.tableRowSelected, p.surface, hovered),
+            ('item', items.navSelectedFill, p.background, items.navHoverFill),
+          ]) {
+            final why = '$name + ${_hex(seed)}: $what ${_hex(fill)}';
+            final stands = _unlike(fill, under);
+            expect(stands, lessThan(0.085), reason: why);
+            expect(stands, lessThan(_unlike(p.primary, under)), reason: why);
+            // As clear as a hovered one: by its contrast, or by its hue.
+            if (contrastRatio(fill, under) < contrastRatio(hover, under)) {
+              expect(stands, greaterThan(0.079), reason: why);
+              expect(_unlike(fill, hover), greaterThan(0.05), reason: why);
+            }
+          }
+        }
+      });
+    }
+
+    test('a selection in a dark palette goes by contrast alone', () {
+      final p = irisDarkPalette.branded(const Color(0xFFFFE600));
+      expect(_hex(p.tableRowSelected), '#FF474424');
+      expect(_hex(p.navSelectedFill), '#FF4B4823');
+    });
+
     test('pale seeds one step apart are darkened to fills close by', () {
       for (var i = 0; i < 4000; i++) {
         final most = const [12, 24, 48, 96][i % 4];
