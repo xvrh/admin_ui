@@ -332,8 +332,21 @@ void main() {
     testWidgets('new data is read in place, and none puts the card away', (
       tester,
     ) async {
+      final heard = <LogicalKeyboardKey>[];
       Future<void> pump(List<double> values) => tester.pumpWidget(
-        _host(LineChart(series: [ChartSeries('A', values)], labels: _months)),
+        _host(
+          Focus(
+            autofocus: true,
+            onKeyEvent: (_, event) {
+              if (event is KeyDownEvent) heard.add(event.logicalKey);
+              return KeyEventResult.ignored;
+            },
+            child: LineChart(
+              series: [ChartSeries('A', values)],
+              labels: _months,
+            ),
+          ),
+        ),
       );
       await pump([1, 2, 3, 4, 5]);
       final mouse = await _mouse(tester);
@@ -347,6 +360,10 @@ void main() {
       await tester.pump();
       expect(_card(tester), isEmpty);
       expect(tester.takeException(), isNull);
+      await _key(tester, LogicalKeyboardKey.escape);
+      expect(heard, [
+        LogicalKeyboardKey.escape,
+      ], reason: 'with no card, Escape is for the page');
     });
   });
 
@@ -376,6 +393,12 @@ void main() {
           // Each on a ring that keeps it off its line.
           final circles = marks.where((c) => c.$1 == #drawCircle).toList();
           expect(circles, hasLength(2 * dots), reason: month);
+          for (var i = 0; i < circles.length; i += 2) {
+            expect(
+              circles[i].$2[1] as double,
+              greaterThan(circles[i + 1].$2[1] as double),
+            );
+          }
           for (final circle in circles) {
             expect(shown((circle.$2[0] as Offset).dx), moreOrLessEquals(at.dx));
           }
@@ -1011,8 +1034,12 @@ void main() {
         _host(
           Tappable(
             onTap: () => opened++,
-            child: const Panel(
-              child: LineChart(series: _one, labels: _months),
+            // The chart takes most of it.
+            child: const SizedBox(
+              height: 260,
+              child: Panel(
+                child: LineChart(series: _one, labels: _months),
+              ),
             ),
           ),
         ),
