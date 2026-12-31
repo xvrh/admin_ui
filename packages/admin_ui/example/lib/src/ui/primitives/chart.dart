@@ -2,12 +2,122 @@ import 'dart:async';
 
 import 'package:admin_ui/admin_ui.dart';
 import 'package:flutter/widget_previews.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../../preview_shell.dart';
 import '../demo_kit.dart';
 
 const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
+
+class ChartReadoutDemo extends StatelessWidget {
+  @Preview(name: 'Charts / reading values', wrapper: adminUiPreview)
+  const ChartReadoutDemo({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final formats = context.adminFormats;
+    return DemoPage(
+      maxWidth: 720,
+      children: [
+        const DemoSection(
+          'Point at a chart, hold a finger on it, or press Tab and the arrows',
+        ),
+        ChartCard(
+          title: 'Revenue',
+          subtitle: 'Short on the axis, exact in the card',
+          chart: LineChart.time(
+            height: 200,
+            area: true,
+            showLegend: false,
+            formatY: (v) => formats.money(v, 'EUR', compact: true),
+            formatValue: (v) => formats.money(v, 'EUR'),
+            series: [
+              ChartTimeSeries('Revenue', [
+                for (var d = 0; d < 30; d++)
+                  (DateTime(2026, 6, 1 + d), 940.25 + (d * 37 % 23) * 41),
+              ]),
+            ],
+          ),
+        ),
+        const Gap(AdminSpacing.lg),
+        const ChartCard(
+          title: 'Visits',
+          subtitle: 'Every series at once, a dash where one has no value',
+          chart: LineChart(
+            height: 200,
+            series: [
+              ChartSeries('This year', [1200, 1900, 1400, 2300, 2100, 2900]),
+              ChartSeries('Last year', [
+                900,
+                1100,
+                double.nan,
+                1500,
+                1400,
+                1800,
+              ]),
+            ],
+            labels: _months,
+          ),
+        ),
+        const Gap(AdminSpacing.lg),
+        const ChartCard(
+          title: 'Orders',
+          subtitle: 'The whole column of a quarter reads it',
+          chart: BarChart(
+            height: 200,
+            stacked: true,
+            series: [
+              ChartSeries('Direct', [40, 55, 38, 62]),
+              ChartSeries('Referral', [30, 25, 42, 28]),
+              ChartSeries('Social', [20, 0, 25, 40]),
+            ],
+            labels: ['Q1', 'Q2', 'Q3', 'Q4'],
+          ),
+        ),
+        const Gap(AdminSpacing.lg),
+        const ChartCard(
+          title: 'Channels',
+          subtitle: "A slice's value and its share",
+          bodyHeight: 200,
+          chart: Center(
+            child: DonutChart(
+              slices: [
+                ChartSlice('Online store', 275),
+                ChartSlice('Market stall', 200),
+                ChartSlice('Phone', 98),
+                ChartSlice('Wholesale', 25),
+              ],
+            ),
+          ),
+        ),
+        const Gap(AdminSpacing.lg),
+        ChartCard(
+          title: 'Members',
+          subtitle: 'A month is named by its month, not by its first day',
+          chart: LineChart.time(
+            height: 200,
+            showLegend: false,
+            showDots: true,
+            formatTime: formats.dateFormat(DateFormat.yMMMM('en')).format,
+            series: [
+              ChartTimeSeries('Members', [
+                for (final (m, count) in const [
+                  310,
+                  342,
+                  338,
+                  401,
+                  456,
+                ].indexed)
+                  (DateTime(2026, 1 + m), count.toDouble()),
+              ]),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
 
 class ChartDemo extends StatelessWidget {
   @Preview(name: 'Charts / sparklines', wrapper: adminUiPreview)

@@ -48,7 +48,7 @@ class KeyboardFocus {
     GestureBinding.instance.pointerRouter.addGlobalRoute(_onPointer);
     HardwareKeyboard.instance.addHandler(_onKey);
     _manager
-      ..addListener(_tell)
+      ..addListener(_onFocus)
       ..addHighlightModeListener(_onHighlightMode);
   }
 
@@ -63,6 +63,12 @@ class KeyboardFocus {
   /// Whether the last input was a press rather than a key.
   bool get pressed => _pressed;
   var _pressed = false;
+
+  /// The key that is down, if the last input was one; no modifier. Not what
+  /// [HardwareKeyboard] says: a browser tells no release of a key that took the
+  /// user out of the page, and it holds on to that one for good.
+  LogicalKeyboardKey? get keyDown => _keyDown;
+  LogicalKeyboardKey? _keyDown;
 
   /// What has the focus, as last seen, and whether it shows there.
   FocusNode? _focus;
@@ -145,6 +151,12 @@ class KeyboardFocus {
     }
   }
 
+  void _onFocus() {
+    // The window is left.
+    if (_manager.primaryFocus == _manager.rootScope) _keyDown = null;
+    _tell();
+  }
+
   void _onHighlightMode(FocusHighlightMode _) {
     // A pinned focus shows by the mode alone.
     _told = null;
@@ -154,14 +166,17 @@ class KeyboardFocus {
   void _onPointer(PointerEvent event) {
     if (event is! PointerDownEvent) return;
     _pressed = true;
+    _keyDown = null;
     _opener = null;
     _tell();
   }
 
   bool _onKey(KeyEvent event) {
+    if (event is KeyUpEvent && event.logicalKey == _keyDown) _keyDown = null;
     if (event is! KeyDownEvent) return false;
     if (!isModifier(event.logicalKey)) {
       _pressed = false;
+      _keyDown = event.logicalKey;
       _opener = null;
       // Hidden, it may be so by a build that nobody was told of: the first one
       // after the app stopped asking for the highlight always.

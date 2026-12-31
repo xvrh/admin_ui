@@ -15,10 +15,12 @@ import '../../theme/palette.dart';
 import '../../theme/spacing.dart';
 import '../../theme/tokens.dart';
 import '../text_metrics.dart';
+import 'chart_readout.dart';
 import 'empty_state.dart';
 import 'error_state.dart';
 import 'error_text.dart';
 import 'panel.dart';
+import 'popover.dart' show PopoverAlign, PopoverSide;
 import 'skeleton.dart';
 import 'sparkline.dart' show lineRuns;
 
@@ -91,9 +93,18 @@ List<Color> _resolve(List<Color?> own, AdminPalette palette) {
 }
 
 /// A multi-series line chart with value/category axes and an optional legend.
-/// Static (no hover) by design — for trends on a dashboard, not interactive
-/// exploration. [curved] smooths the line; [area] fills beneath it (single
-/// series reads best filled).
+/// [curved] smooths the line; [area] fills beneath it (single series reads
+/// best filled).
+///
+/// **Reading a value.** Pointing at the chart opens a card beside the nearest
+/// point, with its category or its date and the value of each series there,
+/// which it marks on the lines. The chart is one Tab stop, the latest point:
+/// the left and right arrows go from point to point, Home and End to the
+/// first and the last, and Escape puts the card away. A finger held on the
+/// chart reads it too. A screen reader is told each point as its name and its
+/// values, in place of the names on the axes; of more than 300 points, evenly
+/// spread ones. [formatValue] writes the values; [showReadout] turns the card
+/// and the Tab stop off.
 ///
 /// This constructor spaces the points evenly, one per category label: months,
 /// quarters, one value a day. Readings taken at irregular times go to
@@ -103,7 +114,8 @@ List<Color> _resolve(List<Color?> own, AdminPalette palette) {
 /// A category axis too crowded to name every point names every second, third
 /// or further one, counted back from the last so the latest point is named;
 /// the labels shown are evenly spaced. An empty label is not shown and not
-/// counted.
+/// counted, and its point is read without a name: name every category, and the
+/// axis leaves out those it has no room for.
 ///
 /// The value axis fits the data in round steps; [minY] and [maxY] fix either
 /// end instead, as for a score out of 10 that reads against 10 when no value
@@ -137,7 +149,23 @@ class LineChart extends StatelessWidget {
   final bool showDots;
   final bool showLegend;
   final int yTicks;
+
+  /// Names a tick of the value axis; null writes it in compact form.
   final String Function(double)? formatY;
+
+  /// Writes a value where the chart is read, exact where the axis is short:
+  /// '€1,234.50' beside a tick of '€1.2K'. Null takes [formatY], or without
+  /// it the value in the app's locale ('1,234.5').
+  final String Function(double)? formatValue;
+
+  /// Names an instant of a [LineChart.time] where the chart is read, such as
+  /// 'June 2026' for the total of a month. Null writes its date, and its time
+  /// of day where the readings have one.
+  final String Function(DateTime)? formatTime;
+
+  /// Whether pointing at the chart, or the keyboard, shows its values; see
+  /// [LineChart]. A screen reader is told of them all the same.
+  final bool showReadout;
 
   /// Anchor the y-axis at zero rather than auto-scaling to the data range.
   /// Defaults to [area] — a filled chart reads better off a zero baseline,
@@ -167,11 +195,14 @@ class LineChart extends StatelessWidget {
     this.showLegend = true,
     this.yTicks = 4,
     this.formatY,
+    this.formatValue,
+    this.showReadout = true,
     this.startAtZero,
     this.minY,
     this.maxY,
     this.loading = false,
   }) : timeSeries = const [],
+       formatTime = null,
        _time = false,
        assert(minY == null || maxY == null || minY < maxY);
 
@@ -192,6 +223,9 @@ class LineChart extends StatelessWidget {
     this.showLegend = true,
     this.yTicks = 4,
     this.formatY,
+    this.formatValue,
+    this.formatTime,
+    this.showReadout = true,
     this.startAtZero,
     this.minY,
     this.maxY,
@@ -270,6 +304,29 @@ class LineChart extends StatelessWidget {
                     count: series.first.values.length,
                     points: true,
                   ),
+            showReadout: showReadout,
+            places: (layout) => _AxisPlaces(
+              layout,
+              _time
+                  ? _InstantReadings(
+                      timeSeries,
+                      name: formatTime,
+                      formats: context.adminFormats,
+                    )
+                  : _CategoryReadings(series, labels),
+              names: names,
+              colors: colors,
+              format:
+                  formatValue ??
+                  formatY ??
+                  _exact(
+                    context.adminFormats,
+                    reach: layout.scale.reach,
+                    step: layout.scale.step,
+                  ),
+              surface: palette.surface,
+              rule: palette.controlBorder,
+            ),
             painter: (layout) => _LineChartPainter(
               layout: layout,
               series: series,
@@ -292,6 +349,10 @@ class LineChart extends StatelessWidget {
 /// stack downward). Pairs with a [LineChart] on the same dashboard, mirrors
 /// right to left the same way and names its values the same.
 ///
+/// It is read as a [LineChart] is, a category at a time: pointing anywhere
+/// over or under a bar, the arrow keys and a screen reader give the category
+/// and the value of each series there.
+///
 /// While [loading], the plot is a skeleton as tall as [height] under the
 /// series' legend, as a [LineChart]'s is.
 class const BarChart({
@@ -302,7 +363,16 @@ class const BarChart({
   final bool stacked = false,
   final bool showLegend = true,
   final int yTicks = 4,
+
+  /// Names a tick of the value axis; null writes it in compact form.
   final String Function(double)? formatY,
+
+  /// Writes a value where the chart is read, as [LineChart.formatValue] does.
+  final String Function(double)? formatValue,
+
+  /// Whether pointing at the chart, or the keyboard, shows its values, as on
+  /// a [LineChart].
+  final bool showReadout = true,
 
   /// Draws the plot as a skeleton; see [BarChart].
   final bool loading = false,
@@ -365,6 +435,22 @@ class const BarChart({
             yTicks: yTicks,
             formatY: formatY,
             x: _Categories(labels, count: count, points: false),
+            showReadout: showReadout,
+            places: (layout) => _AxisPlaces(
+              layout,
+              _CategoryReadings(series, labels),
+              names: [for (final s in series) s.label],
+              colors: colors,
+              format:
+                  formatValue ??
+                  formatY ??
+                  _exact(
+                    context.adminFormats,
+                    reach: layout.scale.reach,
+                    step: layout.scale.step,
+                  ),
+              band: palette.tableRowHover,
+            ),
             painter: (layout) => _BarChartPainter(
               layout: layout,
               series: series,
@@ -391,6 +477,11 @@ double _valueAt(ChartSeries s, int i) =>
 /// under it, centred and wrapping, where one does not. Under the ring a label
 /// longer than the chart is cut. Given a height too, the legend under the ring
 /// takes what it needs and the ring draws in the rest.
+///
+/// Pointing at a slice opens a card beside it with its name, its value and its
+/// share of the whole. The ring is one Tab stop, the last slice, whose arrow
+/// keys go from slice to slice as on a [LineChart], and a screen reader is
+/// told each slice as its name, its value and its share.
 class const DonutChart({
   super.key,
   required final List<ChartSlice> slices,
@@ -398,6 +489,14 @@ class const DonutChart({
   final double thickness = 22,
   final Widget? center,
   final bool showLegend = true,
+
+  /// Writes a slice's value where the chart is read; null writes it in the
+  /// app's locale ('1,234.5').
+  final String Function(double)? formatValue,
+
+  /// Whether pointing at a slice, or the keyboard, shows its value, as on a
+  /// [LineChart].
+  final bool showReadout = true,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -408,14 +507,42 @@ class const DonutChart({
     final ring = SizedBox(
       width: size,
       height: size,
-      child: CustomPaint(
-        painter: _DonutPainter(
-          slices: slices,
-          colors: colors,
-          thickness: thickness,
-          track: context.colors.border,
+      // Square where the ring has to shrink too, for the focus ring around it.
+      child: Center(
+        child: AspectRatio(
+          aspectRatio: 1,
+          child: ChartReadout(
+            enabled: showReadout,
+            places: _DonutPlaces(
+              slices,
+              colors: colors,
+              thickness: thickness,
+              formats: context.adminFormats,
+              format:
+                  formatValue ??
+                  _exact(
+                    context.adminFormats,
+                    reach: slices.fold(
+                      0,
+                      (most, s) => s.value.isFinite
+                          ? math.max(most, s.value.abs())
+                          : most,
+                    ),
+                  ),
+              textDirection: Directionality.of(context),
+            ),
+            builder: (marks) => CustomPaint(
+              painter: _DonutPainter(
+                slices: slices,
+                colors: colors,
+                thickness: thickness,
+                track: context.colors.border,
+              ),
+              foregroundPainter: marks,
+              child: center == null ? null : Center(child: center),
+            ),
+          ),
         ),
-        child: center == null ? null : Center(child: center),
       ),
     );
 
@@ -424,8 +551,9 @@ class const DonutChart({
       textDirection: Directionality.of(context),
       ring: ring,
       entries: [
+        // A screen reader hears the names with their values, on the ring.
         for (var i = 0; i < slices.length; i++)
-          _LegendEntry(slices[i].label, colors[i]),
+          ExcludeSemantics(child: _LegendEntry(slices[i].label, colors[i])),
       ],
     );
   }
@@ -1352,25 +1480,12 @@ class const _Legend({required final List<(String, Color)> entries})
 /// entry given less than its width cuts the name, never the swatch.
 class const _LegendEntry(final String label, final Color color)
     extends StatelessWidget {
-  /// Even, so it centres on whole pixels beside its label.
-  static const _swatch = 8.0;
-
   @override
   Widget build(BuildContext context) {
-    // A quarter of the swatch at most, so a rounder theme keeps a square
-    // swatch rather than a dot.
-    final corner = math.min(context.radii.radiusSmall, _swatch / 4);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: _swatch,
-          height: _swatch,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(corner),
-          ),
-        ),
+        ChartSwatch(color),
         const Gap(AdminSpacing.sm),
         Flexible(
           child: Text(
@@ -1425,6 +1540,9 @@ class const _Scale(final double min, final double max, final double step) {
       step,
     );
   }
+
+  /// The farthest it goes from zero.
+  double get reach => math.max(min.abs(), max.abs());
 
   /// The multiples of [step] from [min] to [max].
   Iterable<double> get gridLines sync* {
@@ -1657,6 +1775,10 @@ class const _AxisChart({
   required final String Function(double)? formatY,
   required final _XAxis x,
   required final CustomPainter Function(_AxisLayout layout) painter,
+
+  /// What can be read of the chart, and whether pointing at it shows it.
+  required final ChartPlaces Function(_AxisLayout layout) places,
+  required final bool showReadout,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -1700,17 +1822,40 @@ class const _AxisChart({
             rtl: direction == TextDirection.rtl,
             measure: measure,
           );
-          return Stack(
-            children: [
-              Positioned.fill(child: CustomPaint(painter: painter(layout))),
-              for (final (text, box) in [...layout.yLabels, ...layout.xLabels])
-                // Physical: the boxes are laid out already mirrored.
-                Positioned(
-                  left: box.left,
-                  top: box.top,
-                  child: Text(text, style: style, maxLines: 1, softWrap: false),
+          return ChartReadout(
+            enabled: showReadout,
+            places: places(layout),
+            builder: (marks) => Stack(
+              // The dot on the last point, and half the lowest value's name
+              // where no names are under it, reach over the edge.
+              clipBehavior: layout.fits ? Clip.none : Clip.hardEdge,
+              children: [
+                Positioned.fill(
+                  child: CustomPaint(
+                    painter: painter(layout),
+                    foregroundPainter: marks,
+                  ),
                 ),
-            ],
+                for (final (text, box) in [
+                  ...layout.yLabels,
+                  ...layout.xLabels,
+                ])
+                  // Physical: the boxes are laid out already mirrored.
+                  Positioned(
+                    left: box.left,
+                    top: box.top,
+                    // A screen reader hears each point with its values.
+                    child: ExcludeSemantics(
+                      child: Text(
+                        text,
+                        style: style,
+                        maxLines: 1,
+                        softWrap: false,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           );
         },
       ),
@@ -1918,15 +2063,9 @@ class _AxisLayout {
     }
 
     if (rtl) {
-      Rect flip(Rect r) => Rect.fromLTRB(
-        size.width - r.right,
-        r.top,
-        size.width - r.left,
-        r.bottom,
-      );
       for (final list in [frame.yLabels, frame.xLabels]) {
         for (var i = 0; i < list.length; i++) {
-          list[i] = (list[i].$1, flip(list[i].$2));
+          list[i] = (list[i].$1, frame.mirrored(list[i].$2));
         }
       }
     }
@@ -1943,12 +2082,31 @@ class _AxisLayout {
       ..scale(-1, 1);
   }
 
+  /// Whether there is a plot and no name is wider than the chart. Past a pixel:
+  /// a name set against the edge can be off it by a double's rounding.
+  bool get fits =>
+      !plot.isEmpty &&
+      [
+        ...yLabels,
+        ...xLabels,
+      ].every((l) => l.$2.left > -1 && l.$2.right < width + 1);
+
   /// The x of [at]: a category's centre, or an instant on a time axis.
   double x(double at) {
     if (slots case final n?) return plot.left + plot.width / n * (at + 0.5);
     if (xMax <= xMin) return plot.left + plot.width / 2;
     return plot.left + plot.width * (at - xMin) / (xMax - xMin);
   }
+
+  /// [rect] where [mirror] draws it.
+  Rect mirrored(Rect rect) => rtl
+      ? Rect.fromLTRB(
+          width - rect.right,
+          rect.top,
+          width - rect.left,
+          rect.bottom,
+        )
+      : rect;
 
   double y(double v) =>
       plot.bottom - (v - scale.min) / (scale.max - scale.min) * plot.height;
@@ -2233,12 +2391,412 @@ class _BarChartPainter({
       old.radius != radius;
 }
 
+/// What an axis chart says along its x axis.
+abstract class _Readings {
+  int get length;
+
+  /// Told without counting the instants of a chart over time, which sorts
+  /// them.
+  bool get isEmpty;
+
+  /// The x of a place in the axis' terms, growing from one to the next.
+  double x(int place);
+  String? title(int place);
+
+  /// The values there, each with the index of its series.
+  List<(int, double)> values(int place);
+}
+
+/// A chart of categories: one place each, with a value of every series. One
+/// that has none there says so.
+class _CategoryReadings(
+  final List<ChartSeries> series,
+  final List<String> labels,
+) extends _Readings {
+  @override
+  int get length => series.first.values.length;
+
+  @override
+  bool get isEmpty => length == 0;
+
+  @override
+  double x(int place) => place.toDouble();
+
+  @override
+  String? title(int place) => place < labels.length ? labels[place] : null;
+
+  @override
+  List<(int, double)> values(int place) => [
+    for (final (i, s) in series.indexed)
+      (i, place < s.values.length ? s.values[place] : double.nan),
+  ];
+}
+
+/// A chart over time: one place for each instant of any series, with the
+/// readings taken at it.
+class _InstantReadings(
+  final List<ChartTimeSeries> series, {
+  required final String Function(DateTime)? name,
+  required final AdminFormats formats,
+}) extends _Readings {
+  late final List<(DateTime, List<(int, double)>)> _instants = () {
+    final at = <int, (DateTime, List<(int, double)>)>{};
+    for (final (i, s) in series.indexed) {
+      for (final (t, v) in s.points) {
+        (at[t.microsecondsSinceEpoch] ??= (t, [])).$2.add((i, v));
+      }
+    }
+    return at.values.toList()..sort((a, b) => a.$1.compareTo(b.$1));
+  }();
+
+  /// Whether [t] is as early as its day gets. Not whether it is midnight: a
+  /// clock that goes forward at midnight starts that day at one.
+  static bool _startsDay(DateTime t) =>
+      t ==
+      (t.isUtc
+          ? DateTime.utc(t.year, t.month, t.day)
+          : DateTime(t.year, t.month, t.day));
+
+  /// A date with its weekday, and as much of the time of day as tells the
+  /// readings apart, to the second: none for one reading as each day starts.
+  late final String Function(DateTime) _name =
+      name ??
+      () {
+        final locale = dateLocaleOf(formats.locale);
+        final date = DateFormat.yMMMEd(locale);
+        final minutes = {
+          for (final (t, _) in _instants)
+            t.microsecondsSinceEpoch ~/ Duration.microsecondsPerMinute,
+        };
+        if (minutes.length < _instants.length) {
+          date.add_jms();
+        } else if (!_instants.every((i) => _startsDay(i.$1))) {
+          date.add_jm();
+        }
+        return formats.dateFormat(date).format;
+      }();
+
+  @override
+  int get length => _instants.length;
+
+  @override
+  bool get isEmpty => series.every((s) => s.points.isEmpty);
+
+  @override
+  double x(int place) => _instant(_instants[place].$1);
+
+  @override
+  String title(int place) => _name(_instants[place].$1);
+
+  @override
+  List<(int, double)> values(int place) => _instants[place].$2;
+}
+
+/// Writes a value exactly, where [AdminFormats.compact] is for an axis: up to
+/// three decimals, more for one so small that they would not show it, and more
+/// than the ticks [step] apart need. [reach] is the chart's largest value: one
+/// that is nothing beside it is the rounding a sum of zero left, and is
+/// written as zero.
+String Function(double) _exact(
+  AdminFormats formats, {
+  required double reach,
+  double step = 1,
+}) => (value) {
+  final size = value.abs();
+  if (size < math.max(reach, 1e-3) * 1e-12) return formats.decimal(0);
+  int power(double of) => (math.log(of) / math.ln10).floor();
+  final decimals = math.max(1 - power(step), size < 1 ? 2 - power(size) : 3);
+  return formats.decimal(value, maxFractionDigits: decimals.clamp(3, 15));
+};
+
+/// [value] as [format] writes it where a chart is read, a dash where there is
+/// none. A zero is given without the sign a negated one has.
+String _written(double value, String Function(double) format) =>
+    value.isFinite ? format(value == 0 ? 0 : value) : '—';
+
+/// The categories or the instants of an axis chart, each a column of the plot.
+class _AxisPlaces(
+  final _AxisLayout layout,
+  final _Readings readings, {
+  required final List<String> names,
+  required final List<Color> colors,
+  required final String Function(double) format,
+
+  /// The fill of the ring around a dot on a line, and the rule through it;
+  /// null on bars.
+  final Color? surface,
+  final Color? rule,
+
+  /// The wash over a category's bars; null on lines.
+  final Color? band,
+}) extends ChartPlaces {
+  /// How far before the plot a pointer still reads its first point.
+  static const _slack = AdminSpacing.md;
+
+  /// A marked point's dot, and the ring that keeps it off the line.
+  static const _dot = 3.5;
+  static const _ring = 1.5;
+
+  @override
+  int get length => readings.length;
+
+  @override
+  bool get isEmpty => readings.isEmpty;
+
+  double _x(int place) => layout.x(readings.x(place));
+
+  /// The column of [place] as the plot has it, before it is mirrored: from
+  /// halfway to the place before it to halfway to the next.
+  Rect _column(int place) {
+    final plot = layout.plot;
+    if (layout.slots case final n?) {
+      final slot = plot.width / n;
+      return Rect.fromLTWH(
+        plot.left + slot * place,
+        plot.top,
+        slot,
+        plot.height,
+      );
+    }
+    return Rect.fromLTRB(
+      place == 0 ? plot.left : (_x(place - 1) + _x(place)) / 2,
+      plot.top,
+      place == length - 1 ? plot.right : (_x(place) + _x(place + 1)) / 2,
+      plot.bottom,
+    );
+  }
+
+  @override
+  int? at(Offset position, Size size) {
+    final plot = layout.plot;
+    final x = layout.rtl ? layout.width - position.dx : position.dx;
+    // Before the plot are the names of the values; under it, those of its
+    // places.
+    if (length == 0 || position.dy <= plot.bottom && x < plot.left - _slack) {
+      return null;
+    }
+    // The first place at or past the pointer, and the one before it.
+    var low = 0, high = length - 1;
+    while (low < high) {
+      final middle = (low + high) ~/ 2;
+      _x(middle) < x ? low = middle + 1 : high = middle;
+    }
+    return low > 0 && x - _x(low - 1) < _x(low) - x ? low - 1 : low;
+  }
+
+  @override
+  Rect boxOf(int place, Size size) => layout.mirrored(_column(place));
+
+  @override
+  Rect anchorOf(int place, Size size) {
+    if (layout.slots != null) return boxOf(place, size);
+    final x = _x(place);
+    const reach = _dot + _ring;
+    return layout.mirrored(
+      Rect.fromLTRB(x - reach, layout.plot.top, x + reach, layout.plot.bottom),
+    );
+  }
+
+  @override
+  (PopoverSide, PopoverAlign) sideOf(int place) =>
+      (PopoverSide.end, PopoverAlign.start);
+
+  @override
+  ChartReading read(int place) => ChartReading(title: readings.title(place), [
+    for (final (i, value) in readings.values(place))
+      ChartFigure(
+        _written(value, format),
+        // The only series is what the chart is about, and its name shows
+        // nowhere on it.
+        name: names.length > 1 ? names[i] : null,
+        color: names.length > 1 ? colors[i] : null,
+      ),
+  ]);
+
+  @override
+  void mark(Canvas canvas, Size size, int place) {
+    layout.mirror(canvas);
+    final plot = layout.plot;
+    if (band case final band?) {
+      canvas.drawRect(_column(place), Paint()..color = band);
+      return;
+    }
+    final x = _x(place);
+    canvas
+      ..drawLine(
+        Offset(x, plot.top),
+        Offset(x, plot.bottom),
+        Paint()
+          ..color = rule!
+          ..strokeWidth = 1,
+      )
+      ..clipRect(plot.inflate(_dot + _ring));
+    for (final (i, value) in readings.values(place)) {
+      if (!value.isFinite) continue;
+      final point = Offset(x, layout.y(value));
+      canvas
+        ..drawCircle(point, _dot + _ring, Paint()..color = surface!)
+        ..drawCircle(point, _dot, Paint()..color = colors[i]);
+    }
+  }
+}
+
+/// The slices of a donut, clockwise from its top.
+class _DonutPlaces(
+  final List<ChartSlice> slices, {
+  required final List<Color> colors,
+  required final double thickness,
+  required final AdminFormats formats,
+  required final String Function(double) format,
+  required final TextDirection textDirection,
+}) extends ChartPlaces {
+  /// How far off the ring a pointer still reads it, and how much thicker a
+  /// marked slice is: inward, where no focus ring or edge of a card is.
+  static const _reach = 4.0;
+
+  late final double _total = slices.fold(
+    0,
+    (sum, s) => s.value.isFinite ? sum + s.value : sum,
+  );
+
+  /// The share of the ring [place] takes: none for a slice it leaves out.
+  double _share(int place) {
+    final value = slices[place].value;
+    return _total > 0 && value.isFinite && value > 0 ? value / _total : 0;
+  }
+
+  /// Where the arc of [place] starts and how far it goes, in turns from the
+  /// top of the ring.
+  (double, double) _arc(int place) {
+    var start = 0.0;
+    for (var i = 0; i < place; i++) {
+      start += _share(i);
+    }
+    return (start, _share(place));
+  }
+
+  double _radius(Size size) => (size.shortestSide - thickness) / 2;
+
+  @override
+  int get length => slices.length;
+
+  @override
+  bool get round => true;
+
+  @override
+  int? at(Offset position, Size size) {
+    final from = position - size.center(Offset.zero);
+    if ((from.distance - _radius(size)).abs() > thickness / 2 + _reach) {
+      return null;
+    }
+    final turn = (from.direction / (2 * math.pi) + 0.25) % 1;
+    for (var i = 0; i < length; i++) {
+      final (start, share) = _arc(i);
+      if (turn >= start && turn < start + share) return i;
+    }
+    return null;
+  }
+
+  @override
+  Rect boxOf(int place, Size size) {
+    final (start, share) = _arc(place);
+    final radius = _radius(size);
+    // One left out of the ring, where it would be on it.
+    if (share == 0) {
+      return Rect.fromCircle(
+        center: size.center(Offset.fromDirection(_middle(place), radius)),
+        radius: thickness / 2,
+      );
+    }
+    final ring = Rect.fromCircle(
+      center: size.center(Offset.zero),
+      radius: radius,
+    );
+    final arc = Path()
+      ..addArc(ring, (start - 0.25) * 2 * math.pi, share * 2 * math.pi);
+    return arc.getBounds().inflate(thickness / 2);
+  }
+
+  /// The middle of the slice, as an angle from the right of the ring.
+  double _middle(int place) {
+    final (start, share) = _arc(place);
+    return (start + share / 2 - 0.25) * 2 * math.pi;
+  }
+
+  @override
+  Rect anchorOf(int place, Size size) =>
+      size.center(Offset.fromDirection(_middle(place), size.shortestSide / 2)) &
+      Size.zero;
+
+  /// Outward from the middle of the slice, away from the ring on both axes.
+  @override
+  (PopoverSide, PopoverAlign) sideOf(int place) {
+    final Offset(:dx, :dy) = Offset.fromDirection(_middle(place));
+    // The ring runs clockwise in either reading direction.
+    final toEnd = (dx > 0) == (textDirection == TextDirection.ltr);
+    final vertical = dy.abs() > dx.abs();
+    return (
+      switch ((vertical, vertical ? dy > 0 : toEnd)) {
+        (true, false) => PopoverSide.top,
+        (true, true) => PopoverSide.bottom,
+        (false, false) => PopoverSide.start,
+        (false, true) => PopoverSide.end,
+      },
+      switch (vertical ? dx : dy) {
+        // Straight off the ring, near enough to stand clear of it.
+        > -0.25 && < 0.25 => PopoverAlign.center,
+        _ =>
+          (vertical ? toEnd : dy > 0) ? PopoverAlign.start : PopoverAlign.end,
+      },
+    );
+  }
+
+  @override
+  ChartReading read(int place) {
+    final ChartSlice(:label, :value) = slices[place];
+    final share = _share(place);
+    return ChartReading([
+      ChartFigure(
+        _written(value, format),
+        name: label,
+        color: colors[place],
+        share: share == 0
+            ? null
+            : formats.percent(share, decimals: share < 0.1 ? 1 : 0),
+      ),
+    ]);
+  }
+
+  @override
+  void mark(Canvas canvas, Size size, int place) {
+    final (start, share) = _arc(place);
+    final sweep = share * 2 * math.pi - _DonutPainter.gapOf(slices);
+    if (sweep <= 0) return;
+    canvas.drawArc(
+      Rect.fromCircle(
+        center: size.center(Offset.zero),
+        radius: _radius(size) - _reach / 2,
+      ),
+      _middle(place) - sweep / 2,
+      sweep,
+      false,
+      Paint()
+        ..color = colors[place]
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = thickness + _reach,
+    );
+  }
+}
+
 class _DonutPainter({
   required final List<ChartSlice> slices,
   required final List<Color> colors,
   required final double thickness,
   required final Color track,
 }) extends CustomPainter {
+  /// The angle between two slices.
+  static double gapOf(List<ChartSlice> slices) => slices.length > 1 ? 0.02 : 0;
+
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
@@ -2261,7 +2819,7 @@ class _DonutPainter({
     }
     if (total <= 0) return;
 
-    final gap = slices.length > 1 ? 0.02 : 0.0;
+    final gap = gapOf(slices);
     var start = -math.pi / 2;
     for (var i = 0; i < slices.length; i++) {
       if (!slices[i].value.isFinite) continue;

@@ -1,7 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-/// Listens for Escape while something is dragged, to call the drag off.
+/// Listens for Escape while something is dragged, to call the drag off, or
+/// while a chart's card shows, to put it away.
 ///
 /// It hears the key before any widget does, and keeps the whole press from
 /// them, its repeats and its release included: the press that puts a card

@@ -387,6 +387,8 @@ class const _RevenueChart({
         area: true,
         showLegend: false,
         formatY: (v) => _compactMoney(context, v),
+        // The day's exact figure where the chart is pointed at.
+        formatValue: (v) => context.adminFormats.money(v, 'EUR'),
       ),
     );
   }

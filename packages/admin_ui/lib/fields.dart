@@ -16,7 +16,7 @@ export 'src/fields/ui/comments_button.dart' show CommentEntry, CommentsButton;
 export 'src/fields/ui/date_body.dart'
     show DateBody, DateEditorStyle, DateGranularity, MaskedDateField;
 export 'src/fields/ui/field_group.dart' show FieldGroup;
-export 'src/fields/ui/field_primitives.dart';
+export 'src/fields/ui/field_primitives.dart' hide ReadingFocusNode;
 export 'src/fields/ui/field_shell.dart' show FieldShell;
 export 'src/fields/ui/form_grid.dart' show FormColumns, FormGrid, FormGridItem;
 export 'src/fields/ui/help_button.dart' show HelpButton;

@@ -175,7 +175,7 @@ demo of the catalog, or both. *Known gaps* is what is missing.
 <!-- status:begin -->
 | Component | Roles it sets | Keyboard | Name, role and state | Contrast | Targets | Known gaps |
 |---|---|---|---|---|---|---|
-| `Button` |  | `admin_scope_text_selection`, `auth`, `browser/browser_menu` and 48 more | `alert`, `auth`, `browser/hidden_html_browser` and 33 more | `alert`, `buttons_anatomy`, `controls_anatomy` and 7 more | exhibits, demos |  |
+| `Button` |  | `admin_scope_text_selection`, `auth`, `browser/browser_menu` and 49 more | `alert`, `auth`, `browser/hidden_html_browser` and 34 more | `alert`, `buttons_anatomy`, `controls_anatomy` and 7 more | exhibits, demos |  |
 | `IconAction` |  | `core_icon_action`, `keyboard_focus`, `tappable` and 1 more | `core_icon_action`, `tappable`, `toolbar_kanban` | `buttons_anatomy`, `shell_anatomy`, `sweep_a11y_guidelines` | exhibits, demos |  |
 | `TextLink` |  | `browser/links_browser`, `controls_text_link`, `links` | `controls_text_link`, `links` | none | demos | As tall as its line of text, 16 to 18px: under 24px where it is not in a sentence. |
 | `Toggle` |  | `controls_anatomy`, `controls_followups`, `controls_keyboard` and 3 more | `controls_anatomy`, `controls_followups`, `controls_semantics` and 1 more | `controls_anatomy`, `controls_followups`, `controls_on_colors` and 3 more | exhibits, demos | With no label, its target is its track, 18 to 22px tall in every theme but Material and Carbon. |
@@ -201,7 +201,7 @@ demo of the catalog, or both. *Known gaps* is what is missing.
 | `Alert` | `alert` | none | `alert`, `semantics_roles`, `text_inputs_auth_forms` | `alert`, `feedback_style`, `sweep_a11y_guidelines` | exhibits, demos | A danger alert that is read out is an `alert`; a warning is a live region; info and success are not read out unless asked to be. |
 | `AnnouncementBar` |  | none | `announcement_bar`, `dialogs_announcement_wrap` | `announcement_bar`, `dialogs_announcement_wrap`, `sweep_a11y_guidelines` | exhibits, demos |  |
 | `Toast` | `alert` | `inputs_rtl`, `overlays_toast`, `toasts_handle` | `inputs_rtl`, `overlays_toast`, `semantics_roles` and 1 more | `feedback_style`, `surfaces_overlay`, `sweep_a11y_guidelines` | exhibits, demos | A danger toast is an `alert`; the others are live regions. |
-| `Modal` | `alertDialog`, `dialog` | `browser/browser_menu`, `enter_keeps_keyboard`, `kept_selection` and 11 more | `dialogs_modal_size`, `menus_keyboard`, `menus_submenu` and 4 more | `surfaces_overlay`, `sweep_a11y_guidelines` | exhibits, demos |  |
+| `Modal` | `alertDialog`, `dialog` | `browser/browser_menu`, `chart_readout`, `enter_keeps_keyboard` and 12 more | `chart_readout`, `dialogs_modal_size`, `menus_keyboard` and 5 more | `surfaces_overlay`, `sweep_a11y_guidelines` | exhibits, demos |  |
 | `SideSheet` | `dialog` | `inputs_rtl`, `kept_selection`, `keyboard_focus` and 5 more | `inputs_rtl`, `overlays_sheet`, `save_flow_chrome_cluster` and 1 more | `surfaces_overlay`, `sweep_a11y_guidelines` | exhibits, demos |  |
 | `Spinner` |  | `controls_semantics` | `controls_semantics` | none | demos | A named live region with no `loadingSpinner` role: see the roles left out. |
 | `ProgressBar` | `progressBar`, from Material's indicator | none | `display_l10n`, `semantics_roles`, `sweeps_reduced_motion` | `progress_bar` | demos | With no value it is no progress bar, and its name is read as text. Where no role is read (iOS, the desktops) its value is the number alone, "62". |
@@ -217,6 +217,9 @@ demo of the catalog, or both. *Known gaps* is what is missing.
 | `NotificationCenter` |  | `inbox_actions`, `inbox_states`, `inputs_rtl` and 1 more | `inbox_actions`, `inbox_page`, `inbox_row_look` and 4 more | `inbox_actions`, `inbox_row_look`, `notification_center` and 1 more | exhibits, demos |  |
 | `UploadZone` |  | `controls_focus`, `layout_keyboard` | `display_l10n`, `layout_keyboard`, `semantics_roles` | `controls_focus`, `dataviz_on_colors`, `sweep_a11y_guidelines` | exhibits, demos |  |
 | `StatCard` |  | `layout_keyboard`, `links` | `content_stat_card_loading`, `layout_keyboard`, `links` and 2 more | `dataviz_on_colors`, `sweep_a11y_guidelines` | exhibits, demos |  |
+| `LineChart` |  | `chart_readout`, `display_rtl` | `chart_readout`, `dataviz_chart`, `display_l10n` | `dataviz_chart` | demos | Of more than 300 points, a screen reader is told of evenly spread ones; the arrow keys read every one. |
+| `BarChart` |  | `chart_readout` | `chart_readout`, `dataviz_chart` | `dataviz_chart` | demos | Of more than 300 categories, a screen reader is told of evenly spread ones; the arrow keys read every one. |
+| `DonutChart` |  | `chart_readout` | `chart_readout`, `dataviz_chart` | `dataviz_chart` | demos |  |
 | `FieldShell` |  | `core_field_state`, `field_bodies_state`, `field_shell_translation_lanes` and 4 more | `change_marks`, `core_field_state`, `core_source_target_pair` and 8 more | `core_type_roles`, `field_bodies_state`, `fields_content_contrast` and 2 more | exhibits, demos |  |
 | `ValidationSummary` |  | `forms_validation_summary_when` | `form_wizard_summary` | none | demos | A live region that waits its turn, not an `alert`: it is read again as the count changes. Its links are a line of text tall. |
 | `SaveCluster` |  | `save_flow_chrome_cluster` | `save_flow_chrome_cluster` | none | none | Its "fields need attention" link is 16px tall. |

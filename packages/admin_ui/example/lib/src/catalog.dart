@@ -202,6 +202,7 @@ Map<String, dynamic> genericCatalog() => {
     'Stat card / trend': const StatCardTrendDemo(),
     'Attention tiles': const AttentionGridDemo(),
     'Charts / sparklines': const ChartDemo(),
+    'Charts / reading values': const ChartReadoutDemo(),
     'Charts / missing values': const ChartGapsDemo(),
     'Chart card': const ChartCardDemo(),
     'Heat table / retention': const HeatTableDemo(),
