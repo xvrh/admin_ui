@@ -154,6 +154,9 @@ const components = [
   Component('NotificationCenter'),
   Component('UploadZone'),
   Component('StatCard'),
+  Component('LineChart'),
+  Component('BarChart'),
+  Component('DonutChart'),
   Component('FieldShell'),
   Component(
     'ValidationSummary',

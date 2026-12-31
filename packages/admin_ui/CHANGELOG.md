@@ -2652,6 +2652,21 @@
   own where it is no `Panel` or shares one with other fields. Without one, a
   card that is no `Panel`, inside the `ValueForm` or the `FormErrorsScope` of a
   page with its save on top, now has the key save the page.
+- A `LineChart`, a `BarChart` and a `DonutChart` show their values. Pointing at
+  one opens a card beside that place with its category or its date and the value
+  of each series there, or the slice's value and its share, and marks the place
+  on the chart. Only the axis told them before. A finger held on the chart shows
+  them too, and nothing is to be done. The card writes a value as the axis does
+  where the chart has a `formatY`, and exactly without it: the new `formatValue`
+  gives it a form of its own, such as '€1,234.50' beside a tick of '€1.2K', and
+  `LineChart.time` takes a `formatTime` that names an instant, such as 'June
+  2026' for a month's total.
+- With the keyboard, those three charts are a Tab stop each, on their latest
+  point: the left and right arrows, Home and End read the others, and Escape puts
+  the card away. A screen reader is told every point and slice with its values,
+  where it was told the names on the axes and in the donut's legend.
+  `showReadout: false` leaves a chart without the card and the Tab stop, for one
+  whose values stand beside it.
 - A chart can have a missing value: give one that is not finite, such as
   `double.nan` or an average of nothing (`0 / 0`). The line of a `LineChart` and
   its fill break there, and a lone reading between two gaps is a dot. A bar or a

@@ -2,7 +2,7 @@ import 'package:admin_ui/forms.dart' show ValidationSummary;
 import 'package:admin_ui/l10n.dart';
 import 'package:admin_ui/shell.dart';
 import 'package:admin_ui/theme.dart' show AdminBreakpoint;
-import 'package:admin_ui/widgets.dart' show IconAction;
+import 'package:admin_ui/widgets.dart' show IconAction, LineChart;
 import 'package:flutter/services.dart';
 import 'package:flutterware/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -40,6 +40,18 @@ void main() {
       find.descendant(of: revenue, matching: find.text(shown)),
       findsOneWidget,
     );
+
+    // Pointed at, the chart gives a day's exact figure, where its axis is
+    // short.
+    final chart = find.descendant(
+      of: find.byKey(AccessKeys.revenueChart),
+      matching: find.byType(LineChart),
+    );
+    final exact = find.textContaining(RegExp(r'^€[\d,]+\.\d\d$'));
+    final figures = exact.evaluate().length;
+    await hover(s, chart, shot: 'Dashboard · a day of the chart');
+    expect(exact, findsNWidgets(figures + 1));
+    await unhover(s);
 
     final formats = s.tester.element(revenue).adminFormats;
     await s.tap(
