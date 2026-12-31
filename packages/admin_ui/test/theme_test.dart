@@ -853,8 +853,8 @@ void main() {
 
     test('a translucent surface counts as opaque under a selection', () {
       final glass = irisPalette.copyWith(surface: const Color(0x40FFFFFF));
-      final p = glass.branded(const Color(0xFF2563EB));
-      expect(_hex(p.tableRowSelected), '#73C5D5FA');
+      final p = glass.branded(const Color(0xFFFFE600));
+      expect(_hex(p.tableRowSelected), '#94FFF48F');
     });
 
     test('a selection in a dark palette goes by contrast alone', () {
