@@ -1160,11 +1160,14 @@ void main() {
           }
         }
 
-        await _key(tester, LogicalKeyboardKey.tab);
+        // A browser may never tell of the release.
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
         page.jumpTo(1500);
         await tester.pump();
         await leaveAndReturn();
         expect(page.offset, 1500);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.tab);
         page.jumpTo(0);
         await tester.pump();
         expect(_card(tester).first, 'May');

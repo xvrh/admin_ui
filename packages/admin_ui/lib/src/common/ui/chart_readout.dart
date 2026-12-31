@@ -238,9 +238,7 @@ class _ChartReadoutState extends State<ChartReadout>
     // Escape shows a focus that was hidden, as any key does. With no card to
     // put away it is the page's.
     if (!_portal.isShowing &&
-        HardwareKeyboard.instance.isLogicalKeyPressed(
-          LogicalKeyboardKey.escape,
-        )) {
+        KeyboardFocus.instance.keyDown == LogicalKeyboardKey.escape) {
       _keysAway = true;
     }
   });
@@ -250,9 +248,7 @@ class _ChartReadoutState extends State<ChartReadout>
     final focused = _node.hasPrimaryFocus;
     if (focused == holdsFocus) return;
     final manager = FocusManager.instance;
-    final tab = HardwareKeyboard.instance.isLogicalKeyPressed(
-      LogicalKeyboardKey.tab,
-    );
+    final tab = KeyboardFocus.instance.keyDown == LogicalKeyboardKey.tab;
     _change(() {
       holdsFocus = focused;
       // Not for another window, which gives the focus back as it was.
