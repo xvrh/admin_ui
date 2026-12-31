@@ -859,6 +859,30 @@ void main() {
       expect(_card(tester), isEmpty);
     });
 
+    testWidgets('hovers in a browser once it is lifted, which reads nothing '
+        'and keeps what it read until the next touch', (tester) async {
+      await tester.pumpWidget(
+        _host(const LineChart(series: _one, labels: _months)),
+      );
+      final feb = _over<LineChart>(tester, 'Feb');
+      Future<void> hover() async {
+        tester.binding.handlePointerEvent(
+          PointerHoverEvent(kind: PointerDeviceKind.touch, position: feb),
+        );
+        await tester.pump();
+      }
+
+      await tester.tapAt(feb);
+      await hover();
+      expect(_card(tester), isEmpty);
+      await tester.longPressAt(feb);
+      await hover();
+      expect(_card(tester).first, 'Feb');
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pump();
+      expect(_card(tester), isEmpty);
+    });
+
     testWidgets('dragged scrolls the page', (tester) async {
       await tester.pumpWidget(
         _host(

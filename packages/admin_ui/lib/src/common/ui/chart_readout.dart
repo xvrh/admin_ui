@@ -335,7 +335,13 @@ class _ChartReadoutState extends State<ChartReadout>
         child: MouseRegion(
           // Not as it enters: a page scrolled under a still pointer would
           // open the card of every chart that passes.
-          onHover: (event) => _read(event.localPosition),
+          onHover: (event) {
+            // A browser has a finger hover where it was lifted, and nothing
+            // tells that it has left.
+            if (event.kind != PointerDeviceKind.touch) {
+              _read(event.localPosition);
+            }
+          },
           onExit: (_) => _leave(),
           child: Listener(
             onPointerDown: (_) {
