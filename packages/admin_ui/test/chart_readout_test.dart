@@ -455,6 +455,11 @@ void main() {
         );
         expect(clip(), expected, reason: '$width $label');
       }
+      // Too low for a plot over the names.
+      await tester.pumpWidget(
+        _host(const BarChart(series: _one, labels: _months, height: 10)),
+      );
+      expect(clip(), Clip.hardEdge);
     });
 
     testWidgets('a line with a rule through the point and a dot on each '
