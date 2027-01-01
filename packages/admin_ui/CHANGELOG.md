@@ -1933,13 +1933,13 @@
   room of its own, and with a label, nothing moves.
 - A `DonutChart` with no room for its legend beside the ring puts it under
   the ring, where its row overflowed: in a card 270px wide, a 148px ring
-  left the legend 6px less than its longest label needs. The legend stands
-  beside the ring while every label fits there whole, and otherwise under
-  it, centred and wrapping. Under the ring a label longer than the chart is
-  cut with an ellipsis, and in a height the chart is given the legend takes
-  what it needs and the ring draws in the rest. A chart whose legend fitted
-  does not move. The legend of a `LineChart` or a `BarChart` cuts a series
-  name longer than the chart the same way, where it overflowed too.
+  left the legend 6px less than its longest label needs. Labels alone, as
+  with `showFigures: false`, stand beside the ring while every one fits
+  there whole, and otherwise under it, centred and wrapping. Under the ring
+  a label longer than the chart is cut with an ellipsis, and in a height
+  the chart is given the legend takes what it needs and the ring draws in
+  the rest. The legend of a `LineChart` or a `BarChart` cuts a series name
+  longer than the chart the same way, where it overflowed too.
 - A finger's near miss presses the small control it was meant for.
   `TouchTargetAdjustment` gives each control under it a touch area of at
   least 48px, centred on the control, with nothing laid out larger: a
@@ -2683,6 +2683,9 @@
   narrow for them, or given a height where its ring would be smaller for them,
   lists the labels as before. `showFigures: false` does so everywhere, for
   labels that hold a figure already.
+- A box as wide as its text, such as the values of a `BarList` or a column of a
+  `HeatTable`, holds it where the reader has set a letter or word spacing of their
+  own, as some browser extensions do. It was measured without.
 - `showReadout: false` leaves a chart without the card and the Tab stop, for one
   whose values stand beside it. A screen reader is told them all the same.
 - A chart can have a missing value: give one that is not finite, such as
@@ -2820,8 +2823,9 @@
 
 - The legend of a `DonutChart` has each slice's value and its share after its
   label. It is wider, so in a card with room for the labels alone beside the ring
-  it goes under it, a slice to a row, and the card is taller. `showFigures: false`
-  keeps the legend as it was.
+  it goes under it, a slice to a row, and the card is taller. So is one whose
+  legend was under the ring already, where labels shared a line.
+  `showFigures: false` keeps the legend as it was.
 - The lowest value on the axis of a `LineChart` or a `BarChart` without `labels`
   shows whole. Its lower half was cut at the chart's edge. So does the dot of a
   `LineChart`'s last point there, with `showDots`.

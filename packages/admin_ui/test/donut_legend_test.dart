@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui' show PointerDeviceKind;
 
 import 'package:admin_ui/admin_ui.dart';
 import 'package:flutter/rendering.dart';
@@ -532,10 +533,13 @@ void main() {
         expect(texts, hasLength(12));
         final first = _rect(tester, _entry('Online store'));
         expect(first.top, ring.bottom + _under);
-        final (start, end) = direction == TextDirection.ltr
-            ? (first.left, texts['54%']!.right)
-            : (first.right, texts['54%']!.left);
+        final value = texts['48']!;
+        final (start, end, gap) = direction == TextDirection.ltr
+            ? (first.left, texts['54%']!.right, value.left - first.right)
+            : (first.right, texts['54%']!.left, first.left - value.right);
         expect((start + end) / 2, closeTo(ring.center.dx, 0.01));
+        // No wider than beside the ring.
+        expect(gap, closeTo(AdminSpacing.xl, 0.01));
         // One slice to a row, whatever would fit.
         for (final (i, (name, _, _)) in figures.indexed) {
           final entry = _rect(tester, _entry(name));
@@ -592,6 +596,12 @@ void main() {
       );
       expect(tester.takeException(), isNull);
       expect(drawn(tester), hasLength(4));
+      for (final text in tester.renderObjectList<RenderParagraph>(
+        find.descendant(of: _chart, matching: find.byType(RichText)),
+      )) {
+        // It would be drawn past its box, over the label, if not cut there.
+        if (text.size.isEmpty) expect(text.overflow, TextOverflow.clip);
+      }
       return [
         _rect(tester, _chart),
         _rect(tester, _ring),
@@ -648,6 +658,68 @@ void main() {
       expect(drawn(tester), hasLength(12));
     });
 
+    testWidgets('a height in which the ring is as small without them keeps '
+        'them', (tester) async {
+      Future<(Size, int)> ring(
+        List<ChartSlice> slices,
+        double width,
+        double height, {
+        required bool showFigures,
+      }) async {
+        await _pump(
+          tester,
+          width: width,
+          height: height,
+          slices: slices,
+          showFigures: showFigures,
+        );
+        expect(tester.takeException(), isNull);
+        return (_rect(tester, _ring).size, drawn(tester).length);
+      }
+
+      // Each label has a line of its own, figures or none.
+      const long = [
+        ChartSlice('Returning customers', 48),
+        ChartSlice('New customers by phone', 21),
+        ChartSlice('Wholesale customers', 14),
+      ];
+      // And a ring that the chart is too narrow to draw whole.
+      const short = [ChartSlice('Shop', 3), ChartSlice('Van', 1)];
+      for (final (slices, width, height) in [
+        (long, 238.0, 220.0),
+        (long, 238.0, 180.0),
+        (short, 145.0, 198.0),
+      ]) {
+        final (without, labels) = await ring(
+          slices,
+          width,
+          height,
+          showFigures: false,
+        );
+        final (size, texts) = await ring(
+          slices,
+          width,
+          height,
+          showFigures: true,
+        );
+        expect(without.height, lessThan(_ringSize));
+        expect(size, without, reason: '$width x $height');
+        expect(labels, slices.length);
+        expect(texts, slices.length * 3, reason: '$width x $height');
+      }
+
+      // With room for the labels beside the ring, all of it is drawn there,
+      // also where no two of them would share a line under it.
+      final longer = [
+        for (final s in long) ChartSlice('${s.label} since spring', s.value),
+      ];
+      final natural = await _naturalWidth(tester, slices: longer);
+      expect(await ring(longer, natural, 180, showFigures: true), (
+        const Size.square(_ringSize),
+        longer.length,
+      ));
+    });
+
     testWidgets('a value is written by formatValue, a dash where there is '
         'none, and a slice with no share of the ring has none', (tester) async {
       await _pump(
@@ -668,6 +740,25 @@ void main() {
         containsAll(['30 kg', '75%', '10 kg', '25%', '0 kg', '—']),
       );
       expect(find.textContaining('%'), findsNWidgets(2));
+    });
+
+    testWidgets('the shares have a column as wide as the widest, whichever '
+        'slice it is of', (tester) async {
+      await _pump(
+        tester,
+        width: 600,
+        showFigures: true,
+        slices: const [
+          ChartSlice('Online', 1275),
+          ChartSlice('Market stall', 98),
+          ChartSlice('Phone', 0),
+        ],
+      );
+      final texts = drawn(tester);
+      expect(
+        math.min(texts['93%']!.left, texts['7.1%']!.left),
+        closeTo(texts['1,275']!.right + AdminSpacing.xl, 0.01),
+      );
     });
 
     testWidgets('with no share at all, the values end the legend', (
@@ -790,6 +881,73 @@ void main() {
       }
     });
 
+    testWidgets('a slice with no share is copied with its value', (
+      tester,
+    ) async {
+      for (final (online, rows) in [
+        (30.0, 'Online\t30\t100%\nPhone\t0'),
+        (0.0, 'Online\t0\nPhone\t0'),
+      ]) {
+        await selectable(
+          tester,
+          width: 600,
+          slices: [ChartSlice('Online', online), const ChartSlice('Phone', 0)],
+        );
+        expect(await copied(tester), rows);
+      }
+    });
+
+    testWidgets(
+      'right to left, a drag down the page takes the rows it passes',
+      (tester) async {
+        const slices = [
+          ChartSlice('متجر', 112),
+          ChartSlice('سوق', 212),
+          ChartSlice('جملة', 312),
+          ChartSlice('هاتف', 412),
+        ];
+        for (final width in [600.0, 238.0]) {
+          await _pump(
+            tester,
+            width: width,
+            showFigures: true,
+            direction: TextDirection.rtl,
+            slices: slices,
+            wrap: (chart) => TextSelectionArea(
+              focusNode: FocusNode()..requestFocus(),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [const Text('فوق'), chart, const Text('تحت')],
+              ),
+            ),
+          );
+          await tester.pump();
+          final above = tester.getRect(find.text('فوق'));
+          final below = tester.getRect(find.text('تحت'));
+          final gesture = await tester.startGesture(
+            above.centerRight + const Offset(-1, 0),
+            kind: PointerDeviceKind.mouse,
+          );
+          await tester.pump();
+          await gesture.moveTo(below.centerLeft + const Offset(1, 0));
+          await tester.pump();
+          await gesture.up();
+          await tester.pump();
+          expect(
+            await copied(tester, first: false),
+            allOf([
+              startsWith('فوق'),
+              contains('متجر\t112\t11%\nسوق\t212\t20%\n'),
+              contains('جملة\t312\t30%\nهاتف\t412\t39%'),
+              endsWith('تحت'),
+            ]),
+            reason: '$width',
+          );
+        }
+      },
+    );
+
     testWidgets('one the chart has no room for is not copied, and the labels '
         'are as they stand', (tester) async {
       for (final direction in TextDirection.values) {
@@ -882,6 +1040,8 @@ void main() {
           ),
         ),
       );
+      // The legend settles, so that only the font builds it again.
+      await tester.pump();
       final before = tester.getSize(find.text('12,750')).width;
       final font = File('example/assets/fonts/IBMPlexSans-Medium.ttf')
           .readAsBytesSync();
@@ -937,6 +1097,45 @@ void main() {
       expect(texts['48']!.left, closeTo(widest.right + AdminSpacing.xl, 0.5));
       expect(texts['54%']!.right, _rect(tester, _chart).right);
     });
+
+    testWidgets(
+      'a reader\'s own text spacing leaves each figure clear of its '
+      'label, and the labels under the ring where they have no room beside it',
+      (tester) async {
+        // 0.12 and 0.16 of the size of the text.
+        Widget spaced(Widget chart) => MediaQuery.applyTextStyleOverrides(
+          letterSpacingOverride: 1.44,
+          wordSpacingOverride: 1.92,
+          lineHeightScaleFactorOverride: null,
+          paragraphSpacingOverride: null,
+          child: chart,
+        );
+        for (final width in [600.0, 300.0]) {
+          await _pump(tester, width: width, showFigures: true, wrap: spaced);
+          expect(tester.takeException(), isNull);
+          final texts = drawn(tester);
+          final widest = _rect(tester, _entry('Online store'));
+          expect(
+            texts['48']!.left,
+            closeTo(widest.right + AdminSpacing.xl, 0.01),
+            reason: '$width',
+          );
+          expect(
+            texts['6.7%']!.left,
+            closeTo(texts['48']!.right + AdminSpacing.xl, 0.01),
+            reason: '$width',
+          );
+        }
+
+        final natural = await _naturalWidth(tester);
+        await _pump(tester, width: natural + 1, wrap: spaced);
+        expect(tester.takeException(), isNull);
+        expect(
+          _rect(tester, _entry('Online store')).top,
+          _rect(tester, _ring).bottom + _under,
+        );
+      },
+    );
 
     testWidgets('a share just under a tenth reads as the tenth it rounds to', (
       tester,

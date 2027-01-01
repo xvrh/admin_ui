@@ -612,6 +612,7 @@ class _DonutLegendState extends State<_DonutLegend> {
       final figure = Text(
         text,
         style: style,
+        textDirection: _number.hasMatch(text) ? TextDirection.ltr : null,
         maxLines: 1,
         softWrap: false,
         // Given no width, none of it is drawn.
@@ -657,6 +658,15 @@ class _DonutLegendState extends State<_DonutLegend> {
       cells: [for (final cell in cells) ExcludeSemantics(child: cell)],
     );
   }
+
+  /// A number with nothing but a percent or a currency sign against it, which
+  /// runs left to right in a page that reads the other way too. Said so, or a
+  /// drag across it there selects nothing of what it passes. A sign, a space
+  /// or a unit stands where the page's direction puts it.
+  static final _number = RegExp(
+    r'^(?:[0-9۰-۹.,٫٬%٪\p{Sc}\u200E\u202F]+|[٠-٩٫٬]+(?:٪\u061C)?)$',
+    unicode: true,
+  );
 
   /// The least of a label, swatch included, to stand before its figures, at
   /// the normal text size.
@@ -884,11 +894,26 @@ class _RenderDonutLayout(
           for (final cells in slices)
             _row(layoutChild, cells, math.min(label, room), room),
         ];
-        final height =
-            ring.getMaxIntrinsicHeight(double.infinity) +
-            _under +
-            _heightOf(rows);
-        if (height <= constraints.maxHeight + precisionErrorTolerance) {
+        final height = _heightOf(rows);
+        bool fitsIn(double most) => height <= most + precisionErrorTolerance;
+        // The ring is no smaller for them: all of it has room over them, or
+        // the labels alone would be under it too, and as tall.
+        final side = math.min(
+          maxWidth,
+          ring.getMaxIntrinsicHeight(double.infinity),
+        );
+        if (fitsIn(constraints.maxHeight - _under - side) ||
+            labelsBeside > maxWidth &&
+                fitsIn(
+                  _heightOf(
+                    _labels(
+                      ChildLayoutHelper.dryLayoutChild,
+                      slices,
+                      maxWidth,
+                      wrap: true,
+                    ),
+                  ),
+                )) {
           return _planUnder(constraints, layoutChild, ring, rows);
         }
       }
