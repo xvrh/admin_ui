@@ -217,9 +217,9 @@ demo of the catalog, or both. *Known gaps* is what is missing.
 | `NotificationCenter` |  | `inbox_actions`, `inbox_states`, `inputs_rtl` and 1 more | `inbox_actions`, `inbox_page`, `inbox_row_look` and 4 more | `inbox_actions`, `inbox_row_look`, `notification_center` and 1 more | exhibits, demos |  |
 | `UploadZone` |  | `controls_focus`, `layout_keyboard` | `display_l10n`, `layout_keyboard`, `semantics_roles` | `controls_focus`, `dataviz_on_colors`, `sweep_a11y_guidelines` | exhibits, demos |  |
 | `StatCard` |  | `layout_keyboard`, `links` | `content_stat_card_loading`, `layout_keyboard`, `links` and 2 more | `dataviz_on_colors`, `sweep_a11y_guidelines` | exhibits, demos |  |
-| `LineChart` |  | `chart_readout`, `display_rtl`, `donut_legend` | `chart_readout`, `dataviz_chart`, `display_l10n` | `dataviz_chart` | demos | Of more than 300 points, a screen reader is told of evenly spread ones; the arrow keys read every one. |
-| `BarChart` |  | `chart_readout`, `donut_legend` | `chart_readout`, `dataviz_chart` | `dataviz_chart` | demos | Of more than 300 categories, a screen reader is told of evenly spread ones; the arrow keys read every one. |
-| `DonutChart` |  | `chart_readout`, `donut_legend` | `chart_readout`, `dataviz_chart` | `dataviz_chart` | demos |  |
+| `LineChart` |  | `chart_readout`, `display_rtl` | `chart_readout`, `dataviz_chart`, `display_l10n` | `dataviz_chart` | demos | Of more than 300 points, a screen reader is told of evenly spread ones; the arrow keys read every one. |
+| `BarChart` |  | `chart_readout` | `chart_readout`, `dataviz_chart` | `dataviz_chart` | demos | Of more than 300 categories, a screen reader is told of evenly spread ones; the arrow keys read every one. |
+| `DonutChart` |  | `chart_readout` | `chart_readout`, `dataviz_chart` | `dataviz_chart` | demos |  |
 | `FieldShell` |  | `core_field_state`, `field_bodies_state`, `field_shell_translation_lanes` and 4 more | `change_marks`, `core_field_state`, `core_source_target_pair` and 8 more | `core_type_roles`, `field_bodies_state`, `fields_content_contrast` and 2 more | exhibits, demos |  |
 | `ValidationSummary` |  | `forms_validation_summary_when` | `form_wizard_summary` | none | demos | A live region that waits its turn, not an `alert`: it is read again as the count changes. Its links are a line of text tall. |
 | `SaveCluster` |  | `save_flow_chrome_cluster` | `save_flow_chrome_cluster` | none | none | Its "fields need attention" link is 16px tall. |

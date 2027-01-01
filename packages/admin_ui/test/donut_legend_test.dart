@@ -1,5 +1,7 @@
+import 'dart:io';
+import 'dart:math' as math;
+
 import 'package:admin_ui/admin_ui.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -82,14 +84,6 @@ Finder _entry(String label) =>
     find.ancestor(of: find.text(label), matching: find.byType(Row)).first;
 
 Rect _rect(WidgetTester tester, Finder finder) => tester.getRect(finder);
-
-/// Whether every render object from [text] up to [root] paints it.
-bool _painted(RenderObject text, RenderObject root) {
-  for (var child = text; child != root; child = child.parent!) {
-    if (!child.parent!.paintsChild(child)) return false;
-  }
-  return true;
-}
 
 bool _isCut(WidgetTester tester, String label) =>
     tester.renderObject<RenderParagraph>(find.text(label)).didExceedMaxLines;
@@ -433,28 +427,14 @@ void main() {
       ('Phone', '6', '6.7%'),
     ];
 
-    /// The entries and what is drawn of their figures, by what they read.
-    Map<String, Rect> drawn(WidgetTester tester) {
-      final chart = find.byType(DonutChart);
-      final layout = find
-          .ancestor(
-            of: _entry('Phone'),
-            matching: find.byType(ExcludeSemantics),
-          )
-          .evaluate()
-          .first
-          .renderObject!;
-      return {
-        for (final element
-            in find
-                .descendant(of: chart, matching: find.byType(RichText))
-                .evaluate())
-          if (element.renderObject! case final RenderParagraph text
-              when _painted(text, layout.parent!))
-            text.text.toPlainText():
-                text.localToGlobal(Offset.zero) & text.size,
-      };
-    }
+    /// The labels and the figures the legend draws, by what they read.
+    Map<String, Rect> drawn(WidgetTester tester) => {
+      for (final text in tester.renderObjectList<RenderParagraph>(
+        find.descendant(of: _chart, matching: find.byType(RichText)),
+      ))
+        if (!text.size.isEmpty)
+          text.text.toPlainText(): text.localToGlobal(Offset.zero) & text.size,
+    };
 
     testWidgets('each row has its value and its share, in columns', (
       tester,
@@ -488,11 +468,11 @@ void main() {
       // Each column as wide as its widest figure, and no wider.
       expect(
         values.map((r) => r.left).reduce((a, b) => a < b ? a : b),
-        widest + AdminSpacing.lg,
+        closeTo(widest + AdminSpacing.xl, 0.01),
       );
       expect(
         shares.map((r) => r.left).reduce((a, b) => a < b ? a : b),
-        values.first.right + AdminSpacing.md,
+        closeTo(values.first.right + AdminSpacing.xl, 0.01),
       );
       expect(chart.height, _ringSize);
     });
@@ -587,7 +567,7 @@ void main() {
       expect(_rect(tester, _entry(long)).left, chart.left);
       expect(
         _rect(tester, _entry(long)).right,
-        texts['3,000']!.left - AdminSpacing.lg,
+        closeTo(texts['3,000']!.left - AdminSpacing.xl, 0.01),
       );
       expect(texts['75%']!.right, chart.right);
       for (final text in ['3,000', '75%', 'Phone']) {
@@ -749,47 +729,225 @@ void main() {
       }
     });
 
-    testWidgets('they are copied as the rows of a table, and only where they '
-        'are drawn', (tester) async {
-      final copied = <String>[];
+    /// What Ctrl+C or ⌘C copies of the chart, all of it selected [first].
+    Future<String?> copied(WidgetTester tester, {bool first = true}) async {
+      String? copied;
       final messenger = tester.binding.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
         if (call.method == 'Clipboard.setData') {
-          copied.add((call.arguments as Map)['text'] as String);
+          copied = (call.arguments as Map)['text'] as String?;
         }
         return null;
       });
       addTearDown(
         () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
       );
-      for (final height in [null, 200.0]) {
-        await _pump(
-          tester,
-          width: 238,
-          height: height,
-          showFigures: true,
-          wrap: (chart) => TextSelectionArea(
-            focusNode: FocusNode()..requestFocus(),
-            child: chart,
-          ),
+      // The texts join the area, and the keyboard goes to it, after a frame.
+      await tester.pump();
+      final chart = tester.element(_chart);
+      if (first) {
+        Actions.invoke(
+          chart,
+          const SelectAllTextIntent(SelectionChangedCause.keyboard),
         );
         await tester.pump();
-        final modifier = defaultTargetPlatform == .macOS
-            ? LogicalKeyboardKey.metaLeft
-            : LogicalKeyboardKey.controlLeft;
-        await tester.sendKeyDownEvent(modifier);
-        await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
-        await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
-        await tester.sendKeyUpEvent(modifier);
-        await tester.pump();
       }
-      expect(copied, [
-        'Online store\t48\t54%\n'
-            'Market stall\t21\t24%\n'
-            'Wholesale\t14\t16%\n'
-            'Phone\t6\t6.7%',
-        'Online store\nMarket stall\nWholesale\nPhone',
-      ]);
+      Actions.invoke(chart, CopySelectionTextIntent.copy);
+      await tester.pump();
+      return copied;
+    }
+
+    Future<void> selectable(
+      WidgetTester tester, {
+      required double width,
+      double? height,
+      bool showFigures = true,
+      TextDirection direction = TextDirection.ltr,
+      List<ChartSlice> slices = _channels,
+    }) => _pump(
+      tester,
+      width: width,
+      height: height,
+      showFigures: showFigures,
+      direction: direction,
+      slices: slices,
+      // It keeps a selection while it has the keyboard.
+      wrap: (chart) => TextSelectionArea(
+        focusNode: FocusNode()..requestFocus(),
+        child: chart,
+      ),
+    );
+
+    testWidgets('they are copied as the rows of a table', (tester) async {
+      final rows = [
+        for (final (name, value, share) in figures) '$name\t$value\t$share',
+      ].join('\n');
+      for (final direction in TextDirection.values) {
+        for (final width in [600.0, 238.0]) {
+          await selectable(tester, width: width, direction: direction);
+          expect(await copied(tester), rows, reason: '$direction $width');
+        }
+      }
+    });
+
+    testWidgets('one the chart has no room for is not copied, and the labels '
+        'are as they stand', (tester) async {
+      for (final direction in TextDirection.values) {
+        await selectable(
+          tester,
+          width: 238,
+          showFigures: false,
+          direction: direction,
+        );
+        final labels = await copied(tester);
+        expect(labels, startsWith('Online store\tMarket stall\n'));
+        await selectable(tester, width: 238, height: 200, direction: direction);
+        expect(await copied(tester), labels, reason: '$direction');
+      }
+    });
+
+    testWidgets('a selection keeps its rows as a slice comes or goes', (
+      tester,
+    ) async {
+      // More than the ring is tall, so that no row moves: Flutter lets go of a
+      // text that changes as it moves.
+      List<ChartSlice> regions(int count) => [
+        for (var i = 1; i <= count; i++) ChartSlice('Region $i', 10.0),
+      ];
+      for (final (count, share) in [(13, '7.7%'), (11, '9.1%')]) {
+        await selectable(tester, width: 600, slices: regions(12));
+        await copied(tester);
+        await selectable(tester, width: 600, slices: regions(count));
+        await tester.pump();
+        final rows = (await copied(tester, first: false))!.split('\n');
+        for (var i = 0; i < 11; i++) {
+          expect(rows[i], 'Region ${i + 1}\t10\t$share');
+        }
+      }
+    });
+
+    testWidgets('one with no room is no text to select, as it comes, goes or '
+        'loses its room', (tester) async {
+      int selectables() => find
+          .descendant(
+            of: _chart,
+            matching: find.byWidgetPredicate(
+              (w) => w is RichText && w.selectionRegistrar != null,
+            ),
+          )
+          .evaluate()
+          .length;
+      for (final direction in TextDirection.values) {
+        for (final (width, height, showFigures, count) in [
+          (238.0, 200.0, false, 4),
+          (238.0, 200.0, true, 4),
+          (600.0, null, true, 12),
+          (238.0, 200.0, true, 4),
+          (238.0, 200.0, false, 4),
+          (600.0, null, true, 12),
+        ]) {
+          await selectable(
+            tester,
+            width: width,
+            height: height,
+            showFigures: showFigures,
+            direction: direction,
+          );
+          await tester.pump();
+          expect(selectables(), count, reason: '$width $showFigures');
+          await copied(tester);
+          expect(tester.takeException(), isNull);
+        }
+      }
+    });
+
+    testWidgets('a font that arrives late cuts none of them', (tester) async {
+      const family = 'DonutLateFont';
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildAppTheme(
+            AdminTokens.from(
+              palette: irisPalette,
+              type: const AdminTypeSpec(fontFamily: family),
+            ),
+          ),
+          home: const Scaffold(
+            body: Align(
+              alignment: Alignment.topLeft,
+              child: DonutChart(
+                size: _ringSize,
+                slices: [ChartSlice('Online', 12750), ChartSlice('Phone', 90)],
+              ),
+            ),
+          ),
+        ),
+      );
+      final before = tester.getSize(find.text('12,750')).width;
+      final font = File('example/assets/fonts/IBMPlexSans-Medium.ttf')
+          .readAsBytesSync();
+      await tester.runAsync(
+        () => (FontLoader(
+          family,
+        )..addFont(Future.value(ByteData.sublistView(font)))).load(),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(tester.getSize(find.text('12,750')).width, isNot(before));
+
+      final chart = _rect(tester, _chart);
+      final texts = drawn(tester);
+      // Each text has the room it takes in the new font, and the columns are
+      // as far apart as in any other.
+      for (final text in ['Online', '12,750', '99%']) {
+        final paragraph = tester.renderObject<RenderParagraph>(find.text(text));
+        final painter = TextPainter(
+          text: paragraph.text,
+          textDirection: TextDirection.ltr,
+        )..layout();
+        expect(paragraph.size.width, closeTo(painter.width, 0.01));
+        painter.dispose();
+      }
+      expect(
+        texts['12,750']!.left,
+        closeTo(_rect(tester, _entry('Online')).right + AdminSpacing.xl, 0.01),
+      );
+      expect(
+        [texts['99%']!, texts['0.7%']!].map((r) => r.left).reduce(math.min),
+        closeTo(texts['12,750']!.right + AdminSpacing.xl, 0.01),
+      );
+      expect(texts['99%']!.right, closeTo(chart.right, 0.01));
+    });
+
+    testWidgets('with bold text on, they line up in columns that hold it', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        width: 600,
+        showFigures: true,
+        wrap: (chart) => Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(boldText: true),
+            child: chart,
+          ),
+        ),
+      );
+      final texts = drawn(tester);
+      final widest = _rect(tester, _entry('Online store'));
+      expect(texts['48']!.left, closeTo(widest.right + AdminSpacing.xl, 0.5));
+      expect(texts['54%']!.right, _rect(tester, _chart).right);
+    });
+
+    testWidgets('a share just under a tenth reads as the tenth it rounds to', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        width: 600,
+        showFigures: true,
+        slices: const [ChartSlice('Online', 90.03), ChartSlice('Phone', 9.97)],
+      );
+      expect(drawn(tester).keys, containsAll(['90%', '10%']));
     });
   });
 
