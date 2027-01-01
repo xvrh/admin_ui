@@ -21,6 +21,7 @@ import 'error_state.dart';
 import 'error_text.dart';
 import 'panel.dart';
 import 'popover.dart' show PopoverAlign, PopoverSide;
+import 'selected_text.dart' show SelectedCell;
 import 'skeleton.dart';
 import 'sparkline.dart' show lineRuns;
 
@@ -470,13 +471,17 @@ double _valueAt(ChartSeries s, int i) =>
     i < s.values.length && s.values[i].isFinite ? s.values[i] : 0;
 
 /// A donut (ring) chart for part-of-whole breakdowns, with an optional [center]
-/// widget (a total, a percentage) and a legend listing each slice. For a single
-/// progress value use [ProgressRing] instead.
+/// widget (a total, a percentage) and a legend listing each slice with its
+/// value and its share of the whole. For a single progress value use
+/// [ProgressRing] instead.
 ///
-/// The legend stands beside the ring where every label fits there whole, and
-/// under it, centred and wrapping, where one does not. Under the ring a label
-/// longer than the chart is cut. Given a height too, the legend under the ring
-/// takes what it needs and the ring draws in the rest.
+/// The legend stands beside the ring where every row fits there whole, and
+/// under it, centred, where one does not. The values and the shares line up in
+/// two columns, and a label too long for the chart is cut, never its figures.
+/// A chart too narrow for them, or given a height where the ring would be
+/// smaller for them, lists the labels alone. So does one without
+/// [showFigures]: beside the ring, or wrapping under it. Given a height, those
+/// take what they need and the ring draws in the rest.
 ///
 /// Pointing at a slice opens a card beside it with its name, its value and its
 /// share of the whole. The ring is one Tab stop, the last slice, whose arrow
@@ -490,8 +495,12 @@ class const DonutChart({
   final Widget? center,
   final bool showLegend = true,
 
-  /// Writes a slice's value where the chart is read; null writes it in the
-  /// app's locale ('1,234.5').
+  /// Whether the legend writes each slice's value and its share after its
+  /// label. Turn it off for labels that hold them already.
+  final bool showFigures = true,
+
+  /// Writes a slice's value in the legend and where the chart is read; null
+  /// writes it in the app's locale ('1,234.5').
   final String Function(double)? formatValue,
 
   /// Whether pointing at a slice, or the keyboard, shows its value, as on a
@@ -504,6 +513,23 @@ class const DonutChart({
     final colors = [
       for (var i = 0; i < slices.length; i++) slices[i].color ?? ramp[i],
     ];
+    final places = _DonutPlaces(
+      slices,
+      colors: colors,
+      thickness: thickness,
+      formats: context.adminFormats,
+      format:
+          formatValue ??
+          _exact(
+            context.adminFormats,
+            reach: slices.fold(
+              0,
+              (most, s) =>
+                  s.value.isFinite ? math.max(most, s.value.abs()) : most,
+            ),
+          ),
+      textDirection: Directionality.of(context),
+    );
     final ring = SizedBox(
       width: size,
       height: size,
@@ -513,24 +539,7 @@ class const DonutChart({
           aspectRatio: 1,
           child: ChartReadout(
             enabled: showReadout,
-            places: _DonutPlaces(
-              slices,
-              colors: colors,
-              thickness: thickness,
-              formats: context.adminFormats,
-              format:
-                  formatValue ??
-                  _exact(
-                    context.adminFormats,
-                    reach: slices.fold(
-                      0,
-                      (most, s) => s.value.isFinite
-                          ? math.max(most, s.value.abs())
-                          : most,
-                    ),
-                  ),
-              textDirection: Directionality.of(context),
-            ),
+            places: places,
             builder: (marks) => CustomPaint(
               painter: _DonutPainter(
                 slices: slices,
@@ -547,42 +556,112 @@ class const DonutChart({
     );
 
     if (!showLegend) return ring;
+    final shareStyle = context.type.caption.copyWith(
+      color: context.colors.foregroundMuted,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    final valueStyle = shareStyle.copyWith(color: context.colors.foreground);
+    // A screen reader hears the labels with their figures, on the ring. They
+    // are copied as the rows of a table.
+    Widget cell(int row, int column, Widget child) => SelectedCell(
+      row: (context, row),
+      column: column,
+      child: ExcludeSemantics(child: child),
+    );
+    Widget figure(int row, int column, String text, TextStyle style) => _Figure(
+      child: cell(
+        row,
+        column,
+        Text(text, style: style, maxLines: 1, softWrap: false),
+      ),
+    );
     return _DonutLayout(
       textDirection: Directionality.of(context),
+      minLabel: MediaQuery.textScalerOf(context).scale(_minLabel),
       ring: ring,
       entries: [
-        // A screen reader hears the names with their values, on the ring.
-        for (var i = 0; i < slices.length; i++)
-          ExcludeSemantics(child: _LegendEntry(slices[i].label, colors[i])),
+        for (final (i, slice) in slices.indexed)
+          cell(i, 0, _LegendEntry(slice.label, colors[i])),
+      ],
+      figures: [
+        if (showFigures)
+          for (var i = 0; i < slices.length; i++)
+            if (places.read(i).figures.single case ChartFigure(
+              :final value,
+              :final share,
+            )) ...[
+              figure(i, 1, value, valueStyle),
+              figure(i, 2, share ?? '', shareStyle),
+            ],
       ],
     );
   }
+
+  /// The least of a label, swatch included, to stand before its figures, at
+  /// the normal text size.
+  static const _minLabel = 64.0;
 }
 
-/// A [DonutChart]'s ring and the entries of its legend: the entries in a
-/// column beside the ring while each fits there at its own width, otherwise
-/// in centred runs under it.
+/// A [DonutChart]'s ring and its legend: the rows of a table, or the entries
+/// alone where there is no room for their figures. Beside the ring while each
+/// fits there at its own width, otherwise centred under it, the entries alone
+/// in runs.
 class _DonutLayout extends MultiChildRenderObjectWidget {
   final TextDirection textDirection;
+  final double minLabel;
+  final int count;
 
+  /// [figures] is the value and the share of each of [entries] in turn, or
+  /// nothing.
   _DonutLayout({
     required Widget ring,
     required List<Widget> entries,
+    required List<Widget> figures,
     required this.textDirection,
-  }) : super(children: [ring, ...entries]);
+    required this.minLabel,
+  }) : count = entries.length,
+       super(children: [ring, ...entries, ...figures]);
 
   @override
   _RenderDonutLayout createRenderObject(BuildContext context) =>
-      _RenderDonutLayout(textDirection);
+      _RenderDonutLayout(textDirection, minLabel, count);
 
   @override
   void updateRenderObject(
     BuildContext context,
     _RenderDonutLayout renderObject,
-  ) => renderObject.textDirection = textDirection;
+  ) => renderObject
+    ..textDirection = textDirection
+    ..minLabel = minLabel
+    ..count = count;
+}
+
+/// A figure of the legend, which is not there, to the eye or to be copied,
+/// where it is laid out with no size.
+class const _Figure({super.child}) extends SingleChildRenderObjectWidget {
+  @override
+  _RenderFigure createRenderObject(BuildContext context) => _RenderFigure();
+}
+
+class _RenderFigure extends RenderProxyBox {
+  @override
+  bool paintsChild(RenderBox child) => !size.isEmpty;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (!size.isEmpty) super.paint(context, offset);
+  }
 }
 
 class _DonutParentData extends ContainerBoxParentData<RenderBox> {}
+
+/// A line of the legend: its children, each with its size and how far from
+/// the start of the line it stands.
+typedef _DonutLine = ({
+  List<(RenderBox, Size, double)> children,
+  double width,
+  double height,
+});
 
 typedef _DonutPlan = ({
   Size size,
@@ -590,11 +669,15 @@ typedef _DonutPlan = ({
   /// What the children take, which is more than [size] where the chart was
   /// given less room than it needs.
   Size content,
+
   List<(RenderBox, Offset)> offsets,
 });
 
-class _RenderDonutLayout(var TextDirection _textDirection)
-    extends RenderBox
+class _RenderDonutLayout(
+  var TextDirection _textDirection,
+  var double _minLabel,
+  var int _count,
+) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _DonutParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _DonutParentData>,
@@ -610,9 +693,30 @@ class _RenderDonutLayout(var TextDirection _textDirection)
   /// chart's legend above its plot wraps on the same two.
   static const _entryGap = AdminSpacing.xl;
   static const _rowGap = AdminSpacing.md;
+
+  /// Before a value and before its share, as in a [BarList].
+  static const _valueGap = AdminSpacing.lg;
+  static const _shareGap = AdminSpacing.md;
+
+  /// What hides a [_Figure].
+  static final _noRoom = BoxConstraints.tight(Size.zero);
+
   set textDirection(TextDirection value) {
     if (value == _textDirection) return;
     _textDirection = value;
+    markNeedsLayout();
+  }
+
+  set minLabel(double value) {
+    if (value == _minLabel) return;
+    _minLabel = value;
+    markNeedsLayout();
+  }
+
+  /// How many entries there are, before their figures.
+  set count(int value) {
+    if (value == _count) return;
+    _count = value;
     markNeedsLayout();
   }
 
@@ -620,14 +724,26 @@ class _RenderDonutLayout(var TextDirection _textDirection)
 
   RenderBox get _ring => firstChild!;
 
-  List<RenderBox> get _entries => [
+  /// The entries, and the value and the share of each, or no figures.
+  ({List<RenderBox> entries, List<RenderBox> values, List<RenderBox> shares})
+  get _legend {
+    final entries = <RenderBox>[];
+    final values = <RenderBox>[];
+    final shares = <RenderBox>[];
     for (
       var child = childAfter(_ring);
       child != null;
       child = childAfter(child)
-    )
-      child,
-  ];
+    ) {
+      (entries.length < _count
+              ? entries
+              : values.length == shares.length
+              ? values
+              : shares)
+          .add(child);
+    }
+    return (entries: entries, values: values, shares: shares);
+  }
 
   @override
   void setupParentData(RenderBox child) {
@@ -636,27 +752,33 @@ class _RenderDonutLayout(var TextDirection _textDirection)
     }
   }
 
-  /// The widest entry at its own width: the legend as a column.
-  double get _legendWidth {
-    var width = 0.0;
-    for (final entry in _entries) {
-      width = math.max(width, entry.getMaxIntrinsicWidth(double.infinity));
-    }
-    return width;
-  }
+  /// The widest of [boxes] at its own width: a column of them.
+  static double _widest(List<RenderBox> boxes) => boxes.fold(
+    0,
+    (width, box) => math.max(width, box.getMaxIntrinsicWidth(double.infinity)),
+  );
+
+  /// What the columns of figures take, [_valueGap] included.
+  static double _figuresWidth(double values, double shares) =>
+      _valueGap + values + (shares > 0 ? _shareGap + shares : 0);
 
   @override
   double computeMinIntrinsicWidth(double height) {
     var width = _ring.getMinIntrinsicWidth(height);
-    for (final entry in _entries) {
+    for (final entry in _legend.entries) {
       width = math.max(width, entry.getMinIntrinsicWidth(double.infinity));
     }
     return width;
   }
 
   @override
-  double computeMaxIntrinsicWidth(double height) =>
-      _ring.getMaxIntrinsicWidth(height) + _beside + _legendWidth;
+  double computeMaxIntrinsicWidth(double height) {
+    final (:entries, :values, :shares) = _legend;
+    return _ring.getMaxIntrinsicWidth(height) +
+        _beside +
+        _widest(entries) +
+        (values.isEmpty ? 0 : _figuresWidth(_widest(values), _widest(shares)));
+  }
 
   @override
   double computeMinIntrinsicHeight(double width) => _plan(
@@ -691,136 +813,228 @@ class _RenderDonutLayout(var TextDirection _textDirection)
 
   _DonutPlan _plan(BoxConstraints constraints, ChildLayouter layoutChild) {
     final ring = _ring;
-    final entries = _entries;
-    final natural =
-        ring.getMaxIntrinsicWidth(double.infinity) + _beside + _legendWidth;
-    return natural <= constraints.maxWidth
-        ? _planBeside(constraints, layoutChild, ring, entries)
-        : _planUnder(constraints, layoutChild, ring, entries);
+    final (:entries, :values, :shares) = _legend;
+    final ringWidth = ring.getMaxIntrinsicWidth(double.infinity);
+    final label = _widest(entries);
+    final maxWidth = constraints.maxWidth;
+
+    if (values.isNotEmpty) {
+      final value = _widest(values);
+      final share = _widest(shares);
+      final figures = _figuresWidth(value, share);
+      final beside = ringWidth + _beside + label + figures <= maxWidth;
+      if (beside || math.min(label, _minLabel) + figures <= maxWidth) {
+        final labels = beside ? label : math.min(label, maxWidth - figures);
+        final rows = [
+          for (var i = 0; i < entries.length; i++)
+            _row(
+              layoutChild,
+              (entries[i], values[i], shares[i]),
+              (labels, value, share),
+            ),
+        ];
+        if (beside) return _planBeside(constraints, layoutChild, ring, rows);
+        final height =
+            ring.getMaxIntrinsicHeight(double.infinity) +
+            _under +
+            _heightOf(rows);
+        if (height <= constraints.maxHeight + precisionErrorTolerance) {
+          return _planUnder(constraints, layoutChild, ring, rows);
+        }
+      }
+    }
+
+    final beside = ringWidth + _beside + label <= maxWidth;
+    final lines = _lines(
+      layoutChild,
+      (entries, values, shares),
+      beside ? label : maxWidth,
+      wrap: !beside,
+    );
+    return beside
+        ? _planBeside(constraints, layoutChild, ring, lines)
+        : _planUnder(constraints, layoutChild, ring, lines);
   }
 
-  /// The ring, then the entries in a column, each centred on the taller of
-  /// the two: what a row of a ring and a column drew.
+  static double _heightOf(List<_DonutLine> lines) => lines.fold(
+    0,
+    (height, line) => height + (height == 0 ? 0 : _rowGap) + line.height,
+  );
+
+  /// A row of the table, its columns [widths] wide: the label at the start of
+  /// its own, each figure at the end.
+  _DonutLine _row(
+    ChildLayouter layoutChild,
+    (RenderBox, RenderBox, RenderBox) cells,
+    (double, double, double) widths,
+  ) {
+    final (label, value, share) = cells;
+    final (labelWidth, valueWidth, shareWidth) = widths;
+    final width = labelWidth + _figuresWidth(valueWidth, shareWidth);
+    final labelSize = layoutChild(label, BoxConstraints(maxWidth: labelWidth));
+    final valueSize = layoutChild(value, BoxConstraints(maxWidth: valueWidth));
+    final shareSize = layoutChild(share, BoxConstraints(maxWidth: shareWidth));
+    return (
+      children: [
+        (label, labelSize, 0),
+        (
+          value,
+          valueSize,
+          labelWidth + _valueGap + valueWidth - valueSize.width,
+        ),
+        (share, shareSize, width - shareSize.width),
+      ],
+      width: width,
+      height: [
+        labelSize.height,
+        valueSize.height,
+        shareSize.height,
+      ].reduce(math.max),
+    );
+  }
+
+  /// The labels alone, each on a line of its own, or as many to a line as
+  /// [maxWidth] holds where they [wrap].
+  List<_DonutLine> _lines(
+    ChildLayouter layoutChild,
+    (List<RenderBox>, List<RenderBox>, List<RenderBox>) legend,
+    double maxWidth, {
+    required bool wrap,
+  }) {
+    final (entries, values, shares) = legend;
+    final lines = <_DonutLine>[];
+    for (final (i, entry) in entries.indexed) {
+      final size = layoutChild(entry, BoxConstraints(maxWidth: maxWidth));
+      final last = wrap ? lines.lastOrNull : null;
+      final joins =
+          last != null && last.width + _entryGap + size.width <= maxWidth;
+      final start = joins ? last.width + _entryGap : 0.0;
+      final width = start + size.width;
+      final children = [
+        (entry, size, start),
+        // Where they would stand, for a drag over the text that began with
+        // room for them.
+        if (values.isNotEmpty)
+          for (final figure in [values[i], shares[i]])
+            (figure, layoutChild(figure, _noRoom), width),
+      ];
+      if (joins) {
+        lines.last = (
+          children: [...last.children, ...children],
+          width: width,
+          height: math.max(last.height, size.height),
+        );
+      } else {
+        lines.add((children: children, width: width, height: size.height));
+      }
+    }
+    return lines;
+  }
+
+  /// The ring, then the lines in a column, each centred on the taller of the
+  /// two: what a row of a ring and a column drew.
   _DonutPlan _planBeside(
     BoxConstraints constraints,
     ChildLayouter layoutChild,
     RenderBox ring,
-    List<RenderBox> entries,
+    List<_DonutLine> lines,
   ) {
     final ringSize = layoutChild(
       ring,
       BoxConstraints(maxHeight: constraints.maxHeight),
     );
-    final room = constraints.maxWidth - ringSize.width - _beside;
-    var legendWidth = 0.0;
-    var legendHeight = 0.0;
-    final sizes = <Size>[];
-    for (final entry in entries) {
-      final entrySize = layoutChild(entry, BoxConstraints(maxWidth: room));
-      sizes.add(entrySize);
-      legendWidth = math.max(legendWidth, entrySize.width);
-      // Each entry keeps the gap under it, the last one too, as the column
-      // this layout replaced did: no chart that fitted moves.
-      legendHeight += entrySize.height + _rowGap;
-    }
+    final legendWidth = lines.fold(0.0, (w, line) => math.max(w, line.width));
+    // Each line keeps the gap under it, the last one too, as the column this
+    // layout replaced did: no chart that fitted moves.
+    final legendHeight = _heightOf(lines) + (lines.isEmpty ? 0 : _rowGap);
 
     final content = Size(
       ringSize.width + _beside + legendWidth,
       math.max(ringSize.height, legendHeight),
     );
     final size = constraints.constrain(content);
-    final rtl = _textDirection == TextDirection.rtl;
-    // The x of a box [w] wide starting [start] in from the leading edge.
-    double x(double start, double w) => rtl ? size.width - start - w : start;
-
-    final offsets = <(RenderBox, Offset)>[
-      (ring, Offset(x(0, ringSize.width), (size.height - ringSize.height) / 2)),
-    ];
-    var y = (size.height - legendHeight) / 2;
-    for (var i = 0; i < entries.length; i++) {
-      offsets.add((
-        entries[i],
-        Offset(x(ringSize.width + _beside, sizes[i].width), y),
-      ));
-      y += sizes[i].height + _rowGap;
-    }
-    return (size: size, content: content, offsets: offsets);
+    return (
+      size: size,
+      content: content,
+      offsets: [
+        (
+          ring,
+          Offset(
+            _textDirection == TextDirection.rtl
+                ? size.width - ringSize.width
+                : 0,
+            (size.height - ringSize.height) / 2,
+          ),
+        ),
+        ..._placeLines(
+          size,
+          lines,
+          (_) => ringSize.width + _beside,
+          (size.height - legendHeight) / 2,
+        ),
+      ],
+    );
   }
 
-  /// The ring over the entries in runs, each run and the ring centred. The
-  /// entries are laid out first, and the ring in the height they leave.
+  /// The ring over the lines, each centred. The lines are laid out first, and
+  /// the ring in the height they leave.
   _DonutPlan _planUnder(
     BoxConstraints constraints,
     ChildLayouter layoutChild,
     RenderBox ring,
-    List<RenderBox> entries,
+    List<_DonutLine> lines,
   ) {
-    final maxWidth = constraints.maxWidth;
-    final runs =
-        <({List<(RenderBox, Size)> entries, double width, double height})>[];
-    var run = <(RenderBox, Size)>[];
-    var runWidth = 0.0;
-    var runHeight = 0.0;
-    void close() {
-      if (run.isEmpty) return;
-      runs.add((entries: run, width: runWidth, height: runHeight));
-      run = [];
-      runWidth = 0;
-      runHeight = 0;
-    }
-
-    for (final entry in entries) {
-      final entrySize = layoutChild(entry, BoxConstraints(maxWidth: maxWidth));
-      if (run.isNotEmpty && runWidth + _entryGap + entrySize.width > maxWidth) {
-        close();
-      }
-      runWidth += (run.isEmpty ? 0 : _entryGap) + entrySize.width;
-      runHeight = math.max(runHeight, entrySize.height);
-      run.add((entry, entrySize));
-    }
-    close();
-
-    var legendWidth = 0.0;
-    var legendHeight = 0.0;
-    for (final (i, r) in runs.indexed) {
-      legendWidth = math.max(legendWidth, r.width);
-      legendHeight += (i == 0 ? 0 : _rowGap) + r.height;
-    }
-    final under = runs.isEmpty ? 0.0 : _under + legendHeight;
-
+    final under = lines.isEmpty ? 0.0 : _under + _heightOf(lines);
     final ringSize = layoutChild(
       ring,
       BoxConstraints(
-        maxWidth: maxWidth,
+        maxWidth: constraints.maxWidth,
         maxHeight: math.max(0, constraints.maxHeight - under),
       ),
     );
     final content = Size(
-      math.max(ringSize.width, legendWidth),
+      lines.fold(ringSize.width, (w, line) => math.max(w, line.width)),
       ringSize.height + under,
     );
     final size = constraints.constrain(content);
-    final rtl = _textDirection == TextDirection.rtl;
+    return (
+      size: size,
+      content: content,
+      offsets: [
+        (ring, Offset((size.width - ringSize.width) / 2, 0)),
+        ..._placeLines(
+          size,
+          lines,
+          (line) => (size.width - line.width) / 2,
+          ringSize.height + _under,
+        ),
+      ],
+    );
+  }
 
-    final offsets = <(RenderBox, Offset)>[
-      (ring, Offset((size.width - ringSize.width) / 2, 0)),
-    ];
-    var y = ringSize.height + _under;
-    for (final r in runs) {
-      var start = (size.width - r.width) / 2;
-      for (final (entry, entrySize) in r.entries) {
-        offsets.add((
-          entry,
+  /// Where the children of [lines] stand in a chart of [size]: each line from
+  /// [start] in from the leading edge, the first at [top].
+  Iterable<(RenderBox, Offset)> _placeLines(
+    Size size,
+    List<_DonutLine> lines,
+    double Function(_DonutLine line) start,
+    double top,
+  ) sync* {
+    final rtl = _textDirection == TextDirection.rtl;
+    var y = top;
+    for (final line in lines) {
+      for (final (child, childSize, at) in line.children) {
+        final x = start(line) + at;
+        yield (
+          child,
           Offset(
-            rtl ? size.width - start - entrySize.width : start,
-            y + (r.height - entrySize.height) / 2,
+            rtl ? size.width - x - childSize.width : x,
+            y + (line.height - childSize.height) / 2,
           ),
-        ));
-        start += entrySize.width + _entryGap;
+        );
       }
-      y += r.height + _rowGap;
+      y += line.height + _rowGap;
     }
-    return (size: size, content: content, offsets: offsets);
   }
 
   @override

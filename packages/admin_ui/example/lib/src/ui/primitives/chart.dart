@@ -119,6 +119,73 @@ class ChartReadoutDemo extends StatelessWidget {
   }
 }
 
+class DonutLegendDemo extends StatelessWidget {
+  @Preview(name: 'Charts / donut legend', wrapper: adminUiPreview)
+  const DonutLegendDemo({super.key});
+
+  static const _channels = [
+    ChartSlice('Online store', 1275),
+    ChartSlice('Market stall', 920),
+    ChartSlice('Phone', 98),
+    ChartSlice('Wholesale', 0),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final formats = context.adminFormats;
+    return DemoPage(
+      maxWidth: 720,
+      children: [
+        const DemoSection("Each slice's value and its share, in two columns"),
+        ChartCard(
+          title: 'Orders by channel',
+          chart: DonutChart(
+            slices: _channels,
+            center: _Total(formats.integer(2293), 'orders'),
+          ),
+        ),
+        const Gap(AdminSpacing.lg),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: ChartCard(
+                title: 'Revenue by plan',
+                subtitle: 'Under the ring where the card is narrow',
+                chart: Center(
+                  child: DonutChart(
+                    size: 148,
+                    formatValue: (v) => formats.money(v, 'EUR'),
+                    slices: const [
+                      ChartSlice('Enterprise, billed yearly', 18400),
+                      ChartSlice('Team', 9250.5),
+                      ChartSlice('Starter', 1120),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const Gap(AdminSpacing.lg),
+            const Expanded(
+              child: ChartCard(
+                title: 'Labels alone',
+                subtitle: 'showFigures: false',
+                chart: Center(
+                  child: DonutChart(
+                    size: 148,
+                    showFigures: false,
+                    slices: _channels,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 class ChartDemo extends StatelessWidget {
   @Preview(name: 'Charts / sparklines', wrapper: adminUiPreview)
   const ChartDemo({super.key});
@@ -359,18 +426,7 @@ class ChartDemo extends StatelessWidget {
               const ChartSlice('Archived', 12),
               ChartSlice('Pending', 7, color: context.colors.foregroundMuted),
             ],
-            center: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('104', style: context.type.heading),
-                Text(
-                  'total',
-                  style: context.type.caption.copyWith(
-                    color: context.colors.foregroundMuted,
-                  ),
-                ),
-              ],
-            ),
+            center: const _Total('104', 'total'),
           ),
         ),
         const Gap(AdminSpacing.lg),
@@ -799,6 +855,26 @@ class _BreakdownCardState extends State<_BreakdownCard> {
         ],
       ),
       chart: BarList(items: items),
+    );
+  }
+}
+
+/// What a donut adds up to, in its centre.
+class const _Total(final String value, final String unit)
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(value, style: context.type.heading),
+        Text(
+          unit,
+          style: context.type.caption.copyWith(
+            color: context.colors.foregroundMuted,
+          ),
+        ),
+      ],
     );
   }
 }

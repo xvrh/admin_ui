@@ -2676,6 +2676,13 @@
   the card away. A screen reader is told the points and the slices with their
   values, where it was told the names on the axes and in the donut's legend; of
   more than 300 points, evenly spread ones.
+- The legend of a `DonutChart` writes each slice's value and its share after its
+  label, in two columns, where it had the labels alone: they read on a phone and
+  on paper too, where nothing points at a slice. `formatValue` writes them as it
+  does on the card, and they are copied as the rows of a table. A chart too
+  narrow for them, or given a height where its ring would be smaller for them,
+  lists the labels as before. `showFigures: false` does so everywhere, for
+  labels that hold a figure already.
 - `showReadout: false` leaves a chart without the card and the Tab stop, for one
   whose values stand beside it. A screen reader is told them all the same.
 - A chart can have a missing value: give one that is not finite, such as
@@ -2811,6 +2818,10 @@
 
 ### Looks
 
+- The legend of a `DonutChart` has each slice's value and its share after its
+  label. It is wider, so in a card with room for the labels alone beside the ring
+  it goes under it, a slice to a row, and the card is taller. `showFigures: false`
+  keeps the legend as it was.
 - The lowest value on the axis of a `LineChart` or a `BarChart` without `labels`
   shows whole. Its lower half was cut at the chart's edge. So does the dot of a
   `LineChart`'s last point there, with `showDots`.
