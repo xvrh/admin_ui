@@ -614,7 +614,7 @@ class _DonutLegendState extends State<_DonutLegend> {
         style: style,
         maxLines: 1,
         softWrap: false,
-        // Given no room, none of it is drawn.
+        // Given no width, none of it is drawn.
         overflow: TextOverflow.clip,
       );
       return _selectable ? figure : SelectionContainer.disabled(child: figure);
@@ -857,9 +857,8 @@ class _RenderDonutLayout(
     for (final (child, offset) in plan.offsets) {
       (child.parentData! as _DonutParentData).offset = offset;
     }
-    // An empty one still has the height of its line.
     final shown =
-        _figures && _slices.any((cells) => cells.last.size.height > 0);
+        _figures && _slices.any((cells) => cells.last.constraints.maxWidth > 0);
     if (shown != _shown) onLayout(_shown = shown);
   }
 
@@ -959,9 +958,13 @@ class _RenderDonutLayout(
       final width = start + size.width;
       final children = [
         (label, size, start),
-        // Given no room, none of a figure is drawn.
+        // Given no width, none of a figure is drawn.
         for (final figure in figures)
-          (figure, layoutChild(figure, BoxConstraints.tight(Size.zero)), width),
+          (
+            figure,
+            layoutChild(figure, const BoxConstraints(maxWidth: 0)),
+            width,
+          ),
       ];
       if (joins) {
         lines.last = (
