@@ -612,6 +612,7 @@ class _DonutLegendState extends State<_DonutLegend> {
       final figure = Text(
         text,
         style: style,
+        // Physical: a number's own order, as [_number] says.
         textDirection: _number.hasMatch(text) ? TextDirection.ltr : null,
         maxLines: 1,
         softWrap: false,
