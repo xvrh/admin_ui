@@ -48,7 +48,13 @@ double textWidthOf(
   final painter = TextPainter(
     text: TextSpan(
       text: text,
-      style: DefaultTextStyle.of(context).style.merge(style),
+      // The reader's own spacing over the style's, as a [Text] has it.
+      style: DefaultTextStyle.of(context).style
+          .merge(style)
+          .copyWith(
+            letterSpacing: MediaQuery.maybeLetterSpacingOverrideOf(context),
+            wordSpacing: MediaQuery.maybeWordSpacingOverrideOf(context),
+          ),
     ),
     textDirection: Directionality.of(context),
     textScaler: MediaQuery.textScalerOf(context),
